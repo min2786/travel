@@ -2,7 +2,7 @@
  * 여행 모드 상태. 아이폰 시뮬레이터(시안)와 같은 흐름이에요.
  *
  *  지금 여기(머문 시간 카운트) → 완료 버튼: 도장 쾅 → 이동 중 → 5초 뒤 GPS 자동 도착 → …
- *  → 1일차 끝 → 2일차 → 마지막 "出国!" → 여권 페이지
+ *  → 1일차 끝 → 2일차 → 마지막 "出国！" → 여권 페이지
  *
  * 시간 계산은 모두 엔진(computeTimeline)이 해요. AI 제안·들르기·이동 수단 바꾸기는
  * 계획(DayPlan)을 고친 뒤 엔진이 뒤 일정을 다시 계산하는 방식이에요.
@@ -10,6 +10,7 @@
  * 실제 앱에서는 expo-location 의 지오펜스 이벤트가 arrive() 를 부르게 바꾸면 돼요.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { addStamp } from '../lib/sync';
 import { stampKindOf, type StampKind } from '../ui/StampArt';
 
 import { CONTENT, PLANS, type StopContent } from '../data/daegu';
@@ -228,6 +229,11 @@ export function useTrip(dates: string[]) {
         date: dates[s.d],
         sk: stampKindOf(cur.id, cur.kind, c.name.ja + c.name.ko + c.stamp.ja + c.stamp.ko),
       });
+      // 로그인 + 서버 연결돼 있으면 도장 기록을 저장 (아니면 아무 일 없음)
+      addStamp({
+        kind: stampKindOf(cur.id, cur.kind, c.name.ja + c.name.ko + c.stamp.ja + c.stamp.ko),
+        gps_verified: s.here,
+      });
     }
     const leftAt = s.now;
     const lastOfDay = s.i >= plan.stops.length - 1;
@@ -362,7 +368,7 @@ export function useTrip(dates: string[]) {
         emit({
           type: 'snack',
           text: L(
-            `タイムラインに「${a.block.content.name.ja}」を入れました`,
+            `予定に「${a.block.content.name.ja}」を追加しました`,
             `타임라인에 '${a.block.content.name.ko}' 넣었어요`,
           ),
         });
@@ -390,14 +396,14 @@ export function useTrip(dates: string[]) {
         content: {
           name: p.name,
           note: L(`${p.dist.ja}・${p.hours.ja}`, `${p.dist.ko} · ${p.hours.ko}`),
-          stamp: L('寄った!', '들렀다!'),
+          stamp: L('寄った！', '들렀다!'),
           stampColor: '#0b6e69',
           evidence: p.curators ? { curators: p.curators, editorPick: false, media: ['blog'] } : undefined,
         },
         legIn: p.leg,
       };
       setS((x) => ({ ...x, extra: [...x.extra, { day: x.d, after: curId, block }], flash: id }));
-      emit({ type: 'snack', text: L(`「${p.name.ja}」を寄り道に入れました`, `'${p.name.ko}' 들르기로 넣었어요`) });
+      emit({ type: 'snack', text: L(`「${p.name.ja}」を寄り道に追加しました`, `'${p.name.ko}' 들르기로 넣었어요`) });
       return id;
     },
     [curId, emit],

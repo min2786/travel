@@ -80,7 +80,7 @@ export const REGIONS: {
     kanji: '慶州',
     a: '#7a5cc2',
     b: '#ece5fb',
-    d1: L('仏国寺・瞻星台・皇理団通り', '불국사 · 첨성대 · 황리단길'),
+    d1: L('仏国寺・瞻星台・皇理団ギル', '불국사 · 첨성대 · 황리단길'),
     d2: L('韓屋ステイ・慶州パン', '한옥 숙소 · 경주빵'),
     chip: L('🚗 釜山・大邱から約1時間', '🚗 부산·대구에서 약 1시간'),
   },
@@ -337,11 +337,11 @@ function Find({ ph, value, onFind, label }: { ph: string; value: string; onFind:
 
 const HEAD: Record<number, [Localized, Localized]> = {
   1: [
-    L('どこへ旅行しますか?', '어디로 여행 가세요?'),
+    L('どこへ旅行しますか？', '어디로 여행 가세요?'),
     L('いくつか選ぶと、選んだ順につないで旅程を作ります。', '여러 곳을 고르면 고른 순서대로 이어서 일정을 짜요.'),
   ],
   2: [
-    L('いつ行きますか?', '언제 가세요?'),
+    L('いつ行きますか？', '언제 가세요?'),
     L('到着する日と帰る日をタップしてください。', '도착하는 날과 떠나는 날을 눌러 주세요.'),
   ],
   3: [
@@ -366,7 +366,7 @@ const HEAD: Record<number, [Localized, Localized]> = {
     ),
   ],
   6: [
-    L('旅のスタックができました', '여행 스택이 생겼어요'),
+    L('旅のブロックができました', '여행 스택이 생겼어요'),
     L(
       '外せない予定だけ先に置きました。空き時間は好みに合わせてAIが埋めます。',
       '꼭 지킬 일정만 먼저 놓았어요. 빈 시간은 취향대로 AI가 채워 드릴게요.',
@@ -487,7 +487,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
     summary = sel.length ? names.join(' → ') : tx('地域を選んでください', '지역을 골라 주세요');
     goLabel =
       sel.length > 1
-        ? tx(`${sel.length}か所をつないで旅程を作る`, `${sel.length}곳 이어서 일정 짜기`)
+        ? tx(`${sel.length}つの地域をつないで旅程を作る`, `${sel.length}곳 이어서 일정 짜기`)
         : tx('この地域で旅程を作る', '이 지역으로 일정 짜기');
     goOff = !sel.length;
   } else if (step === 2) {
@@ -704,7 +704,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
           <Res
             title={tx('🏨 東城路ホテル (サンプル)', '🏨 동성로 호텔 (샘플)')}
             sub={tx(
-              `12.${ob.d0} チェックイン 15:00・12.${ob.d1} チェックアウト 11:00・着いたら荷物を先に預ける`,
+              `12/${ob.d0} チェックイン 15:00・12/${ob.d1} チェックアウト 11:00・着いたら荷物を先に預ける`,
               `12.${ob.d0} 체크인 15:00 · 12.${ob.d1} 체크아웃 11:00 · 도착하면 짐 먼저 맡기기`,
             )}
           />
@@ -713,7 +713,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
           <Chip
             fit
             icon={<Ionicons name="bed-outline" size={14} color="#bf0000" />}
-            label={tx('楽天トラベル', '楽天トラベル 메일')}
+            label={tx('楽天トラベル', '楽天トラベルのメール')}
           />
           <Chip
             fit
@@ -755,7 +755,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
             up({
               fx: [
                 {
-                  ja: `12.${ob.d0} 18:20 夕食の予約・安吉郎コプチャン通り`,
+                  ja: `12/${ob.d0} 18:20 夕食の予約・安芝廊コプチャン通り`,
                   ko: `12.${ob.d0} 18:20 저녁 예약 · 안지랑 곱창골목`,
                   subJa: '時間固定・前後の予定はこの時間に合わせて組みます',
                   subKo: '시간 고정 · 앞뒤 일정은 이 시간에 맞춰 짜요',
@@ -818,7 +818,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
       if (first && ob.ht) rows.push(['13:10', tx('宿に荷物を預ける', '숙소에 짐 맡기기'), '#2f6f9f']);
       if (first)
         ob.fx.forEach(() =>
-          rows.push(['18:20', tx('夕食の予約・安吉郎コプチャン通り', '저녁 예약 · 안지랑 곱창골목'), '#7a5cc2']),
+          rows.push(['18:20', tx('夕食の予約・安芝廊コプチャン通り', '저녁 예약 · 안지랑 곱창골목'), '#7a5cc2']),
         );
       if (first && ob.ht) rows.push(['20:30', tx('宿へ', '숙소로'), '#2f6f9f']);
       if (last && ob.ht) rows.push(['09:40', tx('チェックアウト', '체크아웃'), '#2f6f9f']);
@@ -831,7 +831,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
       rows.sort((a, b) => a[0].localeCompare(b[0]));
       return (
         <View key={k} style={r.blk}>
-          <Text style={r.lb}>{tx(`${k + 1}日目・12.${ob.d0 + k}`, `${k + 1}일차 · 12.${ob.d0 + k}`)}</Text>
+          <Text style={r.lb}>{tx(`${k + 1}日目・12/${ob.d0 + k}`, `${k + 1}일차 · 12.${ob.d0 + k}`)}</Text>
           {rows.map(([tm, label, c], i) => (
             <View key={i} style={r.row}>
               <Text style={r.rowT}>{tm}</Text>
@@ -959,7 +959,7 @@ function TastePop({ onPick, onSkip }: { onPick: () => void; onSkip: () => void }
           </Text>
         </View>
         <Text style={r.tpB}>
-          {tx('あなただけの好みドンピシャな旅程を作ります！', '당신만의 취향 저격 여행 일정을 만들어 드릴게요!')}
+          {tx('あなたの好みにドンピシャな旅程を作ります！', '당신만의 취향 저격 여행 일정을 만들어 드릴게요!')}
         </Text>
         <Pressable
           onPress={onPick}

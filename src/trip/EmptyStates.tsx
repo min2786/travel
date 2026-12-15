@@ -73,7 +73,7 @@ export const EMPTY_COPY: Record<EmptyKind, { title: Localized; body: Localized; 
   tripdone: {
     title: L('旅が終わりました', '여행이 끝났어요'),
     body: L(
-      '大邱の旅は楽しかったですか?\nパスポートのスタンプと写真をふり返りましょう。',
+      '大邱の旅は楽しかったですか？\nパスポートのスタンプと写真をふり返りましょう。',
       '즐거운 대구 여행이었나요?\n여권 도장과 사진을 돌아봐요.',
     ),
     main: L('旅をふり返る', '여행 돌아보기'),

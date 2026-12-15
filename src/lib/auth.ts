@@ -1,0 +1,92 @@
+/**
+ * 로그인 5종 (민 순서: Google > Apple > LINE > 카카오 > 메일).
+ *
+ * Supabase 키가 없으면 지금처럼 데모로 바로 성공해요.
+ * 키가 있으면:
+ *  - Google / Kakao: Supabase 기본 제공 OAuth
+ *  - LINE: Supabase 커스텀 OIDC 공급자 'custom:line' (대시보드에서 issuer https://access.line.me 로 등록)
+ *  - Apple: iOS 는 기기 Apple 로그인 → signInWithIdToken, 그 외는 웹 OAuth
+ *  - 메일: 매직 링크 (signInWithOtp). 메일 속 링크를 누르면 앱이 열리며 로그인돼요.
+ * OAuth 는 PKCE: 브라우저 → michikusa://auth?code=… → exchangeCodeForSession.
+ */
+import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
+import { Platform } from 'react-native';
+import { supabase, isSupabaseConfigured } from './supabase';
+
+export type AuthProvider = 'Google' | 'Apple' | 'LINE' | 'Kakao' | 'mail';
+
+WebBrowser.maybeCompleteAuthSession();
+
+const OAUTH: Record<Exclude<AuthProvider, 'mail'>, string> = {
+  Google: 'google',
+  Apple: 'apple',
+  LINE: 'custom:line',
+  Kakao: 'kakao',
+};
+
+export const redirectTo = () => Linking.createURL('auth');
+
+export type SignInResult = { ok: true; demo?: boolean } | { ok: false; error?: string; cancelled?: boolean };
+
+/** 앱으로 돌아온 주소(…/auth?code=…)에서 세션을 만들어요. 딥링크 핸들러에서도 불러요. */
+export async function finishFromUrl(url: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { queryParams } = Linking.parse(url);
+  const code = typeof queryParams?.code === 'string' ? queryParams.code : null;
+  if (!code) return false;
+  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  return !error;
+}
+
+async function appleNative(): Promise<SignInResult | null> {
+  if (Platform.OS !== 'ios') return null;
+  try {
+    // dev build 에서만 있는 모듈이라 동적으로 불러요 (Expo Go 에서도 있긴 하지만 번들 ID 가 달라 실패해요)
+    const Apple = await import('expo-apple-authentication');
+    if (!(await Apple.isAvailableAsync())) return null;
+    const cred = await Apple.signInAsync({
+      requestedScopes: [Apple.AppleAuthenticationScope.FULL_NAME, Apple.AppleAuthenticationScope.EMAIL],
+    });
+    if (!cred.identityToken) return { ok: false, error: 'no token' };
+    const { error } = await supabase!.auth.signInWithIdToken({ provider: 'apple', token: cred.identityToken });
+    return error ? { ok: false, error: error.message } : { ok: true };
+  } catch (e: any) {
+    if (e?.code === 'ERR_REQUEST_CANCELED') return { ok: false, cancelled: true };
+    return null; // 웹 OAuth 로 넘어가요
+  }
+}
+
+export async function signIn(p: AuthProvider, email?: string): Promise<SignInResult> {
+  if (!isSupabaseConfigured || !supabase) return { ok: true, demo: true };
+  if (p === 'mail') {
+    if (!email) return { ok: false, error: 'email' };
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
+    // 메일을 보냈을 뿐, 로그인은 링크를 눌렀을 때 끝나요
+    return error ? { ok: false, error: error.message } : { ok: false, error: 'sent' };
+  }
+  if (p === 'Apple') {
+    const r = await appleNative();
+    if (r) return r;
+  }
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: OAUTH[p] as any,
+    options: { redirectTo: redirectTo(), skipBrowserRedirect: Platform.OS !== 'web' },
+  });
+  if (error || !data?.url) return { ok: false, error: error?.message };
+  if (Platform.OS === 'web') return { ok: true }; // 웹은 페이지가 넘어가요
+  const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo());
+  if (res.type !== 'success') return { ok: false, cancelled: true };
+  return (await finishFromUrl(res.url)) ? { ok: true } : { ok: false, error: 'exchange' };
+}
+
+export async function signOut() {
+  if (supabase) await supabase.auth.signOut();
+}
+
+/** 지금 로그인한 사람의 id (데모면 null) */
+export async function currentUserId(): Promise<string | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user.id ?? null;
+}

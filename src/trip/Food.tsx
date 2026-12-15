@@ -167,7 +167,7 @@ export function FoodCard({ st, onOpen }: { st: FoodState; onOpen: () => void }) 
               {tx('の予定があります', '일정이 있어요')}
             </>
           ) : (
-            tx('旅程にある味はぜんぶ食べました!', '일정에 있는 맛은 다 먹었어요!')
+            tx('旅程にある味はぜんぶ食べました！', '일정에 있는 맛은 다 먹었어요!')
           )}
         </Text>
         <Text style={f.pillCh}>›</Text>
@@ -188,7 +188,7 @@ export function FoodSheet({ st, onClose }: { st: FoodState; onClose: () => void 
           icon="restaurant-outline"
           title={`${tx('大邱グルメ図鑑', '대구 맛 도감')} · ${n} / 10`}
           sub={tx(
-            '大邱市が選んだ代表グルメ10品(大邱10味)。旅程で「満喫した!」にすると自動で埋まります。',
+            '大邱市が選んだ代表グルメ10品(大邱10味)。旅程で「満喫した！」にすると自動で埋まります。',
             '대구시가 고른 대표 음식 10가지(대구 10미). 일정에서 "만끽했어요"로 끝내면 자동으로 채워져요.',
           )}
           onClose={onClose}

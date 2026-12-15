@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  *
  * 타이틀바(D안): 로고 · 날짜 캡슐(누르면 날짜 띠) · 들르기 · 계정(로그인/메뉴, 공유는 여기 안)
  * 머문 시간 박스 → 타임라인(도장·AI 제안·후기·이동 방법) → 아래 버튼
- * 왼쪽으로 밀면 일러스트 지도, 마지막 "出国!" 다음엔 여권 도장 페이지.
+ * 왼쪽으로 밀면 일러스트 지도, 마지막 "出国！" 다음엔 여권 도장 페이지.
  */
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -29,7 +29,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { TRIP_DATES } from '../data/daegu';
+import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
+import { inviteLink, itineraryHtml, shareOther, sharePdf, shareToLine } from '../lib/share';
 import { DETAILS, type PlaceDetail } from '../data/daeguDetails';
 import { ASK, CTX, NEAR_KIND, areaOf, greetAsk, type Ask, type NearPlace } from '../data/scenario';
 import { fmt, mustLeaveBy, type StopKind, type TimelineStop } from '../engine';
@@ -64,6 +65,8 @@ import { AiBox, AlertBox, Reviews, type ReviewState } from './Inline';
 import { EmptyGallery } from './EmptyStates';
 import { FoodCard, FoodSheet, FriendsCard, foodState, type FoodState } from './Food';
 import { MapOverlay } from './MapOverlay';
+import { signIn, signOut } from '../lib/auth';
+import { registerPush } from '../lib/push';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
 import {
   LocPermSheet,
@@ -190,7 +193,7 @@ export function TripScreen() {
   const [nav, setNav] = useState<{ id: string; k: number; n: number } | null>(null);
   const startNav = (id: string, mode: string) => {
     setNav({ id, k: 0, n: navStepCount(mode) });
-    note('道案内を始めました・歩きながら画面を見てください', '길안내를 시작했어요 · 걸으면서 화면을 보세요');
+    note('道案内を始めました・周りに気をつけて進んでください', '길안내를 시작했어요 · 걸으면서 화면을 보세요');
   };
   const stopNav = () => {
     setNav(null);
@@ -440,7 +443,7 @@ export function TripScreen() {
   let mainDisabled = false;
   if (shownDay === 2) {
     if (trip.d3.locked) {
-      mainLabel = tx('3日目は12.23に始まります', '3일차는 12.23에 시작돼요');
+      mainLabel = tx('3日目は12/23に始まります', '3일차는 12.23에 시작돼요');
       mainDisabled = true;
     } else if (!trip.d3.items.length) {
       mainLabel = tx('予定を1つ以上入れてください', '일정을 하나 이상 넣어 주세요');
@@ -761,7 +764,7 @@ export function TripScreen() {
               <Text style={styles.nowR1Text}>{tx('旅行完了', '여행 완료')}</Text>
             </View>
             <Text style={styles.nowStay}>{tx(`スタンプ ${trip.stampCount}個`, `여권 도장 ${trip.stampCount}개`)}</Text>
-            <Text style={styles.nowHint}>{tx('また会おうね、大邱!', '또 만나요, 대구!')}</Text>
+            <Text style={styles.nowHint}>{tx('また会おうね、大邱！', '또 만나요, 대구!')}</Text>
           </View>
         ) : null}
 
@@ -1147,6 +1150,34 @@ export function TripScreen() {
           }}
           onSend={(ch, pdf) => {
             setSheet(null);
+            // 실제 보내기: 일정표 PDF(공유 시트) → LINE 글+링크 / 그 밖의 앱은 시스템 공유
+            const tt = pick(TRIP_TITLE);
+            const msg = tx(
+              `${tt}の旅程を一緒に見よう！ミチクサ韓国で開く→ ${inviteLink()}`,
+              `${tt} 일정 같이 봐요! 미치쿠사 칸코쿠에서 열기 → ${inviteLink()}`,
+            );
+            (async () => {
+              if (pdf)
+                await sharePdf(
+                  itineraryHtml(
+                    tt,
+                    shareRows.map((r) => ({
+                      day: r.day,
+                      date: DATES[r.day] ?? '',
+                      time: fmt(r.time),
+                      name: pick(r.name),
+                      note: pick(r.note),
+                    })),
+                    tx(
+                      'ミチクサ韓国アプリなら、GPSスタンプ・AIのおすすめ・一緒に編集が使えます。',
+                      '미치쿠사 칸코쿠 앱에서는 GPS 도장·AI 추천·함께 편집을 쓸 수 있어요.',
+                    ),
+                  ),
+                  tt,
+                ).catch(() => {});
+              if (ch?.ja === 'LINE') await shareToLine(msg);
+              else if (ch) await shareOther(msg);
+            })();
             if (!ch) return note('リンクをコピーしました', '링크를 복사했어요');
             if (coEdit) setTimeout(startCo, 4000);
             note(`${ch.ja}で送りました${pdf ? '・PDF添付' : ''}`, `${ch.ko}(으)로 보냈어요${pdf ? ' · PDF 첨부' : ''}`);
@@ -1255,6 +1286,7 @@ export function TripScreen() {
           setNotif={setNotif}
           onLogin={() => setLogin('')}
           onLogout={() => {
+            signOut();
             trip.setUser(null);
             note('ログアウトしました', '로그아웃했어요');
           }}
@@ -1266,7 +1298,19 @@ export function TripScreen() {
       {login !== null ? (
         <LoginOverlay
           reason={login || undefined}
-          onLogin={(p) => {
+          onLogin={async (p, email) => {
+            const r = await signIn(p, email);
+            if (!r.ok) {
+              if (r.error === 'sent')
+                note(
+                  'ログインリンクをメールで送りました・メールのリンクを開いてください',
+                  '로그인 링크를 메일로 보냈어요 · 메일 속 링크를 눌러 주세요',
+                );
+              else if (!r.cancelled)
+                note('ログインできませんでした・もう一度お試しください', '로그인하지 못했어요 · 다시 시도해 주세요');
+              return;
+            }
+            if (!r.demo) registerPush();
             trip.setUser(p);
             setLogin(null);
             note(
@@ -1323,7 +1367,7 @@ export function TripScreen() {
       {confirmReset ? (
         <View style={styles.cfWrap}>
           <View style={styles.cfBox}>
-            <Text style={styles.cfTitle}>{tx('最初からやり直しますか?', '처음부터 다시 할까요?')}</Text>
+            <Text style={styles.cfTitle}>{tx('最初からやり直しますか？', '처음부터 다시 할까요?')}</Text>
             <Text style={styles.cfBody}>
               {tx('押したスタンプと進み具合がすべて消えます。', '찍은 도장과 진행 상황이 모두 지워져요.')}
             </Text>

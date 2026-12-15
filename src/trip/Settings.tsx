@@ -143,7 +143,7 @@ export function SettingsScreen({
   const { pick } = useI18n();
   const ttName = (t: TripType) =>
     pick({ ja: TRIP_TYPES.find((x) => x.id === t)!.ja[0], ko: TRIP_TYPES.find((x) => x.id === t)!.ko[0] });
-  const soon = () => onNote('この画面は次のステップで作ります', '이 화면은 다음 단계에서 만들어요');
+  const soon = () => onNote('この画面は準備中です', '이 화면은 다음 단계에서 만들어요');
   return (
     <>
       <Page title={tx('設定', '설정')} onBack={onClose}>
@@ -230,7 +230,7 @@ export function SettingsScreen({
               user
                 ? () =>
                     onNote(
-                      'LINE・Apple・Googleのアカウントを連携できます',
+                      'Google・Apple・LINE・カカオのアカウントを連携できます',
                       'LINE · Apple · Google 계정을 연결할 수 있어요',
                     )
                 : onLogin
@@ -272,7 +272,7 @@ export function SettingsScreen({
               <Text style={st.locOnText}>
                 <Text style={{ fontWeight: '900' }}>{tx('いまミキと位置を共有中', '지금 미키와 위치 공유 중')}</Text>
                 {'\n'}
-                {tx('12.22(月) 23:59に自動でオフになります', '12.22(월) 23:59에 자동으로 꺼져요')}
+                {tx('12/22(月) 23:59に自動でオフになります', '12.22(월) 23:59에 자동으로 꺼져요')}
               </Text>
             </View>
           ) : null}
@@ -343,7 +343,7 @@ export function SettingsScreen({
 
       {sub === 'tt' ? (
         <Page title={tx('旅行の形式', '여행 형식')} onBack={() => setSub(null)}>
-          <Head text={tx('どんなふうに回る旅?', '어떻게 다니는 여행이에요?')} />
+          <Head text={tx('どんなふうに回る旅？', '어떻게 다니는 여행이에요?')} />
           <Group>
             {TRIP_TYPES.map((x, i) => (
               <Pressable
@@ -407,7 +407,7 @@ function NotifScreen({
     tx('GPS到着チェック', 'GPS 도착 확인'),
     tx('すき間時間の寄り道', '빈 시간 들르기'),
     tx('遅れ・再計算', '늦어짐 · 다시 계산'),
-    tx('食事の先回り', '식사 미리 준비'),
+    tx('食事のご提案', '식사 미리 준비'),
     tx('閉店・営業時間', '마감 · 영업시간'),
     tx('出国からの逆算', '출국에서 거꾸로 계산'),
     tx('友だち・シェア', '친구 · 공유'),

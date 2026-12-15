@@ -8,7 +8,8 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.min2786.michikusa"
+      "bundleIdentifier": "com.min2786.michikusa",
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -36,7 +37,10 @@
         }
       ],
       "expo-web-browser",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-notifications",
+      "expo-apple-authentication",
+      "@maplibre/maplibre-react-native"
     ],
     "scheme": "michikusa",
     "experiments": {

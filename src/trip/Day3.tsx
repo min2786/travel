@@ -189,7 +189,7 @@ export function Day3List({
           time={d3.departure}
           name={tx('大邱空港 出国', '대구공항 출국')}
           sub={tx(
-            `2時間前 ${fmt(hm(d3.departure) - 120)} 空港着・締め切り`,
+            `${fmt(hm(d3.departure) - 120)}までに空港へ(出発2時間前)`,
             `2시간 전 ${fmt(hm(d3.departure) - 120)} 공항 도착 · 마감`,
           )}
           onDel={locked ? undefined : () => setD3((x) => ({ ...x, departure: undefined }))}
@@ -377,7 +377,7 @@ export function Day3Picker({
       return { ...x, items };
     });
     onClose();
-    onNote(`3日目に「${p.name.ja}」を入れました`, `3일차에 '${p.name.ko}' 넣었어요`);
+    onNote(`3日目に「${p.name.ja}」を追加しました`, `3일차에 '${p.name.ko}' 넣었어요`);
   };
   const time = (kind: 'arrival' | 'departure', t: string) => {
     const on = d3[kind] === t;
@@ -387,7 +387,7 @@ export function Day3Picker({
       on
         ? onNote('入国の予定を外しました', '입국 일정을 뺐어요')
         : onNote(
-            `入国 ${t} を入れました・最初の予定の時間を合わせます`,
+            `入国(${t})を追加しました・最初の予定の時間を合わせました`,
             `입국 ${t}을 넣었어요 · 첫 일정 시간이 맞춰져요`,
           );
     else
@@ -461,7 +461,7 @@ export function Day3Picker({
                     style={({ pressed }) => [sheetStyles.addBtn, depthStyle(CORAL_DEPTH, 4, 1)(pressed)]}
                     onPress={() => add(o.place)}
                   >
-                    <Text style={sheetStyles.addText}>{tx('入れる', '넣기')}</Text>
+                    <Text style={sheetStyles.addText}>{tx('追加', '넣기')}</Text>
                   </Pressable>
                 </View>
                 <Text style={d.why}>
@@ -480,7 +480,7 @@ export function Day3Picker({
           p={p}
           showDist={false}
           onAdd={() => add(p)}
-          addLabel={tx('入れる', '넣기')}
+          addLabel={tx('追加', '넣기')}
           extra={<VerdictPill v={verdict(pos, p, d3.arrival, d3.departure)} />}
         />
       ))}

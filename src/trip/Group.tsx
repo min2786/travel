@@ -63,7 +63,7 @@ export function FriendTag() {
 }
 export function FriendQuote() {
   const { tx } = useI18n();
-  return <Text style={st.frQuote}>{tx('“ここ絶対寄らなきゃ!”', '“여기 꼭 들러야 해!”')}</Text>;
+  return <Text style={st.frQuote}>{tx('“ここ絶対寄らなきゃ！”', '“여기 꼭 들러야 해!”')}</Text>;
 }
 
 /** 남색 토스트 "미키 님이 '○○'을 넣었어요 · 되돌리기" (6초) */
@@ -87,7 +87,7 @@ export function CoToast({ place, onUndo, onHide }: { place: string; onUndo: () =
       <Face i={1} size={30} />
       <Text style={st.toastText}>
         <Text style={{ fontWeight: '900' }}>{pick(FRIEND)}</Text>
-        {tx(`さんが「${place}」を入れました`, ` 님이 '${place}'을 넣었어요`)}
+        {tx(`さんが「${place}」を追加しました`, ` 님이 '${place}'을 넣었어요`)}
       </Text>
       <Pressable onPress={onUndo} hitSlop={8} testID="co-undo">
         <Text style={st.toastUndo}>{tx('元に戻す', '되돌리기')}</Text>
@@ -116,7 +116,7 @@ export function TeamStrip({ here, other }: { here: string; other: string }) {
   return (
     <View style={st.teamWrap}>
       <Text style={st.group}>
-        {tx('写真サークル 大邱MT', '사진 동아리 대구 MT')} · {tx(`${GROUP_SIZE}人`, `${GROUP_SIZE}명`)}
+        {tx('写真サークル 大邱合宿', '사진 동아리 대구 MT')} · {tx(`${GROUP_SIZE}人`, `${GROUP_SIZE}명`)}
       </Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {team(tx('A班', 'A팀'), here, '#e3f3f0', colors.teal, 0)}
@@ -379,7 +379,7 @@ export function IosLocAlert({ onPick }: { onPick: (l: 0 | 1 | 2) => void }) {
         <View style={{ padding: 16, paddingBottom: 12 }}>
           <Text style={st.lpaT}>
             {tx(
-              '“ミチクサ韓国”に位置情報の使用を許可しますか?',
+              '“ミチクサ韓国”に位置情報の使用を許可しますか？',
               "'ミチクサ韓国'이(가) 사용자의 위치를 사용하도록 허용하겠습니까?",
             )}
           </Text>

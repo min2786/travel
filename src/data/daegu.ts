@@ -112,7 +112,7 @@ export const CONTENT: Record<string, StopContent> = {
   ap: {
     name: { ja: '大邱国際空港 到着', ko: '대구국제공항 도착' },
     note: { ja: '国際線・入国 約40分', ko: '국제선 · 입국 약 40분' },
-    stamp: { ja: '入国!', ko: '입국!' },
+    stamp: { ja: '入国！', ko: '입국!' },
     stampColor: '#2f6f9f',
   },
   lug: {
@@ -130,7 +130,7 @@ export const CONTENT: Record<string, StopContent> = {
   lunch1: {
     name: { ja: 'ランチ・東仁洞(トンインドン)チムカルビ', ko: '점심 · 동인동 찜갈비' },
     note: { ja: '唐辛子とにんにくたっぷりの大邱名物', ko: '고춧가루·마늘 듬뿍, 대구 명물' },
-    stamp: { ja: '完食!', ko: '완뚝!' },
+    stamp: { ja: '完食！', ko: '완뚝!' },
     stampColor: '#cc3a1f',
     evidence: { curators: 34, editorPick: true, media: ['yt', 'blog', 'ct'] },
     rating: { score: 4.6, count: 212 },
@@ -145,21 +145,21 @@ export const CONTENT: Record<string, StopContent> = {
   kgs: {
     name: { ja: 'キム・グァンソク通り', ko: '김광석 다시그리기길' },
     note: { ja: '壁画の路地・約40分', ko: '벽화 골목 · 약 40분' },
-    stamp: { ja: 'パシャ!', ko: '찰칵!' },
+    stamp: { ja: 'パシャ！', ko: '찰칵!' },
     stampColor: '#0b6e69',
     rating: { score: 4.4, count: 256 },
   },
   apsan: {
     name: { ja: '前山(アプサン)展望台ケーブルカー', ko: '앞산전망대 케이블카' },
     note: { ja: '平日18:30まで・チケットは18:00まで', ko: '평일 18:30까지 · 매표 18:00 마감' },
-    stamp: { ja: '絶景!', ko: '절경!' },
+    stamp: { ja: '絶景！', ko: '절경!' },
     stampColor: '#2f6f9f',
     rating: { score: 4.8, count: 412 },
   },
   dinner: {
     name: { ja: '夕食・安芝廊(アンジラン)コプチャン通り', ko: '저녁 · 안지랑 곱창골목' },
     note: { ja: '地元の人が通うホルモン焼き', ko: '현지인 단골 곱창·막창' },
-    stamp: { ja: '満腹!', ko: '배불러!' },
+    stamp: { ja: '満腹！', ko: '배불러!' },
     stampColor: '#cc3a1f',
     evidence: { curators: 41, editorPick: false, media: ['yt', 'blog', 'ig'] },
     rating: { score: 4.5, count: 388 },
@@ -167,7 +167,7 @@ export const CONTENT: Record<string, StopContent> = {
   oy: {
     name: { ja: '東城路のオリーブヤングでお買い物', ko: '동성로 올리브영 쇼핑' },
     note: { ja: '22:00閉店', ko: '22:00 마감' },
-    stamp: { ja: 'ゲット!', ko: '득템!' },
+    stamp: { ja: 'ゲット！', ko: '득템!' },
     stampColor: '#a0307a',
     rating: { score: 4.2, count: 58 },
   },
@@ -180,7 +180,7 @@ export const CONTENT: Record<string, StopContent> = {
   seomun: {
     name: { ja: '西門市場(ソムンシジャン)', ko: '서문시장 구경' },
     note: { ja: 'ナプチャクマンドゥを食べ歩き', ko: '납작만두 맛보기' },
-    stamp: { ja: 'ゲット!', ko: '득템!' },
+    stamp: { ja: 'ゲット！', ko: '득템!' },
     stampColor: '#a0307a',
     evidence: { curators: 22, editorPick: false, media: ['blog', 'cafe'] },
     rating: { score: 4.4, count: 167 },
@@ -203,7 +203,7 @@ export const CONTENT: Record<string, StopContent> = {
   bread: {
     name: { ja: '三松(サムソン)パンでおみやげ', ko: '삼송빵집 기념품' },
     note: { ja: '名物のトウモロコシパン', ko: '명물 통옥수수빵' },
-    stamp: { ja: 'おみやげ!', ko: '챙김!' },
+    stamp: { ja: 'おみやげ！', ko: '챙김!' },
     stampColor: '#d0461e',
     rating: { score: 4.6, count: 189 },
   },
@@ -216,7 +216,7 @@ export const CONTENT: Record<string, StopContent> = {
   fly: {
     name: { ja: '大邱空港から出国', ko: '대구공항 출국' },
     note: { ja: '18:30発・16:30までに空港へ', ko: '18:30 출발 · 16:30까지 공항 도착' },
-    stamp: { ja: '出国!', ko: '출국!' },
+    stamp: { ja: '出国！', ko: '출국!' },
     stampColor: '#6d5bb8',
   },
 };

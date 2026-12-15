@@ -108,7 +108,7 @@ export function NearSheet({
           icon="locate-outline"
           title={tx(`いま ${hereName} の周辺`, `지금 ${hereName} 주변`)}
           sub={tx(
-            'AIのおすすめも迷ったら、近い所から見てみましょう。いま営業中の所だけ表示します。',
+            'AIのおすすめで迷ったら、近くから見てみましょう。いま営業中の所だけ表示します。',
             'AI 추천도 애매하면, 가까운 곳부터 둘러보세요. 지금 영업 중인 곳만 보여요.',
           )}
           onClose={onClose}
@@ -162,7 +162,7 @@ export function SearchSheet({ onAdd, onClose }: { onAdd: (p: NearPlace) => void;
         ))
       ) : (
         <Text style={[sheetStyles.sub, { paddingVertical: 12 }]}>
-          {tx('見つかりませんでした。周辺を見てみませんか?', `검색 결과가 없어요. 내 주변을 둘러보는 건 어때요?`)}
+          {tx('見つかりませんでした。周辺を見てみませんか？', `검색 결과가 없어요. 내 주변을 둘러보는 건 어때요?`)}
         </Text>
       )}
     </Sheet>
@@ -434,7 +434,7 @@ export function ShareSheet({
             <View style={{ flex: 1, gap: 6 }}>
               <View style={s.lbub}>
                 <Text style={{ fontSize: 13.5, color: colors.navy }}>
-                  {tx('今回の大邱の旅程だよ!見てみて', '이번 대구 일정이야! 한번 봐줘')}
+                  {tx('今回の大邱の旅程だよ！見てみて', '이번 대구 일정이야! 한번 봐줘')}
                 </Text>
               </View>
               {card(true)}
@@ -459,7 +459,7 @@ export function ShareSheet({
       head={
         <SheetHead
           icon="people-outline"
-          title={tx('だれと一緒に行く?', '누구랑 같이 갈까요?')}
+          title={tx('だれと一緒に行く？', '누구랑 같이 갈까요?')}
           sub={tx(
             `${title}・${TRIP_DATES[0]}–${TRIP_DATES[1].split('.')[1]}・受け取る人はアプリがなくてもカードとPDFで見られます。`,
             `${title} · ${TRIP_DATES[0]}–${TRIP_DATES[1].split('.')[1]} · 받는 사람은 앱이 없어도 카드와 PDF로 볼 수 있어요.`,
@@ -755,7 +755,7 @@ export function JoinSheet({ onStart, onLater }: { onStart: (p: JoinPrefs) => voi
           </View>
           <Text style={sheetStyles.sub}>
             {tx(
-              '共有リストを有効にしますか?オンにしたいものだけ選んでください。',
+              '共有リストを有効にしますか？オンにしたいものだけ選んでください。',
               '공유 목록을 활성화할까요? 켜고 싶은 것만 골라 주세요.',
             )}
           </Text>
@@ -883,7 +883,7 @@ export function PrivacySheet({
       head={
         <SheetHead
           icon="person-outline"
-          title={tx('この予定はだれに見える?', '이 일정은 누구에게 보일까요?')}
+          title={tx('この予定はだれに見える？', '이 일정은 누구에게 보일까요?')}
           sub={`${name}${shared ? '' : tx('・友だちと共有した旅で違いが見えます', ' · 친구와 공유한 여행에서 차이가 보여요')}`}
           onClose={onClose}
         />

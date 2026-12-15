@@ -21,7 +21,8 @@ import Svg, {
 } from 'react-native-svg';
 
 import type { StopContent } from '../data/daegu';
-import { MAP_POS } from '../data/scenario';
+import { GEO, MAP_POS } from '../data/scenario';
+import { REAL_MAP, RealMap } from '../ui/RealMap';
 import { EMPTY_ART } from './EmptyStates';
 import type { PlanStop } from '../engine';
 import { useI18n, toEn, type Lang } from '../i18n';
@@ -483,6 +484,48 @@ export const MapOverlay = memo(
     const meXY = me
       ? [(size.w - VB.w * fit) / 2 + (me[0] - VB.x) * fit, (size.h - VB.h * fit) / 2 + (me[1] - VB.y) * fit]
       : null;
+
+    // dev build: 실제 지도 (MapLibre). Expo Go · 웹은 아래 일러스트 지도
+    const geoPins = REAL_MAP
+      ? stops.flatMap((st, i) =>
+          GEO[st.id]
+            ? [
+                {
+                  id: st.id,
+                  lngLat: GEO[st.id],
+                  n: i + 1,
+                  color: kindColors[st.kind],
+                  label: pick(contentOf(st.id).name),
+                  state: (i < curIndex ? 'done' : i === curIndex ? 'current' : 'upcoming') as
+                    | 'done'
+                    | 'current'
+                    | 'upcoming',
+                },
+              ]
+            : [],
+        )
+      : [];
+    const geoMe =
+      REAL_MAP && cur && GEO[cur.id]
+        ? moving && curIndex > 0 && GEO[stops[curIndex - 1].id]
+          ? ([
+              GEO[stops[curIndex - 1].id][0] + (GEO[cur.id][0] - GEO[stops[curIndex - 1].id][0]) * mv,
+              GEO[stops[curIndex - 1].id][1] + (GEO[cur.id][1] - GEO[stops[curIndex - 1].id][1]) * mv,
+            ] as [number, number])
+          : GEO[cur.id]
+        : null;
+
+    if (REAL_MAP && geoPins.length > 1)
+      return (
+        <View style={m.wrap}>
+          <View style={m.map}>
+            <RealMap pins={geoPins} me={geoMe} friend={friend && cur ? GEO[cur.id] : null} />
+          </View>
+          <Pressable style={m.back} onPress={() => cb.current.onClose()}>
+            <Text style={m.backText}>‹ {tx('予定', '일정')}</Text>
+          </Pressable>
+        </View>
+      );
 
     return (
       <View style={m.wrap}>

@@ -139,7 +139,7 @@ export function Reviews({
     tx('少し残念', '아쉬워요'),
     tx('まあまあ', '괜찮아요'),
     tx('よかった', '좋아요'),
-    tx('最高!', '최고예요'),
+    tx('最高！', '최고예요'),
   ];
   return (
     <View style={i.cm}>
@@ -226,7 +226,7 @@ export function Reviews({
                     if (!text.trim()) return;
                     setState((s) => ({ ...s, mine: { ...s.mine, [id]: { text: text.trim(), stars: pick } } }));
                     onNote(
-                      '口コミありがとう!次の旅行者の大きな助けになります',
+                      '口コミありがとう！次の旅行者の大きな助けになります',
                       '후기 고마워요! 다음 여행자에게 큰 도움이 돼요',
                     );
                   }}

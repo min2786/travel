@@ -4,6 +4,7 @@
  * AI 추천 · 내 주변 · 직접 찾기 목록에서 좋아하는 종류가 먼저 나와요.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { saveTaste } from '../lib/sync';
 import { useEffect, useState } from 'react';
 
 import type { NearCat } from '../data/scenario';
@@ -42,6 +43,7 @@ const subs = new Set<(t: Taste) => void>();
 export function setTaste(t: Taste) {
   cur = t;
   AsyncStorage.setItem('taste', JSON.stringify(t));
+  saveTaste(t as unknown as Record<string, unknown>);
   subs.forEach((f) => f(t));
 }
 

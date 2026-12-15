@@ -132,9 +132,9 @@ const AVOID: [Avoid, string, string][] = [
   ['none', '特になし', '특별히 없음'],
 ];
 const BUDGET: [string, string, string][] = [
-  ['節約しつつ', '아끼면서', '₩'],
+  ['節約派', '아끼면서', '₩'],
   ['ふつう', '보통', '₩₩'],
-  ['ここは使う', '여기선 써요', '₩₩₩'],
+  ['使うときは使う', '여기선 써요', '₩₩₩'],
 ];
 
 function Card({
@@ -263,7 +263,7 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
         })}
       </View>
     </Card>,
-    <Card key="bd" icon={<Wallet />} title={tx('予算の感じ', '예산 느낌')}>
+    <Card key="bd" icon={<Wallet />} title={tx('予算のイメージ', '예산 느낌')}>
       <View style={s.seg}>
         {BUDGET.map(([j, ko, w], i) => (
           <Pressable key={i} style={[s.segB, t.budget === i && s.on]} onPress={() => up({ budget: i })}>

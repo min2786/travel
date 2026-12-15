@@ -15,6 +15,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type ScrollViewInstance,
   type ImageSourcePropType,
@@ -29,6 +30,7 @@ import { CORAL_DEPTH, depthStyle } from '../ui/depth';
 import { StampArt, stampKindOf } from '../ui/StampArt';
 import { LineBubble, LoginLogo } from './Brand';
 import { colors } from '../ui/theme';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { GpsBadge, Stamp } from './Feedback';
 
 function useFadeIn() {
@@ -154,10 +156,13 @@ export function LoginOverlay({
   onSkip,
 }: {
   reason?: string;
-  onLogin: (p: Provider) => void;
+  onLogin: (p: Provider, email?: string) => void;
   onSkip: () => void;
 }) {
   const { tx } = useI18n();
+  // 서버가 연결돼 있으면 메일 버튼은 주소 입력칸을 열어요 (매직 링크)
+  const [mailOpen, setMailOpen] = useState(false);
+  const [email, setEmail] = useState('');
   const insets = useSafeAreaInsets();
   const { width: winW, height: winH } = useWindowDimensions();
   const heroH = Math.round(winH * 0.5);
@@ -173,7 +178,7 @@ export function LoginOverlay({
         light(p) ? (p === 'mail' ? o.lgBtnMail : o.lgBtnLight) : { backgroundColor: providerColor[p] },
         pressed && { opacity: 0.85 },
       ]}
-      onPress={() => onLogin(p)}
+      onPress={() => (p === 'mail' && isSupabaseConfigured ? setMailOpen(true) : onLogin(p))}
     >
       <View style={{ width: 26, alignItems: 'center' }}>
         <LoginLogo p={p} />
@@ -222,8 +227,28 @@ export function LoginOverlay({
           {btn('Google', tx('Googleでログイン', 'Google로 로그인'))}
           {btn('Apple', tx('Appleでサインイン', 'Apple로 로그인'))}
           {btn('LINE', tx('LINEでログイン', 'LINE으로 로그인'))}
-          {btn('Kakao', tx('カカオで続ける', '카카오로 계속하기'))}
-          {btn('mail', tx('メールアドレスで続ける', '메일로 계속하기'))}
+          {btn('Kakao', tx('カカオでログイン', '카카오로 계속하기'))}
+          {btn('mail', tx('メールアドレスでログイン', '메일로 계속하기'))}
+          {mailOpen ? (
+            <View style={o.lgMail}>
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                placeholder="you@example.com"
+                autoCapitalize="none"
+                autoComplete="email"
+                keyboardType="email-address"
+                style={o.lgMailInput}
+              />
+              <Pressable
+                style={[o.lgMailGo, !/.+@.+\..+/.test(email) && { opacity: 0.4 }]}
+                disabled={!/.+@.+\..+/.test(email)}
+                onPress={() => onLogin('mail', email.trim())}
+              >
+                <Text style={o.lgMailGoText}>{tx('ログインリンクを送る', '로그인 링크 보내기')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
           <Pressable onPress={onSkip} style={{ alignSelf: 'center', padding: 12 }}>
             <Text style={o.lgSkip}>{tx('ログインせずに見てみる', '로그인 없이 둘러보기')}</Text>
           </Pressable>
@@ -498,7 +523,7 @@ export function Passport({
             <Text style={o.ppTitle}>
               🏅 {tx('称号ゲット・大邱ミチクサマスター', '칭호 획득 · 대구 미치쿠사 마스터')}
             </Text>
-            <Text style={o.ppH3}>{tx(`スタンプ${n}個をぜんぶ集めました!`, `도장 ${n}개를 모두 모았어요!`)}</Text>
+            <Text style={o.ppH3}>{tx(`スタンプ${n}個をぜんぶ集めました！`, `도장 ${n}개를 모두 모았어요!`)}</Text>
             <Text style={o.ppP}>
               {tx(
                 '1泊2日で寄った場所がぜんぶパスポートに残りました。\n口コミを書いた場所は友だちにも見えます。',
@@ -542,6 +567,25 @@ export function Passport({
 }
 
 const o = StyleSheet.create({
+  lgMail: { marginTop: -2, marginBottom: 10, gap: 8 },
+  lgMailInput: {
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#aab4c0',
+    backgroundColor: '#fff',
+    paddingHorizontal: 14,
+    fontSize: 16,
+    color: colors.navy,
+  },
+  lgMailGo: {
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lgMailGoText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   dim: { backgroundColor: 'rgba(15,22,30,0.55)', alignItems: 'center', justifyContent: 'center', padding: 22 },
   ask: { width: '100%', maxWidth: 360, backgroundColor: '#fff', borderRadius: 26, overflow: 'hidden' },
   askImg: { height: 130, alignItems: 'center', justifyContent: 'center' },
