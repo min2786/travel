@@ -4,7 +4,6 @@
  * 대구 10미 = 대구시가 고른 대표 음식 10가지. 일정에서 그 음식점을 마치면 자동으로 채워져요.
  */
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useI18n, type Localized } from '../i18n';
@@ -85,7 +84,7 @@ export function foodState(order: { id: string; done: boolean; time: string; plac
 const stripMeal = (s: string) => s.replace(/^(昼食|夕食|ランチ|ディナー|점심|저녁)\s*[・·]\s*/, '');
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const SKYLINE = require('../../assets/regions/daegu.jpg');
+const FOOD_BG = require('../../assets/food-bg-daegu.jpg');
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 /** 계정 메뉴 안 남색 카드 (민 2026-12-15 새 템플릿): 83타워 그림, 가로로 넘기는 음식 카드, 다음 코스 알약 */
@@ -100,27 +99,9 @@ export function FoodCard({ st, onOpen }: { st: FoodState; onOpen: () => void }) 
   ];
   return (
     <View style={f.card}>
-      <LinearGradient
-        colors={['#1b3a6b', '#102F5A']}
-        start={{ x: 0.33, y: 0 }}
-        end={{ x: 0.67, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      {/* 오른쪽 위 대구 하늘선 그림 (왼쪽·아래로 흐려짐) */}
-      <View style={f.sky} pointerEvents="none">
-        <Image source={SKYLINE} style={f.skyImg} />
-        <LinearGradient
-          colors={['#1b3a6b', 'rgba(27,58,107,0)']}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 0.7, y: 0.5 }}
-          style={StyleSheet.absoluteFill}
-        />
-        <LinearGradient
-          colors={['rgba(24,53,99,0)', '#183563']}
-          start={{ x: 0.5, y: 0.45 }}
-          end={{ x: 0.5, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
+      {/* 민이 만든 대구 해질녘 배경 (83타워 오른쪽 위): 오른쪽 기준, 높이 100% */}
+      <View style={f.bg} pointerEvents="none">
+        <Image source={FOOD_BG} style={{ width: '100%', height: '100%' }} />
       </View>
       <Pressable onPress={onOpen} testID="acc-food" style={{ gap: 10 }}>
         <View style={f.t}>
@@ -308,9 +289,8 @@ export function FriendsCard({
 }
 
 const f = StyleSheet.create({
-  card: { borderRadius: 20, padding: 14, gap: 12, overflow: 'hidden', backgroundColor: '#102F5A' },
-  sky: { position: 'absolute', top: 0, right: 0, width: 200, height: 84, opacity: 0.75, overflow: 'hidden' },
-  skyImg: { position: 'absolute', left: -193, top: 0, width: 475, height: 150 },
+  card: { borderRadius: 20, padding: 14, gap: 12, overflow: 'hidden', backgroundColor: '#143272' },
+  bg: { position: 'absolute', top: 0, bottom: 0, right: 0, aspectRatio: 1536 / 1024 },
   t: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   tic: {
     width: 30,
