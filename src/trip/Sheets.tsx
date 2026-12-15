@@ -15,6 +15,7 @@ import { colors, kindColors, kindIcons } from '../ui/theme';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { BrandTile, LineLogo, QrMark } from './Brand';
 import { PrivateBlock } from './Group';
+import { byTaste, useTaste } from './tasteStore';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
 
 export const toneColors: Record<Tone, { bg: string; fg: string }> = {
@@ -92,7 +93,13 @@ export function NearSheet({
   const { tx } = useI18n();
   const cats = useCats();
   const [f, setF] = useState<NearCat | 'all'>('all');
-  const list = NEAR[area].filter((x) => f === 'all' || x.cat === f);
+  const [taste] = useTaste();
+  // 여행 취향에서 좋아한다고 고른 종류가 먼저
+  const list = byTaste(
+    NEAR[area].filter((x) => f === 'all' || x.cat === f),
+    (x) => x.cat,
+    taste,
+  );
   return (
     <Sheet
       onClose={onClose}
@@ -128,7 +135,12 @@ export function SearchSheet({ onAdd, onClose }: { onAdd: (p: NearPlace) => void;
   const { tx } = useI18n();
   const [q, setQ] = useState('');
   const all = [...NEAR.air, ...NEAR.apsan, ...NEAR.town];
-  const list = all.filter((x) => !q || x.name.ja.includes(q) || x.name.ko.includes(q));
+  const [taste] = useTaste();
+  const list = byTaste(
+    all.filter((x) => !q || x.name.ja.includes(q) || x.name.ko.includes(q)),
+    (x) => x.cat,
+    taste,
+  );
   return (
     <Sheet
       onClose={onClose}

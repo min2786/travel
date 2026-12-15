@@ -21,6 +21,7 @@ import {
 } from '../data/scenario';
 import { fmt, hm } from '../engine';
 import { useI18n } from '../i18n';
+import { byTaste, useTaste } from './tasteStore';
 import { artOf } from '../ui/art';
 import { colors, kindColors, kindIcons } from '../ui/theme';
 import { CORAL_DEPTH, depthStyle } from '../ui/depth';
@@ -344,15 +345,23 @@ export function Day3Picker({
   const cats = useCats();
   const [f, setF] = useState<NearCat | 'all'>('all');
   const [q, setQ] = useState('');
-  const list = ALL.filter(
-    (x) => (f === 'all' || x.cat === f) && (!q || x.name.ja.includes(q) || x.name.ko.includes(q)),
+  const [taste] = useTaste();
+  // 여행 취향 (첫 실행 5단계 · 설정): 좋아하는 종류가 AI 추천과 목록 위쪽에
+  const list = byTaste(
+    ALL.filter((x) => (f === 'all' || x.cat === f) && (!q || x.name.ja.includes(q) || x.name.ko.includes(q))),
+    (x) => x.cat,
+    taste,
   );
   const ai =
     !q && f === 'all'
-      ? aiPicks(
-          pos,
-          d3.items.map((x) => x.place),
-          ALL,
+      ? byTaste(
+          aiPicks(
+            pos,
+            d3.items.map((x) => x.place),
+            ALL,
+          ),
+          (o) => o.place.cat,
+          taste,
         )
       : [];
   const where =

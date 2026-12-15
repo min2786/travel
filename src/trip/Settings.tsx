@@ -11,6 +11,8 @@ import { useI18n, type Lang } from '../i18n';
 import { TRIP_TYPES, type TripType } from './Group';
 import { colors } from '../ui/theme';
 import { providerColor, type Provider } from './Overlays';
+import { TasteForm } from './Taste';
+import { LIKE_SHORT, useTaste } from './tasteStore';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 const IOS_GREEN = '#34c759';
@@ -131,7 +133,13 @@ export function SettingsScreen({
   onNote: (ja: string, ko: string) => void;
 }) {
   const { tx } = useI18n();
-  const [sub, setSub] = useState<'notif' | 'lang' | 'tt' | 'loc' | null>(null);
+  const [sub, setSub] = useState<'notif' | 'lang' | 'tt' | 'loc' | 'taste' | null>(null);
+  const [taste, setTaste] = useTaste();
+  const { lang: ln } = useI18n();
+  const likes = taste.likes.map((k) => LIKE_SHORT[k][ln === 'ja' ? 0 : 1]);
+  const tasteVal = likes.length
+    ? likes.slice(0, 2).join('・') + (likes.length > 2 ? ` +${likes.length - 2}` : '')
+    : tx('未設定', '미설정');
   const { pick } = useI18n();
   const ttName = (t: TripType) =>
     pick({ ja: TRIP_TYPES.find((x) => x.id === t)!.ja[0], ko: TRIP_TYPES.find((x) => x.id === t)!.ko[0] });
@@ -177,6 +185,12 @@ export function SettingsScreen({
             label={tx('旅行の形式', '여행 형식')}
             value={ttName(tripType)}
             onPress={() => setSub('tt')}
+          />
+          <Row
+            icon="heart-outline"
+            label={tx('旅の好み', '여행 취향')}
+            value={tasteVal}
+            onPress={() => setSub('taste')}
           />
           <Row
             icon="walk-outline"
@@ -246,6 +260,12 @@ export function SettingsScreen({
         ) : null}
         <Text style={st.version}>{tx('バージョン', '버전')} 1.0.0</Text>
       </Page>
+
+      {sub === 'taste' ? (
+        <Page title={tx('旅の好み', '여행 취향')} onBack={() => setSub(null)}>
+          <TasteForm t={taste} set={setTaste} />
+        </Page>
+      ) : null}
 
       {sub === 'lang' ? (
         <Page title={tx('言語', '언어')} onBack={() => setSub(null)}>

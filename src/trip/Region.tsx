@@ -20,6 +20,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { ClipPath, Defs, Ellipse, Image as SvgImage } from 'react-native-svg';
 
+import { tasteCards } from './Taste';
+import { LIKE_SHORT, PACE_SHORT, useTaste } from './tasteStore';
 import { useI18n, type Localized } from '../i18n';
 
 const NAVY = '#102F5A';
@@ -287,16 +289,23 @@ const HEAD: Record<number, [Localized, Localized]> = {
     ),
   ],
   5: [
+    L('どんな旅が好き？', '어떤 여행 좋아하세요?'),
+    L(
+      'いくつか選ぶだけで、空き時間を好みに合わせて埋めます。',
+      '몇 가지만 골라 주시면 빈 시간을 취향대로 채워 드릴게요.',
+    ),
+  ],
+  6: [
     L('旅のスタックができました', '여행 스택이 생겼어요'),
     L(
-      '外せない予定だけ先に置きました。空き時間はAIが埋めます。',
-      '꼭 지킬 일정만 먼저 놓았어요. 빈 시간은 AI가 채워 드릴게요.',
+      '外せない予定だけ先に置きました。空き時間は好みに合わせてAIが埋めます。',
+      '꼭 지킬 일정만 먼저 놓았어요. 빈 시간은 취향대로 AI가 채워 드릴게요.',
     ),
   ],
 };
 
 /**
- * 첫 실행 온보딩 (민 확정 2026-12-15): 1 지역 → 2 날짜 → 3 항공편 → 4 숙소·꼭 지킬 일정 → 5 스택 확인.
+ * 첫 실행 온보딩 (민 확정 2026-12-15): 1 지역 → 2 날짜 → 3 항공편 → 4 숙소·꼭 지킬 일정 → 5 여행 취향 → 6 스택 확인.
  * 모든 단계는 건너뛸 수 있어요. 시간·편명은 샘플.
  */
 export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
@@ -307,9 +316,10 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
   const [sel, setSel] = useState<string[]>([]);
   const [ob, setOb] = useState<OB>({ d0: 21, d1: 22, pick: 1, fin: false, fout: false, ht: false, fx: [] });
   const scroll = useRef<ScrollViewInstance>(null);
-  const bar = useRef(new Animated.Value(25)).current;
+  const bar = useRef(new Animated.Value(20)).current;
+  const [taste, setTaste] = useTaste();
   useEffect(() => {
-    Animated.timing(bar, { toValue: Math.min(100, step * 25), duration: 400, useNativeDriver: false }).start();
+    Animated.timing(bar, { toValue: Math.min(100, step * 20), duration: 400, useNativeDriver: false }).start();
     scroll.current?.scrollTo({ y: 0, animated: false });
     setToast('');
   }, [step, bar]);
@@ -672,8 +682,15 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
     ];
     summary = '';
     goLabel = tx('旅程を作る ›', '여행 일정 만들기 ›');
+  } else if (step === 5) {
+    // 5단계 여행 취향 (민 2026-12-15): 답은 바로 저장돼서 AI 추천 순서에 쓰여요
+    body = tasteCards(taste, setTaste, tx, ja);
+    summary = '';
+    goLabel = taste.likes.length ? tx('次へ ›', '다음 ›') : tx('いったんスキップして次へ ›', '일단 건너뛰고 다음 ›');
   } else {
     const n = nights + 1;
+    const likesJa = taste.likes.map((k) => LIKE_SHORT[k][0]).join('・') || 'おまかせ';
+    const likesKo = taste.likes.map((k) => LIKE_SHORT[k][1]).join('·') || '무난하게';
     body = Array.from({ length: n }, (_, k) => {
       const first = k === 0;
       const last = k === n - 1;
@@ -717,8 +734,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
     body.push(
       <Text key="n" style={r.note}>
         {tx(
-          `${route}・外せない予定だけ先に置きました。あとでいつでも変えられます。`,
-          `${route} · 꼭 지킬 일정만 먼저 놓았어요. 나중에 언제든 바꿀 수 있어요.`,
+          `${route}・外せない予定だけ先に置きました。空き時間は選んだ好み(${likesJa} · ${PACE_SHORT[taste.pace][0]})で埋めます。`,
+          `${route} · 꼭 지킬 일정만 먼저 놓았어요. 빈 시간은 고른 취향(${likesKo} · ${PACE_SHORT[taste.pace][1]})대로 채워요.`,
         )}
       </Text>,
     );
@@ -734,7 +751,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
             <Ionicons name="chevron-back" size={26} color={NAVY} />
           </Pressable>
         ) : null}
-        <Text style={r.kicker}>{step < 5 ? `STEP ${step} / 4` : tx('確認', '확인')}</Text>
+        <Text style={r.kicker}>{step < 6 ? `STEP ${step} / 5` : tx('確認', '확인')}</Text>
         <Text style={r.title}>{pick(HEAD[step][0])}</Text>
         <Text style={r.sub}>{pick(HEAD[step][1])}</Text>
         <View style={r.bar}>
@@ -759,7 +776,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
         {summary ? <Text style={r.sel}>{summary}</Text> : null}
         <Pressable
           disabled={goOff}
-          onPress={() => (step < 5 ? setStep(step + 1) : onDone(sel))}
+          onPress={() => (step < 6 ? setStep(step + 1) : onDone(sel))}
           style={({ pressed }) => [
             r.go,
             goOff
