@@ -727,6 +727,7 @@ export const EN: Record<string, string> = {
  "この場所をスキップ": "Skip this place",
  "予定を直す": "Edit the plan",
  "最初からやり直す": "Start over from scratch",
+ "サンプル時間": "Sample time",
  "その他": "More",
  "AIおすすめ": "AI picks",
  "いまの状況に合わせて": "Fits what's happening now",

@@ -27,7 +27,8 @@ import {
 } from '../engine';
 import type { Localized } from '../i18n';
 
-const TICK_MS = 3000; // 머문 시간: 3초에 1분
+const TICK_MS = 3000; // 머문 시간: 3초에 1분 (x1 기준)
+const SPEEDS = [1, 2, 3, 4, 8];
 const TRAVEL_MS = 5000; // 이동 중 → GPS 자동 도착
 const ASK_DELAY_MS = 1800; // "GPS로 위치 확인 중…" 표시 시간
 const PUSH_DELAY_MS = 1400;
@@ -154,6 +155,10 @@ export function useTrip(dates: string[]) {
   const fxKey = useRef(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const travelT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 체험판 시간 배속 (⋯ 메뉴, 누를 때마다 x1 → x2 → x3 → x4 → x8 → x1)
+  const [speed, setSpeed] = useState(1);
+  const speedR = useRef(1);
+  speedR.current = speed;
   const asked = useRef('');
   const pushed = useRef('');
   const latePushed = useRef('');
@@ -188,9 +193,9 @@ export function useTrip(dates: string[]) {
   // 머문 시간 시계 (도착해 있을 때만)
   useEffect(() => {
     if (!s.here || s.finished) return;
-    const id = setInterval(() => setS((x) => ({ ...x, now: x.now + 1 })), TICK_MS);
+    const id = setInterval(() => setS((x) => ({ ...x, now: x.now + 1 })), TICK_MS / speed);
     return () => clearInterval(id);
-  }, [s.here, s.finished]);
+  }, [s.here, s.finished, speed]);
 
   /** GPS(또는 버튼)로 도착 확인 */
   const arrive = useCallback(
@@ -250,7 +255,7 @@ export function useTrip(dates: string[]) {
     } else {
       if (travelT.current) clearTimeout(travelT.current);
       const wakeAtHotel = lastOfDay && startsAtHotel(plans[s.d + 1]);
-      travelT.current = setTimeout(() => arrive(false), wakeAtHotel ? 300 : TRAVEL_MS);
+      travelT.current = setTimeout(() => arrive(false), wakeAtHotel ? 300 : TRAVEL_MS / speedR.current);
     }
   }, [s, cur, plan, plans, dates, contentOf, emit, arrive, later]);
 
@@ -269,7 +274,7 @@ export function useTrip(dates: string[]) {
     });
     if (travelT.current) clearTimeout(travelT.current);
     const wakeAtHotel = lastOfDay && startsAtHotel(plans[s.d + 1]);
-    travelT.current = setTimeout(() => arrive(false), wakeAtHotel ? 300 : TRAVEL_MS);
+    travelT.current = setTimeout(() => arrive(false), wakeAtHotel ? 300 : TRAVEL_MS / speedR.current);
     return true;
   }, [s, cur, plan, plans, arrive]);
 
@@ -470,7 +475,8 @@ export function useTrip(dates: string[]) {
     setD3,
     reset,
     clearFlash,
-    fastForward: (m: number) => setS((x) => ({ ...x, now: x.now + m })),
+    speed,
+    nextSpeed: () => setSpeed((v) => SPEEDS[(SPEEDS.indexOf(v) + 1) % SPEEDS.length]),
   };
 }
 

@@ -821,6 +821,7 @@ export function TripScreen() {
               [
                 ['play-skip-forward-outline', tx('この場所をスキップ', '이번 장소 건너뛰기'), 'skip'],
                 ['create-outline', tx('予定を直す', '일정 고치기'), 'edit'],
+                ['speedometer-outline', `${tx('サンプル時間', '샘플 시간')} ×${trip.speed}`, 'speed'],
                 ['refresh-outline', tx('最初からやり直す', '처음부터 다시'), 'reset'],
               ] as const
             ).map(([ic, label, k]) => (
@@ -829,6 +830,8 @@ export function TripScreen() {
                 testID={`more-${k}`}
                 style={({ pressed }) => [styles.moreItem, pressed && { backgroundColor: '#f2f4f6' }]}
                 onPress={() => {
+                  // 배속은 메뉴를 연 채로 여러 번 눌러 올릴 수 있게
+                  if (k === 'speed') return trip.nextSpeed();
                   setMoreOpen(false);
                   if (k === 'reset') return setConfirmReset(true);
                   if (k === 'edit')
