@@ -199,6 +199,17 @@ export function TripScreen() {
       })
       .finally(() => setBooting(false));
   }, []);
+  // 로그아웃 = 처음 화면(로그인)으로 (민 2026-12-16). 일정도 샘플 처음 상태로 돌려요 (서버 저장본은 그대로)
+  const logout = () => {
+    signOut();
+    setMenu(null);
+    setSettings(false);
+    setSheet(null);
+    trip.setUser(null);
+    trip.reset();
+    AsyncStorage.removeItem('firstRunDone');
+    startFirstRun();
+  };
   const afterLogin = useRef<(() => void) | null>(null);
   const [coEdit, setCoEdit] = useState(false);
   // 함께 쓰는 여행: crew = 동행 인원 (0 = 혼자), 여행 형식, 친구가 넣은 일정, 되돌리기 토스트
@@ -1066,11 +1077,7 @@ export function TripScreen() {
               setMenu(null);
               setSettings(true);
             }}
-            onLogout={() => {
-              setMenu(null);
-              trip.setUser(null);
-              note('ログアウトしました', '로그아웃했어요');
-            }}
+            onLogout={logout}
           />
         </SafeAreaView>
       ) : null}
@@ -1351,11 +1358,7 @@ export function TripScreen() {
           notif={notif}
           setNotif={setNotif}
           onLogin={() => setLogin('')}
-          onLogout={() => {
-            signOut();
-            trip.setUser(null);
-            note('ログアウトしました', '로그아웃했어요');
-          }}
+          onLogout={logout}
           onClose={() => setSettings(false)}
           onNote={note}
         />
