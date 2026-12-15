@@ -11,6 +11,7 @@ import { useI18n } from '../i18n';
 import { shareToLine } from '../lib/share';
 import { LineBubble } from '../trip/Brand';
 import { Evidence } from './StopCard';
+import { PhotoHead } from './PhotoHead';
 import { colors, kindColors, kindIcons } from './theme';
 
 interface Props {
@@ -21,10 +22,12 @@ interface Props {
   onClose: () => void;
   /** 내 후기 쓰기·수정·삭제 자리 (민 2026-12-15) */
   mine?: ReactNode;
+  /** 여행자 사진 (내 사진 먼저). 0장 = 기존 그라데이션, 1~4장 = 넘기기, 5장+ = 콜라주 (민 2026-12-16 C→A) */
+  photos?: string[];
 }
 
 /** 장소 세부창 (시안의 바텀 시트). 장소 이름을 누르면 열려요. */
-export function PlaceSheet({ visible, kind, content, detail, onClose, mine }: Props) {
+export function PlaceSheet({ visible, kind, content, detail, onClose, mine, photos = [] }: Props) {
   const { t, tx, pick, lang } = useI18n();
   const naverUrl = `https://map.naver.com/p/search/${encodeURIComponent(content.name.ko)}`;
   const other = lang === 'ko' ? 'ja' : 'ko';
@@ -39,17 +42,21 @@ export function PlaceSheet({ visible, kind, content, detail, onClose, mine }: Pr
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
       <View style={styles.sheet}>
-        <LinearGradient
-          colors={[kindColors[kind], colors.navy]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.hero}
-        >
-          <Ionicons name={kindIcons[kind]} size={44} color="#fff" />
-          <Pressable style={styles.close} onPress={onClose} hitSlop={8}>
-            <Text style={styles.closeText}>{t('close')}</Text>
-          </Pressable>
-        </LinearGradient>
+        {photos.length ? (
+          <PhotoHead photos={photos} closeLabel={t('close')} onClose={onClose} />
+        ) : (
+          <LinearGradient
+            colors={[kindColors[kind], colors.navy]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.hero}
+          >
+            <Ionicons name={kindIcons[kind]} size={44} color="#fff" />
+            <Pressable style={styles.close} onPress={onClose} hitSlop={8}>
+              <Text style={styles.closeText}>{t('close')}</Text>
+            </Pressable>
+          </LinearGradient>
+        )}
 
         <ScrollView contentContainerStyle={styles.body}>
           <Text style={styles.title}>{pick(content.name)}</Text>

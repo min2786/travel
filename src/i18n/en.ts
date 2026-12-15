@@ -62,6 +62,7 @@ export const EN: Record<string, string> = {
   '{}で荷物を受け取る': 'Pick up bags at {0}',
   'チェックイン{}・荷物だけ先に': 'Check-in {0} · drop bags first',
   'チェックアウト{}まで・荷物はフロントに預ける': 'Check out by {0} · leave bags at the front desk',
+  '📷 旅行者の写真 {}枚': '📷 {0} traveler photos',
   '{}さんが旅程に参加しました': '{0} joined the trip',
   友だちが旅程に参加しました: 'A friend joined the trip',
   '招待リンクの期限が切れたか、正しくありません': "This invite link has expired or isn't valid",

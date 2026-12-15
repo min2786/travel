@@ -1387,6 +1387,7 @@ export function TripScreen() {
           content={place.content}
           detail={place.detail}
           onClose={() => setSheet(null)}
+          photos={sheet?.type === 'place' ? (rv.mine[sheet.id]?.photos ?? []) : []}
           mine={
             sheet?.type === 'place' ? (
               <MyReview id={sheet.id} canWrite={reviewable(sheet.id)} state={rv} setState={setRv} onNote={note} />
