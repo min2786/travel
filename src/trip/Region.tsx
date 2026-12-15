@@ -15,9 +15,11 @@ import {
   TextInput,
   View,
   type ScrollViewInstance,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { ClipPath, Defs, Ellipse, Image as SvgImage } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, Image as SvgImage, Path, Rect } from 'react-native-svg';
 
 import { useI18n, type Localized } from '../i18n';
 
@@ -113,18 +115,6 @@ function RegionArt({ id }: { id: string }) {
   );
 }
 
-function Badge({ n, on, color }: { n: number; on: boolean; color: string }) {
-  const s = useRef(new Animated.Value(on ? 1 : 0)).current;
-  useEffect(() => {
-    Animated.spring(s, { toValue: on ? 1 : 0, useNativeDriver: true, speed: 22, bounciness: 12 }).start();
-  }, [on, s]);
-  return (
-    <Animated.View style={[r.badge, { backgroundColor: color, transform: [{ scale: s }] }]}>
-      <Text style={r.badgeText}>{n || ''}</Text>
-    </Animated.View>
-  );
-}
-
 type Fixed = { ja: string; ko: string; subJa: string; subKo: string };
 interface OB {
   d0: number;
@@ -187,10 +177,50 @@ function Find({ ph, value, onFind, label }: { ph: string; value: string; onFind:
   );
 }
 
+/** 날짜 단계 머리 그림: 달력 + 여행 가방 (시뮬레이터 rg-ill) */
+function DatesArt({ style }: { style: StyleProp<ViewStyle> }) {
+  const cells = [0, 1, 2, 3].flatMap((c) => [0, 1, 2].map((rr) => [c, rr]));
+  const hot = new Set(['1-0', '0-1']);
+  return (
+    <View style={style} pointerEvents="none">
+      <Svg width="100%" height="100%" viewBox="0 0 150 110">
+        <Ellipse cx={78} cy={48} rx={58} ry={40} fill="#e4eef8" />
+        <Path d="M20 92 L58 50 L80 70 L100 52 L140 92Z" fill="#cfe3ee" />
+        <Ellipse cx={118} cy={20} rx={14} ry={6} fill="#fde6dd" />
+        <Ellipse cx={40} cy={30} rx={11} ry={5} fill="#fff" />
+        <G transform="rotate(-6 70 70)">
+          <Rect x={40} y={40} width={62} height={56} rx={7} fill="#fff" stroke="#f3d6cc" strokeWidth={1.5} />
+          <Rect x={40} y={40} width={62} height={14} rx={7} fill="#ff8a73" />
+          <Rect x={40} y={48} width={62} height={6} fill="#ff8a73" />
+          {cells.map(([c, rr]) => (
+            <Rect
+              key={`${c}-${rr}`}
+              x={47 + c * 13}
+              y={60 + rr * 12}
+              width={9}
+              height={7}
+              rx={2}
+              fill={hot.has(`${c}-${rr}`) ? '#ff9e8a' : '#fde2d9'}
+            />
+          ))}
+          {[52, 71, 90].map((cx) => (
+            <Circle key={cx} cx={cx} cy={40} r={3.5} fill="none" stroke="#e5533d" strokeWidth={2} />
+          ))}
+        </G>
+        <Rect x={104} y={58} width={30} height={38} rx={6} fill="#ffc8a8" />
+        <Rect x={113} y={50} width={12} height={9} rx={3} fill="none" stroke="#e5533d" strokeWidth={2.5} />
+        <Path d="M112 64v26M119 64v26M126 64v26" stroke="#f3a582" strokeWidth={2} />
+        <Circle cx={110} cy={98} r={2.5} fill="#c95a3d" />
+        <Circle cx={128} cy={98} r={2.5} fill="#c95a3d" />
+      </Svg>
+    </View>
+  );
+}
+
 const HEAD: Record<number, [Localized, Localized]> = {
   1: [
     L('どこへ旅行しますか?', '어디로 여행 가세요?'),
-    L('いくつか選ぶと、選んだ順につないで旅程を作ります。', '여러 곳을 고르면 고른 순서대로 이어서 일정을 짜요.'),
+    L('旅する地域をひとつ選んでください。', '여행할 지역을 하나 골라 주세요.'),
   ],
   2: [
     L('いつ行きますか?', '언제 가세요?'),
@@ -227,6 +257,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
   const { tx, pick, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(1);
+  const [toast, setToast] = useState('');
   const [sel, setSel] = useState<string[]>([]);
   const [ob, setOb] = useState<OB>({ d0: 21, d1: 22, pick: 1, fin: false, fout: false, ht: false, fx: [] });
   const scroll = useRef<ScrollViewInstance>(null);
@@ -234,8 +265,20 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
   useEffect(() => {
     Animated.timing(bar, { toValue: Math.min(100, step * 25), duration: 400, useNativeDriver: false }).start();
     scroll.current?.scrollTo({ y: 0, animated: false });
+    setToast('');
   }, [step, bar]);
-  const toggle = (id: string) => setSel((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
+  // 지역은 하나만 (민 2026-12-15): 두 번째를 누르면 그대로 두고 안내만
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(''), 2400);
+    return () => clearTimeout(t);
+  }, [toast]);
+  const toggle = (id: string) => {
+    if (sel.includes(id)) setSel([]);
+    else if (sel.length)
+      setToast(tx('複数の地域をつなぐ旅は近日対応予定です', '여러 지역을 이어서 여행하는 기능은 곧 지원 예정이에요'));
+    else setSel([id]);
+  };
   const names = sel.map((id) => pick(REGIONS.find((g) => g.id === id)!.name));
   const route = names.join(' → ') || tx('大邱', '대구');
   const up = (p: Partial<OB>) => setOb((o) => ({ ...o, ...p }));
@@ -249,8 +292,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
 
   if (step === 1) {
     body = REGIONS.map((g) => {
-      const k = sel.indexOf(g.id);
-      const on = k >= 0;
+      const on = sel.includes(g.id);
       return (
         <Pressable
           key={g.id}
@@ -262,9 +304,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
         >
           {/* 지역 그림 (민 2026-12-15 v2): 오른쪽 56%만, 왼쪽은 크게 둥근 곡선으로 잘라요. 글씨 쪽엔 그라데이션 없음 */}
           <RegionArt id={g.id} />
-          {/* 고른 카드만 2px 코랄 테두리 + 순서 번호 */}
+          {/* 고른 카드만 2px 코랄 테두리 */}
           {on ? <View style={r.ring} pointerEvents="none" /> : null}
-          <Badge n={k + 1} on={on} color="#FC573F" />
           <Text style={r.name}>
             {pick(g.name)}
             {'  '}
@@ -287,23 +328,27 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
       </View>,
     );
     summary = sel.length ? names.join(' → ') : tx('地域を選んでください', '지역을 골라 주세요');
-    goLabel =
-      sel.length > 1
-        ? tx(`${sel.length}か所をつないで旅程を作る`, `${sel.length}곳 이어서 일정 짜기`)
-        : tx('この地域で旅程を作る', '이 지역으로 일정 짜기');
+    goLabel = tx('この地域で旅程を作る', '이 지역으로 일정 짜기');
     goOff = !sel.length;
   } else if (step === 2) {
+    // 날짜 v2 (민 2026-12-15): 흰 달력 카드, 일요일 빨강·토요일 파랑, 시작·끝 코랄 원 + 사이 연한 띠
+    const W = ja ? '日月火水木金土' : '일월화수목금토';
+    const wd = (d: number) => W[(d + 1) % 7];
     const days: React.ReactNode[] = [];
     for (let i = 0; i < 2; i++) days.push(<View key={`e${i}`} style={r.dayCell} />);
     for (let d = 1; d <= 31; d++) {
+      const col = (d + 1) % 7;
       const inR = d >= ob.d0 && d <= ob.d1;
-      const ed = d === ob.d0 || d === ob.d1;
+      const st = d === ob.d0;
+      const en = d === ob.d1;
+      const ed = st || en;
       const past = d < 15;
+      const one = ob.d0 === ob.d1;
       days.push(
         <Pressable
           key={d}
           disabled={past}
-          style={[r.dayCell, inR && r.dayIn]}
+          style={r.dayCell}
           onPress={() =>
             setOb((o) =>
               o.pick === 1
@@ -314,36 +359,66 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
             )
           }
         >
-          <View style={[r.dayDot, ed && r.dayEd]}>
-            <Text style={[r.dayText, past && { color: '#c9ced4' }, ed && { color: '#fff' }]}>{d}</Text>
-          </View>
+          {inR && !one ? (
+            <View
+              style={[
+                r.band,
+                st && { left: '50%' },
+                en && { right: '50%' },
+                !ed && col === 0 && { borderTopLeftRadius: 20, borderBottomLeftRadius: 20 },
+                !ed && col === 6 && { borderTopRightRadius: 20, borderBottomRightRadius: 20 },
+              ]}
+            />
+          ) : null}
+          {ed ? <View style={r.dayEd} /> : null}
+          <Text style={[r.dayText, past && r.dayPast, ed && { color: '#fff' }]}>{d}</Text>
         </Pressable>,
       );
     }
     body = [
-      <View key="cal" style={r.blk}>
-        <Text style={r.mh}>{tx('2026年12月', '2026년 12월')}</Text>
+      <View key="cal" style={r.cal}>
+        <View style={r.mh2}>
+          <View style={r.mBtn}>
+            <Text style={r.mBtnText}>‹</Text>
+          </View>
+          <Text style={r.mTitle}>{tx('2026年12月', '2026년 12월')}</Text>
+          <View style={r.mBtn}>
+            <Text style={r.mBtnText}>›</Text>
+          </View>
+        </View>
         <View style={r.grid}>
-          {(ja ? '日月火水木金土' : '일월화수목금토').split('').map((w) => (
-            <Text key={w} style={[r.dayCell, r.wk]}>
+          {W.split('').map((w, i) => (
+            <Text key={w} style={[r.dayCell, r.wk, i === 0 && { color: '#e5533d' }, i === 6 && { color: '#2f6fd0' }]}>
               {w}
             </Text>
           ))}
           {days}
         </View>
       </View>,
-      <Text key="n" style={r.note}>
-        {tx(
-          '帰国便の時間に合わせて、最終日は空港から逆算します。',
-          '출국 시간에 맞춰 마지막 날은 공항에서 거꾸로 계산해요.',
-        )}
-      </Text>,
+      <View key="n" style={r.note2}>
+        <Ionicons name="calendar-outline" size={18} color="#e5533d" />
+        <Text style={r.note2Text}>
+          {tx(
+            '帰国便の時間に合わせて、最終日は空港から逆算します。',
+            '출국 시간에 맞춰 마지막 날은 공항에서 거꾸로 계산해요.',
+          )}
+        </Text>
+      </View>,
+      <View key="sum" style={r.sumPill}>
+        <Ionicons name="airplane" size={20} color="#FC573F" />
+        <Text style={r.sumText}>
+          <Text style={{ fontWeight: '900' }}>12.{ob.d0}</Text>
+          <Text style={r.sumSmall}> ({wd(ob.d0)})</Text>
+          {'  ~  '}
+          <Text style={{ fontWeight: '900' }}>12.{ob.d1}</Text>
+          <Text style={r.sumSmall}> ({wd(ob.d1)})</Text>
+          {'  ·'}
+        </Text>
+        <Text style={r.sumChip}>{tx(`${nights}泊${nights + 1}日`, `${nights}박 ${nights + 1}일`)}</Text>
+      </View>,
     ];
-    summary = tx(
-      `12.${ob.d0} → 12.${ob.d1}・${nights}泊${nights + 1}日`,
-      `12.${ob.d0} → 12.${ob.d1} · ${nights}박 ${nights + 1}일`,
-    );
-    goLabel = tx('次へ', '다음');
+    summary = '';
+    goLabel = tx('次へ ›', '다음 ›');
   } else if (step === 3) {
     const alts = (
       <View style={r.alt}>
@@ -522,9 +597,10 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
             <Ionicons name="chevron-back" size={26} color={NAVY} />
           </Pressable>
         ) : null}
+        {step === 2 ? <DatesArt style={[r.ill, { top: insets.top + 24 }]} /> : null}
         <Text style={r.kicker}>{step < 5 ? `STEP ${step} / 4` : tx('確認', '확인')}</Text>
         <Text style={r.title}>{pick(HEAD[step][0])}</Text>
-        <Text style={r.sub}>{pick(HEAD[step][1])}</Text>
+        <Text style={[r.sub, step === 2 && { maxWidth: '72%' }]}>{pick(HEAD[step][1])}</Text>
         <View style={r.bar}>
           <Animated.View
             style={[r.barFill, { width: bar.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }]}
@@ -538,8 +614,13 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
           </Drop>
         ))}
       </ScrollView>
+      {toast ? (
+        <View style={r.toast} pointerEvents="none">
+          <Text style={r.toastText}>{toast}</Text>
+        </View>
+      ) : null}
       <View style={[r.foot, { paddingBottom: insets.bottom + 16 }]}>
-        <Text style={r.sel}>{summary}</Text>
+        {summary ? <Text style={r.sel}>{summary}</Text> : null}
         <Pressable
           disabled={goOff}
           onPress={() => (step < 5 ? setStep(step + 1) : onDone(sel))}
@@ -648,13 +729,79 @@ const r = StyleSheet.create({
   barFill: { height: '100%', backgroundColor: '#FC573F', borderRadius: 4 },
   blk: { backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 9 },
   mh: { fontWeight: '900', color: NAVY, textAlign: 'center', marginBottom: 2, fontSize: 15 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
-  dayCell: { width: `${100 / 7}%`, height: 38, alignItems: 'center', justifyContent: 'center' },
-  wk: { height: 18, textAlign: 'center', fontSize: 11, color: '#8a939c', fontWeight: '800' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
+  dayCell: { width: `${100 / 7}%`, height: 40, alignItems: 'center', justifyContent: 'center' },
+  cal: {
+    backgroundColor: '#fff',
+    borderRadius: 22,
+    paddingTop: 16,
+    paddingHorizontal: 12,
+    paddingBottom: 14,
+    boxShadow: '0 2px 12px rgba(16,47,90,0.07)',
+  },
+  mh2: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: 2,
+    marginBottom: 10,
+  },
+  mBtn: {
+    width: 34,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: '#f1f3f6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mBtnText: { color: '#7a8794', fontSize: 16, fontWeight: '900' },
+  mTitle: { fontSize: 18, fontWeight: '900', color: NAVY },
+  band: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: '#fde8e1' },
+  dayPast: { color: '#c3c8cf', fontWeight: '700' },
+  note2: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 6, marginTop: 4 },
+  note2Text: { flex: 1, fontSize: 12.5, color: '#5b6876' },
+  sumPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#fdeee9',
+    borderRadius: 18,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  sumText: { fontSize: 15, color: NAVY },
+  sumSmall: { fontSize: 13, fontWeight: '700', color: '#5b6876' },
+  sumChip: {
+    color: '#e5533d',
+    fontWeight: '900',
+    fontSize: 14,
+    backgroundColor: '#fff',
+    borderWidth: 1.5,
+    borderColor: '#f6b4a8',
+    borderRadius: 999,
+    paddingVertical: 3,
+    paddingHorizontal: 11,
+    overflow: 'hidden',
+  },
+  ill: { position: 'absolute', right: 8, width: 128, height: 94 },
+  toast: {
+    position: 'absolute',
+    left: 24,
+    right: 24,
+    bottom: 140,
+    backgroundColor: 'rgba(31,45,61,0.94)',
+    borderRadius: 14,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    zIndex: 5,
+  },
+  toastText: { color: '#fff', fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  wk: { height: 24, textAlign: 'center', fontSize: 12.5, color: '#5b6876', fontWeight: '800', paddingTop: 4 },
   dayIn: { backgroundColor: '#ffe3d9' },
   dayDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  dayEd: { backgroundColor: '#FC573F' },
-  dayText: { fontSize: 14, fontWeight: '800', color: NAVY },
+  dayEd: { position: 'absolute', top: 0, bottom: 0, left: 3, right: 3, borderRadius: 20, backgroundColor: '#FC573F' },
+  dayText: { fontSize: 15, fontWeight: '900', color: NAVY },
   note: { fontSize: 12, lineHeight: 19, color: '#5b6876', marginHorizontal: 4 },
   lb: { fontWeight: '900', color: NAVY, fontSize: 14.5 },
   lbSub: { fontSize: 11, color: '#8a939c', fontWeight: '700' },
