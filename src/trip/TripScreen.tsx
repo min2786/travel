@@ -25,6 +25,8 @@ import {
   Text,
   View,
   type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -155,12 +157,15 @@ export function TripScreen() {
   useEffect(() => {
     AsyncStorage.getItem('nowFolded').then((v) => v === '1' && setNowFolded(true));
   }, []);
+  // 스크롤 따라 자동 접기 (민 2026-12-15): 목록을 올리면 접고, 지금 카드 끝이 다시 보이면 펼쳐요. 저장은 안 해요
+  const [autoFold, setAutoFold] = useState(false);
   const toggleNow = useCallback(() => {
+    if (autoFold) return setAutoFold(false);
     setNowFolded((f) => {
       AsyncStorage.setItem('nowFolded', f ? '0' : '1');
       return !f;
     });
-  }, []);
+  }, [autoFold]);
   const [menu, setMenu] = useState<Menu>(null);
   const [viewDay, setViewDay] = useState<number | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -290,6 +295,23 @@ export function TripScreen() {
     };
   };
   const pendingScroll = useRef<string | null>(null);
+  const lastY = useRef(0);
+  const onListScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const y = e.nativeEvent.contentOffset.y;
+      const dy = y - lastY.current;
+      lastY.current = y;
+      const c = trip.cur && ys.current[`card-${trip.cur.id}`];
+      if (!c || !trip.here || Math.abs(dy) < 2) return;
+      // 아래로 넘기면(목록이 위로) 지금 카드 윗부분을 지나자마자 접고,
+      // 다시 올리다가 지금 카드 끝이 화면 위에 보이기 시작하면 펼쳐요
+      if (dy > 0 && y > c.y + 24) setAutoFold(true);
+      else if (dy < 0 && y < c.y + c.h - 24) setAutoFold(false);
+    },
+    [trip.cur, trip.here],
+  );
+  // 다른 장소로 바뀌면 자동 접힘은 풀어요
+  useEffect(() => setAutoFold(false), [trip.cur?.id]);
   // 도착해서 머문 시간 상자가 나오면 지금 카드를 상자 바로 아래로 (민 2026-12-15 스크린샷)
   const stayShown = live && trip.here && !trip.finished && !trip.askPending;
   const curCardId = trip.cur?.id;
@@ -770,7 +792,7 @@ export function TripScreen() {
           />
         ) : null}
         {live && trip.here && !trip.finished && !trip.askPending ? (
-          <NowPanel trip={trip} collapsed={nowFolded} onToggle={toggleNow} />
+          <NowPanel trip={trip} collapsed={nowFolded || autoFold} onToggle={toggleNow} />
         ) : null}
         {live && trip.finished ? (
           <View style={styles.now}>
@@ -787,6 +809,8 @@ export function TripScreen() {
           ref={scroll}
           contentContainerStyle={styles.list}
           onLayout={(e) => (viewH.current = e.nativeEvent.layout.height)}
+          onScroll={onListScroll}
+          scrollEventThrottle={32}
           keyboardShouldPersistTaps="handled"
         >
           {shownDay === 2 ? (

@@ -209,7 +209,7 @@ function LegLine({ tone, tall }: { tone: 'past' | 'ok' | 'tight' | 'impossible';
 /** 카드 아이콘 가운데 x (줄 기준) */
 const LINE_X = 34;
 /** 이동 줄 칸 높이 */
-const LEG_H = 42;
+const LEG_H = 52; // 카드↔이동 줄 간격 2배 (민 2026-12-15, 42→52)
 
 interface Props {
   item: TimelineStop;
