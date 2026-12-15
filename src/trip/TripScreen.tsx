@@ -32,7 +32,16 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
-import { inviteLink, itineraryHtml, shareOther, sharePdf, shareToLine } from '../lib/share';
+import {
+  copyText,
+  inviteLink,
+  itineraryHtml,
+  lineShareUrl,
+  preopenWindow,
+  shareOther,
+  sharePdf,
+  shareToLine,
+} from '../lib/share';
 import { DETAILS, type PlaceDetail } from '../data/daeguDetails';
 import { ASK, CTX, NEAR_KIND, areaOf, greetAsk, routePoint, type Ask, type NearPlace } from '../data/scenario';
 import { fmt, mustLeaveBy, type StopKind, type TimelineStop } from '../engine';
@@ -69,7 +78,8 @@ import { FoodCard, FoodSheet, FriendsCard, foodState, type FoodState } from './F
 import { MapOverlay } from './MapOverlay';
 import { currentProvider, signIn, signOut } from '../lib/auth';
 import { registerPush } from '../lib/push';
-import { loadLang, saveLang } from '../lib/sync';
+import { createInvite, loadLang, saveLang } from '../lib/sync';
+import { supabase } from '../lib/supabase';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
 import {
   LocPermSheet,
@@ -181,13 +191,46 @@ export function TripScreen() {
   };
   // 첫 실행 여부를 읽는 동안은 크림색으로 가려요 (안 가리면 메인 화면이 잠깐 보였다가 로그인이 떠요)
   const [booting, setBooting] = useState(true);
+  // 초대 링크로 들어온 여행에 참가 (민 2026-12-16 함께 편집). 성공하면 ③B 참가 시트
+  const doJoin = async (token: string) => {
+    const id = await trip.joinByToken(token);
+    AsyncStorage.removeItem('pendingJoin').catch(() => {});
+    if (!id) {
+      note('招待リンクの期限が切れたか、正しくありません', '초대 링크가 만료됐거나 올바르지 않아요');
+      return;
+    }
+    AsyncStorage.setItem('firstRunDone', '1').catch(() => {});
+    firstRun.current = false;
+    setRegion(false);
+    setTimeout(() => setSheet({ type: 'join' }), 400);
+  };
   useEffect(() => {
     // 웹은 Google·카카오 로그인 화면에 갔다가 돌아오면 페이지가 새로 열려요: 세션이 있으면 로그인 화면은 건너뛰어요
     Promise.all([
       AsyncStorage.getItem('firstRunDone'),
       Promise.race([currentProvider().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]),
+      AsyncStorage.getItem('pendingJoin'),
     ])
-      .then(([v, prov]) => {
+      .then(async ([v, prov, pending]) => {
+        if (pending) {
+          // 친구 초대: 로그인돼 있으면 바로 참가, 아니면 로그인부터 (지역 고르기는 건너뛰어요)
+          firstRun.current = false;
+          if (prov) {
+            await doJoin(pending);
+            trip.setUser(prov);
+            loadLang().then((l) => (l ? setLang(l) : saveLang(lang)));
+          } else {
+            afterLogin.current = () => doJoin(pending);
+            relogin.current = true;
+            setLogin(
+              tx(
+                '友だちから届いた旅程に参加するにはログインしてください。ログインすると旅程がアプリに入ります。',
+                '친구가 보낸 일정에 합류하려면 로그인해 주세요. 로그인하면 일정이 내 앱으로 들어와요.',
+              ),
+            );
+          }
+          return;
+        }
         if (prov) {
           trip.setUser(prov);
           loadLang().then((l) => (l ? setLang(l) : saveLang(lang)));
@@ -265,6 +308,11 @@ export function TripScreen() {
       return Math.max(c, n);
     });
   };
+  // 실제로 함께하는 사람이 들어오면 함께 여행 화면으로 (얼굴·이름 태그). 데모 공유와 같은 모양
+  const memberCount = trip.members.length;
+  useEffect(() => {
+    if (memberCount > 1) joinShared(memberCount);
+  }, [memberCount]); // eslint-disable-line react-hooks/exhaustive-deps
   const [legPick, setLegPick] = useState<Record<string, number>>({});
   const [rv, setRv] = useState<ReviewState>({ open: {}, mine: {} });
   const [mapOpen, setMapOpen] = useState(false);
@@ -1242,12 +1290,29 @@ export function TripScreen() {
           onSend={(ch, pdf) => {
             setSheet(null);
             // 실제 보내기: 일정표 PDF(공유 시트) → LINE 글+링크 / 그 밖의 앱은 시스템 공유
+            // 로그인했으면 진짜 초대 링크(보기만/함께 편집) (민 2026-12-16), 데모면 앱 열기 링크
             const tt = pick(TRIP_TITLE);
-            const msg = tx(
-              `${tt}の旅程を一緒に見よう！ミチクサ韓国で開く→ ${inviteLink()}`,
-              `${tt} 일정 같이 봐요! 미치쿠사 칸코쿠에서 열기 → ${inviteLink()}`,
-            );
+            const real = !!trip.user && !!supabase;
+            const pre = real && ch?.ja === 'LINE' ? preopenWindow() : null;
             (async () => {
+              const token = real ? await createInvite(coEdit ? 'editor' : 'viewer') : null;
+              if (real && !token)
+                note(
+                  '招待リンクを作れませんでした・もう一度お試しください',
+                  '초대 링크를 만들지 못했어요 · 다시 시도해 주세요',
+                );
+              const link = inviteLink(token);
+              const msg = coEdit
+                ? tx(
+                    `${tt}の旅程を一緒に作ろう！ミチクサ韓国で参加→ ${link}`,
+                    `${tt} 일정 같이 짜요! 미치쿠사 칸코쿠에서 참가 → ${link}`,
+                  )
+                : tx(
+                    `${tt}の旅程を一緒に見よう！ミチクサ韓国で開く→ ${link}`,
+                    `${tt} 일정 같이 봐요! 미치쿠사 칸코쿠에서 열기 → ${link}`,
+                  );
+              // 웹은 미리 열어 둔 창으로 LINE 먼저 (PDF 인쇄 창이 뜨면 팝업이 막혀요)
+              if (pre) pre.go(lineShareUrl(msg));
               if (pdf)
                 await sharePdf(
                   itineraryHtml(
@@ -1266,12 +1331,16 @@ export function TripScreen() {
                   ),
                   tt,
                 ).catch(() => {});
+              if (pre) return;
               if (ch?.ja === 'LINE') await shareToLine(msg);
               else if (ch) await shareOther(msg);
+              else await copyText(link);
             })();
             if (!ch) return note('リンクをコピーしました', '링크를 복사했어요');
-            if (coEdit) setTimeout(startCo, 4000);
             note(`${ch.ja}で送りました${pdf ? '・PDF添付' : ''}`, `${ch.ko}(으)로 보냈어요${pdf ? ' · PDF 첨부' : ''}`);
+            // 진짜 초대면 친구가 들어올 때 실시간으로 얼굴이 생겨요. 데모만 가짜 친구 흐름
+            if (real) return;
+            if (coEdit) setTimeout(startCo, 4000);
             setTimeout(
               () =>
                 trip.emit({

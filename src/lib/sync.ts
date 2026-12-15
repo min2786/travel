@@ -90,21 +90,84 @@ export function forgetServerTrip() {
   serverTrip = null;
 }
 
-/** 내가 만든 가장 최근 여행 (없으면 null) */
-export async function loadMyTrip(): Promise<{ id: string; app_state: Json | null } | null> {
+/** 이 기기에서 보낸 저장인지 알아보는 표시 (실시간으로 돌아온 내 저장은 무시) */
+export const CLIENT_ID = Math.random().toString(36).slice(2, 10);
+
+export const currentTripId = () => serverTrip;
+
+export type LoadedTrip = { id: string; owner_id: string; app_state: Json | null };
+
+/**
+ * 불러올 여행: preferId(마지막으로 연 여행)가 있으면 그것, 없으면 내가 볼 수 있는 가장 최근 여행
+ * (내가 만든 것 + 친구가 초대해 준 것. RLS 가 멤버인 여행만 돌려줘요)
+ */
+export async function loadMyTrip(preferId?: string | null): Promise<LoadedTrip | null> {
   const db = await ready();
   if (!db) return null;
-  const uid = await currentUserId();
-  const { data, error } = await db
-    .from('trips')
-    .select('id, app_state')
-    .eq('owner_id', uid!)
-    .order('updated_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) console.warn('[sync] load trip:', error.message);
+  const pick = (q: any) => q.select('id, owner_id, app_state');
+  let data: LoadedTrip | null = null;
+  if (preferId) {
+    const r = await pick(db.from('trips')).eq('id', preferId).maybeSingle();
+    data = r.data ?? null;
+  }
+  if (!data) {
+    const r = await pick(db.from('trips')).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+    if (r.error) console.warn('[sync] load trip:', r.error.message);
+    data = r.data ?? null;
+  }
   if (data) serverTrip = data.id;
-  return data ?? null;
+  return data;
+}
+
+/** 함께 여행하는 사람들 (나 포함). 이름은 프로필에서 */
+export type Member = {
+  id: string;
+  role: 'owner' | 'editor' | 'viewer';
+  name: string | null;
+  avatar: string | null;
+  me: boolean;
+};
+export async function tripMembers(tripId: string): Promise<Member[]> {
+  const db = await ready();
+  if (!db) return [];
+  const uid = await currentUserId();
+  const { data: ms } = await db.from('trip_members').select('user_id, role').eq('trip_id', tripId);
+  if (!ms?.length) return [];
+  const { data: ps } = await db
+    .from('profiles')
+    .select('id, display_name, avatar_url')
+    .in(
+      'id',
+      ms.map((m) => m.user_id),
+    );
+  const by = new Map((ps ?? []).map((p) => [p.id, p]));
+  return ms.map((m) => ({
+    id: m.user_id,
+    role: m.role,
+    name: by.get(m.user_id)?.display_name ?? null,
+    avatar: by.get(m.user_id)?.avatar_url ?? null,
+    me: m.user_id === uid,
+  }));
+}
+
+/** 같은 여행의 다른 사람이 일정을 바꾸면 onState, 사람이 들어오거나 나가면 onMembers */
+export function watchTrip(tripId: string, on: { onState: (s: Json) => void; onMembers: () => void }): () => void {
+  if (!supabase) return () => {};
+  const ch: RealtimeChannel = supabase
+    .channel(`trip-live:${tripId}`)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'trips', filter: `id=eq.${tripId}` }, (p) => {
+      const st = (p.new as { app_state?: Json | null })?.app_state;
+      if (st && st._client !== CLIENT_ID) on.onState(st);
+    })
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'trip_members', filter: `trip_id=eq.${tripId}` },
+      () => on.onMembers(),
+    )
+    .subscribe();
+  return () => {
+    supabase!.removeChannel(ch);
+  };
 }
 
 export function saveMyTrip(meta: TripInput, appState: Json, items: ItemInput[]) {
@@ -112,9 +175,10 @@ export function saveMyTrip(meta: TripInput, appState: Json, items: ItemInput[]) 
   return chain;
 }
 
-async function doSave(meta: TripInput, appState: Json, items: ItemInput[]) {
+async function doSave(meta: TripInput, state: Json, items: ItemInput[]) {
   const db = await ready();
   if (!db) return;
+  const appState = { ...state, _client: CLIENT_ID };
   if (!serverTrip) {
     const { data, error } = await db
       .from('trips')
@@ -197,10 +261,18 @@ export function subscribeTrip(tripId: string, onChange: (table: string, payload:
 
 /* ── 공유 · 초대 ────────────────────────────────── */
 /** 초대 링크용 토큰. 링크 = https://…/join/<token> 또는 michikusa://join/<token> */
-export async function createInvite(tripId: string, role: 'editor' | 'viewer' = 'editor'): Promise<string | null> {
+export async function createInvite(role: 'editor' | 'viewer' = 'editor', tripId?: string): Promise<string | null> {
   const db = await ready();
   if (!db) return null;
-  const { data } = await db.from('trip_invites').insert({ trip_id: tripId, role }).select('token').single();
+  await chain; // 막 로그인했으면 첫 저장(여행 만들기)이 끝날 때까지
+  const id = tripId ?? serverTrip;
+  if (!id) return null;
+  const { data, error } = await db
+    .from('trip_invites')
+    .insert({ trip_id: id, role, created_by: await currentUserId() })
+    .select('token')
+    .single();
+  if (error) console.warn('[sync] invite:', error.message);
   return data?.token ?? null;
 }
 
@@ -208,7 +280,12 @@ export async function joinTrip(token: string): Promise<string | null> {
   const db = await ready();
   if (!db) return null;
   const { data, error } = await db.rpc('join_trip', { invite: token });
-  return error ? null : (data as string);
+  if (error) {
+    console.warn('[sync] join:', error.message);
+    return null;
+  }
+  serverTrip = data as string;
+  return serverTrip;
 }
 
 /* ── 위치 공유 (기본 꺼짐, 여행 끝나면 서버가 자동으로 끔) ── */

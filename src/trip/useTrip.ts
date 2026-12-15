@@ -10,7 +10,18 @@
  * 실제 앱에서는 expo-location 의 지오펜스 이벤트가 arrive() 를 부르게 바꾸면 돼요.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { addStamp, forgetServerTrip, loadMyTrip, saveMyTrip, type ItemInput } from '../lib/sync';
+import {
+  addStamp,
+  forgetServerTrip,
+  joinTrip,
+  loadMyTrip,
+  saveMyTrip,
+  tripMembers,
+  watchTrip,
+  type ItemInput,
+  type Member,
+} from '../lib/sync';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { stampKindOf, type StampKind } from '../ui/StampArt';
 
 import { CONTENT, PLANS, TRIP_DATES, TRIP_TITLE, type StopContent } from '../data/daegu';
@@ -461,27 +472,96 @@ export function useTrip(dates: string[]) {
   );
 
   // ── 서버 저장 · 불러오기 (민 2026-12-16): 로그인하면 내 최근 여행을 불러오고, 바뀔 때마다 2초 뒤 저장 ──
+  // 함께 편집 (민 2026-12-16): 초대 링크로 들어온 여행도 같은 방법으로 열고, 다른 사람이 고치면 실시간으로 받아요
   const [synced, setSynced] = useState(false);
+  const [tripId, setTripId] = useState<string | null>(null);
+  const [members, setMembers] = useState<Member[]>([]);
+  // 서버에서 받은 내용의 저장 열쇠: 이것과 같으면 다시 올리지 않아요 (주고받기 반복 방지)
+  const remoteKey = useRef('');
+  const applyRemote = useCallback((saved: Partial<State>) => {
+    const { _client, ...rest } = saved as Partial<State> & { _client?: string };
+    void _client;
+    setS((x) => {
+      const m = { ...x, ...rest, popped: null, flash: null };
+      remoteKey.current = JSON.stringify({ ...Object.fromEntries(SAVE_KEYS.map((k) => [k, m[k]])), now: 0 });
+      return m;
+    });
+  }, []);
+  const openServerTrip = useCallback(
+    async (prefer?: string | null, quiet?: boolean) => {
+      const t = await loadMyTrip(prefer);
+      if (!t) return null;
+      setTripId(t.id);
+      await AsyncStorage.setItem('activeTrip', t.id).catch(() => {});
+      if (t.app_state) {
+        applyRemote(t.app_state as Partial<State>);
+        if (!quiet) emit({ type: 'snack', text: L('保存した旅程を読み込みました', '저장된 일정을 불러왔어요') });
+      }
+      return t.id;
+    },
+    [applyRemote, emit],
+  );
   useEffect(() => {
     if (!user) {
       forgetServerTrip();
       setSynced(false);
+      setTripId(null);
+      setMembers([]);
       return;
     }
     let alive = true;
-    loadMyTrip()
-      .then((t) => {
-        if (!alive || !t?.app_state) return;
-        const saved = t.app_state as Partial<State>;
-        setS((x) => ({ ...x, ...saved, popped: null, flash: null }));
-        emit({ type: 'snack', text: L('保存した旅程を読み込みました', '저장된 일정을 불러왔어요') });
-      })
+    AsyncStorage.getItem('activeTrip')
+      .then((prefer) => openServerTrip(prefer))
       .catch(() => {})
       .finally(() => alive && setSynced(true));
     return () => {
       alive = false;
     };
-  }, [user, emit]);
+  }, [user, openServerTrip]);
+  /** 초대 링크로 친구 여행에 들어가요. 성공하면 그 여행 id */
+  const joinByToken = useCallback(
+    async (token: string) => {
+      const id = await joinTrip(token);
+      if (!id) return null;
+      setSynced(false);
+      await openServerTrip(id, true);
+      setSynced(true);
+      return id;
+    },
+    [openServerTrip],
+  );
+  useEffect(() => {
+    if (!tripId) return;
+    let known = -1;
+    const refresh = () =>
+      tripMembers(tripId)
+        .then((ms) => {
+          // 누가 새로 들어오면 알려 줘요 (처음 불러올 때는 조용히)
+          if (known >= 0 && ms.length > known) {
+            const nw = ms.filter((m) => !m.me).slice(-1)[0];
+            const nm = nw?.name ?? '';
+            emit({
+              type: 'snack',
+              text: L(
+                nm ? `${nm}さんが旅程に参加しました` : '友だちが旅程に参加しました',
+                nm ? `${nm} 님이 일정에 합류했어요` : '친구가 일정에 합류했어요',
+              ),
+            });
+          }
+          known = ms.length;
+          setMembers(ms);
+        })
+        .catch(() => {});
+    refresh();
+    const stop = watchTrip(tripId, {
+      onState: (st) => {
+        applyRemote(st as Partial<State>);
+        emit({ type: 'snack', text: L('一緒に旅する人が旅程を更新しました', '함께 여행하는 사람이 일정을 고쳤어요') });
+      },
+      onMembers: refresh,
+    });
+    return stop;
+  }, [tripId, applyRemote, emit]);
   const saveState = useMemo(() => Object.fromEntries(SAVE_KEYS.map((k) => [k, s[k]])), [s]);
   // 시계(now)만 바뀐 건 저장 이유가 아니에요: now 를 뺀 내용이 바뀌었을 때만
   const saveKey = useMemo(() => JSON.stringify({ ...saveState, now: 0 }), [saveState]);
@@ -489,6 +569,8 @@ export function useTrip(dates: string[]) {
   latest.current = { saveState, plans, timelines, contentOf };
   useEffect(() => {
     if (!synced) return;
+    // 방금 서버에서 받은 내용이면 다시 올리지 않아요
+    if (saveKey === remoteKey.current) return;
     const t = setTimeout(() => {
       const { saveState: st, plans: ps, timelines: tls, contentOf: cOf } = latest.current;
       const items: ItemInput[] = ps.flatMap((p, d) =>
@@ -566,6 +648,9 @@ export function useTrip(dates: string[]) {
     answerAsk,
     user,
     setUser,
+    tripId,
+    members,
+    joinByToken,
     passport,
     setPassport,
     done,

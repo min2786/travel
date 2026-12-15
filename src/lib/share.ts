@@ -13,10 +13,42 @@ export type PdfRow = { day: number; date: string; time: string; name: string; no
 export const inviteLink = (token?: string | null) => Linking.createURL(token ? `join/${token}` : '');
 
 /** LINE 공유 화면 열기 (LINE 공식 URL 스킴, 앱이 없으면 웹 LINE) */
+export const lineShareUrl = (text: string) => `https://line.me/R/share?text=${encodeURIComponent(text)}`;
+
+/** 웹: 누른 순간 빈 창을 먼저 열어 둬요 (초대 링크를 만드는 동안 기다리면 브라우저가 팝업을 막아요) */
+export function preopenWindow(): { go: (url: string) => void } | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  const w = window.open('', '_blank');
+  if (!w) return null;
+  return {
+    go: (url) => {
+      try {
+        w.location.href = url;
+      } catch {
+        window.location.href = url;
+      }
+    },
+  };
+}
+
 export async function shareToLine(text: string) {
-  const url = `https://line.me/R/share?text=${encodeURIComponent(text)}`;
+  const url = lineShareUrl(text);
   try {
     await Linking.openURL(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 링크 복사: 웹은 클립보드, 앱은 시스템 공유 시트(복사 포함) */
+export async function copyText(text: string) {
+  try {
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+    await Share.share({ message: text });
     return true;
   } catch {
     return false;
