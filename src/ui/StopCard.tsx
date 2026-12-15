@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   mainPast: { backgroundColor: '#eef0f2' },
   artImg: { width: '100%', height: '100%' },
   artPast: { opacity: 0.5, filter: 'grayscale(1)' },
-  icon: { width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 40, height: 40, borderRadius: 11, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   timeCol: { width: 58, paddingTop: 9 },
   time: { fontSize: 16, fontWeight: '800', color: colors.navy, fontVariant: ['tabular-nums'] },
   delta: { fontSize: 11, fontWeight: '700', marginTop: 2 },
