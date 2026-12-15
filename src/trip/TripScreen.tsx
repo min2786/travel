@@ -207,9 +207,11 @@ export function TripScreen() {
     setSheet(null);
     trip.setUser(null);
     trip.reset();
-    AsyncStorage.removeItem('firstRunDone');
+    // 처음 화면처럼 로그인을 띄우지만, 다시 로그인하면 지역 고르기 없이 바로 일정으로 (시뮬레이터와 같게)
+    relogin.current = true;
     startFirstRun();
   };
+  const relogin = useRef(false);
   const afterLogin = useRef<(() => void) | null>(null);
   const [coEdit, setCoEdit] = useState(false);
   // 함께 쓰는 여행: crew = 동행 인원 (0 = 혼자), 여행 형식, 친구가 넣은 일정, 되돌리기 토스트
@@ -1386,6 +1388,10 @@ export function TripScreen() {
               loadLang().then((l) => (l ? setLang(l) : saveLang(lang)));
             }
             trip.setUser(p);
+            if (relogin.current) {
+              relogin.current = false;
+              firstRun.current = false;
+            }
             // 첫 실행: 지역 고르기를 바로 위에 띄우고, 로그인 화면은 그 밑에서 조금 뒤에 닫아요
             // (먼저 닫으면 0.5초 동안 메인 일정 화면이 비쳐 보였어요)
             if (firstRun.current) {
@@ -1402,6 +1408,10 @@ export function TripScreen() {
           }}
           onSkip={() => {
             afterLogin.current = null;
+            if (relogin.current) {
+              relogin.current = false;
+              firstRun.current = false;
+            }
             if (firstRun.current) {
               setRegion(true);
               setTimeout(() => setLogin(null), 450);
