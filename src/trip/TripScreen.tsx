@@ -84,6 +84,9 @@ import { useTaste } from './tasteStore';
 import { LangSheet } from './LangSheet';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 
+// 차례가 된 카드 위 여백: 도착 = 상자 바로 아래 12px, 이동 중 = 위 이동 줄(길찾기)까지 보이게
+const CARD_GAP_HERE = 12;
+const CARD_GAP_MOVING = 60;
 const NO_STOPS: never[] = [];
 
 /** GPS 도착 팝업 v2 머리 그림 (민 2026-12-15) */
@@ -272,14 +275,13 @@ export function TripScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   const viewH = useRef(500);
   const ys = useRef<Record<string, { y: number; h: number }>>({});
-  const scrollTo = useCallback((key: string) => {
+  const scrollTo = useCallback((key: string, gap?: number) => {
     const p = ys.current[key];
     if (!p) return;
-    // 가운데보다 조금 위 (카드 윗부분이 화면 높이의 약 28% 지점)
-    scroll.current?.scrollTo({
-      y: Math.max(0, p.y - viewH.current * 0.28),
-      animated: true,
-    });
+    // 카드: 머문 시간 상자 바로 아래에 오도록 (gap = 카드 위 여백, 민 2026-12-15)
+    // 그 밖: 가운데보다 조금 위 (윗부분이 화면 높이의 약 28% 지점)
+    const g = gap ?? (key.startsWith('card-') ? CARD_GAP_MOVING : viewH.current * 0.28);
+    scroll.current?.scrollTo({ y: Math.max(0, p.y - g), animated: true });
   }, []);
   const at = (key: string) => (e: LayoutChangeEvent) => {
     ys.current[key] = {
@@ -288,6 +290,14 @@ export function TripScreen() {
     };
   };
   const pendingScroll = useRef<string | null>(null);
+  // 도착해서 머문 시간 상자가 나오면 지금 카드를 상자 바로 아래로 (민 2026-12-15 스크린샷)
+  const stayShown = live && trip.here && !trip.finished && !trip.askPending;
+  const curCardId = trip.cur?.id;
+  useEffect(() => {
+    if (!stayShown || !curCardId) return;
+    const id = setTimeout(() => scrollTo(`card-${curCardId}`, CARD_GAP_HERE), 450);
+    return () => clearTimeout(id);
+  }, [stayShown, curCardId, scrollTo]);
   useEffect(() => {
     const k = pendingScroll.current;
     if (!k) return;
