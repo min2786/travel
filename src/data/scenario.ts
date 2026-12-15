@@ -283,6 +283,10 @@ export interface Ask {
   yes: [Localized, Localized];
   alt?: [Localized, Localized];
   no: [Localized, Localized];
+  /** 새 날 아침 버전: 해돋이 머리 + "새로운 날이 밝았어요" */
+  morning?: boolean;
+  /** 아침 인사(체크아웃 없는 날): 도장·GPS 표시 없음, 예 = 오늘 일정 보기 */
+  greet?: boolean;
 }
 
 export const ASK: Record<string, Ask> = {
@@ -295,7 +299,10 @@ export const ASK: Record<string, Ask> = {
       '비행기에서 내린 걸 확인했어요. 입국 심사를 마치면 여권에 첫 도장을 찍어 드릴게요.',
     ),
     yes: [L('はい、入国しました', '네, 입국했어요'), L('入国!', '입국!')],
-    no: [L('まだ審査中です', '아직 심사 중이에요'), L('審査が終わったらまた聞きますね', '입국 심사 끝나면 다시 물어볼게요')],
+    no: [
+      L('まだ審査中です', '아직 심사 중이에요'),
+      L('審査が終わったらまた聞きますね', '입국 심사 끝나면 다시 물어볼게요'),
+    ],
   },
   lug: {
     icon: 'bed-outline',
@@ -309,6 +316,22 @@ export const ASK: Record<string, Ask> = {
     alt: [L('荷物だけ預けました', '짐만 맡겼어요'), L('荷物OK', '짐 맡김')],
     no: [L('まだ外です', '아직 밖이에요'), L('宿の前に来たらまた聞きますね', '숙소 앞에 오면 다시 물어볼게요')],
   },
+  co: {
+    icon: 'bed-outline',
+    morning: true,
+    where: L('東城路の宿', '동성로 숙소'),
+    q: L('チェックアウトしましたか?', '체크아웃하셨나요?'),
+    d: L(
+      'おはようございます。今日のチェックアウトは11:00までです。大きな荷物はフロントに預けておけば、空港へ向かう前に受け取りに寄ればOKです。',
+      '좋은 아침이에요. 오늘은 체크아웃이 11:00까지예요. 큰 짐은 프런트에 맡겨 두면 공항 가기 전에 찾으러 들르면 돼요.',
+    ),
+    yes: [L('チェックアウト完了', '체크아웃 완료'), L('チェックアウト', '체크아웃')],
+    alt: [L('荷物を預けてチェックアウトしました', '짐 맡기고 체크아웃했어요'), L('荷物OK', '짐 맡김')],
+    no: [
+      L('まだ部屋です', '아직 방이에요'),
+      L('10:30にチェックアウトの時間をもう一度お知らせします', '10:30에 체크아웃 시간을 다시 알려 드릴게요'),
+    ],
+  },
   h1: {
     icon: 'bed-outline',
     where: L('東城路の宿', '동성로 숙소'),
@@ -318,7 +341,10 @@ export const ASK: Record<string, Ask> = {
       '오늘 일정은 여기까지예요. 도장을 찍고 내일 일정을 미리 보여드릴게요.',
     ),
     yes: [L('はい、今日はおしまい', '네, 오늘 마무리'), L('おやすみ', '굿밤')],
-    no: [L('もう少し遊びます', '조금 더 놀래요'), L('宿の近くで遅くまで開いている所を探しておきます', '숙소 근처 늦게까지 여는 곳을 찾아 둘게요')],
+    no: [
+      L('もう少し遊びます', '조금 더 놀래요'),
+      L('宿の近くで遅くまで開いている所を探しておきます', '숙소 근처 늦게까지 여는 곳을 찾아 둘게요'),
+    ],
   },
   fly: {
     icon: 'airplane-outline',
@@ -329,9 +355,37 @@ export const ASK: Record<string, Ask> = {
       '마지막 도장이에요. 여행 동안 모은 도장을 여권 페이지로 보여드릴게요.',
     ),
     yes: [L('手続き完了、出国!', '수속 완료, 출국!'), L('出国!', '출국!')],
-    no: [L('まだです', '아직이에요'), L('チェックインカウンターの場所をお知らせします', '수속 카운터 위치를 알려드릴게요')],
+    no: [
+      L('まだです', '아직이에요'),
+      L('チェックインカウンターの場所をお知らせします', '수속 카운터 위치를 알려드릴게요'),
+    ],
   },
 };
+
+/** 새 날 아침 인사 (첫 일정이 체크아웃이 아닌 날). 하루에 한 번, 첫 일정 약 1시간 전 이내에 앱을 처음 열 때. */
+export function greetAsk(
+  first: { time: string; name: Localized },
+  last: { time: string; name: Localized },
+  n: number,
+): Ask {
+  const strip = (x: string) => x.replace(/^(ランチ・|夕食・|점심 · |저녁 · )/, '');
+  return {
+    icon: 'bed-outline',
+    morning: true,
+    greet: true,
+    where: L('', ''),
+    q: L('楽しい旅を始めましょう!', '즐거운 여행을 시작하세요!'),
+    d: L(
+      `今日は${first.time} ${strip(first.name.ja)}からスタート。${n}か所に寄って、最後は${last.time} ${strip(last.name.ja)}です。今日もスタンプをたくさん集めましょう。`,
+      `오늘은 ${first.time} ${strip(first.name.ko)}부터 시작해요. ${n}곳을 들르고, 마지막은 ${last.time} ${strip(last.name.ko)}예요. 오늘도 도장 많이 모아 봐요.`,
+    ),
+    yes: [L('今日の予定を見る', '오늘 일정 보기'), L('', '')],
+    no: [
+      L('もう少し休みます', '조금 더 쉴래요'),
+      L('最初の予定の30分前にまたお知らせします', '첫 일정 30분 전에 다시 알려 드릴게요'),
+    ],
+  };
+}
 
 /** 내 주변 · 직접 찾기 · 3일차 후보 */
 export type NearCat = 'eat' | 'cafe' | 'see' | 'shop';
@@ -365,25 +419,184 @@ const taxi = (m: number): Leg => ({ mode: 'taxi', minutes: m });
 
 export const NEAR: Record<'air' | 'apsan' | 'town', NearPlace[]> = {
   air: [
-    np('n-fc', 'eat', '国際線フードコートのビビンバ', '국제선 푸드코트 비빔밥', L('徒歩2分', '도보 2분'), L('21:00まで', '21:00까지'), 'g', 12, walk(2), '21:00'),
-    np('n-cvs', 'shop', 'コンビニ・SIM/交通カード', '편의점 · 유심/교통카드', L('徒歩1分', '도보 1분'), L('24時間', '24시간'), 'g', 0, walk(1)),
-    np('n-fx', 'shop', '両替所', '환전소', L('徒歩3分', '도보 3분'), L('20:00まで', '20:00까지'), 'y', 0, walk(3), '20:00'),
-    np('n-taxi', 'see', 'タクシー乗り場', '택시 승강장', L('徒歩2分', '도보 2분'), L('いつでも', '언제나'), 'g', 0, walk(2)),
+    np(
+      'n-fc',
+      'eat',
+      '国際線フードコートのビビンバ',
+      '국제선 푸드코트 비빔밥',
+      L('徒歩2分', '도보 2분'),
+      L('21:00まで', '21:00까지'),
+      'g',
+      12,
+      walk(2),
+      '21:00',
+    ),
+    np(
+      'n-cvs',
+      'shop',
+      'コンビニ・SIM/交通カード',
+      '편의점 · 유심/교통카드',
+      L('徒歩1分', '도보 1분'),
+      L('24時間', '24시간'),
+      'g',
+      0,
+      walk(1),
+    ),
+    np(
+      'n-fx',
+      'shop',
+      '両替所',
+      '환전소',
+      L('徒歩3分', '도보 3분'),
+      L('20:00まで', '20:00까지'),
+      'y',
+      0,
+      walk(3),
+      '20:00',
+    ),
+    np(
+      'n-taxi',
+      'see',
+      'タクシー乗り場',
+      '택시 승강장',
+      L('徒歩2分', '도보 2분'),
+      L('いつでも', '언제나'),
+      'g',
+      0,
+      walk(2),
+    ),
   ],
   apsan: [
-    np('n-sunset', 'see', '前山 夕日展望台', '앞산 해넘이 전망대', L('徒歩10分', '도보 10분'), L('いつでも', '언제나'), 'g', 21, walk(10)),
-    np('n-apcafe', 'cafe', '前山カフェ通り', '앞산 카페거리', L('タクシー5分', '택시 5분'), L('22:00まで', '22:00까지'), 'g', 17, taxi(5), '22:00'),
-    np('n-anjirang', 'eat', '安芝廊コプチャン通り', '안지랑 곱창골목', L('タクシー10分', '택시 10분'), L('24:00まで', '24:00까지'), 'g', 41, taxi(10), '24:00'),
-    np('n-appark', 'see', '前山公園の散歩道', '앞산공원 산책길', L('徒歩5分', '도보 5분'), L('いつでも', '언제나'), 'g', 9, walk(5)),
+    np(
+      'n-sunset',
+      'see',
+      '前山 夕日展望台',
+      '앞산 해넘이 전망대',
+      L('徒歩10分', '도보 10분'),
+      L('いつでも', '언제나'),
+      'g',
+      21,
+      walk(10),
+    ),
+    np(
+      'n-apcafe',
+      'cafe',
+      '前山カフェ通り',
+      '앞산 카페거리',
+      L('タクシー5分', '택시 5분'),
+      L('22:00まで', '22:00까지'),
+      'g',
+      17,
+      taxi(5),
+      '22:00',
+    ),
+    np(
+      'n-anjirang',
+      'eat',
+      '安芝廊コプチャン通り',
+      '안지랑 곱창골목',
+      L('タクシー10分', '택시 10분'),
+      L('24:00まで', '24:00까지'),
+      'g',
+      41,
+      taxi(10),
+      '24:00',
+    ),
+    np(
+      'n-appark',
+      'see',
+      '前山公園の散歩道',
+      '앞산공원 산책길',
+      L('徒歩5分', '도보 5분'),
+      L('いつでも', '언제나'),
+      'g',
+      9,
+      walk(5),
+    ),
   ],
   town: [
-    np('n-napjak', 'eat', 'ナプチャクマンドゥの店', '납작만두 가게', L('徒歩3分', '도보 3분'), L('23:00まで', '23:00까지'), 'g', 19, walk(3), '23:00'),
-    np('n-hanok', 'cafe', '韓屋カフェ', '한옥 카페', L('徒歩4分', '도보 4분'), L('22:00まで', '22:00까지'), 'g', 17, walk(4), '22:00'),
-    np('n-chungna', 'see', '青蘿の丘', '청라언덕', L('徒歩10分', '도보 10분'), L('いつでも', '언제나'), 'g', 28, walk(10)),
-    np('n-yak', 'see', '薬令市 韓医薬博物館', '약령시 한의약박물관', L('徒歩8分', '도보 8분'), L('18:00まで', '18:00까지'), 'y', 13, walk(8), '18:00'),
-    np('n-suseong', 'see', '寿城池の夜景', '수성못 야경', L('タクシー20分', '택시 20분'), L('いつでも', '언제나'), 'g', 33, taxi(20)),
-    np('n-zakka', 'shop', '東城路の雑貨店', '동성로 소품숍', L('徒歩2分', '도보 2분'), L('21:00まで', '21:00까지'), 'g', 11, walk(2), '21:00'),
-    np('n-83', 'see', '83タワー 夜景', '83타워 야경', L('タクシー15分', '택시 15분'), L('22:00まで', '22:00까지'), 'g', 25, taxi(15), '22:00'),
+    np(
+      'n-napjak',
+      'eat',
+      'ナプチャクマンドゥの店',
+      '납작만두 가게',
+      L('徒歩3分', '도보 3분'),
+      L('23:00まで', '23:00까지'),
+      'g',
+      19,
+      walk(3),
+      '23:00',
+    ),
+    np(
+      'n-hanok',
+      'cafe',
+      '韓屋カフェ',
+      '한옥 카페',
+      L('徒歩4分', '도보 4분'),
+      L('22:00まで', '22:00까지'),
+      'g',
+      17,
+      walk(4),
+      '22:00',
+    ),
+    np(
+      'n-chungna',
+      'see',
+      '青蘿の丘',
+      '청라언덕',
+      L('徒歩10分', '도보 10분'),
+      L('いつでも', '언제나'),
+      'g',
+      28,
+      walk(10),
+    ),
+    np(
+      'n-yak',
+      'see',
+      '薬令市 韓医薬博物館',
+      '약령시 한의약박물관',
+      L('徒歩8分', '도보 8분'),
+      L('18:00まで', '18:00까지'),
+      'y',
+      13,
+      walk(8),
+      '18:00',
+    ),
+    np(
+      'n-suseong',
+      'see',
+      '寿城池の夜景',
+      '수성못 야경',
+      L('タクシー20分', '택시 20분'),
+      L('いつでも', '언제나'),
+      'g',
+      33,
+      taxi(20),
+    ),
+    np(
+      'n-zakka',
+      'shop',
+      '東城路の雑貨店',
+      '동성로 소품숍',
+      L('徒歩2分', '도보 2분'),
+      L('21:00まで', '21:00까지'),
+      'g',
+      11,
+      walk(2),
+      '21:00',
+    ),
+    np(
+      'n-83',
+      'see',
+      '83タワー 夜景',
+      '83타워 야경',
+      L('タクシー15分', '택시 15분'),
+      L('22:00まで', '22:00까지'),
+      'g',
+      25,
+      taxi(15),
+      '22:00',
+    ),
   ],
 };
 
@@ -409,22 +622,91 @@ export function modeOptions(leg: Leg, toAirport: boolean): ModeOption[] {
   const m = leg.minutes;
   if (toAirport)
     return [
-      { emoji: '🚕', name: L('タクシー (カカオT)', '택시 (카카오 T)'), desc: L(`約${m}分・15,000ウォン前後`, `약 ${m}분 · 15,000원 안팎`), tone: 'g', leg: { mode: 'taxi', minutes: m } },
-      { emoji: '🚇', name: L('地下鉄1号線+徒歩', '지하철 1호선 + 도보'), desc: L('約40分・1,500ウォン・峨洋橋駅から徒歩', '약 40분 · 1,500원 · 아양교역에서 도보'), tone: 'y', leg: { mode: 'subway', minutes: 40 } },
-      { emoji: '🚌', name: L('急行バス', '급행버스'), desc: L('約45分・1,500ウォン・配車15分', '약 45분 · 1,500원 · 배차 15분'), tone: 'y', leg: { mode: 'bus', minutes: 45 } },
+      {
+        emoji: '🚕',
+        name: L('タクシー (カカオT)', '택시 (카카오 T)'),
+        desc: L(`約${m}分・15,000ウォン前後`, `약 ${m}분 · 15,000원 안팎`),
+        tone: 'g',
+        leg: { mode: 'taxi', minutes: m },
+      },
+      {
+        emoji: '🚇',
+        name: L('地下鉄1号線+徒歩', '지하철 1호선 + 도보'),
+        desc: L('約40分・1,500ウォン・峨洋橋駅から徒歩', '약 40분 · 1,500원 · 아양교역에서 도보'),
+        tone: 'y',
+        leg: { mode: 'subway', minutes: 40 },
+      },
+      {
+        emoji: '🚌',
+        name: L('急行バス', '급행버스'),
+        desc: L('約45分・1,500ウォン・配車15分', '약 45분 · 1,500원 · 배차 15분'),
+        tone: 'y',
+        leg: { mode: 'bus', minutes: 45 },
+      },
     ];
   if (leg.mode === 'walk' && m <= 12)
     return [
-      { emoji: '🚶', name: L('徒歩', '도보'), desc: L(`${m}分・無料`, `${m}분 · 무료`), tone: 'g', leg: { mode: 'walk', minutes: m } },
-      { emoji: '🚲', name: L('シェア自転車', '공유 자전거'), desc: L(`約${Math.max(3, Math.round(m / 2))}分・1,000ウォン前後`, `약 ${Math.max(3, Math.round(m / 2))}분 · 1,000원 안팎`), tone: 'g', leg: { mode: 'walk', minutes: Math.max(3, Math.round(m / 2)) } },
-      { emoji: '🚕', name: L('タクシー (カカオT)', '택시 (카카오 T)'), desc: L('約4分・4,800ウォン前後', '약 4분 · 4,800원 안팎'), tone: 'g', leg: { mode: 'taxi', minutes: 4 } },
+      {
+        emoji: '🚶',
+        name: L('徒歩', '도보'),
+        desc: L(`${m}分・無料`, `${m}분 · 무료`),
+        tone: 'g',
+        leg: { mode: 'walk', minutes: m },
+      },
+      {
+        emoji: '🚲',
+        name: L('シェア自転車', '공유 자전거'),
+        desc: L(
+          `約${Math.max(3, Math.round(m / 2))}分・1,000ウォン前後`,
+          `약 ${Math.max(3, Math.round(m / 2))}분 · 1,000원 안팎`,
+        ),
+        tone: 'g',
+        leg: { mode: 'walk', minutes: Math.max(3, Math.round(m / 2)) },
+      },
+      {
+        emoji: '🚕',
+        name: L('タクシー (カカオT)', '택시 (카카오 T)'),
+        desc: L('約4分・4,800ウォン前後', '약 4분 · 4,800원 안팎'),
+        tone: 'g',
+        leg: { mode: 'taxi', minutes: 4 },
+      },
     ];
   return [
-    { emoji: '🚕', name: L('タクシー (カカオT)', '택시 (카카오 T)'), desc: L(`約${m}分・すぐ出発`, `약 ${m}분 · 바로 출발`), tone: 'g', leg: { mode: 'taxi', minutes: m } },
-    { emoji: '🚇', name: L('地下鉄', '지하철'), desc: L(`約${m + 10}分・1,500ウォン`, `약 ${m + 10}분 · 1,500원`), tone: 'g', leg: { mode: 'subway', minutes: m + 10 } },
-    { emoji: '🚌', name: L('市内バス', '시내버스'), desc: L(`約${m + 20}分・1,500ウォン・配車15~20分`, `약 ${m + 20}분 · 1,500원 · 배차 15~20분`), tone: 'y', leg: { mode: 'bus', minutes: m + 20 } },
-    { emoji: '🚗', name: L('レンタカー', '렌터카'), desc: L(`約${m}分・駐車10分・国際免許が必要`, `약 ${m}분 · 주차 10분 · 국제면허 필요`), tone: 'y', leg: { mode: 'taxi', minutes: m + 10 } },
-    { emoji: '🚶', name: L('徒歩', '도보'), desc: L(`約${m * 4}分`, `약 ${m * 4}분`), tone: 'r', leg: { mode: 'walk', minutes: m * 4 } },
+    {
+      emoji: '🚕',
+      name: L('タクシー (カカオT)', '택시 (카카오 T)'),
+      desc: L(`約${m}分・すぐ出発`, `약 ${m}분 · 바로 출발`),
+      tone: 'g',
+      leg: { mode: 'taxi', minutes: m },
+    },
+    {
+      emoji: '🚇',
+      name: L('地下鉄', '지하철'),
+      desc: L(`約${m + 10}分・1,500ウォン`, `약 ${m + 10}분 · 1,500원`),
+      tone: 'g',
+      leg: { mode: 'subway', minutes: m + 10 },
+    },
+    {
+      emoji: '🚌',
+      name: L('市内バス', '시내버스'),
+      desc: L(`約${m + 20}分・1,500ウォン・配車15~20分`, `약 ${m + 20}분 · 1,500원 · 배차 15~20분`),
+      tone: 'y',
+      leg: { mode: 'bus', minutes: m + 20 },
+    },
+    {
+      emoji: '🚗',
+      name: L('レンタカー', '렌터카'),
+      desc: L(`約${m}分・駐車10分・国際免許が必要`, `약 ${m}분 · 주차 10분 · 국제면허 필요`),
+      tone: 'y',
+      leg: { mode: 'taxi', minutes: m + 10 },
+    },
+    {
+      emoji: '🚶',
+      name: L('徒歩', '도보'),
+      desc: L(`約${m * 4}分`, `약 ${m * 4}분`),
+      tone: 'r',
+      leg: { mode: 'walk', minutes: m * 4 },
+    },
   ];
 }
 
@@ -433,10 +715,37 @@ export function mapLinks(destKo: string, mode: Leg['mode']) {
   const q = encodeURIComponent(`${destKo.replace(/^(점심|저녁) · /, '')} 대구`);
   const tm = mode === 'walk' ? 'walking' : mode === 'taxi' ? 'driving' : 'transit';
   return [
-    { name: 'NAVER', color: '#03a94d', mark: 'N', desc: L('日本語対応・おすすめ', '일본어 지원 · 추천'), url: `https://map.naver.com/p/search/${q}` },
-    { name: 'KakaoMap', color: '#fee500', fg: '#3c1e1e', mark: 'K', desc: L('バス到着情報', '버스 도착 정보'), url: `https://map.kakao.com/?q=${q}` },
-    { name: 'Google', color: '#4285f4', mark: 'G', desc: L('公共交通中心', '대중교통 위주'), url: `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=${tm}` },
-    { name: 'Kakao T', color: '#ffcd00', fg: '#1f2d3d', mark: 'T', desc: L('タクシー配車・海外カード', '택시 호출 · 해외카드'), url: 'https://t.kakao.com/', taxiOnly: true },
+    {
+      name: 'NAVER',
+      color: '#03a94d',
+      mark: 'N',
+      desc: L('日本語対応・おすすめ', '일본어 지원 · 추천'),
+      url: `https://map.naver.com/p/search/${q}`,
+    },
+    {
+      name: 'KakaoMap',
+      color: '#fee500',
+      fg: '#3c1e1e',
+      mark: 'K',
+      desc: L('バス到着情報', '버스 도착 정보'),
+      url: `https://map.kakao.com/?q=${q}`,
+    },
+    {
+      name: 'Google',
+      color: '#4285f4',
+      mark: 'G',
+      desc: L('公共交通中心', '대중교통 위주'),
+      url: `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=${tm}`,
+    },
+    {
+      name: 'Kakao T',
+      color: '#ffcd00',
+      fg: '#1f2d3d',
+      mark: 'T',
+      desc: L('タクシー配車・海外カード', '택시 호출 · 해외카드'),
+      url: 'https://t.kakao.com/',
+      taxiOnly: true,
+    },
   ];
 }
 
@@ -451,6 +760,7 @@ export const MAP_POS: Record<string, [number, number]> = {
   dinner: [92, 466],
   oy: [240, 330],
   h1: [168, 262],
+  co: [168, 262],
   seomun: [84, 286],
   lunch2: [168, 344],
   cafe: [300, 486],
@@ -482,7 +792,10 @@ export function verdict(k: number, p: NearPlace, arrival?: string, departure?: s
     return {
       tone: 'r',
       label: L('難しそうです', '어려울 것 같아요'),
-      why: L(`${hhmm(start)}に着くとほぼ閉店(${hhmm(p.close)})です`, `${hhmm(start)}에 도착하면 거의 마감(${hhmm(p.close)})이에요`),
+      why: L(
+        `${hhmm(start)}に着くとほぼ閉店(${hhmm(p.close)})です`,
+        `${hhmm(start)}에 도착하면 거의 마감(${hhmm(p.close)})이에요`,
+      ),
     };
   const leave = d3Leave(departure);
   if (leave === undefined)
@@ -491,7 +804,10 @@ export function verdict(k: number, p: NearPlace, arrival?: string, departure?: s
       label: L('いいですね', '좋아요'),
       why:
         p.close !== undefined
-          ? L(`${hhmm(p.close)}まで営業・出国を入れると時間も一緒に見ます`, `${hhmm(p.close)}까지 열어요 · 출국을 넣으면 시간도 같이 봐 드려요`)
+          ? L(
+              `${hhmm(p.close)}まで営業・出国を入れると時間も一緒に見ます`,
+              `${hhmm(p.close)}까지 열어요 · 출국을 넣으면 시간도 같이 봐 드려요`,
+            )
           : L('出国を入れると時間も一緒に見ます', '출국 일정을 넣으면 시간도 같이 봐 드려요'),
     };
   const trav = p.leg.minutes >= 15 ? 25 : 10;
@@ -500,7 +816,10 @@ export function verdict(k: number, p: NearPlace, arrival?: string, departure?: s
     return {
       tone: 'r',
       label: L('難しそうです', '어려울 것 같아요'),
-      why: L(`空港へ出る時間(${hhmm(leave)})に間に合いません・${hhmm(end)}に終わります`, `공항 갈 시간(${hhmm(leave)})에 못 맞춰요 · ${hhmm(end)}에 끝나요`),
+      why: L(
+        `空港へ出る時間(${hhmm(leave)})に間に合いません・${hhmm(end)}に終わります`,
+        `공항 갈 시간(${hhmm(leave)})에 못 맞춰요 · ${hhmm(end)}에 끝나요`,
+      ),
     };
   if (end > limit - 30)
     return {
@@ -512,7 +831,10 @@ export function verdict(k: number, p: NearPlace, arrival?: string, departure?: s
   return {
     tone: 'g',
     label: L('いいですね', '좋아요'),
-    why: L(`空港へ出る(${hhmm(leave)})まで${Math.floor(r / 60)}時間${r % 60}分の余裕`, `공항 갈 시간(${hhmm(leave)})까지 ${Math.floor(r / 60)}시간 ${r % 60}분 여유`),
+    why: L(
+      `空港へ出る(${hhmm(leave)})まで${Math.floor(r / 60)}時間${r % 60}分の余裕`,
+      `공항 갈 시간(${hhmm(leave)})까지 ${Math.floor(r / 60)}시간 ${r % 60}분 여유`,
+    ),
   };
 }
 
@@ -531,24 +853,85 @@ export function aiPicks(pos: number, list: NearPlace[], all: NearPlace[]): { pla
     if (p && !have.has(id) && !out.some((o) => o.place.id === id) && out.length < 3) out.push({ place: p, why });
   };
   if (!list.length) {
-    add('n-chungna', L('最初は宿(東城路)から近い所から。午前10時台は人が少なく写真向きです。', '첫 일정은 숙소(동성로)에서 가까운 곳부터. 오전 10시대는 사람이 적어 사진 찍기 좋아요.'));
-    add('n-hanok', L('ゆっくり始めたいなら宿の近くの韓屋カフェで朝ごはんを。地元の人17人がおすすめ。', '천천히 시작하고 싶다면 숙소 근처 한옥 카페에서 아침을. 현지인 17명이 추천했어요.'));
+    add(
+      'n-chungna',
+      L(
+        '最初は宿(東城路)から近い所から。午前10時台は人が少なく写真向きです。',
+        '첫 일정은 숙소(동성로)에서 가까운 곳부터. 오전 10시대는 사람이 적어 사진 찍기 좋아요.',
+      ),
+    );
+    add(
+      'n-hanok',
+      L(
+        'ゆっくり始めたいなら宿の近くの韓屋カフェで朝ごはんを。地元の人17人がおすすめ。',
+        '천천히 시작하고 싶다면 숙소 근처 한옥 카페에서 아침을. 현지인 17명이 추천했어요.',
+      ),
+    );
   }
   if (mins >= 1020) {
-    add('n-suseong', L(`${hhmm(mins)}ごろには日が沈んでライトアップ。いつでも行けます。`, `${hhmm(mins)} 무렵이면 해가 지고 조명이 켜져요. 언제든 갈 수 있어요.`));
-    add('n-83', L('大邱の夜景といえばここ。タクシー15分、地元の人25人がおすすめ。', '대구 야경 하면 여기. 택시 15분, 현지인 25명이 추천했어요.'));
+    add(
+      'n-suseong',
+      L(
+        `${hhmm(mins)}ごろには日が沈んでライトアップ。いつでも行けます。`,
+        `${hhmm(mins)} 무렵이면 해가 지고 조명이 켜져요. 언제든 갈 수 있어요.`,
+      ),
+    );
+    add(
+      'n-83',
+      L(
+        '大邱の夜景といえばここ。タクシー15分、地元の人25人がおすすめ。',
+        '대구 야경 하면 여기. 택시 15분, 현지인 25명이 추천했어요.',
+      ),
+    );
   }
   if (prev && (prev.cat === 'see' || prev.cat === 'shop')) {
-    add('n-napjak', L(`前の予定「${prev.name.ja}」のあとにおやつタイム。徒歩3分です。`, `앞 일정 '${prev.name.ko}' 다음엔 간식 타임. 도보 3분이에요.`));
-    add('n-hanok', L(`「${prev.name.ja}」のあとはひと休み。歩いて4分です。`, `'${prev.name.ko}' 다음엔 잠깐 쉬어 가요. 걸어서 4분이에요.`));
+    add(
+      'n-napjak',
+      L(
+        `前の予定「${prev.name.ja}」のあとにおやつタイム。徒歩3分です。`,
+        `앞 일정 '${prev.name.ko}' 다음엔 간식 타임. 도보 3분이에요.`,
+      ),
+    );
+    add(
+      'n-hanok',
+      L(
+        `「${prev.name.ja}」のあとはひと休み。歩いて4分です。`,
+        `'${prev.name.ko}' 다음엔 잠깐 쉬어 가요. 걸어서 4분이에요.`,
+      ),
+    );
   }
   if (prev && prev.cat === 'eat') {
-    add('n-chungna', L(`食後の散歩コース。「${prev.name.ja}」から歩いて行けます。`, `식사 후 산책 코스. '${prev.name.ko}'에서 걸어서 갈 수 있어요.`));
+    add(
+      'n-chungna',
+      L(
+        `食後の散歩コース。「${prev.name.ja}」から歩いて行けます。`,
+        `식사 후 산책 코스. '${prev.name.ko}'에서 걸어서 갈 수 있어요.`,
+      ),
+    );
   }
-  if (next && next.cat === 'eat') add('n-zakka', L(`次の「${next.name.ja}」の前に軽く見物。同じ通りです。`, `다음 일정 '${next.name.ko}' 전에 가볍게 구경. 같은 길에 있어요.`));
+  if (next && next.cat === 'eat')
+    add(
+      'n-zakka',
+      L(
+        `次の「${next.name.ja}」の前に軽く見物。同じ通りです。`,
+        `다음 일정 '${next.name.ko}' 전에 가볍게 구경. 같은 길에 있어요.`,
+      ),
+    );
   if (mins >= 690 && mins <= 810 && (!prev || prev.cat !== 'eat'))
-    add('n-anjirang', L(`${hhmm(mins)}はお昼の時間。地元の人41人がおすすめのコプチャン通りです。`, `${hhmm(mins)}는 점심 시간이에요. 현지인 41명이 추천한 곱창골목이에요.`));
-  add('n-83', L('今回の旅でまだ行っていない大邱の定番スポットです。', '이번 여행에서 아직 안 가 본 대구 대표 명소예요.'));
-  add('n-zakka', L('おみやげをまだ買っていないならここで。21:00まで。', '기념품을 아직 못 샀다면 여기서. 21:00까지 열어요.'));
+    add(
+      'n-anjirang',
+      L(
+        `${hhmm(mins)}はお昼の時間。地元の人41人がおすすめのコプチャン通りです。`,
+        `${hhmm(mins)}는 점심 시간이에요. 현지인 41명이 추천한 곱창골목이에요.`,
+      ),
+    );
+  add(
+    'n-83',
+    L('今回の旅でまだ行っていない大邱の定番スポットです。', '이번 여행에서 아직 안 가 본 대구 대표 명소예요.'),
+  );
+  add(
+    'n-zakka',
+    L('おみやげをまだ買っていないならここで。21:00まで。', '기념품을 아직 못 샀다면 여기서. 21:00까지 열어요.'),
+  );
   return out;
 }

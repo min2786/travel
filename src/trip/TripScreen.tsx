@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AppState,
   Animated,
   Dimensions,
   Image,
@@ -26,7 +27,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TRIP_DATES } from '../data/daegu';
 import { DETAILS, type PlaceDetail } from '../data/daeguDetails';
-import { ASK, CTX, NEAR_KIND, areaOf, type NearPlace } from '../data/scenario';
+import { ASK, CTX, NEAR_KIND, areaOf, greetAsk, type Ask, type NearPlace } from '../data/scenario';
 import { fmt, mustLeaveBy, type StopKind, type TimelineStop } from '../engine';
 import { useI18n, type Localized, type StringKey } from '../i18n';
 import { PlaceSheet } from '../ui/PlaceSheet';
@@ -53,7 +54,6 @@ import {
   type TripType,
 } from './Group';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
-import { YoriIcon } from './Brand';
 import { AiBox, AlertBox, Reviews, type ReviewState } from './Inline';
 import { MapOverlay } from './MapOverlay';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
@@ -234,6 +234,35 @@ export function TripScreen() {
     } else if (!lastOfDay) pendingScroll.current = `card-${trip.plans[trip.d].stops[trip.i + 1].id}`;
   };
   // GPS 확인창에서 "네"를 누르면 같은 동작
+  // 새 날 아침 인사 (체크아웃 없는 날): 하루에 한 번, 첫 일정 약 1시간 전 이내에 앱을 처음 열 때 (시안 2026-12-15)
+  const [greet, setGreet] = useState<Ask | null>(null);
+  const greeted = useRef<Set<number>>(new Set());
+  const showGreet = (force = false) => {
+    const d = trip.d;
+    if (!force && greeted.current.has(d)) return;
+    const tl = trip.timelines[d]?.stops.filter((x) => x.stop.id !== 'co') ?? [];
+    if (!tl.length) return;
+    const first = tl[0];
+    const last = tl[tl.length - 1];
+    if (!force && (trip.plans[d].stops[0]?.id === 'co' || ASK[first.stop.id])) return;
+    if (!force && (trip.now < first.start - 60 || trip.now > first.start || trip.i > 0)) return;
+    greeted.current.add(d);
+    setGreet(
+      greetAsk(
+        { time: fmt(first.start), name: trip.contentOf(first.stop.id).name },
+        { time: fmt(last.start), name: trip.contentOf(last.stop.id).name },
+        tl.length,
+      ),
+    );
+  };
+  const showGreetRef = useRef(showGreet);
+  showGreetRef.current = showGreet;
+  useEffect(() => {
+    showGreetRef.current();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && showGreetRef.current());
+    return () => sub.remove();
+  }, [trip.d]);
+
   const answer = (k: 'y' | 'a' | 'n') => {
     if (k !== 'n' && trip.cur) {
       const p = trip.plans[trip.d].stops;
@@ -334,9 +363,11 @@ export function TripScreen() {
       ? t('arrived')
       : lastStop
         ? t('doneDepart')
-        : trip.cur
-          ? t(doneLabel(trip.cur.kind))
-          : '';
+        : trip.cur?.id === 'co'
+          ? tx('チェックアウトしました', '체크아웃했어요')
+          : trip.cur
+            ? t(doneLabel(trip.cur.kind))
+            : '';
   let mainDisabled = false;
   if (shownDay === 2) {
     if (trip.d3.locked) {
@@ -421,7 +452,7 @@ export function TripScreen() {
       const c = trip.contentOf(id);
       const ctx = isCur && trip.here ? CTX[id] : undefined;
       const next = items[k + 1];
-      const plain = /^(ap|lug|h1|bag|fly)$/.test(id);
+      const plain = /^(ap|lug|co|h1|bag|fly)$/.test(id);
       const isMine = (it?: TimelineStop) => !!it && (it.stop.kind === 'shop' || it.stop.kind === 'cafe');
       const sep = crew > 0 && tripType === 'sep';
       const mine = sep && isMine(item);
@@ -472,10 +503,10 @@ export function TripScreen() {
                 }
                 below={below}
                 onOpen={() => {
-                  if (!/^(ap|lug|h1|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
+                  if (!/^(ap|lug|co|h1|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
                 }}
                 footer={
-                  (done || isCur) && !/^(ap|lug|h1|bag|fly)$/.test(id) ? (
+                  (done || isCur) && !/^(ap|lug|co|h1|bag|fly)$/.test(id) ? (
                     <Reviews
                       id={id}
                       content={c}
@@ -544,7 +575,8 @@ export function TripScreen() {
             }}
             accessibilityLabel={t('yorimichi')}
           >
-            <YoriIcon color={menu === 'br' ? '#fff' : colors.coral} />
+            {/* 들르기 아이콘: 3D 그라데이션 이미지 (민 2026-12-15) */}
+            <Image source={require('../../assets/yori-icon.png')} style={{ width: 24, height: 24 }} />
           </Pressable>
           <Pressable
             style={[styles.accBtn, trip.user && { borderWidth: 0, backgroundColor: '#e8784f' }]}
@@ -744,7 +776,13 @@ export function TripScreen() {
           >
             <Ionicons name="ellipsis-horizontal" size={22} color={colors.navy} />
           </Pressable>
-          <Pressable onPress={() => trip.fastForward(15)} style={styles.clock} disabled={!trip.here || trip.finished}>
+          <Pressable
+            onPress={() => trip.here && trip.fastForward(15)}
+            // 시연용: 길게 누르면 새 날 아침 인사 (체크아웃 없는 날 버전)
+            onLongPress={() => showGreet(true)}
+            style={styles.clock}
+            disabled={trip.finished}
+          >
             <Text style={styles.clockLabel} numberOfLines={1}>
               {t('demoClock')}
             </Text>
@@ -1075,7 +1113,20 @@ export function TripScreen() {
           a={ASK[trip.ask]}
           color={trip.contentOf(trip.ask).stampColor}
           date={DATES[trip.d]}
+          day={trip.d + 1}
           onAnswer={answer}
+        />
+      ) : greet ? (
+        <AskDialog
+          a={greet}
+          color={colors.coral}
+          date={DATES[trip.d]}
+          day={trip.d + 1}
+          onAnswer={(k) => {
+            setGreet(null);
+            if (k === 'n') note(greet.no[1].ja, greet.no[1].ko);
+            else if (trip.cur) scrollTo(`card-${trip.cur.id}`);
+          }}
         />
       ) : null}
 
@@ -1437,13 +1488,7 @@ function NowPanel({
         <Text style={styles.nowRight} numberOfLines={1}>
           {right}
         </Text>
-        <Pressable
-          onPress={onToggle}
-          hitSlop={10}
-          style={[styles.foldBtn, { boxShadow: '0 2px 0 rgba(0,0,0,0.25)' }]}
-          accessibilityRole="button"
-          testID="now-fold"
-        >
+        <Pressable onPress={onToggle} hitSlop={10} style={styles.foldBtn} accessibilityRole="button" testID="now-fold">
           <Text style={styles.foldText}>{t('fold')}</Text>
           <Ionicons name="chevron-up" size={14} color="#fff" />
         </Pressable>
@@ -1493,19 +1538,19 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fde8e4',
+    backgroundColor: '#fde6e1',
   },
-  iconBtnOn: { backgroundColor: colors.coral },
+  iconBtnOn: { backgroundColor: '#f9c9be' },
   accBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     borderWidth: 1.5,
-    borderColor: '#9aa3ad',
-    borderStyle: 'dashed',
+    borderColor: '#cfd4da',
+    backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 2,
+    marginLeft: 6,
   },
   accIn: { color: '#fff', fontWeight: '900', fontSize: 14 },
   dayStrip: {

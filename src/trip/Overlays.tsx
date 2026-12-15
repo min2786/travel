@@ -3,6 +3,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { SvgXml } from 'react-native-svg';
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -37,16 +38,21 @@ function useFadeIn() {
   return v;
 }
 
+const SUNRISE =
+  '<svg width="170" height="96" viewBox="0 0 170 96"><g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"><path d="M85 8v12M47 22l8 9M123 22l-8 9M28 50h12M142 50h-12"/></g><circle cx="85" cy="70" r="30" fill="#fff6d8"/><path d="M0 70h170v26H0z" fill="#ff8a6a" opacity=".55"/><path d="M0 78c28-8 56 6 85 0s57-10 85 0v18H0z" fill="#f06a72"/></svg>';
+
 /** GPS 도착 확인 창 (입국하셨나요? / 체크인하셨나요? …) */
 export function AskDialog({
   a,
   color,
   date,
+  day,
   onAnswer,
 }: {
   a: Ask;
   color: string;
   date: string;
+  day?: number;
   onAnswer: (k: 'y' | 'a' | 'n') => void;
 }) {
   const { pick, tx } = useI18n();
@@ -60,14 +66,41 @@ export function AskDialog({
   return (
     <Animated.View style={[StyleSheet.absoluteFill, o.dim, { opacity: v }]}>
       <Animated.View style={[o.ask, { transform: [{ scale }] }]}>
-        <LinearGradient colors={['#2f6f9f', colors.navy]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={o.askImg}>
-          <Ionicons name={a.icon} size={42} color="#fff" />
-          <View style={o.askStamp}>
-            <Stamp text={pick(a.yes[1])} date={date} color={color} size={74} rotate={-12} />
-          </View>
-        </LinearGradient>
+        {a.morning ? (
+          // 새 날 아침: 복숭아빛→분홍 해돋이 (시안 2026-12-15)
+          <LinearGradient colors={['#ffd58f', '#ffab74', '#f6798a']} locations={[0, 0.55, 1]} style={o.askImg}>
+            <View style={o.askSun}>
+              <SvgXml xml={SUNRISE} width={170} height={96} />
+            </View>
+            {a.greet ? null : (
+              <View style={o.askStamp}>
+                <Stamp text={pick(a.yes[1])} date={date} color={color} size={74} rotate={-12} />
+              </View>
+            )}
+          </LinearGradient>
+        ) : (
+          <LinearGradient
+            colors={['#2f6f9f', colors.navy]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={o.askImg}
+          >
+            <Ionicons name={a.icon} size={42} color="#fff" />
+            <View style={o.askStamp}>
+              <Stamp text={pick(a.yes[1])} date={date} color={color} size={74} rotate={-12} />
+            </View>
+          </LinearGradient>
+        )}
         <View style={o.askBody}>
-          <GpsBadge text={`${tx('GPS確認済み', 'GPS 확인됨')} · ${pick(a.where)}`} />
+          {a.morning ? (
+            <Text style={o.askMk}>
+              {tx(
+                `☀ 新しい一日が始まりました・${day ?? 1}日目 ${date}`,
+                `☀ 새로운 날이 밝았어요 · ${day ?? 1}일차 ${date}`,
+              )}
+            </Text>
+          ) : null}
+          {a.greet ? null : <GpsBadge text={`${tx('GPS確認済み', 'GPS 확인됨')} · ${pick(a.where)}`} />}
           <Text style={o.askQ}>{pick(a.q)}</Text>
           <Text style={o.askD}>{pick(a.d)}</Text>
         </View>
@@ -481,6 +514,8 @@ const o = StyleSheet.create({
   askImg: { height: 130, alignItems: 'center', justifyContent: 'center' },
   askStamp: { position: 'absolute', right: 16, bottom: 10, opacity: 0.45 },
   askBody: { padding: 18, gap: 8 },
+  askSun: { position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center' },
+  askMk: { fontSize: 12, fontWeight: '900', color: '#d0461e', letterSpacing: 0.3 },
   askQ: { fontSize: 22, fontWeight: '900', color: colors.navy },
   askD: { fontSize: 13.5, color: colors.sub, lineHeight: 20 },
   askBtns: { paddingHorizontal: 18, paddingBottom: 22, gap: 14 },

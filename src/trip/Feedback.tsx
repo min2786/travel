@@ -28,7 +28,17 @@ export function Stamp({
   rotate?: number;
 }) {
   const big = size > 100;
-  const fs = big ? (text.length > 5 ? 22 : 28) : text.length > 4 ? 10 : 13;
+  const fs = big
+    ? text.length > 6
+      ? 18
+      : text.length > 5
+        ? 22
+        : 28
+    : text.length > 6
+      ? 7.5
+      : text.length > 4
+        ? 10
+        : 13;
   return (
     <View
       style={[

@@ -68,8 +68,10 @@ export const PLANS: DayPlan[] = [
   },
   {
     day: 2,
-    startAt: hm('10:00'),
+    startAt: hm('09:40'),
     stops: [
+      // 새 날 아침: 숙소 체크아웃 (시안 2026-12-15)
+      { id: 'co', kind: 'stay', stayMin: 10, legToNext: { mode: 'taxi', minutes: 10 } },
       {
         id: 'seomun',
         kind: 'shop',
@@ -115,6 +117,12 @@ export const CONTENT: Record<string, StopContent> = {
     name: { ja: '東城路(トンソンノ)の宿に荷物を預ける', ko: '동성로 숙소에 짐 맡기기' },
     note: { ja: 'チェックイン15:00・荷物だけ先に', ko: '체크인 15:00 · 짐 먼저' },
     stamp: { ja: 'チェックイン', ko: '체크인' },
+    stampColor: '#0b6e69',
+  },
+  co: {
+    name: { ja: '宿をチェックアウト', ko: '숙소 체크아웃' },
+    note: { ja: 'チェックアウト11:00まで・荷物はフロントに預ける', ko: '체크아웃 11:00까지 · 짐은 프런트에 맡기기' },
+    stamp: { ja: 'チェックアウト', ko: '체크아웃' },
     stampColor: '#0b6e69',
   },
   lunch1: {

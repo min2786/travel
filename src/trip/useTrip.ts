@@ -136,6 +136,14 @@ function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv'>) {
   return { plans, content };
 }
 
+/** 새 날 첫 일정이 숙소 체크아웃이면 이동 없이 숙소에서 하루가 시작돼요. */
+function startsAtHotel(p?: DayPlan) {
+  return p?.stops[0]?.id === 'co';
+}
+function dayStartNow(p: DayPlan) {
+  return startsAtHotel(p) ? p.startAt : p.startAt - 20;
+}
+
 export function useTrip(dates: string[]) {
   const [s, setS] = useState<State>(initial);
   const [fx, setFx] = useState<FxEvent | null>(null);
@@ -228,14 +236,15 @@ export function useTrip(dates: string[]) {
       const actuals = x.actuals.map((a, d) => (d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a));
       const base = { ...x, actuals, popped: `${x.d}-${cur.id}`, flash: null };
       if (!lastOfDay) return { ...base, i: x.i + 1, here: false };
-      if (!lastDay) return { ...base, d: x.d + 1, i: 0, here: false, now: plans[x.d + 1].startAt - 20 };
+      if (!lastDay) return { ...base, d: x.d + 1, i: 0, here: false, now: dayStartNow(plans[x.d + 1]) };
       return { ...base, finished: true };
     });
     if (lastOfDay && lastDay) {
       later(() => setPassport(true), 1400);
     } else {
       if (travelT.current) clearTimeout(travelT.current);
-      travelT.current = setTimeout(() => arrive(false), TRAVEL_MS);
+      const wakeAtHotel = lastOfDay && startsAtHotel(plans[s.d + 1]);
+      travelT.current = setTimeout(() => arrive(false), wakeAtHotel ? 300 : TRAVEL_MS);
     }
   }, [s, cur, plan, plans, dates, contentOf, emit, arrive, later]);
 
@@ -250,15 +259,19 @@ export function useTrip(dates: string[]) {
       const actuals = x.actuals.map((a, d) => (d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a));
       const base = { ...x, actuals, skipped: { ...x.skipped, [`${x.d}-${cur.id}`]: true as const }, flash: null };
       if (!lastOfDay) return { ...base, i: x.i + 1, here: false };
-      return { ...base, d: x.d + 1, i: 0, here: false, now: plans[x.d + 1].startAt - 20 };
+      return { ...base, d: x.d + 1, i: 0, here: false, now: dayStartNow(plans[x.d + 1]) };
     });
     if (travelT.current) clearTimeout(travelT.current);
-    travelT.current = setTimeout(() => arrive(false), TRAVEL_MS);
+    const wakeAtHotel = lastOfDay && startsAtHotel(plans[s.d + 1]);
+    travelT.current = setTimeout(() => arrive(false), wakeAtHotel ? 300 : TRAVEL_MS);
     return true;
   }, [s, cur, plan, plans, arrive]);
 
   // GPS 도착 확인 창 (입국·체크인·숙소·출국)
   const askOk = useRef(false);
+  // 물어보기 전에 이미 그 장소를 마쳤으면 묻지 않아요.
+  const curKey = useRef('');
+  curKey.current = s.here ? `${s.d}${curId}` : '';
   const askFor = useCallback(
     (live: boolean, busy: boolean) => {
       askOk.current = live && !busy;
@@ -269,7 +282,7 @@ export function useTrip(dates: string[]) {
       emit({ type: 'pill', text: L('GPSで位置を確認中…', 'GPS로 위치 확인 중…'), tone: 'check' });
       later(() => {
         // 그사이 시트를 열었거나 다른 날을 보고 있으면, 닫힌 뒤 다시 물어봐요.
-        if (askOk.current) setAsk((a) => a ?? curId);
+        if (askOk.current && curKey.current === key) setAsk((a) => a ?? curId);
         else asked.current = '';
       }, ASK_DELAY_MS);
     },

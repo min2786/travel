@@ -68,7 +68,11 @@ export function StampArt({
           </Text>
         ) : null}
         <Text
-          style={[s.t, halo, { color: a.color, fontSize: (text.length > 4 ? 9.5 : 11) * k, fontWeight: '900' }]}
+          style={[
+            s.t,
+            halo,
+            { color: a.color, fontSize: (text.length > 6 ? 8 : text.length > 4 ? 9.5 : 11) * k, fontWeight: '900' },
+          ]}
           numberOfLines={1}
           adjustsFontSizeToFit
         >
