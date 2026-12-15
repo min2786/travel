@@ -16,7 +16,8 @@ export function LegRow({ item, done, onPress }: { item: TimelineStop; done: bool
   const { leg } = item.legIn;
   return (
     <View style={styles.legRow}>
-      <View style={styles.legBar} />
+      {/* 일정 사이 연결선 B안 (민 확정 2026-12-15): 아이콘 가운데를 지나는 노선도 색 줄. 좋음 = 초록 실선, 빠듯 = 노랑 점선 */}
+      <LegLine tone={done ? 'past' : item.legIn.feasibility} />
       <Pressable
         style={[styles.legChip, { backgroundColor: c.bg, borderWidth: 1.5, borderColor: c.border }]}
         onPress={onPress}
@@ -34,6 +35,23 @@ export function LegRow({ item, done, onPress }: { item: TimelineStop; done: bool
     </View>
   );
 }
+
+function LegLine({ tone }: { tone: 'past' | 'ok' | 'tight' | 'impossible' }) {
+  if (tone === 'ok' || tone === 'past') {
+    return <View style={[styles.legLine, { backgroundColor: tone === 'past' ? '#c9ced4' : '#2fb36a' }]} />;
+  }
+  const col = tone === 'tight' ? '#f0b429' : '#e5533d';
+  return (
+    <View style={[styles.legLine, { backgroundColor: 'transparent', overflow: 'hidden', gap: 4 }]}>
+      {Array.from({ length: 8 }, (_, i) => (
+        <View key={i} style={{ width: '100%', height: 6, borderRadius: 3, backgroundColor: col }} />
+      ))}
+    </View>
+  );
+}
+
+/** 카드 아이콘 가운데 x (줄 기준) */
+const LINE_X = 34;
 
 interface Props {
   item: TimelineStop;
@@ -384,8 +402,8 @@ const styles = StyleSheet.create({
   },
   reviewCount: { fontSize: 12, fontWeight: '700', color: colors.sub },
   reviewLink: { fontSize: 12, fontWeight: '800', color: colors.teal },
-  legRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 30, height: 42 },
-  legBar: { width: 2, height: 18, borderRadius: 1, backgroundColor: '#c9ced4', marginRight: 4 },
+  legRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 44, height: 42 },
+  legLine: { position: 'absolute', left: LINE_X - 1.25, top: 0, bottom: 0, width: 2.5, borderRadius: 3 },
   legChip: {
     flexDirection: 'row',
     alignItems: 'center',
