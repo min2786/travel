@@ -2,6 +2,7 @@
  * 타임라인 안에 끼는 것들: 상황 안내(알림), AI 제안 박스, 여행자 후기.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -12,6 +13,7 @@ import type { StopContext } from '../data/scenario';
 import { useI18n } from '../i18n';
 import { addReview, deleteReviewPhotos, removeReview, uploadReviewPhotos } from '../lib/sync';
 import { Evidence } from '../ui/StopCard';
+import { PhotoViewer } from '../ui/PhotoViewer';
 import { colors } from '../ui/theme';
 import { toneColors } from './Sheets';
 
@@ -196,6 +198,19 @@ export function Reviews({
  * 내 후기: 쓰기 · 고치기 · 지우기 (일정 카드 아래와 장소 상세 페이지에서 같이 써요, 민 2026-12-15)
  * canWrite = 도장을 찍었거나 지금 그 장소에 머무는 중
  */
+const MAX_SIDE = 1600;
+async function shrink(a: ImagePicker.ImagePickerAsset): Promise<string> {
+  try {
+    const long = Math.max(a.width || 0, a.height || 0);
+    const resize =
+      long > MAX_SIDE ? [{ resize: a.width >= a.height ? { width: MAX_SIDE } : { height: MAX_SIDE } }] : [];
+    const out = await manipulateAsync(a.uri, resize, { compress: 0.75, format: SaveFormat.JPEG });
+    return out.uri;
+  } catch {
+    return a.uri;
+  }
+}
+
 export function MyReview({
   id,
   canWrite,
@@ -217,6 +232,9 @@ export function MyReview({
   // 후기 사진 (최대 4장). 로그인했으면 보낼 때 서버 저장소(review-photos)에 올려요
   const [photos, setPhotos] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // 사진 눌러 크게 보기
+  const [view, setView] = useState<{ list: string[]; at: number } | null>(null);
+  const viewer = <PhotoViewer photos={view?.list ?? []} start={view ? view.at : null} onClose={() => setView(null)} />;
   const labels = [
     '',
     tx('いまいち', '별로예요'),
@@ -233,7 +251,10 @@ export function MyReview({
       selectionLimit: MAX_PHOTOS - photos.length,
       quality: 0.7,
     });
-    if (!res.canceled) setPhotos((p) => [...p, ...res.assets.map((a) => a.uri)].slice(0, MAX_PHOTOS));
+    if (res.canceled) return;
+    // 올리기 전에 줄이기 (민 2026-12-16 · 무료 저장소 1GB 아끼기): 긴 변 1600px, JPEG 75%
+    const small = await Promise.all(res.assets.map((a) => shrink(a)));
+    setPhotos((p) => [...p, ...small].slice(0, MAX_PHOTOS));
   };
   const startEdit = () => {
     if (!mine) return;
@@ -301,6 +322,7 @@ export function MyReview({
   if (mine && !editing)
     return (
       <View style={i.c1} testID="my-review">
+        {viewer}
         <View style={[i.fa, { backgroundColor: colors.coral }]}>
           <Text style={i.faText}>{tx('私', '나')}</Text>
         </View>
@@ -320,8 +342,10 @@ export function MyReview({
           {mine.text ? <Text style={i.tx}>{mine.text}</Text> : null}
           {mine.photos?.length ? (
             <View style={i.phRow}>
-              {mine.photos.map((u) => (
-                <Image key={u} source={{ uri: u }} style={i.ph} />
+              {mine.photos.map((u, k) => (
+                <Pressable key={u} onPress={() => setView({ list: mine.photos!, at: k })} testID="my-photo">
+                  <Image source={{ uri: u }} style={i.ph} />
+                </Pressable>
               ))}
             </View>
           ) : null}
@@ -339,6 +363,7 @@ export function MyReview({
     );
   return (
     <>
+      {viewer}
       <View style={i.pick}>
         <Text style={i.pickLabel}>{tx('評価', '별점')}</Text>
         {[1, 2, 3, 4, 5].map((k) => (
@@ -350,9 +375,11 @@ export function MyReview({
       </View>
       {photos.length ? (
         <View style={i.phRow} testID="review-photos">
-          {photos.map((u) => (
+          {photos.map((u, k) => (
             <View key={u}>
-              <Image source={{ uri: u }} style={i.ph} />
+              <Pressable onPress={() => setView({ list: photos, at: k })}>
+                <Image source={{ uri: u }} style={i.ph} />
+              </Pressable>
               <Pressable
                 style={i.phX}
                 hitSlop={6}

@@ -21,7 +21,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { ClipPath, Defs, Ellipse, G, Image as SvgImage, Line, Rect } from 'react-native-svg';
 
 import { tasteCards } from './Taste';
-import { CHECK_IN, CHECK_OUT, FIX_DUR, type SetupFixed, type SetupHotel, type TripSetup } from './setup';
+import {
+  AIRPORTS,
+  ARRIVAL_BUFFER,
+  CHECK_IN,
+  CHECK_OUT,
+  DEPART_BEFORE,
+  FIX_DUR,
+  airportName,
+  type SetupFixed,
+  type SetupFlight,
+  type SetupHotel,
+  type TripSetup,
+} from './setup';
+import { ocrSupported, pickFile, readText } from '../lib/ocr';
+import { KOREA_AIRPORTS, parseFlights, parseHotel, pickInOut } from '../lib/ticketParse';
 import { searchPlaces, type FoundPlace } from '../lib/placeSearch';
 import { fmt as fmtHM, hm } from '../engine';
 import { LIKE_SHORT, PACE_SHORT, WHO_SHORT, useTaste } from './tasteStore';
@@ -182,8 +196,8 @@ interface OB {
   d0: number;
   d1: number;
   pick: 0 | 1;
-  fin: boolean;
-  fout: boolean;
+  fin?: SetupFlight;
+  fout?: SetupFlight;
   hotel?: SetupHotel;
   fx: SetupFixed[];
 }
@@ -470,7 +484,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   const [step, setStep] = useState(1);
   const [toast, setToast] = useState('');
   const [sel, setSel] = useState<string[]>([]);
-  const [ob, setOb] = useState<OB>({ d0: 21, d1: 22, pick: 1, fin: false, fout: false, fx: [] });
+  const [ob, setOb] = useState<OB>({ d0: 21, d1: 22, pick: 1, fx: [] });
+  // 3단계: 사진·e티켓 인식 상태 ('' | 'read' 읽는 중 | 'done' 읽음, 확인 필요)
+  const [ocr, setOcr] = useState<'' | 'read' | 'done' | 'hread' | 'hdone'>('');
   // 4단계: 숙소 검색 · 꼭 지킬 일정 추가 폼
   const [hHits, setHHits] = useState<FoundPlace[] | null>(null);
   const [hText, setHText] = useState('');
@@ -677,81 +693,183 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     summary = '';
     goLabel = tx('次へ ›', '다음 ›');
   } else if (step === 3) {
-    // 3단계 v2 (민 샘플 2026-12-15): 도착·출국 카드 2장, 필드 + 찾기, 칩 3개, 요약 알약
+    // 3단계 (민 2026-12-16): 직접 입력이 기본 + 사진·e티켓 인식으로 채우기 (기기 글자 인식, 무료). 유료 편명 조회 없음
     const W = tx('日月火水木金土', '일월화수목금토');
     const wd = (d: number) => W[(d + 1) % 7];
-    const chips = (
-      <View style={r.ch}>
-        <Chip
-          icon={<Ionicons name="airplane" size={14} color="#FC573F" />}
-          label={tx('便の確認', '항공편 확인·스케줄')}
-        />
-        <Chip icon={<Ionicons name="pencil" size={14} color="#FC573F" />} label={tx('写真で入力', '사진 직접 입력')} />
-        <Chip icon={<Ionicons name="scan-outline" size={15} color="#2f6fd0" />} label={tx('eチケット', 'e티켓 스캔')} />
-      </View>
-    );
-    const flight = (k: 'fin' | 'fout', up1: boolean, d: number, res: React.ReactNode) => (
-      <FCard
-        key={k}
-        art={OB_ART.air}
-        artAr={372 / 88}
-        head={
-          <>
-            <Ionicons
-              name="airplane"
-              size={20}
-              color="#2f6fd0"
-              style={{ transform: [{ rotate: up1 ? '-30deg' : '30deg' }] }}
-            />
-            <Text style={r.fhT}>
-              {up1 ? tx('韓国到着', '한국 도착') : tx('韓国出国', '한국 출국')}
-              <Text style={r.fhS}>{` · 12.${d} (${wd(d)})`}</Text>
-            </Text>
-          </>
+    const def = (k: 'fin' | 'fout'): SetupFlight =>
+      ob[k] ?? { no: '', airport: 'TAE', at: k === 'fin' ? hm('11:05') : hm('18:30') };
+    const set = (k: 'fin' | 'fout', p: Partial<SetupFlight>) => up({ [k]: { ...def(k), ...p } });
+    const readTicket = async () => {
+      if (!ocrSupported)
+        return setToast(
+          tx(
+            '写真の読み取りは次のアプリ版で使えます・いまは手入力してください',
+            '사진 인식은 다음 앱 버전에서 돼요 · 지금은 직접 입력해 주세요',
+          ),
+        );
+      const f = await pickFile();
+      if (!f) return;
+      setOcr('read');
+      try {
+        const { inb, out } = pickInOut(parseFlights(await readText(f, ['eng', 'jpn', 'kor'])));
+        const m = (x?: string) => (x ? hm(x) : undefined);
+        const p: Partial<OB> = {};
+        if (inb && (inb.arr || inb.to))
+          p.fin = {
+            no: inb.no,
+            airport: inb.to && KOREA_AIRPORTS.has(inb.to) ? inb.to : def('fin').airport,
+            at: m(inb.arr) ?? def('fin').at,
+          };
+        if (out && (out.dep || out.from))
+          p.fout = {
+            no: out.no,
+            airport: out.from && KOREA_AIRPORTS.has(out.from) ? out.from : def('fout').airport,
+            at: m(out.dep) ?? def('fout').at,
+          };
+        if (!p.fin && !p.fout) {
+          setOcr('');
+          return setToast(tx('読み取れませんでした・手入力してください', '읽지 못했어요 · 직접 입력해 주세요'));
         }
-      >
-        <Field
-          icon={
-            <Ionicons name="airplane-outline" size={18} color="#7a8794" style={{ transform: [{ rotate: '45deg' }] }} />
+        up(p);
+        setOcr('done');
+      } catch {
+        setOcr('');
+        setToast(tx('読み取れませんでした・手入力してください', '읽지 못했어요 · 직접 입력해 주세요'));
+      }
+    };
+    const flight = (k: 'fin' | 'fout') => {
+      const arr = k === 'fin';
+      const d = arr ? ob.d0 : ob.d1;
+      const v = def(k);
+      const on = !!ob[k];
+      return (
+        <FCard
+          key={k}
+          art={OB_ART.air}
+          artAr={372 / 88}
+          head={
+            <>
+              <Ionicons
+                name="airplane"
+                size={20}
+                color="#2f6fd0"
+                style={{ transform: [{ rotate: arr ? '-30deg' : '30deg' }] }}
+              />
+              <Text style={r.fhT}>
+                {arr ? tx('到着', '도착') : tx('出国', '출국')}
+                <Text style={r.fhS}>{` · 12.${d} (${wd(d)})`}</Text>
+              </Text>
+            </>
           }
-          ph={tx('便名 (例: TW241)', '항공편 (예: TW241)')}
-          value={ob[k] ? (k === 'fin' ? 'TW241' : 'TW242') : ''}
-          onFind={() => up({ [k]: true })}
-          label={tx('検索', '찾기')}
-        />
-        {res}
-        {chips}
-      </FCard>
-    );
+        >
+          <View style={r.in2}>
+            <View style={r.in2L}>
+              <Ionicons
+                name="airplane-outline"
+                size={18}
+                color="#7a8794"
+                style={{ transform: [{ rotate: '45deg' }] }}
+              />
+              <TextInput
+                style={r.in2I}
+                placeholder={tx('便名 (例: TW241)・なくてもOK', '항공편 (예: TW241) · 없어도 돼요')}
+                placeholderTextColor="#9aa3ad"
+                value={v.no ?? ''}
+                autoCapitalize="characters"
+                onChangeText={(t) => set(k, { no: t.toUpperCase().replace(/\s/g, '').slice(0, 7) })}
+                testID={`${k}-no`}
+              />
+            </View>
+          </View>
+          <View style={[r.fRow, { alignItems: 'center' }]}>
+            <Text style={r.fLab}>{tx('空港', '공항')}</Text>
+            {AIRPORTS.map((a) => (
+              <Pressable
+                key={a.code}
+                style={[r.tChip, on && v.airport === a.code && r.tChipOn, !on && v.airport === a.code && r.tChipSoft]}
+                onPress={() => set(k, { airport: a.code })}
+              >
+                <Text style={[r.tChipT, on && v.airport === a.code && r.tChipTOn]}>{tx(a.ja, a.ko)}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={[r.fRow, { alignItems: 'center' }]}>
+            <Text style={r.fLab}>{arr ? tx('到着時刻', '도착 시각') : tx('出発時刻', '출발 시각')}</Text>
+            <Pressable style={r.step} onPress={() => set(k, { at: Math.max(0, v.at - 30) })}>
+              <Ionicons name="remove" size={18} color={NAVY} />
+            </Pressable>
+            <Text style={[r.stepT, !on && { color: '#9aa3ad' }]} testID={`${k}-time`}>
+              {fmtHM(v.at)}
+            </Text>
+            <Pressable
+              style={r.step}
+              onPress={() => set(k, { at: Math.min(hm('23:55'), v.at + 30) })}
+              testID={`${k}-plus`}
+            >
+              <Ionicons name="add" size={18} color={NAVY} />
+            </Pressable>
+            <Pressable style={r.step} onPress={() => set(k, { at: Math.min(hm('23:55'), v.at + 5) })}>
+              <Text style={r.stepS}>+5</Text>
+            </Pressable>
+          </View>
+          {on ? (
+            <Res
+              title={
+                arr
+                  ? tx(
+                      `✈ ${v.no ? `${v.no}・` : ''}${airportName(v.airport).ja} ${fmtHM(v.at)}着`,
+                      `✈ ${v.no ? `${v.no} · ` : ''}${airportName(v.airport).ko} ${fmtHM(v.at)} 도착`,
+                    )
+                  : tx(
+                      `✈ ${v.no ? `${v.no}・` : ''}${airportName(v.airport).ja} ${fmtHM(v.at)}発`,
+                      `✈ ${v.no ? `${v.no} · ` : ''}${airportName(v.airport).ko} ${fmtHM(v.at)} 출발`,
+                    )
+              }
+              sub={
+                arr
+                  ? tx(
+                      `入国審査・荷物・SIM/両替 → ${fmtHM(v.at + ARRIVAL_BUFFER)} 空港出発にしました`,
+                      `입국 심사·짐·유심/환전 → ${fmtHM(v.at + ARRIVAL_BUFFER)} 공항 출발로 잡았어요`,
+                    )
+                  : tx(
+                      `2時間前の${fmtHM(v.at - DEPART_BEFORE)}までに空港へ・最終日はここから逆算`,
+                      `2시간 전 ${fmtHM(v.at - DEPART_BEFORE)}까지 공항 도착 · 마지막 날은 여기서 거꾸로 계산`,
+                    )
+              }
+            />
+          ) : null}
+        </FCard>
+      );
+    };
     body = [
-      flight(
-        'fin',
-        true,
-        ob.d0,
-        ob.fin ? (
-          <Res
-            title={tx('✈ TW241・成田 08:40 → 大邱 11:05', '✈ TW241 · 나리타 08:40 → 대구 11:05')}
-            sub={tx(
-              '入国審査・荷物・SIM/両替 → 12:50 空港出発にしました',
-              '입국 심사·짐·유심/환전 → 12:50 공항 출발로 잡았어요',
-            )}
-          />
-        ) : null,
-      ),
-      flight(
-        'fout',
-        false,
-        ob.d1,
-        ob.fout ? (
-          <Res
-            title={tx('✈ TW242・大邱 18:30 → 成田 20:40', '✈ TW242 · 대구 18:30 → 나리타 20:40')}
-            sub={tx(
-              '2時間前の16:30までに空港へ・最終日はここから逆算',
-              '2시간 전 16:30까지 공항 도착 · 마지막 날은 여기서 거꾸로 계산',
-            )}
-          />
-        ) : null,
-      ),
+      <Pressable key="ocr" style={r.ocrBtn} onPress={readTicket} disabled={ocr === 'read'} testID="ticket-read">
+        <View style={r.ocrIc}>
+          <Ionicons name={ocr === 'read' ? 'hourglass-outline' : 'scan-outline'} size={22} color="#FC573F" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={r.ocrT}>
+            {ocr === 'read' ? tx('読み取り中…', '읽는 중…') : tx('写真・eチケットで入力', '사진·e티켓으로 채우기')}
+          </Text>
+          <Text style={r.ocrS}>
+            {ocr === 'read'
+              ? tx('はじめてのときは10秒ほどかかります', '처음엔 10초쯤 걸려요')
+              : tx(
+                  '予約画面のスクショやeチケットPDFから便名・時刻を読みます',
+                  '예약 화면 캡처나 e티켓 PDF에서 편명·시간을 읽어요',
+                )}
+          </Text>
+        </View>
+      </Pressable>,
+      ocr === 'done' ? (
+        <View key="ok" style={r.ocrOk} testID="ticket-done">
+          <Ionicons name="alert-circle-outline" size={18} color="#a8730c" />
+          <Text style={r.ocrOkT}>
+            {tx('写真から読み取りました・合っているか確認してください', '사진에서 읽었어요 · 맞는지 확인해 주세요')}
+          </Text>
+        </View>
+      ) : null,
+      flight('fin'),
+      flight('fout'),
       <View key="n" style={r.note3}>
         <Ionicons name="information-circle-outline" size={20} color="#7a8794" />
         <Text style={r.note3Text} numberOfLines={1} adjustsFontSizeToFit>
@@ -763,11 +881,11 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       </View>,
       <View key="sum" style={[r.sumPill, r.sumFl]}>
         <Ionicons name="airplane" size={18} color="#FC573F" style={{ transform: [{ rotate: '45deg' }] }} />
-        <Text style={[r.sumFlT, ob.fin && r.ok]}>{tx('韓国到着', '한국 도착') + (ob.fin ? ' ✓' : '')}</Text>
+        <Text style={[r.sumFlT, !!ob.fin && r.ok]}>{tx('到着', '도착') + (ob.fin ? ' ✓' : '')}</Text>
         <Text style={r.sumFlT}>→</Text>
-        <Text style={[r.sumFlT, ob.fout && r.ok]}>{tx('韓国出国', '한국 출국') + (ob.fout ? ' ✓' : '')}</Text>
+        <Text style={[r.sumFlT, !!ob.fout && r.ok]}>{tx('出国', '출국') + (ob.fout ? ' ✓' : '')}</Text>
       </View>,
-    ];
+    ].filter(Boolean) as React.ReactNode[];
     summary = '';
     goLabel =
       ob.fin && ob.fout
@@ -786,6 +904,48 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     const pickHotel = (p: { name: string; addr?: string; lat?: number; lng?: number }) => {
       up({ hotel: { ...p, checkIn: ob.hotel?.checkIn ?? hm('15:00'), checkOut: ob.hotel?.checkOut ?? hm('11:00') } });
       setHHits(null);
+    };
+    // 숙소 예약 확인 화면 캡처로 채우기 (예약 사이트 버튼 대신 · 민 2026-12-16)
+    const readHotel = async () => {
+      if (!ocrSupported)
+        return setToast(
+          tx(
+            '写真の読み取りは次のアプリ版で使えます・いまは名前で検索してください',
+            '사진 인식은 다음 앱 버전에서 돼요 · 지금은 이름으로 찾아 주세요',
+          ),
+        );
+      const f = await pickFile();
+      if (!f) return;
+      setOcr('hread');
+      try {
+        const h = parseHotel(await readText(f, ['jpn', 'kor', 'eng']));
+        if (!h.name) {
+          setOcr('');
+          return setToast(
+            tx(
+              '宿の名前を読み取れませんでした・名前で検索してください',
+              '숙소 이름을 읽지 못했어요 · 이름으로 찾아 주세요',
+            ),
+          );
+        }
+        const hits = await searchPlaces(h.name, 'hotel');
+        const best = hits[0];
+        up({
+          hotel: {
+            name: best?.name ?? h.name,
+            addr: best?.addr,
+            lat: best?.lat,
+            lng: best?.lng,
+            checkIn: h.checkIn ? hm(h.checkIn) : hm('15:00'),
+            checkOut: h.checkOut ? hm(h.checkOut) : hm('11:00'),
+          },
+        });
+        setHHits(null);
+        setOcr('hdone');
+      } catch {
+        setOcr('');
+        setToast(tx('読み取れませんでした・名前で検索してください', '읽지 못했어요 · 이름으로 찾아 주세요'));
+      }
     };
     const findFixed = async (q: string) => {
       if (q.trim().length < 2) return;
@@ -844,6 +1004,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
                 onPress={() => {
                   up({ hotel: undefined });
                   setHHits(null);
+                  setOcr('');
                 }}
                 hitSlop={8}
                 style={r.resX}
@@ -852,6 +1013,17 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
                 <Ionicons name="close" size={16} color="#7a8794" />
               </Pressable>
             </View>
+            {ocr === 'hdone' ? (
+              <View style={[r.ocrOk, { marginHorizontal: 12 }]}>
+                <Ionicons name="alert-circle-outline" size={18} color="#a8730c" />
+                <Text style={r.ocrOkT}>
+                  {tx(
+                    'スクショから読み取りました・合っているか確認してください',
+                    '캡처에서 읽었어요 · 맞는지 확인해 주세요',
+                  )}
+                </Text>
+              </View>
+            ) : null}
             <TimeChips
               label={tx('チェックイン', '체크인')}
               opts={CHECK_IN}
@@ -885,6 +1057,21 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
                 useTyped={(q) => tx(`「${q}」のまま使う`, `"${q}" 그대로 쓰기`)}
               />
             ) : null}
+            <Pressable
+              style={[r.ocrBtn, { marginHorizontal: 12, padding: 10 }]}
+              onPress={readHotel}
+              disabled={ocr === 'hread'}
+              testID="hotel-read"
+            >
+              <View style={[r.ocrIc, { width: 34, height: 34 }]}>
+                <Ionicons name={ocr === 'hread' ? 'hourglass-outline' : 'scan-outline'} size={18} color="#FC573F" />
+              </View>
+              <Text style={[r.ocrT, { fontSize: 14, flex: 1 }]}>
+                {ocr === 'hread'
+                  ? tx('読み取り中…', '읽는 중…')
+                  : tx('予約確認画面のスクショで入力', '예약 확인 화면 캡처로 채우기')}
+              </Text>
+            </Pressable>
             <Text style={r.hint}>
               {tx(
                 '予約サイトの宿名をそのまま入れてOK・見つからなければ名前だけでも大丈夫です',
@@ -1060,13 +1247,18 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       const last = k === n - 1;
       const rows: [string, string, string][] = [];
       if (first)
-        rows.push([
-          '11:05',
+        rows.push(
           ob.fin
-            ? tx('大邱空港 到着 (TW241 11:05着)', '대구공항 도착 (TW241 11:05 착)')
-            : tx('大邱空港 到着・時間未定', '대구공항 도착 · 시간 미정'),
-          '#102F5A',
-        ]);
+            ? [
+                fmtHM(ob.fin.at),
+                tx(
+                  `${airportName(ob.fin.airport).ja}空港 到着${ob.fin.no ? ` (${ob.fin.no})` : ''}`,
+                  `${airportName(ob.fin.airport).ko}공항 도착${ob.fin.no ? ` (${ob.fin.no})` : ''}`,
+                ),
+                '#102F5A',
+              ]
+            : ['11:05', tx('大邱空港 到着・時間未定', '대구공항 도착 · 시간 미정'), '#102F5A'],
+        );
       const hn = ob.hotel?.name;
       if (first && hn) rows.push(['13:10', tx(`${hn}に荷物を預ける`, `${hn}에 짐 맡기기`), '#2f6f9f']);
       ob.fx.filter((f) => f.day === k).forEach((f) => rows.push([fmtHM(f.at), `🔒 ${f.name}`, '#7a5cc2']));
@@ -1078,11 +1270,18 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           '#2f6f9f',
         ]);
       if (last)
-        rows.push([
-          '16:30',
-          ob.fout ? tx('大邱空港・18:30発', '대구공항 · 18:30 출발') : tx('空港・時間未定', '공항 · 시간 미정'),
-          '#102F5A',
-        ]);
+        rows.push(
+          ob.fout
+            ? [
+                fmtHM(ob.fout.at - DEPART_BEFORE),
+                tx(
+                  `${airportName(ob.fout.airport).ja}空港・${fmtHM(ob.fout.at)}発${ob.fout.no ? ` (${ob.fout.no})` : ''}`,
+                  `${airportName(ob.fout.airport).ko}공항 · ${fmtHM(ob.fout.at)} 출발${ob.fout.no ? ` (${ob.fout.no})` : ''}`,
+                ),
+                '#102F5A',
+              ]
+            : ['16:30', tx('空港・時間未定', '공항 · 시간 미정'), '#102F5A'],
+        );
       rows.sort((a, b) => a[0].localeCompare(b[0]));
       return (
         <View key={k} style={r.blk}>
@@ -1146,7 +1345,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           }}
           onSkip={() => {
             setTastePop(false);
-            onDone(sel, { hotel: ob.hotel, fixed: ob.fx });
+            onDone(sel, { hotel: ob.hotel, fixed: ob.fx, fin: ob.fin, fout: ob.fout });
           }}
         />
       ) : null}
@@ -1160,7 +1359,11 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         <Pressable
           disabled={goOff}
           onPress={() =>
-            step < 6 ? setStep(step + 1) : touched ? onDone(sel, { hotel: ob.hotel, fixed: ob.fx }) : setTastePop(true)
+            step < 6
+              ? setStep(step + 1)
+              : touched
+                ? onDone(sel, { hotel: ob.hotel, fixed: ob.fx, fin: ob.fin, fout: ob.fout })
+                : setTastePop(true)
           }
           style={({ pressed }) => [
             r.go,
@@ -1596,6 +1799,40 @@ const r = StyleSheet.create({
     justifyContent: 'center',
   },
   tChipOn: { borderColor: NAVY, backgroundColor: NAVY },
+  tChipSoft: { borderColor: '#aab4c0' },
+  ocrBtn: {
+    marginHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: '#fff',
+    borderWidth: 1.5,
+    borderColor: '#fbd3c8',
+    borderStyle: 'dashed',
+  },
+  ocrIc: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#fde8e1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ocrT: { fontSize: 15, fontWeight: '900', color: NAVY },
+  ocrS: { fontSize: 11.5, color: '#7a8794', marginTop: 2 },
+  ocrOk: {
+    marginHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 12,
+    backgroundColor: '#fff4d6',
+  },
+  ocrOkT: { fontSize: 12.5, fontWeight: '800', color: '#7a5408', flex: 1 },
   tChipT: { fontSize: 12.5, fontWeight: '800', color: NAVY },
   tChipTOn: { color: '#fff' },
   step: {

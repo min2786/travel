@@ -27,9 +27,63 @@ export interface SetupFixed {
   lng?: number;
 }
 
+/** 항공편 (직접 입력 기본 · 사진/e티켓 인식으로 채우기). at = 도착편은 도착 시각, 출국편은 출발 시각 */
+export interface SetupFlight {
+  no?: string;
+  airport: string;
+  at: Minutes;
+}
+
 export interface TripSetup {
   hotel?: SetupHotel;
   fixed: SetupFixed[];
+  fin?: SetupFlight;
+  fout?: SetupFlight;
+}
+
+/** 한국 공항 (도착·출국 칩). 샘플 일정은 대구 기준이라 다른 공항이면 이름만 바뀌어요 */
+export const AIRPORTS: { code: string; ja: string; ko: string }[] = [
+  { code: 'TAE', ja: '大邱', ko: '대구' },
+  { code: 'ICN', ja: '仁川', ko: '인천' },
+  { code: 'PUS', ja: '金海(釜山)', ko: '김해' },
+  { code: 'GMP', ja: '金浦', ko: '김포' },
+];
+export const airportName = (code: string) => AIRPORTS.find((a) => a.code === code) ?? { code, ja: code, ko: code };
+/** 도착 후 입국 심사·짐·유심/환전까지 (분) · 출국은 2시간 전 공항 */
+export const ARRIVAL_BUFFER = 105;
+export const DEPART_BEFORE = 120;
+
+/** 항공편 시각을 일정 첫 날 시작 · 마지막 날 공항 도착에 넣어요 */
+export function applyFlights(plans: DayPlan[], content: Record<string, StopContent>, st: TripSetup) {
+  if (st.fin) {
+    const a = airportName(st.fin.airport);
+    const t = fmt(st.fin.at);
+    plans[0] = {
+      ...plans[0],
+      startAt: st.fin.at,
+      stops: plans[0].stops.map((x) => (x.id === 'ap' ? { ...x, fixedStart: st.fin!.at } : x)),
+    };
+    const no = st.fin.no ? `${st.fin.no} ` : '';
+    content.ap = {
+      ...content.ap,
+      name: { ja: `${a.ja}空港 到着 (${no}${t}着)`, ko: `${a.ko}공항 도착 (${no}${t} 착)` },
+    };
+  }
+  if (st.fout) {
+    const L = plans.length - 1;
+    const a = airportName(st.fout.airport);
+    const by = st.fout.at - DEPART_BEFORE;
+    plans[L] = { ...plans[L], stops: plans[L].stops.map((x) => (x.id === 'fly' ? { ...x, arriveBy: by } : x)) };
+    const no = st.fout.no ? `${st.fout.no} ` : '';
+    content.fly = {
+      ...content.fly,
+      name: { ja: `${a.ja}空港から出国`, ko: `${a.ko}공항 출국` },
+      note: {
+        ja: `${no}${fmt(st.fout.at)}発・${fmt(by)}までに空港へ`,
+        ko: `${no}${fmt(st.fout.at)} 출발 · ${fmt(by)}까지 공항 도착`,
+      },
+    };
+  }
 }
 
 export const CHECK_IN = [hm('14:00'), hm('15:00'), hm('16:00')];

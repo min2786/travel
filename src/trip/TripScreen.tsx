@@ -19,6 +19,7 @@ import {
   Dimensions,
   Image,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -963,7 +964,8 @@ export function TripScreen() {
       </View>
 
       {moreOpen ? <Pressable style={StyleSheet.absoluteFill} onPress={() => setMoreOpen(false)} /> : null}
-      <SafeAreaView edges={['bottom']} style={styles.foot}>
+      {/* 웹(홈 화면 앱): 홈 인디케이터와 겹치지 않게 아래 여백을 넉넉히 (민 2026-12-16) */}
+      <SafeAreaView edges={Platform.OS === 'web' ? [] : ['bottom']} style={[styles.foot, WEB_FOOT]}>
         {moreOpen ? (
           <View style={styles.moreMenu}>
             {(
@@ -2070,6 +2072,11 @@ function durParts(m: number, lang: string): [string, string][] {
       ]
     : [[String(h), H]];
 }
+
+const WEB_FOOT =
+  Platform.OS === 'web'
+    ? ({ paddingBottom: 'max(14px, calc(env(safe-area-inset-bottom, 0px) + 10px))' } as object)
+    : null;
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },

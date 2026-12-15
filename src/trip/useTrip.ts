@@ -25,7 +25,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { stampKindOf, type StampKind } from '../ui/StampArt';
 
 import { CONTENT, PLANS, TRIP_DATES, TRIP_TITLE, type StopContent } from '../data/daegu';
-import { fixedContent, hotelContent, insertFixed, type TripSetup } from './setup';
+import { applyFlights, fixedContent, hotelContent, insertFixed, type TripSetup } from './setup';
 import {
   ASK,
   CTX,
@@ -139,6 +139,7 @@ function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup'>) {
   // 온보딩 숙소 · 꼭 지킬 일정 (먼저 놓고, AI 선택·들르기는 그 위에)
   setHotelPlace(s.setup?.hotel);
   if (s.setup?.hotel) content = { ...content, ...hotelContent(s.setup.hotel, CONTENT) };
+  if (s.setup) applyFlights(plans, content, s.setup);
   for (const f of s.setup?.fixed ?? []) {
     if (!plans[f.day]) continue;
     plans[f.day] = insertFixed(plans[f.day], f);
@@ -649,7 +650,18 @@ export function useTrip(dates: string[]) {
   }, []);
 
   /** 온보딩 4단계 결과를 일정에 넣어요 (숙소 이름·좌표, 꼭 지킬 일정 블록) */
-  const applySetup = useCallback((setup: TripSetup | null) => setS((x) => ({ ...x, setup })), []);
+  const applySetup = useCallback(
+    (setup: TripSetup | null) =>
+      setS((x) => {
+        // 아직 시작 전이면 시계도 실제 도착 시각에 맞춰요
+        const at = setup?.fin?.at;
+        if (at == null || x.d !== 0 || x.i !== 0) return { ...x, setup };
+        const actuals = [...x.actuals];
+        actuals[0] = { ...actuals[0], ap: { arrivedAt: at } };
+        return { ...x, setup, now: at, actuals };
+      }),
+    [],
+  );
 
   const clearFlash = useCallback(() => setS((x) => (x.flash ? { ...x, flash: null } : x)), []);
 
