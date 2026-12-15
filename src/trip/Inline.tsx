@@ -10,7 +10,7 @@ import type { StopContent } from '../data/daegu';
 import type { Review } from '../data/daeguDetails';
 import type { StopContext } from '../data/scenario';
 import { useI18n } from '../i18n';
-import { addReview, removeReview } from '../lib/sync';
+import { addReview, deleteReviewPhotos, removeReview, uploadReviewPhotos } from '../lib/sync';
 import { Evidence } from '../ui/StopCard';
 import { colors } from '../ui/theme';
 import { toneColors } from './Sheets';
@@ -214,8 +214,9 @@ export function MyReview({
   const [editing, setEditing] = useState(false);
   const [pick, setPick] = useState(0);
   const [text, setText] = useState('');
-  // 후기 사진 (최대 4장). 서버 연결 전이라 이 기기에서만 미리보기
+  // 후기 사진 (최대 4장). 로그인했으면 보낼 때 서버 저장소(review-photos)에 올려요
   const [photos, setPhotos] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
   const labels = [
     '',
     tx('いまいち', '별로예요'),
@@ -248,26 +249,52 @@ export function MyReview({
       return { ...s, mine: m };
     });
     removeReview(id);
+    if (mine?.photos?.length) deleteReviewPhotos(mine.photos);
     setEditing(false);
     setPick(0);
     setText('');
     setPhotos([]);
     onNote('口コミを削除しました', '후기를 지웠어요');
   };
-  const submit = () => {
+  const submit = async () => {
+    if (busy) return;
     if (!pick) return onNote('先に星をつけてください', '별점을 먼저 눌러 주세요');
     if (!text.trim() && !photos.length)
       return onNote('ひとこと書くか写真を追加してください', '한 줄 쓰거나 사진을 추가해 주세요');
-    setState((s) => ({ ...s, mine: { ...s.mine, [id]: { text: text.trim(), stars: pick, photos } } }));
-    // 로그인 + 서버 연결돼 있으면 저장 (아니면 아무 일 없음). 사진 업로드는 아직 준비 중
-    addReview({ place_id: id, stars: pick, body: text.trim(), lang });
-    if (editing) {
-      setEditing(false);
-      return onNote('口コミを直しました', '후기를 고쳤어요');
+    const body = text.trim();
+    const was = editing;
+    const before = mine?.photos ?? [];
+    setState((s) => ({ ...s, mine: { ...s.mine, [id]: { text: body, stars: pick, photos } } }));
+    setBusy(true);
+    // 로그인 + 서버 연결: 사진 먼저 올리고 그 주소로 후기 저장. 아니면 이 기기에만 (null)
+    const up = await uploadReviewPhotos(id, photos);
+    if (up === null) {
+      setBusy(false);
+      if (was) {
+        setEditing(false);
+        return onNote('口コミを直しました', '후기를 고쳤어요');
+      }
+      return onNote(
+        '口コミありがとう！ログインすると保存されます・いまはこの端末だけに表示されます',
+        '후기 고마워요! 로그인하면 저장돼요 · 지금은 이 기기에서만 보여요',
+      );
     }
+    const ok = await addReview({ place_id: id, stars: pick, body, lang, photos: up });
+    setState((s) => ({ ...s, mine: { ...s.mine, [id]: { text: body, stars: pick, photos: up } } }));
+    const gone = before.filter((u) => !up.includes(u));
+    if (gone.length) deleteReviewPhotos(gone);
+    setBusy(false);
+    setEditing(false);
+    if (!ok) return onNote('保存できませんでした・もう一度お試しください', '저장하지 못했어요 · 다시 시도해 주세요');
+    if (up.length < photos.length)
+      return onNote(
+        `写真${photos.length - up.length}枚をアップできませんでした`,
+        `사진 ${photos.length - up.length}장을 올리지 못했어요`,
+      );
+    if (was) return onNote('口コミを直しました', '후기를 고쳤어요');
     onNote(
-      '口コミありがとう！公開は準備中で、いまはこの端末だけに表示されます',
-      '후기 고마워요! 공개 기능은 준비 중이라 지금은 이 기기에서만 보여요',
+      up.length ? `口コミを保存しました・写真${up.length}枚` : '口コミを保存しました',
+      up.length ? `후기를 저장했어요 · 사진 ${up.length}장` : '후기를 저장했어요',
     );
   };
 
@@ -358,8 +385,10 @@ export function MyReview({
           placeholderTextColor="#9aa3ad"
           testID="review-text"
         />
-        <Pressable style={i.send} onPress={submit} testID="review-send">
-          <Text style={i.sendText}>{editing ? tx('保存', '저장') : tx('投稿', '남기기')}</Text>
+        <Pressable style={[i.send, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy} testID="review-send">
+          <Text style={i.sendText}>
+            {busy ? tx('送信中…', '올리는 중…') : editing ? tx('保存', '저장') : tx('投稿', '남기기')}
+          </Text>
         </Pressable>
       </View>
       {editing ? (

@@ -6,6 +6,13 @@
  */
 export const EN: Record<string, string> = {
   一緒に旅する人が旅程を更新しました: 'Your travel buddy updated the itinerary',
+  '口コミありがとう！ログインすると保存されます・いまはこの端末だけに表示されます':
+    'Thanks for the review! Log in to save it · for now it shows only on this device',
+  '保存できませんでした・もう一度お試しください': "Couldn't save · please try again",
+  '写真{}枚をアップできませんでした': "Couldn't upload {0} photo(s)",
+  '口コミを保存しました・写真{}枚': 'Review saved · {0} photo(s)',
+  口コミを保存しました: 'Review saved',
+  '送信中…': 'Sending…',
   '{}さんが旅程に参加しました': '{0} joined the trip',
   友だちが旅程に参加しました: 'A friend joined the trip',
   '招待リンクの期限が切れたか、正しくありません': "This invite link has expired or isn't valid",

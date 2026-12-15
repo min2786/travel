@@ -324,10 +324,58 @@ export async function addStamp(s: {
 }
 
 /** 도장을 찍었거나 지금 머무는 장소에만 쓸 수 있어요 (서버 규칙 can_review). 같은 장소는 고치기(upsert) */
-export async function addReview(r: { place_id: string; stars: number; body?: string; lang?: string }) {
+export async function addReview(r: {
+  place_id: string;
+  stars: number;
+  body?: string;
+  lang?: string;
+  photos?: string[];
+}) {
+  const db = await ready();
+  if (!db) return false;
+  const { error } = await db.from('reviews').upsert(r, { onConflict: 'user_id,place_id' });
+  if (error) console.warn('[sync] review', error.message);
+  return !error;
+}
+
+const PHOTO_BUCKET = 'review-photos';
+const isRemote = (u: string) => /^https?:\/\//.test(u);
+
+/** 후기 사진 올리기: 이 기기 사진(file:/blob:/data:)만 올리고 이미 올린 주소는 그대로. 실패한 사진은 빠져요 */
+export async function uploadReviewPhotos(place_id: string, uris: string[]): Promise<string[] | null> {
+  const db = await ready();
+  const uid = db ? await currentUserId() : null;
+  if (!db || !uid) return null;
+  const out: string[] = [];
+  for (let n = 0; n < uris.length; n++) {
+    const u = uris[n];
+    if (isRemote(u)) {
+      out.push(u);
+      continue;
+    }
+    try {
+      const res = await fetch(u);
+      const type = res.headers.get('content-type') || 'image/jpeg';
+      const body = await res.arrayBuffer();
+      const ext = type.includes('png') ? 'png' : type.includes('webp') ? 'webp' : type.includes('hei') ? 'heic' : 'jpg';
+      const path = `${uid}/${place_id}/${Date.now()}-${n}.${ext}`;
+      const { error } = await db.storage.from(PHOTO_BUCKET).upload(path, body, { contentType: type, upsert: false });
+      if (error) throw error;
+      out.push(db.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl);
+    } catch (e) {
+      console.warn('[sync] photo upload', (e as Error)?.message);
+    }
+  }
+  return out;
+}
+
+/** 후기에서 빠진 사진은 저장소에서도 지워요 (본인 폴더만) */
+export async function deleteReviewPhotos(urls: string[]) {
   const db = await ready();
   if (!db) return;
-  quiet(db.from('reviews').upsert(r, { onConflict: 'user_id,place_id' }), 'review');
+  const mark = `/object/public/${PHOTO_BUCKET}/`;
+  const paths = urls.filter((u) => u.includes(mark)).map((u) => decodeURIComponent(u.split(mark)[1]));
+  if (paths.length) quiet(db.storage.from(PHOTO_BUCKET).remove(paths), 'photo delete');
 }
 
 export async function removeReview(place_id: string) {
