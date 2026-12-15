@@ -15,9 +15,13 @@ export interface StopContent {
   /** 마치면 찍히는 여권 도장 문구 */
   stamp: Localized;
   stampColor: string;
-  /** 현지인 큐레이터 추천 근거 (있을 때만) */
-  evidence?: { curators: number; editorPick: boolean };
+  /** 현지인 큐레이터 추천 근거 (있을 때만). media = 언급된 곳 (yt 유튜브, blog, cafe, ct 캐치테이블, ig 인스타) */
+  evidence?: { curators: number; editorPick: boolean; media: Media[] };
+  /** 별점 (샘플) */
+  rating?: { score: number; count: number };
 }
+
+export type Media = 'yt' | 'blog' | 'cafe' | 'ct' | 'ig';
 
 export const TRIP_TITLE: Localized = { ja: '大邱(テグ) 1泊2日', ko: '대구 1박 2일' };
 export const TRIP_DATES = ['12.21', '12.22'];
@@ -118,38 +122,44 @@ export const CONTENT: Record<string, StopContent> = {
     note: { ja: '唐辛子とにんにくたっぷりの大邱名物', ko: '고춧가루·마늘 듬뿍, 대구 명물' },
     stamp: { ja: '完食!', ko: '완뚝!' },
     stampColor: '#cc3a1f',
-    evidence: { curators: 34, editorPick: true },
+    evidence: { curators: 34, editorPick: true, media: ['yt', 'blog', 'ct'] },
+    rating: { score: 4.6, count: 212 },
   },
   kundae: {
     name: { ja: '近代路地(クンデゴルモク)散策', ko: '근대골목 투어' },
     note: { ja: '青蘿(チョンナ)の丘・桂山(ケサン)聖堂', ko: '청라언덕 · 계산성당' },
     stamp: { ja: 'てくてく', ko: '뚜벅뚜벅' },
     stampColor: '#6d5bb8',
+    rating: { score: 4.6, count: 301 },
   },
   kgs: {
     name: { ja: 'キム・グァンソク通り', ko: '김광석 다시그리기길' },
     note: { ja: '壁画の路地・約40分', ko: '벽화 골목 · 약 40분' },
     stamp: { ja: 'パシャ!', ko: '찰칵!' },
     stampColor: '#0b6e69',
+    rating: { score: 4.4, count: 256 },
   },
   apsan: {
     name: { ja: '前山(アプサン)展望台ケーブルカー', ko: '앞산전망대 케이블카' },
     note: { ja: '平日18:30まで・チケットは18:00まで', ko: '평일 18:30까지 · 매표 18:00 마감' },
     stamp: { ja: '絶景!', ko: '절경!' },
     stampColor: '#2f6f9f',
+    rating: { score: 4.8, count: 412 },
   },
   dinner: {
     name: { ja: '夕食・安芝廊(アンジラン)コプチャン通り', ko: '저녁 · 안지랑 곱창골목' },
     note: { ja: '地元の人が通うホルモン焼き', ko: '현지인 단골 곱창·막창' },
     stamp: { ja: '満腹!', ko: '배불러!' },
     stampColor: '#cc3a1f',
-    evidence: { curators: 41, editorPick: false },
+    evidence: { curators: 41, editorPick: false, media: ['yt', 'blog', 'ig'] },
+    rating: { score: 4.5, count: 388 },
   },
   oy: {
     name: { ja: '東城路のオリーブヤングでお買い物', ko: '동성로 올리브영 쇼핑' },
     note: { ja: '22:00閉店', ko: '22:00 마감' },
     stamp: { ja: 'ゲット!', ko: '득템!' },
     stampColor: '#a0307a',
+    rating: { score: 4.2, count: 58 },
   },
   h1: {
     name: { ja: '宿に到着', ko: '숙소 도착' },
@@ -162,26 +172,30 @@ export const CONTENT: Record<string, StopContent> = {
     note: { ja: 'ナプチャクマンドゥを食べ歩き', ko: '납작만두 맛보기' },
     stamp: { ja: 'ゲット!', ko: '득템!' },
     stampColor: '#a0307a',
-    evidence: { curators: 22, editorPick: false },
+    evidence: { curators: 22, editorPick: false, media: ['blog', 'cafe'] },
+    rating: { score: 4.4, count: 167 },
   },
   lunch2: {
     name: { ja: 'ランチ・大邱タロクッパ', ko: '점심 · 대구 따로국밥' },
     note: { ja: 'ご飯とスープが別々の大邱名物', ko: '밥과 국이 따로 나오는 대구 명물' },
     stamp: { ja: 'ほっこり', ko: '든든' },
     stampColor: '#cc3a1f',
-    evidence: { curators: 19, editorPick: true },
+    evidence: { curators: 19, editorPick: true, media: ['blog', 'cafe'] },
+    rating: { score: 4.3, count: 94 },
   },
   cafe: {
     name: { ja: '寿城池(スソンモッ)のカフェ', ko: '수성못 카페' },
     note: { ja: '湖を眺めてひと休み', ko: '호수 보며 쉬어가기' },
     stamp: { ja: 'ひと息', ko: '한 모금' },
     stampColor: '#8a5f00',
+    rating: { score: 4.5, count: 73 },
   },
   bread: {
     name: { ja: '三松(サムソン)パンでおみやげ', ko: '삼송빵집 기념품' },
     note: { ja: '名物のトウモロコシパン', ko: '명물 통옥수수빵' },
     stamp: { ja: 'おみやげ!', ko: '챙김!' },
     stampColor: '#d0461e',
+    rating: { score: 4.6, count: 189 },
   },
   bag: {
     name: { ja: '宿で荷物を受け取る', ko: '숙소에서 짐 찾기' },

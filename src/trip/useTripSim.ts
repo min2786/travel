@@ -91,6 +91,7 @@ export function useTripSim(plans: DayPlan[]) {
     isLastDay: state.dayIndex === plans.length - 1,
     now: state.now,
     actuals,
+    allActuals: state.actuals,
     timeline,
     current,
     next,
