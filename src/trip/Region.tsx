@@ -1,10 +1,21 @@
 /**
- * 첫 실행 1단계: 여행 지역 고르기 (민 2026-12-15, 처음엔 대구·경주·부산).
+ * 첫 실행 온보딩 (지역·날짜·항공편·숙소·뼈대). 1단계: 여행 지역 고르기 (민 2026-12-15, 처음엔 대구·경주·부산).
  * 여러 곳을 고르면 누른 순서대로 번호가 붙고, 그 순서로 이어서 일정을 짜요.
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import {
+  Animated,
+  Easing,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useI18n, type Localized } from '../i18n';
@@ -70,71 +81,431 @@ function Badge({ n, on, color }: { n: number; on: boolean; color: string }) {
   );
 }
 
-export function RegionPicker({ onDone }: { onDone: (ids: string[]) => void }) {
-  const { tx, pick } = useI18n();
+type Fixed = { ja: string; ko: string; subJa: string; subKo: string };
+interface OB {
+  d0: number;
+  d1: number;
+  pick: 0 | 1;
+  fin: boolean;
+  fout: boolean;
+  ht: boolean;
+  fx: Fixed[];
+}
+
+/** 줄마다 위에서 살짝 떨어지며 나타나요 (rowDrop .4s) */
+function Drop({ i, children }: { i: number; children: React.ReactNode }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(v, {
+      toValue: 1,
+      duration: 400,
+      delay: i * 60,
+      easing: Easing.bezier(0.2, 0.9, 0.3, 1),
+      useNativeDriver: true,
+    }).start();
+  }, [v, i]);
+  return (
+    <Animated.View
+      style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }] }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+function Pill({ label, onPress }: { label: string; onPress?: () => void }) {
+  return (
+    <Pressable style={r.pill} onPress={onPress}>
+      <Text style={r.pillText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Res({ title, sub, fixed }: { title: string; sub: string; fixed?: boolean }) {
+  return (
+    <View style={[r.res, fixed && r.resFx]}>
+      <Text style={r.resT}>{title}</Text>
+      <Text style={[r.resS, fixed && { color: '#5d4a94' }]}>{sub}</Text>
+    </View>
+  );
+}
+
+function Find({ ph, value, onFind, label }: { ph: string; value: string; onFind: () => void; label: string }) {
+  const [t, setT] = useState(value);
+  useEffect(() => setT(value), [value]);
+  return (
+    <View style={r.in}>
+      <TextInput style={r.input} placeholder={ph} placeholderTextColor="#9aa3ad" value={t} onChangeText={setT} />
+      <Pressable style={r.findBtn} onPress={onFind}>
+        <Text style={r.findText}>{label}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const HEAD: Record<number, [Localized, Localized]> = {
+  1: [
+    L('どこへ旅行しますか?', '어디로 여행 가세요?'),
+    L('いくつか選ぶと、選んだ順につないで旅程を作ります。', '여러 곳을 고르면 고른 순서대로 이어서 일정을 짜요.'),
+  ],
+  2: [
+    L('いつ行きますか?', '언제 가세요?'),
+    L('到着する日と帰る日をタップしてください。', '도착하는 날과 떠나는 날을 눌러 주세요.'),
+  ],
+  3: [
+    L('飛行機を教えてください', '비행기를 알려 주세요'),
+    L(
+      '便名を入れるだけで時間が埋まります。未定ならスキップでOK。',
+      '편명만 넣으면 시간이 채워져요. 아직이면 건너뛰어도 돼요.',
+    ),
+  ],
+  4: [
+    L('宿と決まった予定', '숙소와 정해진 일정'),
+    L(
+      '宿と、時間が決まった公演・予約があれば入れてください。',
+      '숙소, 그리고 시간이 정해진 공연·예약이 있으면 넣어 주세요.',
+    ),
+  ],
+  5: [
+    L('旅の骨組みができました', '여행 뼈대가 생겼어요'),
+    L(
+      '決まった予定だけ先に置きました。空き時間はAIが埋めます。',
+      '정해진 것만 먼저 놓았어요. 빈 시간은 AI가 채워 드릴게요.',
+    ),
+  ],
+};
+
+/**
+ * 첫 실행 온보딩 (민 확정 2026-12-15): 1 지역 → 2 날짜 → 3 항공편 → 4 숙소·고정 일정 → 5 뼈대 확인.
+ * 모든 단계는 건너뛸 수 있어요. 시간·편명은 샘플.
+ */
+export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
+  const { tx, pick, lang } = useI18n();
   const insets = useSafeAreaInsets();
+  const [step, setStep] = useState(1);
   const [sel, setSel] = useState<string[]>([]);
+  const [ob, setOb] = useState<OB>({ d0: 21, d1: 22, pick: 1, fin: false, fout: false, ht: false, fx: [] });
+  const scroll = useRef<ScrollViewInstance>(null);
+  const bar = useRef(new Animated.Value(25)).current;
+  useEffect(() => {
+    Animated.timing(bar, { toValue: Math.min(100, step * 25), duration: 400, useNativeDriver: false }).start();
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [step, bar]);
   const toggle = (id: string) => setSel((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
   const names = sel.map((id) => pick(REGIONS.find((g) => g.id === id)!.name));
+  const route = names.join(' → ') || tx('大邱', '대구');
+  const up = (p: Partial<OB>) => setOb((o) => ({ ...o, ...p }));
+  const nights = ob.d1 - ob.d0;
+  const ja = lang === 'ja';
+
+  let body: React.ReactNode[] = [];
+  let summary = '';
+  let goLabel = '';
+  let goOff = false;
+
+  if (step === 1) {
+    body = REGIONS.map((g) => {
+      const k = sel.indexOf(g.id);
+      const on = k >= 0;
+      return (
+        <Pressable
+          key={g.id}
+          onPress={() => toggle(g.id)}
+          style={({ pressed }) => [
+            r.card,
+            { borderColor: on ? g.a : 'transparent' },
+            pressed && { transform: [{ scale: 0.98 }] },
+          ]}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: on }}
+          testID={`region-${g.id}`}
+        >
+          <LinearGradient
+            colors={['#fff', '#fff', g.b]}
+            locations={[0, 0.3, 1]}
+            start={{ x: 0, y: 0.2 }}
+            end={{ x: 1, y: 0.8 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <Text style={[r.kanji, { color: g.a }]}>{g.kanji}</Text>
+          <Badge n={k + 1} on={on} color={g.a} />
+          <Text style={r.name}>
+            {pick(g.name)} <Text style={[r.kana, { color: g.a }]}>{g.kana}</Text>
+          </Text>
+          <Text style={r.desc}>
+            {pick(g.d1)}
+            {'\n'}
+            {pick(g.d2)}
+          </Text>
+          <Text style={[r.chip, { color: g.a, borderColor: g.b }]}>{pick(g.chip)}</Text>
+        </Pressable>
+      );
+    });
+    body.push(
+      <Text key="soon" style={r.soon}>
+        {tx('ソウル・全州・済州はもうすぐ追加されます', '서울 · 전주 · 제주는 곧 추가돼요')}
+      </Text>,
+    );
+    summary = sel.length ? names.join(' → ') : tx('地域を選んでください', '지역을 골라 주세요');
+    goLabel =
+      sel.length > 1
+        ? tx(`${sel.length}か所をつないで旅程を作る`, `${sel.length}곳 이어서 일정 짜기`)
+        : tx('この地域で旅程を作る', '이 지역으로 일정 짜기');
+    goOff = !sel.length;
+  } else if (step === 2) {
+    const days: React.ReactNode[] = [];
+    for (let i = 0; i < 2; i++) days.push(<View key={`e${i}`} style={r.dayCell} />);
+    for (let d = 1; d <= 31; d++) {
+      const inR = d >= ob.d0 && d <= ob.d1;
+      const ed = d === ob.d0 || d === ob.d1;
+      const past = d < 15;
+      days.push(
+        <Pressable
+          key={d}
+          disabled={past}
+          style={[r.dayCell, inR && r.dayIn]}
+          onPress={() =>
+            setOb((o) =>
+              o.pick === 1
+                ? { ...o, d0: d, d1: d, pick: 0 }
+                : d < o.d0
+                  ? { ...o, d0: d, d1: o.d0, pick: 1 }
+                  : { ...o, d1: d, pick: 1 },
+            )
+          }
+        >
+          <View style={[r.dayDot, ed && r.dayEd]}>
+            <Text style={[r.dayText, past && { color: '#c9ced4' }, ed && { color: '#fff' }]}>{d}</Text>
+          </View>
+        </Pressable>,
+      );
+    }
+    body = [
+      <View key="cal" style={r.blk}>
+        <Text style={r.mh}>{tx('2026年12月', '2026년 12월')}</Text>
+        <View style={r.grid}>
+          {(ja ? '日月火水木金土' : '일월화수목금토').split('').map((w) => (
+            <Text key={w} style={[r.dayCell, r.wk]}>
+              {w}
+            </Text>
+          ))}
+          {days}
+        </View>
+      </View>,
+      <Text key="n" style={r.note}>
+        {tx(
+          '帰国便の時間に合わせて、最終日は空港から逆算します。',
+          '출국 시간에 맞춰 마지막 날은 공항에서 거꾸로 계산해요.',
+        )}
+      </Text>,
+    ];
+    summary = tx(
+      `12.${ob.d0} → 12.${ob.d1}・${nights}泊${nights + 1}日`,
+      `12.${ob.d0} → 12.${ob.d1} · ${nights}박 ${nights + 1}일`,
+    );
+    goLabel = tx('次へ', '다음');
+  } else if (step === 3) {
+    const alts = (
+      <View style={r.alt}>
+        <Pill label={tx('📩 航空券メール・スクショ', '📩 항공권 메일·스크린샷')} />
+        <Pill label={tx('✏️ 時間を直接入力', '✏️ 시간 직접 입력')} />
+        <Pill label="まだ未定" />
+      </View>
+    );
+    body = [
+      <View key="in" style={r.blk}>
+        <Text style={r.lb}>{tx(`🛬 入国・12.${ob.d0}`, `🛬 입국 · 12.${ob.d0}`)}</Text>
+        <Find
+          ph={tx('便名 (例: TW 241)', '편명 (예: TW 241)')}
+          value={ob.fin ? 'TW 2xx' : ''}
+          onFind={() => up({ fin: true })}
+          label={tx('検索', '찾기')}
+        />
+        {ob.fin ? (
+          <Res
+            title={tx('✈ TW 2xx・成田 08:40 → 大邱 11:05', '✈ TW 2xx · 나리타 08:40 → 대구 11:05')}
+            sub={tx(
+              '入国審査・荷物受け取り 約1時間 → 12:00 空港出発にしました',
+              '입국 심사·짐 찾기 약 1시간 → 12:00 공항 출발로 잡았어요',
+            )}
+          />
+        ) : null}
+        {alts}
+      </View>,
+      <View key="out" style={r.blk}>
+        <Text style={r.lb}>{tx(`🛫 出国・12.${ob.d1}`, `🛫 출국 · 12.${ob.d1}`)}</Text>
+        <Find
+          ph={tx('便名', '편명')}
+          value={ob.fout ? 'TW 2xx' : ''}
+          onFind={() => up({ fout: true })}
+          label={tx('検索', '찾기')}
+        />
+        {ob.fout ? (
+          <Res
+            title={tx('✈ TW 2xx・大邱 18:30 → 成田 20:40', '✈ TW 2xx · 대구 18:30 → 나리타 20:40')}
+            sub={tx(
+              '2時間前の16:30までに空港へ・最終日はここから逆算',
+              '2시간 전 16:30까지 공항 도착 · 마지막 날은 여기서 거꾸로 계산',
+            )}
+          />
+        ) : null}
+        {alts}
+      </View>,
+      <Text key="n" style={r.note}>
+        {tx(
+          '便名・時間はサンプルです。まずはメール・スクショの読み取りと直接入力から始め、便名の自動検索はあとで付けます。',
+          '편명·시간은 샘플이에요. 처음엔 메일·스크린샷 읽기와 직접 입력으로 시작하고, 편명 자동 조회는 나중에 붙여요.',
+        )}
+      </Text>,
+    ];
+    summary = `${ob.fin ? tx('入国 ✓', '입국 ✓') : tx('入国 未定', '입국 미정')} · ${ob.fout ? tx('出国 ✓', '출국 ✓') : tx('出国 未定', '출국 미정')}`;
+    goLabel = ob.fin && ob.fout ? tx('次へ', '다음') : tx('いったんスキップして次へ', '일단 건너뛰고 다음');
+  } else if (step === 4) {
+    body = [
+      <View key="ht" style={r.blk}>
+        <Text style={r.lb}>{tx('🏨 宿', '🏨 숙소')}</Text>
+        <Find
+          ph={tx('宿の名前で検索', '숙소 이름으로 검색')}
+          value={ob.ht ? tx('東城路ホテル', '동성로 호텔') : ''}
+          onFind={() => up({ ht: true })}
+          label={tx('検索', '찾기')}
+        />
+        {ob.ht ? (
+          <Res
+            title={tx('🏨 東城路ホテル (サンプル)', '🏨 동성로 호텔 (샘플)')}
+            sub={tx(
+              `12.${ob.d0} チェックイン 15:00・12.${ob.d1} チェックアウト 11:00・着いたら荷物を先に預ける`,
+              `12.${ob.d0} 체크인 15:00 · 12.${ob.d1} 체크아웃 11:00 · 도착하면 짐 먼저 맡기기`,
+            )}
+          />
+        ) : null}
+        <View style={r.alt}>
+          <Pill label={tx('📩 楽天トラベル・Booking・Agodaの予約メール', '📩 楽天トラベル·Booking·Agoda 예약 메일')} />
+          <Pill label="あとで" />
+        </View>
+      </View>,
+      <View key="fx" style={r.blk}>
+        <Text style={r.lb}>
+          {tx('🔒 時間が決まった予定', '🔒 시간이 정해진 일정')}{' '}
+          <Text style={r.lbSub}>{tx('公演・レストラン予約・ツアー', '공연 · 식당 예약 · 투어')}</Text>
+        </Text>
+        {ob.fx.map((x, i) => (
+          <Res key={i} fixed title={`🔒 ${ja ? x.ja : x.ko}`} sub={ja ? x.subJa : x.subKo} />
+        ))}
+        <Pressable
+          style={r.add}
+          onPress={() =>
+            ob.fx.length < 1 &&
+            up({
+              fx: [
+                {
+                  ja: `12.${ob.d0} 18:20 夕食の予約・安吉郎コプチャン通り`,
+                  ko: `12.${ob.d0} 18:20 저녁 예약 · 안지랑 곱창골목`,
+                  subJa: '時間固定・前後の予定はこの時間に合わせて組みます',
+                  subKo: '시간 고정 · 앞뒤 일정은 이 시간에 맞춰 짜요',
+                },
+              ],
+            })
+          }
+        >
+          <Text style={r.addText}>{tx('+ 決まった予定を追加', '+ 고정 일정 추가')}</Text>
+        </Pressable>
+      </View>,
+      <Text key="n" style={r.note}>
+        {tx(
+          'パッケージツアーなら、日程表の写真1枚で飛行機と宿をまとめて読み取ります。',
+          '패키지 여행이면 일정표 사진 한 장으로 비행기와 숙소를 같이 읽어 와요.',
+        )}
+      </Text>,
+    ];
+    summary = `${ob.ht ? tx('宿 ✓', '숙소 ✓') : tx('宿 未定', '숙소 미정')} · ${tx(`決まった予定 ${ob.fx.length}件`, `고정 일정 ${ob.fx.length}개`)}`;
+    goLabel = tx('骨組みを作る', '뼈대 만들기');
+  } else {
+    const n = nights + 1;
+    body = Array.from({ length: n }, (_, k) => {
+      const first = k === 0;
+      const last = k === n - 1;
+      const rows: [string, string, string][] = [];
+      if (first)
+        rows.push([
+          '12:00',
+          ob.fin
+            ? tx('大邱空港 到着 (TW 2xx 11:05着)', '대구공항 도착 (TW 2xx 11:05 착)')
+            : tx('大邱空港 到着・時間未定', '대구공항 도착 · 시간 미정'),
+          '#102F5A',
+        ]);
+      if (first && ob.ht) rows.push(['13:10', tx('宿に荷物を預ける', '숙소에 짐 맡기기'), '#2f6f9f']);
+      if (first)
+        ob.fx.forEach(() =>
+          rows.push(['18:20', tx('夕食の予約・安吉郎コプチャン通り', '저녁 예약 · 안지랑 곱창골목'), '#7a5cc2']),
+        );
+      if (first && ob.ht) rows.push(['20:30', tx('宿へ', '숙소로'), '#2f6f9f']);
+      if (last && ob.ht) rows.push(['09:40', tx('チェックアウト', '체크아웃'), '#2f6f9f']);
+      if (last)
+        rows.push([
+          '16:30',
+          ob.fout ? tx('大邱空港・18:30発', '대구공항 · 18:30 출발') : tx('空港・時間未定', '공항 · 시간 미정'),
+          '#102F5A',
+        ]);
+      rows.sort((a, b) => a[0].localeCompare(b[0]));
+      return (
+        <View key={k} style={r.blk}>
+          <Text style={r.lb}>{tx(`${k + 1}日目・12.${ob.d0 + k}`, `${k + 1}일차 · 12.${ob.d0 + k}`)}</Text>
+          {rows.map(([tm, label, c], i) => (
+            <View key={i} style={r.row}>
+              <Text style={r.rowT}>{tm}</Text>
+              <View style={[r.rowDot, { backgroundColor: c }]} />
+              <Text style={r.rowL}>{label}</Text>
+            </View>
+          ))}
+          <Text style={r.gap}>{tx('✨ 空き時間 約6時間・AIが埋める場所', '✨ 빈 시간 약 6시간 · AI가 채울 자리')}</Text>
+        </View>
+      );
+    });
+    body.push(
+      <Text key="n" style={r.note}>
+        {tx(
+          `${route}・決まったブロックだけ先に置きました。あとでいつでも変えられます。`,
+          `${route} · 고정 블록만 먼저 놓았어요. 나중에 언제든 바꿀 수 있어요.`,
+        )}
+      </Text>,
+    );
+    summary = tx(`空き時間 約${n * 6}時間`, `빈 시간 약 ${n * 6}시간`);
+    goLabel = tx('✨ AIで空き時間を埋める', '✨ AI로 빈 시간 채우기');
+  }
+
   return (
     <View style={[StyleSheet.absoluteFill, r.wrap]} testID="region">
-      <View style={[r.head, { paddingTop: insets.top + 40 }]}>
-        <Text style={r.kicker}>STEP 1 / 4</Text>
-        <Text style={r.title}>{tx('どこへ旅行しますか?', '어디로 여행 가세요?')}</Text>
-        <Text style={r.sub}>
-          {tx(
-            'いくつか選ぶと、選んだ順につないで旅程を作ります。',
-            '여러 곳을 고르면 고른 순서대로 이어서 일정을 짜요.',
-          )}
-        </Text>
+      <View style={[r.head, { paddingTop: insets.top + 52 }]}>
+        {step > 1 ? (
+          <Pressable style={[r.back, { top: insets.top + 10 }]} onPress={() => setStep((x) => x - 1)} hitSlop={8}>
+            <Ionicons name="chevron-back" size={26} color={NAVY} />
+          </Pressable>
+        ) : null}
+        <Text style={r.kicker}>{step < 5 ? `STEP ${step} / 4` : tx('確認', '확인')}</Text>
+        <Text style={r.title}>{pick(HEAD[step][0])}</Text>
+        <Text style={r.sub}>{pick(HEAD[step][1])}</Text>
+        <View style={r.bar}>
+          <Animated.View
+            style={[r.barFill, { width: bar.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }]}
+          />
+        </View>
       </View>
-      <ScrollView contentContainerStyle={r.list}>
-        {REGIONS.map((g) => {
-          const k = sel.indexOf(g.id);
-          const on = k >= 0;
-          return (
-            <Pressable
-              key={g.id}
-              onPress={() => toggle(g.id)}
-              style={({ pressed }) => [
-                r.card,
-                { borderColor: on ? g.a : 'transparent' },
-                pressed && { transform: [{ scale: 0.98 }] },
-              ]}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
-            >
-              <LinearGradient
-                colors={['#fff', '#fff', g.b]}
-                locations={[0, 0.3, 1]}
-                start={{ x: 0, y: 0.2 }}
-                end={{ x: 1, y: 0.8 }}
-                style={StyleSheet.absoluteFill}
-              />
-              <Text style={[r.kanji, { color: g.a }]}>{g.kanji}</Text>
-              <Badge n={k + 1} on={on} color={g.a} />
-              <Text style={r.name}>
-                {pick(g.name)} <Text style={[r.kana, { color: g.a }]}>{g.kana}</Text>
-              </Text>
-              <Text style={r.desc}>
-                {pick(g.d1)}
-                {'\n'}
-                {pick(g.d2)}
-              </Text>
-              <Text style={[r.chip, { color: g.a, borderColor: g.b }]}>{pick(g.chip)}</Text>
-            </Pressable>
-          );
-        })}
-        <Text style={r.soon}>{tx('ソウル・全州・済州はもうすぐ追加されます', '서울 · 전주 · 제주는 곧 추가돼요')}</Text>
+      <ScrollView ref={scroll} contentContainerStyle={r.list} keyboardShouldPersistTaps="handled">
+        {body.map((el, i) => (
+          <Drop key={`${step}-${i}`} i={i}>
+            {el}
+          </Drop>
+        ))}
       </ScrollView>
       <View style={[r.foot, { paddingBottom: insets.bottom + 16 }]}>
-        <Text style={r.sel}>{sel.length ? names.join(' → ') : tx('地域を選んでください', '지역을 골라 주세요')}</Text>
+        <Text style={r.sel}>{summary}</Text>
         <Pressable
-          disabled={!sel.length}
-          onPress={() => onDone(sel)}
+          disabled={goOff}
+          onPress={() => (step < 5 ? setStep(step + 1) : onDone(sel))}
           style={({ pressed }) => [
             r.go,
-            !sel.length
+            goOff
               ? r.goOff
               : {
                   boxShadow: pressed ? '0 1px 0 #c43a26' : '0 4px 0 #c43a26',
@@ -143,11 +514,7 @@ export function RegionPicker({ onDone }: { onDone: (ids: string[]) => void }) {
           ]}
           testID="region-go"
         >
-          <Text style={r.goText}>
-            {sel.length > 1
-              ? tx(`${sel.length}か所をつないで旅程を作る`, `${sel.length}곳 이어서 일정 짜기`)
-              : tx('この地域で旅程を作る', '이 지역으로 일정 짜기')}
-          </Text>
+          <Text style={r.goText}>{goLabel}</Text>
         </Pressable>
       </View>
     </View>
@@ -212,4 +579,81 @@ const r = StyleSheet.create({
   go: { minHeight: 50, borderRadius: 14, backgroundColor: '#FC573F', alignItems: 'center', justifyContent: 'center' },
   goOff: { backgroundColor: '#d5dae0' },
   goText: { color: '#fff', fontSize: 15, fontWeight: '900' },
+  back: {
+    position: 'absolute',
+    left: 8,
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  bar: { height: 4, borderRadius: 4, backgroundColor: '#f1dcd3', marginTop: 12, overflow: 'hidden' },
+  barFill: { height: '100%', backgroundColor: '#FC573F', borderRadius: 4 },
+  blk: { backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 9 },
+  mh: { fontWeight: '900', color: NAVY, textAlign: 'center', marginBottom: 2, fontSize: 15 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
+  dayCell: { width: `${100 / 7}%`, height: 38, alignItems: 'center', justifyContent: 'center' },
+  wk: { height: 18, textAlign: 'center', fontSize: 11, color: '#8a939c', fontWeight: '800' },
+  dayIn: { backgroundColor: '#ffe3d9' },
+  dayDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  dayEd: { backgroundColor: '#FC573F' },
+  dayText: { fontSize: 14, fontWeight: '800', color: NAVY },
+  note: { fontSize: 12, lineHeight: 19, color: '#5b6876', marginHorizontal: 4 },
+  lb: { fontWeight: '900', color: NAVY, fontSize: 14.5 },
+  lbSub: { fontSize: 11, color: '#8a939c', fontWeight: '700' },
+  in: { flexDirection: 'row', gap: 6 },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    height: 42,
+    borderWidth: 1.5,
+    borderColor: '#e2e6ea',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    fontSize: 14,
+    color: NAVY,
+  },
+  findBtn: { height: 42, borderRadius: 12, backgroundColor: NAVY, paddingHorizontal: 14, justifyContent: 'center' },
+  findText: { color: '#fff', fontWeight: '900', fontSize: 14 },
+  alt: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  pill: {
+    borderWidth: 1.5,
+    borderColor: '#e2e6ea',
+    backgroundColor: '#fff',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  pillText: { fontSize: 11.5, fontWeight: '800', color: '#33476a' },
+  res: { backgroundColor: '#eef8f2', borderRadius: 12, paddingHorizontal: 11, paddingVertical: 9, gap: 2 },
+  resFx: { backgroundColor: '#f1ecfb' },
+  resT: { fontSize: 13, fontWeight: '900', color: NAVY },
+  resS: { fontSize: 11.5, color: '#3d6b52' },
+  add: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#c9ced4',
+    borderRadius: 12,
+    padding: 10,
+    alignItems: 'center',
+  },
+  addText: { fontWeight: '900', color: '#5b6876', fontSize: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowT: { width: 42, fontSize: 13, fontWeight: '900', color: '#5b6876' },
+  rowDot: { width: 10, height: 10, borderRadius: 5 },
+  rowL: { flex: 1, fontSize: 13, fontWeight: '700', color: NAVY },
+  gap: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#ffb9a8',
+    backgroundColor: '#fff4ef',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#d0461e',
+    overflow: 'hidden',
+  },
 });

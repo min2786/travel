@@ -36,7 +36,7 @@ import { fmt, mustLeaveBy, type StopKind, type TimelineStop } from '../engine';
 import { useI18n, type Localized, type StringKey } from '../i18n';
 import { PlaceSheet } from '../ui/PlaceSheet';
 import { LegRow, StopCard } from '../ui/StopCard';
-import { REGIONS, RegionPicker } from './Region';
+import { Onboarding, REGIONS } from './Region';
 import { colors } from '../ui/theme';
 import { Day3List, Day3Picker } from './Day3';
 import { FxLayer } from './Feedback';
@@ -1227,15 +1227,15 @@ export function TripScreen() {
       ) : null}
 
       {region ? (
-        <RegionPicker
+        <Onboarding
           onDone={(ids) => {
             setRegion(false);
             firstRun.current = false;
             AsyncStorage.setItem('firstRunDone', '1');
             const nm = ids.map((id) => REGIONS.find((g) => g.id === id)!.name);
             note(
-              `${nm.map((x) => x.ja).join(' → ')}の旅を始めます・サンプルは大邱1泊2日です`,
-              `${nm.map((x) => x.ko).join(' → ')} 여행을 시작해요 · 샘플은 대구 1박 2일이에요`,
+              `${nm.map((x) => x.ja).join(' → ')}の旅程をAIが埋めました・サンプルは大邱1泊2日です`,
+              `${nm.map((x) => x.ko).join(' → ')} 여행 일정을 AI가 채웠어요 · 샘플은 대구 1박 2일이에요`,
             );
           }}
         />
