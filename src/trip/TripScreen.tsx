@@ -70,6 +70,8 @@ import {
 import { useTrip } from './useTrip';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 
+const NO_STOPS: never[] = [];
+
 const DATES = [...TRIP_DATES, '12.23'];
 const WEEK: Localized[] = [
   { ja: '月', ko: '월' },
@@ -771,7 +773,7 @@ export function TripScreen() {
       {mapOpen ? (
         <Animated.View style={[styles.mapLayer, { top: headerH, transform: [{ translateX: mapX }] }]}>
           <MapOverlay
-            stops={shownDay < 2 ? trip.plans[shownDay].stops : []}
+            stops={shownDay < 2 ? trip.plans[shownDay].stops : NO_STOPS}
             contentOf={trip.contentOf}
             curIndex={
               shownDay === trip.d
