@@ -25,7 +25,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { stampKindOf, type StampKind } from '../ui/StampArt';
 
 import { CONTENT, PLANS, TRIP_DATES, TRIP_TITLE, type StopContent } from '../data/daegu';
-import { ASK, CTX, NEAR, NEAR_KIND, type NearPlace, type NewBlock, type Suggestion } from '../data/scenario';
+import { fixedContent, hotelContent, insertFixed, type TripSetup } from './setup';
+import {
+  ASK,
+  CTX,
+  GEO,
+  NEAR,
+  NEAR_KIND,
+  setHotelPlace,
+  type NearPlace,
+  type NewBlock,
+  type Suggestion,
+} from '../data/scenario';
 import {
   computeTimeline,
   insertAfter,
@@ -80,6 +91,8 @@ interface State {
   /** 건너뛴 장소 `${d}-${id}` (도장 대신 회색 건너뜀) */
   skipped: Record<string, true>;
   d3: D3State;
+  /** 온보딩 숙소 · 꼭 지킬 일정 */
+  setup: TripSetup | null;
 }
 
 const initial = (): State => ({
@@ -98,6 +111,7 @@ const initial = (): State => ({
   flash: null,
   skipped: {},
   d3: { items: [], locked: false, editingAgain: false },
+  setup: null,
 });
 
 export type Fx =
@@ -119,9 +133,18 @@ export function optionOf(ctxId: string, v: string): Suggestion | undefined {
 }
 
 /** 기본 계획 + AI 선택 + 들르기 + 이동 수단 바꾸기 → 실제 일정 */
-function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv'>) {
-  const content: Record<string, StopContent> = { ...CONTENT };
+function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup'>) {
+  let content: Record<string, StopContent> = { ...CONTENT };
   const plans: DayPlan[] = PLANS.map((p) => ({ ...p, stops: [...p.stops] }));
+  // 온보딩 숙소 · 꼭 지킬 일정 (먼저 놓고, AI 선택·들르기는 그 위에)
+  setHotelPlace(s.setup?.hotel);
+  if (s.setup?.hotel) content = { ...content, ...hotelContent(s.setup.hotel, CONTENT) };
+  for (const f of s.setup?.fixed ?? []) {
+    if (!plans[f.day]) continue;
+    plans[f.day] = insertFixed(plans[f.day], f);
+    content[f.id] = fixedContent(f);
+    if (f.lat != null && f.lng != null) GEO[f.id] = [f.lng, f.lat];
+  }
   for (const [ctxId, v] of Object.entries(s.sel)) {
     if (!v) continue;
     const a = optionOf(ctxId, v)?.action;
@@ -181,6 +204,7 @@ const SAVE_KEYS = [
   'finished',
   'skipped',
   'd3',
+  'setup',
 ] as const;
 const isoDate = (md: string) => `2026-${md.replace('.', '-')}`;
 
@@ -209,7 +233,7 @@ export function useTrip(dates: string[]) {
   }, []);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  const { plans, content } = useMemo(() => buildPlans(s), [s.sel, s.extra, s.legOv]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { plans, content } = useMemo(() => buildPlans(s), [s.sel, s.extra, s.legOv, s.setup]); // eslint-disable-line react-hooks/exhaustive-deps
   const contentOf = useCallback(
     (id: string): StopContent => {
       const c = content[id] ?? CONTENT[id];
@@ -620,8 +644,12 @@ export function useTrip(dates: string[]) {
     setAsk(null);
     setAnswered({});
     setPassport(false);
-    setS(initial());
+    // 숙소 · 꼭 지킬 일정은 처음부터 다시 해도 남겨요
+    setS((x) => ({ ...initial(), setup: x.setup }));
   }, []);
+
+  /** 온보딩 4단계 결과를 일정에 넣어요 (숙소 이름·좌표, 꼭 지킬 일정 블록) */
+  const applySetup = useCallback((setup: TripSetup | null) => setS((x) => ({ ...x, setup })), []);
 
   const clearFlash = useCallback(() => setS((x) => (x.flash ? { ...x, flash: null } : x)), []);
 
@@ -651,6 +679,8 @@ export function useTrip(dates: string[]) {
     tripId,
     members,
     joinByToken,
+    applySetup,
+    setup: s.setup,
     passport,
     setPassport,
     done,

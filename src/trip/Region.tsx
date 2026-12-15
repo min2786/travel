@@ -21,6 +21,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { ClipPath, Defs, Ellipse, G, Image as SvgImage, Line, Rect } from 'react-native-svg';
 
 import { tasteCards } from './Taste';
+import { CHECK_IN, CHECK_OUT, FIX_DUR, type SetupFixed, type SetupHotel, type TripSetup } from './setup';
+import { searchPlaces, type FoundPlace } from '../lib/placeSearch';
+import { fmt as fmtHM, hm } from '../engine';
 import { LIKE_SHORT, PACE_SHORT, WHO_SHORT, useTaste } from './tasteStore';
 import { useI18n, type Localized } from '../i18n';
 
@@ -175,15 +178,14 @@ function SoonArt() {
   );
 }
 
-type Fixed = { ja: string; ko: string; subJa: string; subKo: string };
 interface OB {
   d0: number;
   d1: number;
   pick: 0 | 1;
   fin: boolean;
   fout: boolean;
-  ht: boolean;
-  fx: Fixed[];
+  hotel?: SetupHotel;
+  fx: SetupFixed[];
 }
 
 /** 줄마다 위에서 살짝 떨어지며 나타나요 (rowDrop .4s) */
@@ -271,12 +273,16 @@ function Field({
   value,
   onFind,
   label,
+  onChange,
+  testID,
 }: {
   icon: React.ReactNode;
   ph: string;
   value: string;
-  onFind: () => void;
+  onFind: (t: string) => void;
   label: string;
+  onChange?: (t: string) => void;
+  testID?: string;
 }) {
   const [t, setT] = useState(value);
   useEffect(() => setT(value), [value]);
@@ -284,9 +290,21 @@ function Field({
     <View style={r.in2}>
       <View style={r.in2L}>
         {icon}
-        <TextInput style={r.in2I} placeholder={ph} placeholderTextColor="#9aa3ad" value={t} onChangeText={setT} />
+        <TextInput
+          style={r.in2I}
+          placeholder={ph}
+          placeholderTextColor="#9aa3ad"
+          value={t}
+          onChangeText={(x) => {
+            setT(x);
+            onChange?.(x);
+          }}
+          onSubmitEditing={() => onFind(t)}
+          returnKeyType="search"
+          testID={testID}
+        />
       </View>
-      <Pressable style={r.in2B} onPress={onFind}>
+      <Pressable style={r.in2B} onPress={() => onFind(t)} testID={testID ? `${testID}-find` : undefined}>
         <Text style={r.in2BT}>{label}</Text>
       </Pressable>
     </View>
@@ -311,6 +329,73 @@ function Pill({ label, onPress }: { label: string; onPress?: () => void }) {
     <Pressable style={r.pill} onPress={onPress}>
       <Text style={r.pillText}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** 검색 결과 목록 (탭해서 고르기) + 입력한 이름 그대로 쓰기 */
+function Hits({
+  hits,
+  onPick,
+  none,
+  typed,
+  useTyped,
+}: {
+  hits: FoundPlace[];
+  onPick: (p: { name: string; addr?: string; lat?: number; lng?: number }) => void;
+  none: string;
+  typed?: string;
+  useTyped?: (q: string) => string;
+}) {
+  return (
+    <View style={r.hits} testID="hits">
+      {hits.length === 0 ? <Text style={r.hitNone}>{none}</Text> : null}
+      {hits.slice(0, 5).map((h, i) => (
+        <Pressable key={i} style={r.hit} onPress={() => onPick(h)} testID="hit">
+          <Ionicons name="location-outline" size={16} color="#FC573F" />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={r.hitN} numberOfLines={1}>
+              {h.name}
+            </Text>
+            {h.addr ? (
+              <Text style={r.hitA} numberOfLines={1}>
+                {h.addr}
+              </Text>
+            ) : null}
+          </View>
+        </Pressable>
+      ))}
+      {typed && useTyped && typed.trim().length >= 2 ? (
+        <Pressable style={r.hit} onPress={() => onPick({ name: typed.trim() })} testID="hit-typed">
+          <Ionicons name="create-outline" size={16} color="#7a8794" />
+          <Text style={[r.hitN, { color: '#5b6876' }]} numberOfLines={1}>
+            {useTyped(typed.trim())}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function TimeChips({
+  label,
+  opts,
+  val,
+  onPick,
+}: {
+  label: string;
+  opts: number[];
+  val: number;
+  onPick: (v: number) => void;
+}) {
+  return (
+    <View style={[r.fRow, { alignItems: 'center', paddingHorizontal: 12 }]}>
+      <Text style={r.fLab}>{label}</Text>
+      {opts.map((v) => (
+        <Pressable key={v} style={[r.tChip, val === v && r.tChipOn]} onPress={() => onPick(v)}>
+          <Text style={[r.tChipT, val === v && r.tChipTOn]}>{fmtHM(v)}</Text>
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
@@ -379,13 +464,24 @@ const HEAD: Record<number, [Localized, Localized]> = {
  * 첫 실행 온보딩 (민 확정 2026-12-15): 1 지역 → 2 날짜 → 3 항공편 → 4 숙소·꼭 지킬 일정 → 5 여행 취향 → 6 스택 확인.
  * 모든 단계는 건너뛸 수 있어요. 시간·편명은 샘플.
  */
-export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
+export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetup) => void }) {
   const { tx, pick, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(1);
   const [toast, setToast] = useState('');
   const [sel, setSel] = useState<string[]>([]);
-  const [ob, setOb] = useState<OB>({ d0: 21, d1: 22, pick: 1, fin: false, fout: false, ht: false, fx: [] });
+  const [ob, setOb] = useState<OB>({ d0: 21, d1: 22, pick: 1, fin: false, fout: false, fx: [] });
+  // 4단계: 숙소 검색 · 꼭 지킬 일정 추가 폼
+  const [hHits, setHHits] = useState<FoundPlace[] | null>(null);
+  const [hText, setHText] = useState('');
+  const [busy, setBusy] = useState<'' | 'h' | 'f'>('');
+  const [fOpen, setFOpen] = useState(false);
+  const [fName, setFName] = useState('');
+  const [fPlace, setFPlace] = useState<{ name: string; addr?: string; lat?: number; lng?: number } | null>(null);
+  const [fHits, setFHits] = useState<FoundPlace[] | null>(null);
+  const [fDay, setFDay] = useState(0);
+  const [fAt, setFAt] = useState(hm('18:00'));
+  const [fDur, setFDur] = useState(60);
   const scroll = useRef<ScrollViewInstance>(null);
   const bar = useRef(new Animated.Value(20)).current;
   const [taste, setTaste] = useTaste();
@@ -678,7 +774,52 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
         ? tx('入力を終えて次へ ›', '입력 완료하고 다음 ›')
         : tx('いったんスキップして次へ ›', '일단 건너뛰고 다음 ›');
   } else if (step === 4) {
-    // 4단계 v2: 숙소 카드 + 꼭 지킬 일정 카드 + 패키지 안내
+    // 4단계 (민 2026-12-16 완성): 숙소 이름 검색 → 고르기 + 체크인·아웃 시간, 꼭 지킬 일정 직접 추가 (날짜·시간·머무는 시간)
+    const findHotel = async (q: string) => {
+      if (q.trim().length < 2)
+        return setToast(tx('宿の名前を2文字以上入れてください', '숙소 이름을 두 글자 이상 넣어 주세요'));
+      setBusy('h');
+      const hits = await searchPlaces(q, 'hotel');
+      setBusy('');
+      setHHits(hits);
+    };
+    const pickHotel = (p: { name: string; addr?: string; lat?: number; lng?: number }) => {
+      up({ hotel: { ...p, checkIn: ob.hotel?.checkIn ?? hm('15:00'), checkOut: ob.hotel?.checkOut ?? hm('11:00') } });
+      setHHits(null);
+    };
+    const findFixed = async (q: string) => {
+      if (q.trim().length < 2) return;
+      setBusy('f');
+      const hits = await searchPlaces(q);
+      setBusy('');
+      setFHits(hits);
+    };
+    const days = Array.from({ length: nights + 1 }, (_, k) => k);
+    const addFixed = () => {
+      const name = (fPlace?.name ?? fName).trim();
+      if (!name) return setToast(tx('予定の名前を入れてください', '일정 이름을 넣어 주세요'));
+      const f: SetupFixed = {
+        id: `fx${Date.now().toString(36)}`,
+        day: fDay,
+        at: fAt,
+        name,
+        dur: fDur,
+        addr: fPlace?.addr,
+        lat: fPlace?.lat,
+        lng: fPlace?.lng,
+      };
+      up({ fx: [...ob.fx, f].sort((x, y) => x.day - y.day || x.at - y.at) });
+      setFOpen(false);
+      setFName('');
+      setFPlace(null);
+      setFHits(null);
+    };
+    const durLabel = (m: number) =>
+      m < 60
+        ? tx(`${m}分`, `${m}분`)
+        : m % 60
+          ? tx(`${m / 60}時間`, `${m / 60}시간`)
+          : tx(`${m / 60}時間`, `${m / 60}시간`);
     body = [
       <FCard
         key="ht"
@@ -694,39 +835,64 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
           </>
         }
       >
-        <Field
-          icon={<Ionicons name="search" size={18} color="#7a8794" />}
-          ph={tx('宿の名前 (例: 大邱グランドホテル)', '숙소 이름 (예: 대구 그랜드호텔)')}
-          value={ob.ht ? tx('東城路ホテル', '동성로 호텔') : ''}
-          onFind={() => up({ ht: true })}
-          label={tx('検索', '찾기')}
-        />
-        {ob.ht ? (
-          <Res
-            title={tx('🏨 東城路ホテル (サンプル)', '🏨 동성로 호텔 (샘플)')}
-            sub={tx(
-              `12/${ob.d0} チェックイン 15:00・12/${ob.d1} チェックアウト 11:00・着いたら荷物を先に預ける`,
-              `12.${ob.d0} 체크인 15:00 · 12.${ob.d1} 체크아웃 11:00 · 도착하면 짐 먼저 맡기기`,
-            )}
-          />
-        ) : null}
-        <View style={r.ch}>
-          <Chip
-            fit
-            icon={<Ionicons name="bed-outline" size={14} color="#bf0000" />}
-            label={tx('楽天トラベル', '楽天トラベルのメール')}
-          />
-          <Chip
-            fit
-            icon={
-              <View style={r.bk}>
-                <Text style={r.bkT}>B</Text>
-              </View>
-            }
-            label={tx('Booking.com', 'Booking.com 메일')}
-          />
-          <Chip fit keep label={tx('あとで', 'あとで', 'Later')} />
-        </View>
+        {ob.hotel ? (
+          <>
+            <View style={r.res}>
+              <Text style={r.resT}>{`🏨 ${ob.hotel.name}`}</Text>
+              {ob.hotel.addr ? <Text style={r.resS}>{ob.hotel.addr}</Text> : null}
+              <Pressable
+                onPress={() => {
+                  up({ hotel: undefined });
+                  setHHits(null);
+                }}
+                hitSlop={8}
+                style={r.resX}
+                testID="hotel-clear"
+              >
+                <Ionicons name="close" size={16} color="#7a8794" />
+              </Pressable>
+            </View>
+            <TimeChips
+              label={tx('チェックイン', '체크인')}
+              opts={CHECK_IN}
+              val={ob.hotel.checkIn}
+              onPick={(v) => up({ hotel: { ...ob.hotel!, checkIn: v } })}
+            />
+            <TimeChips
+              label={tx('チェックアウト', '체크아웃')}
+              opts={CHECK_OUT}
+              val={ob.hotel.checkOut}
+              onPick={(v) => up({ hotel: { ...ob.hotel!, checkOut: v } })}
+            />
+          </>
+        ) : (
+          <>
+            <Field
+              icon={<Ionicons name="search" size={18} color="#7a8794" />}
+              ph={tx('宿の名前 (例: ノボテル大邱)', '숙소 이름 (예: 노보텔 대구)')}
+              value={hText}
+              onChange={setHText}
+              onFind={findHotel}
+              label={busy === 'h' ? '…' : tx('検索', '찾기')}
+              testID="hotel-q"
+            />
+            {hHits ? (
+              <Hits
+                hits={hHits}
+                typed={hText}
+                onPick={pickHotel}
+                none={tx('見つかりませんでした', '찾지 못했어요')}
+                useTyped={(q) => tx(`「${q}」のまま使う`, `"${q}" 그대로 쓰기`)}
+              />
+            ) : null}
+            <Text style={r.hint}>
+              {tx(
+                '予約サイトの宿名をそのまま入れてOK・見つからなければ名前だけでも大丈夫です',
+                '예약 사이트의 숙소 이름을 그대로 넣으면 돼요 · 못 찾으면 이름만 넣어도 괜찮아요',
+              )}
+            </Text>
+          </>
+        )}
       </FCard>,
       <FCard
         key="fx"
@@ -746,47 +912,132 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
           </>
         }
       >
-        {ob.fx.map((x, i) => (
-          <Res key={i} fixed title={`🔒 ${tx(x.ja, x.ko)}`} sub={tx(x.subJa, x.subKo)} />
+        {ob.fx.map((x) => (
+          <View key={x.id} style={[r.res, r.resFx]} testID="fixed-item">
+            <Text style={r.resT}>{`🔒 ${tx(`${x.day + 1}日目`, `${x.day + 1}일차`)} ${fmtHM(x.at)} · ${x.name}`}</Text>
+            <Text style={[r.resS, { color: '#5d4a94' }]}>
+              {tx(
+                `${durLabel(x.dur)}・前後の予定はこの時間に合わせます`,
+                `${durLabel(x.dur)} · 앞뒤 일정은 이 시간에 맞춰요`,
+              )}
+            </Text>
+            <Pressable onPress={() => up({ fx: ob.fx.filter((y) => y.id !== x.id) })} hitSlop={8} style={r.resX}>
+              <Ionicons name="close" size={16} color="#7a8794" />
+            </Pressable>
+          </View>
         ))}
-        <Pressable
-          style={r.add2}
-          onPress={() =>
-            ob.fx.length < 1 &&
-            up({
-              fx: [
-                {
-                  ja: `12/${ob.d0} 18:20 夕食の予約・安芝廊コプチャン通り`,
-                  ko: `12.${ob.d0} 18:20 저녁 예약 · 안지랑 곱창골목`,
-                  subJa: '時間固定・前後の予定はこの時間に合わせて組みます',
-                  subKo: '시간 고정 · 앞뒤 일정은 이 시간에 맞춰 짜요',
-                },
-              ],
-            })
-          }
-        >
-          <Text style={r.add2Text}>{tx('＋ 外せない予定を追加', '＋ 꼭 지킬 일정 추가')}</Text>
-        </Pressable>
+        {fOpen ? (
+          <View style={r.fForm} testID="fixed-form">
+            {fPlace ? (
+              <View style={r.res}>
+                <Text style={r.resT}>{`📍 ${fPlace.name}`}</Text>
+                {fPlace.addr ? <Text style={r.resS}>{fPlace.addr}</Text> : null}
+                <Pressable onPress={() => setFPlace(null)} hitSlop={8} style={r.resX}>
+                  <Ionicons name="close" size={16} color="#7a8794" />
+                </Pressable>
+              </View>
+            ) : (
+              <>
+                <Field
+                  icon={<Ionicons name="pencil" size={17} color="#7a8794" />}
+                  ph={tx('予定・場所 (例: 安芝廊コプチャン通り)', '일정·장소 (예: 안지랑 곱창골목)')}
+                  value={fName}
+                  onChange={setFName}
+                  onFind={findFixed}
+                  label={busy === 'f' ? '…' : tx('検索', '찾기')}
+                  testID="fixed-q"
+                />
+                {fHits ? (
+                  <Hits
+                    hits={fHits}
+                    onPick={(p) => {
+                      setFPlace(p);
+                      setFHits(null);
+                    }}
+                    none={tx(
+                      '見つかりませんでした・名前だけで追加できます',
+                      '찾지 못했어요 · 이름만으로도 추가할 수 있어요',
+                    )}
+                  />
+                ) : null}
+              </>
+            )}
+            <View style={r.fRow}>
+              {days.map((k) => (
+                <Pressable
+                  key={k}
+                  style={[r.tChip, fDay === k && r.tChipOn]}
+                  onPress={() => setFDay(k)}
+                  testID={`fixed-day-${k}`}
+                >
+                  <Text style={[r.tChipT, fDay === k && r.tChipTOn]}>
+                    {tx(`${k + 1}日目 12/${ob.d0 + k}`, `${k + 1}일차 12.${ob.d0 + k}`)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={[r.fRow, { alignItems: 'center' }]}>
+              <Text style={r.fLab}>{tx('時間', '시간')}</Text>
+              <Pressable
+                style={r.step}
+                onPress={() => setFAt((t) => Math.max(hm('06:00'), t - 30))}
+                testID="fixed-minus"
+              >
+                <Ionicons name="remove" size={18} color={NAVY} />
+              </Pressable>
+              <Text style={r.stepT} testID="fixed-time">
+                {fmtHM(fAt)}
+              </Text>
+              <Pressable
+                style={r.step}
+                onPress={() => setFAt((t) => Math.min(hm('23:30'), t + 30))}
+                testID="fixed-plus"
+              >
+                <Ionicons name="add" size={18} color={NAVY} />
+              </Pressable>
+              <Pressable style={r.step} onPress={() => setFAt((t) => (t % 30 === 0 ? t + 10 : t - (t % 30)))}>
+                <Text style={r.stepS}>{fAt % 30 === 0 ? '+10' : ':00'}</Text>
+              </Pressable>
+            </View>
+            <View style={[r.fRow, { alignItems: 'center' }]}>
+              <Text style={r.fLab}>{tx('滞在', '머무는 시간')}</Text>
+              {FIX_DUR.map((m) => (
+                <Pressable key={m} style={[r.tChip, fDur === m && r.tChipOn]} onPress={() => setFDur(m)}>
+                  <Text style={[r.tChipT, fDur === m && r.tChipTOn]}>{durLabel(m)}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={r.fRow}>
+              <Pressable style={[r.fBtn, r.fBtnGhost]} onPress={() => setFOpen(false)}>
+                <Text style={[r.fBtnT, { color: NAVY }]}>{tx('やめる', '취소')}</Text>
+              </Pressable>
+              <Pressable style={r.fBtn} onPress={addFixed} testID="fixed-add">
+                <Text style={r.fBtnT}>{tx('追加', '추가')}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <Pressable style={r.add2} onPress={() => setFOpen(true)} testID="fixed-open">
+            <Text style={r.add2Text}>{tx('＋ 外せない予定を追加', '＋ 꼭 지킬 일정 추가')}</Text>
+          </Pressable>
+        )}
       </FCard>,
-      <View key="pk" style={r.pk}>
-        <Ionicons name="information-circle-outline" size={20} color="#7a8794" />
-        <Text style={r.pkText}>
-          {tx(
-            'パッケージ旅行なら日程表の写真1枚で\n飛行機・宿・予定をまとめて読み込めます。',
-            '패키지 여행이면 일정표 사진 한 장으로\n비행기와 숙소, 일정을 함께 불러올 수 있어요.',
-          )}
-        </Text>
-        <Image source={OB_ART.pk} style={r.pkImg} />
-      </View>,
       <View key="sum" style={[r.sumPill, r.sumFl]}>
         <Ionicons name="bed-outline" size={18} color="#FC573F" />
-        <Text style={[r.sumFlT, ob.ht && r.ok]}>{ob.ht ? tx('宿 ✓', '숙소 ✓') : tx('宿 未定', '숙소 미정')}</Text>
+        <Text style={[r.sumFlT, !!ob.hotel && r.ok]} numberOfLines={1}>
+          {ob.hotel ? tx('宿 ✓', '숙소 ✓') : tx('宿 未定', '숙소 미정')}
+        </Text>
         <Text style={r.sumFlT}>·</Text>
-        <Text style={r.sumFlT}>{tx(`外せない予定 ${ob.fx.length}件`, `꼭 지킬 일정 ${ob.fx.length}개`)}</Text>
+        <Text style={[r.sumFlT, ob.fx.length > 0 && r.ok]}>
+          {tx(`外せない予定 ${ob.fx.length}件`, `꼭 지킬 일정 ${ob.fx.length}개`)}
+        </Text>
       </View>,
     ];
     summary = '';
-    goLabel = tx('旅程を作る ›', '여행 일정 만들기 ›');
+    goLabel =
+      ob.hotel || ob.fx.length
+        ? tx('入力を終えて次へ ›', '입력 완료하고 다음 ›')
+        : tx('いったんスキップして次へ ›', '일단 건너뛰고 다음 ›');
   } else if (step === 5) {
     // 5단계 여행 취향 (민 2026-12-15): 답은 바로 저장돼서 AI 추천 순서에 쓰여요
     body = tasteCards(
@@ -816,13 +1067,16 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
             : tx('大邱空港 到着・時間未定', '대구공항 도착 · 시간 미정'),
           '#102F5A',
         ]);
-      if (first && ob.ht) rows.push(['13:10', tx('宿に荷物を預ける', '숙소에 짐 맡기기'), '#2f6f9f']);
-      if (first)
-        ob.fx.forEach(() =>
-          rows.push(['18:20', tx('夕食の予約・安芝廊コプチャン通り', '저녁 예약 · 안지랑 곱창골목'), '#7a5cc2']),
-        );
-      if (first && ob.ht) rows.push(['20:30', tx('宿へ', '숙소로'), '#2f6f9f']);
-      if (last && ob.ht) rows.push(['09:40', tx('チェックアウト', '체크아웃'), '#2f6f9f']);
+      const hn = ob.hotel?.name;
+      if (first && hn) rows.push(['13:10', tx(`${hn}に荷物を預ける`, `${hn}에 짐 맡기기`), '#2f6f9f']);
+      ob.fx.filter((f) => f.day === k).forEach((f) => rows.push([fmtHM(f.at), `🔒 ${f.name}`, '#7a5cc2']));
+      if (!last && hn) rows.push(['22:00', tx(`${hn}へ`, `${hn}로`), '#2f6f9f']);
+      if (k > 0 && hn)
+        rows.push([
+          '09:40',
+          tx(`チェックアウト (${fmtHM(ob.hotel!.checkOut)}まで)`, `체크아웃 (${fmtHM(ob.hotel!.checkOut)}까지)`),
+          '#2f6f9f',
+        ]);
       if (last)
         rows.push([
           '16:30',
@@ -860,7 +1114,11 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
     <View style={[StyleSheet.absoluteFill, r.wrap]} testID="region">
       <View style={[r.head, { paddingTop: insets.top > 0 ? insets.top + 44 : 52 }]}>
         {step > 1 ? (
-          <Pressable style={[r.back, { top: insets.top > 0 ? insets.top + 4 : 10 }]} onPress={() => setStep((x) => x - 1)} hitSlop={8}>
+          <Pressable
+            style={[r.back, { top: insets.top > 0 ? insets.top + 4 : 10 }]}
+            onPress={() => setStep((x) => x - 1)}
+            hitSlop={8}
+          >
             <Ionicons name="chevron-back" size={26} color={NAVY} />
           </Pressable>
         ) : null}
@@ -888,7 +1146,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
           }}
           onSkip={() => {
             setTastePop(false);
-            onDone(sel);
+            onDone(sel, { hotel: ob.hotel, fixed: ob.fx });
           }}
         />
       ) : null}
@@ -901,7 +1159,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
         {summary ? <Text style={r.sel}>{summary}</Text> : null}
         <Pressable
           disabled={goOff}
-          onPress={() => (step < 6 ? setStep(step + 1) : touched ? onDone(sel) : setTastePop(true))}
+          onPress={() =>
+            step < 6 ? setStep(step + 1) : touched ? onDone(sel, { hotel: ob.hotel, fixed: ob.fx }) : setTastePop(true)
+          }
           style={({ pressed }) => [
             r.go,
             goOff
@@ -1301,6 +1561,65 @@ const r = StyleSheet.create({
     gap: 2,
     marginHorizontal: 12,
   },
+  hint: { fontSize: 11.5, color: '#7a8794', paddingHorizontal: 14, lineHeight: 16 },
+  hits: {
+    marginHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e6e9ee',
+    overflow: 'hidden',
+  },
+  hit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#e6e9ee',
+  },
+  hitN: { fontSize: 14, fontWeight: '800', color: NAVY },
+  hitA: { fontSize: 11.5, color: '#7a8794', marginTop: 1 },
+  hitNone: { fontSize: 12.5, color: '#7a8794', padding: 12 },
+  resX: { position: 'absolute', right: 8, top: 8, padding: 4 },
+  fForm: { gap: 10 },
+  fRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 12 },
+  fLab: { fontSize: 12.5, fontWeight: '800', color: '#5b6876', marginRight: 2, minWidth: 52 },
+  tChip: {
+    height: 32,
+    paddingHorizontal: 11,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#dfe3e8',
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+  },
+  tChipOn: { borderColor: NAVY, backgroundColor: NAVY },
+  tChipT: { fontSize: 12.5, fontWeight: '800', color: NAVY },
+  tChipTOn: { color: '#fff' },
+  step: {
+    width: 36,
+    height: 32,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#dfe3e8',
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepT: { fontSize: 18, fontWeight: '900', color: NAVY, minWidth: 58, textAlign: 'center' },
+  stepS: { fontSize: 11.5, fontWeight: '900', color: '#5b6876' },
+  fBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: '#FC573F',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fBtnGhost: { backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#dfe3e8' },
+  fBtnT: { color: '#fff', fontWeight: '900', fontSize: 15 },
   resFx: { backgroundColor: '#f1ecfb' },
   resT: { fontSize: 13, fontWeight: '900', color: NAVY },
   resS: { fontSize: 11.5, color: '#3d6b52' },

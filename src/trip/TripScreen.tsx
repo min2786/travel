@@ -1516,11 +1516,19 @@ export function TripScreen() {
 
       {region ? (
         <Onboarding
-          onDone={(ids) => {
+          onDone={(ids, setup) => {
             setRegion(false);
+            // 숙소 · 꼭 지킬 일정을 실제 일정에 넣어요 (서버 저장은 app_state 와 함께)
+            trip.applySetup(setup.hotel || setup.fixed.length ? setup : null);
             firstRun.current = false;
             AsyncStorage.setItem('firstRunDone', '1');
             const nm = ids.map((id) => REGIONS.find((g) => g.id === id)!.name);
+            const late = setup.fixed.filter((f) => f.day >= trip.plans.length).length;
+            if (late)
+              return note(
+                `サンプルは2日目までなので、3日目以降の外せない予定${late}件はまだ入りません`,
+                `샘플은 2일차까지라 3일차 이후 꼭 지킬 일정 ${late}개는 아직 못 넣어요`,
+              );
             note(
               `${nm.map((x) => x.ja).join(' → ')}の旅程をAIが埋めました・サンプルは大邱1泊2日です`,
               `${nm.map((x) => x.ko).join(' → ')} 여행 일정을 AI가 채웠어요 · 샘플은 대구 1박 2일이에요`,

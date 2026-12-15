@@ -705,6 +705,16 @@ const ROUTE_NAME: Record<string, string> = {
   h1: '동성로 숙소',
   bag: '동성로 숙소',
 };
+const HOTEL_IDS = ['lug', 'co', 'h1', 'bag'] as const;
+const HOTEL_DEFAULT = { name: '동성로 숙소', geo: [128.5958, 35.8694] as [number, number] };
+/** 온보딩에서 고른 숙소로 길찾기 이름·좌표를 바꿔요 (없으면 샘플 동성로 숙소) */
+export function setHotelPlace(h?: { name: string; lat?: number; lng?: number } | null) {
+  for (const id of HOTEL_IDS) {
+    ROUTE_NAME[id] = h?.name || HOTEL_DEFAULT.name;
+    GEO[id] = h?.lat != null && h?.lng != null ? [h.lng, h.lat] : (GEO_DEFAULT[id] ?? HOTEL_DEFAULT.geo);
+  }
+}
+
 export function routePoint(id: string, ko: string): RoutePoint {
   const g = GEO[id];
   return { name: ROUTE_NAME[id] ?? cleanPlaceName(ko), lat: g?.[1], lng: g?.[0] };
@@ -790,6 +800,7 @@ export const GEO: Record<string, [number, number]> = {
   bread: [128.5981, 35.8705], // 삼송빵집 본점
   fly: [128.6589, 35.8941],
 };
+const GEO_DEFAULT: Record<string, [number, number]> = { ...GEO };
 
 /** 3일차: 입국·출국 기준 가능 여부 판정 */
 export interface Verdict {
