@@ -2,19 +2,23 @@
  * 여행 취향 고르기 카드 4장 (첫 실행 5단계 + 설정 → 여행 취향에서 같이 써요).
  * 시뮬레이터 OB 5단계: 좋아하는 것(여러 개) · 여행 속도 · 음식(매운 맛 · 못 먹는 것) · 예산 느낌.
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { useI18n } from '../i18n';
 import { ART } from '../ui/art';
-import type { Avoid, Like, Taste } from './tasteStore';
+import type { Avoid, Expect, Like, Taste, Who } from './tasteStore';
 
 const NAVY = '#102F5A';
 const CORAL = '#FC573F';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const STK = { tower83: require('../../assets/map/tower83.png'), apsan: require('../../assets/map/apsan.png') };
+const STK = {
+  tower83: require('../../assets/map/tower83.png'),
+  apsan: require('../../assets/map/apsan.png'),
+  seomun: require('../../assets/map/seomun.png'),
+};
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const Mic = () => (
@@ -94,12 +98,32 @@ const PACE: [string, string, string, string][] = [
   ['ふつう', '1日5〜6か所', '보통', '하루 5~6곳'],
   ['ぎっしり', '1日7か所以上', '알차게', '하루 7곳 이상'],
 ];
-const SPICE: [string, string][] = [
-  ['食べられない', '못 먹어요'],
-  ['少しだけ', '조금만'],
-  ['ふつう', '보통'],
-  ['大好き', '좋아요'],
+const WHO: [Who, string, string, React.ComponentProps<typeof MaterialCommunityIcons>['name'], string, string][] = [
+  ['solo', 'ひとり', '혼자', 'account', '#FC573F', '#fdeee9'],
+  ['friends', '友だち', '친구', 'account-multiple', '#3b82d6', '#e6f0fc'],
+  ['couple', '恋人', '연인', 'heart', '#e5484d', '#fde8ea'],
+  ['family', '家族', '가족', 'human-male-female-child', '#2fa35a', '#e3f5e9'],
 ];
+const EXPECT: [Expect, string, string, number][] = [
+  ['sight', '観光名所', '관광 명소', ART.church],
+  ['food', 'グルメ・食べもの', '맛집·먹거리', ART.bbq],
+  ['shop', 'ショッピング', '쇼핑', ART.beauty],
+  ['local', 'ローカルの雰囲気', '현지 분위기', STK.seomun],
+];
+const People = () => (
+  <Svg viewBox="0 0 24 24" width={20} height={20} fill="none" stroke={CORAL} strokeWidth={2} strokeLinecap="round">
+    <Circle cx={9} cy={8} r={3.2} />
+    <Path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
+    <Circle cx={16.5} cy={9} r={2.6} />
+    <Path d="M16 14.2c2.4 0 4 1.6 4.5 4.3" />
+  </Svg>
+);
+const Star = () => (
+  <Svg viewBox="0 0 24 24" width={20} height={20}>
+    <Path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill={CORAL} />
+  </Svg>
+);
+
 const AVOID: [Avoid, string, string][] = [
   ['sea', '海鮮', '해산물'],
   ['raw', '刺身・生もの', '회·날것'],
@@ -148,6 +172,47 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
     up({ avoid: rest.includes(k) ? rest.filter((x) => x !== k) : [...rest, k] });
   };
   return [
+    <Card key="who" icon={<People />} title={tx('誰と行きますか？', '누구와 함께 가세요?')}>
+      <View style={s.seg}>
+        {WHO.map(([k, j, ko, ic, fg, bg]) => (
+          <Pressable
+            key={k}
+            style={[s.segB, s.who, t.who === k && s.on]}
+            onPress={() => up({ who: k })}
+            testID={`who-${k}`}
+          >
+            <View style={[s.whoIc, { backgroundColor: bg }]}>
+              <MaterialCommunityIcons name={ic} size={20} color={fg} />
+            </View>
+            <Text style={s.segT}>{ja ? j : ko}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </Card>,
+    <Card
+      key="ex"
+      icon={<Star />}
+      title={tx('旅でいちばん楽しみなこと', '여행에서 가장 기대되는 것')}
+      small={tx('1つだけ', '하나만')}
+    >
+      <View style={s.grid}>
+        {EXPECT.map(([k, j, ko, img]) => (
+          <Pressable
+            key={k}
+            style={[s.lk, t.expect === k && s.on]}
+            onPress={() => up({ expect: k })}
+            testID={`ex-${k}`}
+          >
+            <View style={s.li}>
+              <Image source={img} style={{ width: 30, height: 30 }} resizeMode="contain" />
+            </View>
+            <Text style={s.lkT} numberOfLines={2}>
+              {ja ? j : ko}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </Card>,
     <Card
       key="lk"
       icon={<Heart />}
@@ -168,7 +233,7 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
         })}
       </View>
     </Card>,
-    <Card key="pc" icon={<Clock />} title={tx('旅のペース', '여행 속도')}>
+    <Card key="pc" icon={<Clock />} title={tx('旅のスタイル', '여행 스타일')}>
       <View style={s.seg}>
         {PACE.map(([j, js, ko, ks], i) => (
           <Pressable key={i} style={[s.segB, t.pace === i && s.on]} onPress={() => up({ pace: i })}>
@@ -181,25 +246,9 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
     <Card
       key="fd"
       icon={<Pepper w={20} h={20} />}
-      title={tx('食べもの', '음식')}
-      small={tx('辛さ・苦手なもの', '매운 맛 · 못 먹는 것')}
+      title={tx('苦手な食べもの', '못 먹는 음식')}
+      small={tx('あれば選んでください', '있으면 골라 주세요')}
     >
-      <View style={s.seg}>
-        {SPICE.map(([j, ko], i) => (
-          <Pressable key={i} style={[s.sp, t.spice === i && s.on]} onPress={() => up({ spice: i })}>
-            <View style={s.spI}>
-              {i ? (
-                Array.from({ length: i }, (_, n) => <Pepper key={n} />)
-              ) : (
-                <Text style={{ color: '#aab4c0', fontWeight: '900', fontSize: 11 }}>—</Text>
-              )}
-            </View>
-            <Text style={s.spT} numberOfLines={1}>
-              {ja ? j : ko}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
       <View style={s.ng}>
         {AVOID.map(([k, j, ko]) => {
           const on = t.avoid.includes(k);
@@ -290,21 +339,10 @@ const s = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: '#fff',
   },
+  who: { paddingVertical: 9, gap: 5 },
+  whoIc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   segT: { fontSize: 13.5, fontWeight: '900', color: NAVY },
   segS: { fontSize: 12, fontWeight: '700', color: '#7a8794' },
-  sp: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 1,
-    paddingVertical: 7,
-    paddingHorizontal: 2,
-    borderWidth: 1.5,
-    borderColor: '#eef0f3',
-    borderRadius: 14,
-    backgroundColor: '#fff',
-  },
-  spI: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 16 },
-  spT: { fontSize: 12, fontWeight: '800', color: NAVY, letterSpacing: -0.3 },
   ng: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 12 },
   ngB: {
     height: 30,

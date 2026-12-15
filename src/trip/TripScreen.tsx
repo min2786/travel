@@ -75,6 +75,7 @@ import {
   type ShareRow,
 } from './Sheets';
 import { useTrip } from './useTrip';
+import { useTaste } from './tasteStore';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 
 const NO_STOPS: never[] = [];
@@ -170,6 +171,7 @@ export function TripScreen() {
   // 함께 쓰는 여행: crew = 동행 인원 (0 = 혼자), 여행 형식, 친구가 넣은 일정, 되돌리기 토스트
   const [crew, setCrew] = useState(0);
   const [tripType, setTripTypeRaw] = useState<TripType>('all');
+  const [taste] = useTaste();
   const [friendAt, setFriendAt] = useState<string | null>(null);
   const [coToast, setCoToast] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -188,7 +190,8 @@ export function TripScreen() {
   };
   const joinShared = (n: number) => {
     setCrew((c) => {
-      if (!c) setTripTypeRaw(typeForSize(n));
+      // 여행 취향의 "누구와"가 친구·연인·가족이면 다 같이로 먼저 골라 둬요 (민 2026-12-15)
+      if (!c) setTripTypeRaw(taste.who && taste.who !== 'solo' ? 'all' : typeForSize(n));
       return Math.max(c, n);
     });
   };

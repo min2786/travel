@@ -18,10 +18,10 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { ClipPath, Defs, Ellipse, Image as SvgImage } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, Image as SvgImage, Path, Text as SvgText } from 'react-native-svg';
 
 import { tasteCards } from './Taste';
-import { LIKE_SHORT, PACE_SHORT, useTaste } from './tasteStore';
+import { LIKE_SHORT, PACE_SHORT, WHO_SHORT, useTaste } from './tasteStore';
 import { useI18n, type Localized } from '../i18n';
 
 const NAVY = '#102F5A';
@@ -158,6 +158,18 @@ const OB_ART = {
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 /** 흰 카드: 위에 머리 줄(오른쪽에 연한 그림이 왼쪽으로 사라짐) + 내용 */
+function Badge({ n, on, color }: { n: number; on: boolean; color: string }) {
+  const s = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.spring(s, { toValue: on ? 1 : 0, useNativeDriver: true, speed: 22, bounciness: 12 }).start();
+  }, [on, s]);
+  return (
+    <Animated.View style={[r.badge, { backgroundColor: color, transform: [{ scale: s }] }]}>
+      <Text style={r.badgeText}>{n || ''}</Text>
+    </Animated.View>
+  );
+}
+
 function FCard({
   head,
   art,
@@ -268,7 +280,7 @@ function Find({ ph, value, onFind, label }: { ph: string; value: string; onFind:
 const HEAD: Record<number, [Localized, Localized]> = {
   1: [
     L('どこへ旅行しますか?', '어디로 여행 가세요?'),
-    L('旅する地域をひとつ選んでください。', '여행할 지역을 하나 골라 주세요.'),
+    L('いくつか選ぶと、選んだ順につないで旅程を作ります。', '여러 곳을 고르면 고른 순서대로 이어서 일정을 짜요.'),
   ],
   2: [
     L('いつ行きますか?', '언제 가세요?'),
@@ -318,23 +330,21 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
   const scroll = useRef<ScrollViewInstance>(null);
   const bar = useRef(new Animated.Value(20)).current;
   const [taste, setTaste] = useTaste();
+  // 5단계에서 하나라도 눌렀는지 (기본값만으로는 안 쳐요) · 안 눌렀으면 6단계에서 "아직 취향을 몰라요" 팝업
+  const [touched, setTouched] = useState(false);
+  const [tastePop, setTastePop] = useState(false);
   useEffect(() => {
     Animated.timing(bar, { toValue: Math.min(100, step * 20), duration: 400, useNativeDriver: false }).start();
     scroll.current?.scrollTo({ y: 0, animated: false });
     setToast('');
   }, [step, bar]);
-  // 지역은 하나만 (민 2026-12-15): 두 번째를 누르면 그대로 두고 안내만
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(''), 2400);
     return () => clearTimeout(t);
   }, [toast]);
-  const toggle = (id: string) => {
-    if (sel.includes(id)) setSel([]);
-    else if (sel.length)
-      setToast(tx('複数の地域をつなぐ旅は近日対応予定です', '여러 지역을 이어서 여행하는 기능은 곧 지원 예정이에요'));
-    else setSel([id]);
-  };
+  // 지역 여러 곳 (민 2026-12-15 다시 복수 선택): 고른 순서대로 이어서 일정
+  const toggle = (id: string) => setSel((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
   const names = sel.map((id) => pick(REGIONS.find((g) => g.id === id)!.name));
   const route = names.join(' → ') || tx('大邱', '대구');
   const up = (p: Partial<OB>) => setOb((o) => ({ ...o, ...p }));
@@ -348,7 +358,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
 
   if (step === 1) {
     body = REGIONS.map((g) => {
-      const on = sel.includes(g.id);
+      const k = sel.indexOf(g.id);
+      const on = k >= 0;
       return (
         <Pressable
           key={g.id}
@@ -360,8 +371,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
         >
           {/* 지역 그림 (민 2026-12-15 v2): 오른쪽 56%만, 왼쪽은 크게 둥근 곡선으로 잘라요. 글씨 쪽엔 그라데이션 없음 */}
           <RegionArt id={g.id} />
-          {/* 고른 카드만 2px 코랄 테두리 */}
+          {/* 고른 카드만 2px 코랄 테두리 + 고른 순서 번호 */}
           {on ? <View style={r.ring} pointerEvents="none" /> : null}
+          <Badge n={k + 1} on={on} color="#FC573F" />
           <Text style={r.name}>
             {pick(g.name)}
             {'  '}
@@ -384,7 +396,10 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
       </View>,
     );
     summary = sel.length ? names.join(' → ') : tx('地域を選んでください', '지역을 골라 주세요');
-    goLabel = tx('この地域で旅程を作る', '이 지역으로 일정 짜기');
+    goLabel =
+      sel.length > 1
+        ? tx(`${sel.length}か所をつないで旅程を作る`, `${sel.length}곳 이어서 일정 짜기`)
+        : tx('この地域で旅程を作る', '이 지역으로 일정 짜기');
     goOff = !sel.length;
   } else if (step === 2) {
     // 날짜 v2 (민 2026-12-15): 흰 달력 카드, 일요일 빨강·토요일 파랑, 시작·끝 코랄 원 + 사이 연한 띠
@@ -684,7 +699,15 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
     goLabel = tx('旅程を作る ›', '여행 일정 만들기 ›');
   } else if (step === 5) {
     // 5단계 여행 취향 (민 2026-12-15): 답은 바로 저장돼서 AI 추천 순서에 쓰여요
-    body = tasteCards(taste, setTaste, tx, ja);
+    body = tasteCards(
+      taste,
+      (t) => {
+        setTouched(true);
+        setTaste(t);
+      },
+      tx,
+      ja,
+    );
     summary = '';
     goLabel = taste.likes.length ? tx('次へ ›', '다음 ›') : tx('いったんスキップして次へ ›', '일단 건너뛰고 다음 ›');
   } else {
@@ -734,8 +757,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
     body.push(
       <Text key="n" style={r.note}>
         {tx(
-          `${route}・外せない予定だけ先に置きました。空き時間は選んだ好み(${likesJa} · ${PACE_SHORT[taste.pace][0]})で埋めます。`,
-          `${route} · 꼭 지킬 일정만 먼저 놓았어요. 빈 시간은 고른 취향(${likesKo} · ${PACE_SHORT[taste.pace][1]})대로 채워요.`,
+          `${route}・外せない予定だけ先に置きました。空き時間は選んだ好み(${likesJa} · ${PACE_SHORT[taste.pace][0]}${taste.who ? ` · ${WHO_SHORT[taste.who][0]}` : ''})で埋めます。`,
+          `${route} · 꼭 지킬 일정만 먼저 놓았어요. 빈 시간은 고른 취향(${likesKo} · ${PACE_SHORT[taste.pace][1]}${taste.who ? ` · ${WHO_SHORT[taste.who][1]}` : ''})대로 채워요.`,
         )}
       </Text>,
     );
@@ -767,6 +790,18 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
           </Drop>
         ))}
       </ScrollView>
+      {tastePop ? (
+        <TastePop
+          onPick={() => {
+            setTastePop(false);
+            setStep(5);
+          }}
+          onSkip={() => {
+            setTastePop(false);
+            onDone(sel);
+          }}
+        />
+      ) : null}
       {toast ? (
         <View style={r.toast} pointerEvents="none">
           <Text style={r.toastText}>{toast}</Text>
@@ -776,7 +811,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
         {summary ? <Text style={r.sel}>{summary}</Text> : null}
         <Pressable
           disabled={goOff}
-          onPress={() => (step < 6 ? setStep(step + 1) : onDone(sel))}
+          onPress={() => (step < 6 ? setStep(step + 1) : touched ? onDone(sel) : setTastePop(true))}
           style={({ pressed }) => [
             r.go,
             goOff
@@ -795,7 +830,89 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
   );
 }
 
+/** 취향을 하나도 안 고르고 채우려 할 때: 과녁을 빗나간 화살 (민 2026-12-15) */
+function TastePop({ onPick, onSkip }: { onPick: () => void; onSkip: () => void }) {
+  const { tx } = useI18n();
+  const sc = useRef(new Animated.Value(0.6)).current;
+  const op = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.parallel([
+      Animated.spring(sc, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }),
+      Animated.timing(op, { toValue: 1, duration: 180, useNativeDriver: true }),
+    ]).start();
+  }, [sc, op]);
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, r.tpBg, { opacity: op }]}>
+      <Animated.View style={[r.tp, { transform: [{ scale: sc }] }]} testID="taste-pop">
+        <Svg width={150} height={110} viewBox="0 0 150 110">
+          <Circle cx={70} cy={60} r={42} fill="#ffe3dc" />
+          <Circle cx={70} cy={60} r={30} fill="#fff" />
+          <Circle cx={70} cy={60} r={19} fill="#FC573F" />
+          <Circle cx={70} cy={60} r={8} fill="#fff" />
+          <Path d="M128 14 L96 34" stroke={NAVY} strokeWidth={4} strokeLinecap="round" />
+          <Path d="M96 34 l10 -1 l-5 8 z" fill={NAVY} />
+          <Path d="M128 14 l4 -9 M128 14 l9 -2" stroke="#FC573F" strokeWidth={3} strokeLinecap="round" />
+          <SvgText x={14} y={30} fontSize={24} fontWeight="900" fill={NAVY}>
+            ?
+          </SvgText>
+          <SvgText x={120} y={92} fontSize={20} fontWeight="900" fill="#FC573F">
+            ?
+          </SvgText>
+        </Svg>
+        <Text style={r.tpT}>{tx('まだあなたの好みを知りません…', '아직 당신 취향을 몰라요…')}</Text>
+        <Text style={r.tpB}>
+          {tx('このままだと誰にでも', '이대로면 누구에게나 ')}
+          <Text style={{ color: NAVY, fontWeight: '900' }}>{tx('無難な旅', '무난한 여행')}</Text>
+          {tx('に。\n10秒だけ教えてくれたら\n', '이 돼요.\n10초만 알려 주시면\n')}
+          <Text style={{ color: '#FC573F', fontWeight: '900' }}>{tx('好みドンピシャ', '취향 저격')}</Text>
+          {tx('の予定で埋めます！', ' 일정으로 채워 드릴게요!')}
+        </Text>
+        <Pressable
+          onPress={onPick}
+          style={({ pressed }) => [
+            r.go,
+            r.tpGo,
+            {
+              boxShadow: pressed ? '0 1px 0 #c43a26' : '0 4px 0 #c43a26',
+              transform: [{ translateY: pressed ? 3 : 0 }],
+            },
+          ]}
+          testID="taste-pick"
+        >
+          <Text style={r.goText}>{tx('好みを選びに行く', '취향 고르러 가기')}</Text>
+        </Pressable>
+        <Pressable onPress={onSkip} style={r.tpSk} testID="taste-skip">
+          <Text style={r.tpSkT}>{tx('大丈夫、無難でいいです', '괜찮아요, 무난하게 갈게요')}</Text>
+        </Pressable>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
 const r = StyleSheet.create({
+  tpBg: { backgroundColor: 'rgba(16,47,90,0.55)', alignItems: 'center', justifyContent: 'center', zIndex: 20 },
+  tp: {
+    width: 320,
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    padding: 22,
+    paddingTop: 18,
+    alignItems: 'center',
+    gap: 10,
+  },
+  tpT: { fontSize: 17, fontWeight: '900', color: NAVY, textAlign: 'center' },
+  tpB: { fontSize: 13.5, lineHeight: 21, color: '#5b6876', textAlign: 'center' },
+  tpGo: { alignSelf: 'stretch', marginTop: 6 },
+  tpSk: {
+    alignSelf: 'stretch',
+    height: 48,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#aab4c0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tpSkT: { fontSize: 14.5, fontWeight: '800', color: '#5b6876' },
   wrap: { backgroundColor: '#fff7f2', zIndex: 89 },
   head: { paddingHorizontal: 22, paddingBottom: 10 },
   kicker: { fontSize: 11, fontWeight: '900', letterSpacing: 0.9, color: '#FC573F' },

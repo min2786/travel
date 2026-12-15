@@ -9,20 +9,31 @@ import { useEffect, useState } from 'react';
 import type { NearCat } from '../data/scenario';
 
 export type Like = 'food' | 'cafe' | 'shop' | 'sight' | 'kpop' | 'night' | 'nature' | 'market';
+export type Who = 'solo' | 'friends' | 'couple' | 'family';
+export type Expect = 'sight' | 'food' | 'shop' | 'local';
 export type Avoid = 'sea' | 'raw' | 'offal' | 'meat' | 'none';
 
 export interface Taste {
+  /** 누구와 (기본 없음) */
+  who: Who | null;
+  /** 가장 기대되는 것 하나 (기본 없음) */
+  expect: Expect | null;
   likes: Like[];
   /** 0 느긋하게 · 1 보통 · 2 알차게 */
   pace: number;
-  /** 0 못 먹어요 · 1 조금만 · 2 보통 · 3 좋아요 */
-  spice: number;
   avoid: Avoid[];
   /** 0 아끼면서 · 1 보통 · 2 여기선 써요 */
   budget: number;
 }
 
-export const defaultTaste = (): Taste => ({ likes: ['food', 'cafe'], pace: 1, spice: 1, avoid: [], budget: 1 });
+export const defaultTaste = (): Taste => ({
+  who: null,
+  expect: null,
+  likes: ['food', 'cafe'],
+  pace: 1,
+  avoid: [],
+  budget: 1,
+});
 
 let cur: Taste = defaultTaste();
 let loaded = false;
@@ -65,7 +76,16 @@ const CAT_LIKES: Record<NearCat, Like[]> = {
   see: ['sight', 'night', 'nature', 'kpop'],
 };
 
-export const tasteScore = (cat: NearCat, t: Taste) => CAT_LIKES[cat].filter((l) => t.likes.includes(l)).length;
+const EXPECT_CATS: Record<Expect, NearCat[]> = {
+  sight: ['see'],
+  food: ['eat'],
+  shop: ['shop'],
+  local: ['eat', 'cafe'],
+};
+
+/** 가장 기대되는 것이 좋아하는 것보다 먼저 (민 2026-12-15) */
+export const tasteScore = (cat: NearCat, t: Taste) =>
+  (t.expect && EXPECT_CATS[t.expect].includes(cat) ? 10 : 0) + CAT_LIKES[cat].filter((l) => t.likes.includes(l)).length;
 
 /** 좋아하는 종류가 먼저 (같은 점수면 원래 순서 유지) */
 export function byTaste<T>(list: T[], catOf: (x: T) => NearCat, t: Taste): T[] {
@@ -90,3 +110,9 @@ export const PACE_SHORT: [string, string][] = [
   ['ふつう', '보통 속도'],
   ['ぎっしり', '알차게'],
 ];
+export const WHO_SHORT: Record<Who, [string, string]> = {
+  solo: ['ひとりで', '혼자'],
+  friends: ['友だちと', '친구와'],
+  couple: ['恋人と', '연인과'],
+  family: ['家族と', '가족과'],
+};
