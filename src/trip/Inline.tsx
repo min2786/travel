@@ -3,7 +3,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { StopContent } from '../data/daegu';
 import type { Review } from '../data/daeguDetails';
@@ -41,7 +41,8 @@ export function AiBox({
     <View style={i.ai}>
       <View style={i.aiHead}>
         <View style={i.spark}>
-          <Ionicons name="sparkles" size={15} color="#fff" />
+          {/* AI 마크: 민의 3D "Air°" 로고 (2026-12-15) */}
+          <Image source={require('../../assets/ai-icon.png')} style={{ width: 27, height: 27 }} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={i.aiLabel}>
@@ -252,10 +253,10 @@ const i = StyleSheet.create({
   ai: { backgroundColor: colors.navy, borderRadius: 18, padding: 14, marginTop: 8, gap: 10 },
   aiHead: { flexDirection: 'row', gap: 10 },
   spark: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.coral,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
   },

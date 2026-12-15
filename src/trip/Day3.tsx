@@ -4,7 +4,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import {
   D3_ARRIVALS,
@@ -420,7 +420,7 @@ export function Day3Picker({
       {ai.length ? (
         <View style={d.aip}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Ionicons name="sparkles" size={14} color={colors.coral} />
+            <Image source={require('../../assets/ai-icon.png')} style={{ width: 18, height: 18 }} />
             <Text style={d.aipH}>{tx('AIおすすめ・この位置にぴったりの所', 'AI 추천 · 이 자리에 딱 맞는 곳')}</Text>
           </View>
           {ai.map((o) => {
