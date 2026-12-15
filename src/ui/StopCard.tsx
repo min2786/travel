@@ -52,7 +52,7 @@ function LegLine({ tone }: { tone: 'past' | 'ok' | 'tight' | 'impossible' }) {
   const col = tone === 'tight' ? '#f0b429' : '#e5533d';
   return (
     <View style={[styles.legLine, { backgroundColor: 'transparent', overflow: 'hidden', gap: 4 }]}>
-      {Array.from({ length: 8 }, (_, i) => (
+      {Array.from({ length: 4 }, (_, i) => (
         <View key={i} style={{ width: '100%', height: 6, borderRadius: 3, backgroundColor: col }} />
       ))}
     </View>
@@ -61,6 +61,8 @@ function LegLine({ tone }: { tone: 'past' | 'ok' | 'tight' | 'impossible' }) {
 
 /** 카드 아이콘 가운데 x (줄 기준) */
 const LINE_X = 34;
+/** 이동 줄 칸 높이 */
+const LEG_H = 42;
 
 interface Props {
   item: TimelineStop;
@@ -420,8 +422,9 @@ const styles = StyleSheet.create({
   },
   reviewCount: { fontSize: 12, fontWeight: '700', color: colors.sub },
   reviewLink: { fontSize: 12, fontWeight: '800', color: colors.teal },
-  legRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 44, height: 42 },
-  legLine: { position: 'absolute', left: LINE_X - 1.25, top: 0, bottom: 0, width: 2.5, borderRadius: 3 },
+  // iPhone에서 줄이 위아래 박스 위로 올라가던 문제 (민 2026-12-15): 줄을 이 칸 안에서만 그리도록 높이 고정 + 잘라내기
+  legRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 44, height: LEG_H, overflow: 'hidden' },
+  legLine: { position: 'absolute', left: LINE_X - 1.25, top: 3, height: LEG_H - 6, width: 2.5, borderRadius: 3 },
   legChip: {
     flexDirection: 'row',
     alignItems: 'center',
