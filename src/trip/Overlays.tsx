@@ -1,7 +1,7 @@
 /**
  * 화면 전체를 덮는 창: GPS 도착 확인, 로그인, 여권 도장 페이지.
  */
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useEffect, useRef, useState } from 'react';

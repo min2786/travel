@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * 머문 시간 박스 → 타임라인(도장·AI 제안·후기·이동 방법) → 아래 버튼
  * 왼쪽으로 밀면 일러스트 지도, 마지막 "出国！" 다음엔 여권 도장 페이지.
  */
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -182,7 +182,10 @@ export function TripScreen() {
   const [booting, setBooting] = useState(true);
   useEffect(() => {
     // 웹은 Google·카카오 로그인 화면에 갔다가 돌아오면 페이지가 새로 열려요: 세션이 있으면 로그인 화면은 건너뛰어요
-    Promise.all([AsyncStorage.getItem('firstRunDone'), currentProvider().catch(() => null)])
+    Promise.all([
+      AsyncStorage.getItem('firstRunDone'),
+      Promise.race([currentProvider().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]),
+    ])
       .then(([v, prov]) => {
         if (prov) {
           trip.setUser(prov);

@@ -2,7 +2,8 @@
  * 여행 취향 고르기 카드 4장 (첫 실행 5단계 + 설정 → 여행 취향에서 같이 써요).
  * 시뮬레이터 OB 5단계: 좋아하는 것(여러 개) · 여행 속도 · 음식(매운 맛 · 못 먹는 것) · 예산 느낌.
  */
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 

@@ -2,7 +2,7 @@
  * 설정 · AI 알림 설정 (캔버스 "세부 설정" 시안: LINE·PayPay 같은 일본 앱의 목록형).
  * 회색 바탕 + 화면 끝까지 이어지는 흰 줄, 작은 회색 소제목, 왼쪽 아이콘, 오른쪽 값과 ›, 맨 아래 로그아웃·버전.
  */
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Animated, Dimensions, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -1,7 +1,7 @@
 /**
  * 타임라인 안에 끼는 것들: 상황 안내(알림), AI 제안 박스, 여행자 후기.
  */
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';

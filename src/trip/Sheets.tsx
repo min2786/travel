@@ -1,7 +1,7 @@
 /**
  * 시트들: 내 주변 · 직접 찾기 · 이동 방법 고르기 · 친구에게 공유(+PDF, 받은 친구 화면).
  */
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 

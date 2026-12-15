@@ -3,7 +3,7 @@
  * 여러 곳을 고르면 누른 순서대로 번호가 붙고, 그 순서로 이어서 일정을 짜요.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   Animated,
   Easing,

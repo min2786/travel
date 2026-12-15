@@ -2,7 +2,7 @@
  * 3일차: 비어 있는 날을 + 칸으로 채우기. 입국·출국 시간을 넣으면 블록마다 가능 여부(좋아요/빠듯/어려움)를 보여줘요.
  * "스케쥴 확정"을 누르면 확정 화면, "수정하기"로 다시 편집.
  */
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 

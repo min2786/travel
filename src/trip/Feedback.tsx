@@ -2,7 +2,7 @@
  * 화면 위에 잠깐 뜨는 것들: 큰 도장(쾅), 아래 안내(스낵), iOS 알림 배너, GPS 알약.
  * 시안의 #toast / #snack / #push / #gpsp 와 같은 동작이에요.
  */
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

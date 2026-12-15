@@ -1,6 +1,6 @@
 // 함께 쓰는 여행 UI: 공유 ④ A안 (얼굴 + 친구가 넣은 일정 태그 + 되돌리기 토스트)
 // + 여행 형식 (다 같이 · 팀으로 · 따로 또 같이) 확정안 2026-12-15
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 

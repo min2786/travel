@@ -3,7 +3,7 @@
  * 공유 여행이면 함께 여행 중인 친구 카드, 혼자면 초대 카드. 여권 도장은 출국 이벤트 페이지에 그대로 남아요.
  * 대구 10미 = 대구시가 고른 대표 음식 10가지. 일정에서 그 음식점을 마치면 자동으로 채워져요.
  */
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useI18n, type Localized } from '../i18n';

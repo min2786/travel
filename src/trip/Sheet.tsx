@@ -1,7 +1,7 @@
 /**
  * 아래에서 올라오는 시트 (시안의 .sheetw). 화면 안에 겹쳐 그려서 다른 창(도장·푸시)과 순서를 맞춰요.
  */
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 import { Animated, Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
