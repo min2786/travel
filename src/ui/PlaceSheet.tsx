@@ -1,0 +1,168 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import type { StopContent } from '../data/daegu';
+import type { PlaceDetail } from '../data/daeguDetails';
+import type { StopKind } from '../engine';
+import { useI18n } from '../i18n';
+import { Evidence } from './StopCard';
+import { colors, kindColors, kindIcons } from './theme';
+
+interface Props {
+  visible: boolean;
+  kind: StopKind;
+  content: StopContent;
+  detail: PlaceDetail;
+  onClose: () => void;
+}
+
+/** 장소 세부창 (시안의 바텀 시트). 장소 이름을 누르면 열려요. */
+export function PlaceSheet({ visible, kind, content, detail, onClose }: Props) {
+  const { t, pick, lang } = useI18n();
+  const other = lang === 'ja' ? 'ko' : 'ja';
+  const rows: [string, string | undefined][] = [
+    [t('hours'), detail.hours && pick(detail.hours)],
+    [t('price'), detail.price && pick(detail.price)],
+    [t('where'), detail.where && pick(detail.where)],
+  ];
+  const shown = rows.filter((r): r is [string, string] => !!r[1]);
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} />
+      <View style={styles.sheet}>
+        <LinearGradient
+          colors={[kindColors[kind], colors.navy]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.hero}
+        >
+          <Ionicons name={kindIcons[kind]} size={44} color="#fff" />
+          <Pressable style={styles.close} onPress={onClose} hitSlop={8}>
+            <Text style={styles.closeText}>{t('close')}</Text>
+          </Pressable>
+        </LinearGradient>
+
+        <ScrollView contentContainerStyle={styles.body}>
+          <Text style={styles.title}>{pick(content.name)}</Text>
+          {content.rating ? (
+            <View style={styles.ratingRow}>
+              <Text style={styles.stars}>{'★'.repeat(Math.round(content.rating.score))}</Text>
+              <Text style={styles.score}>{content.rating.score.toFixed(1)}</Text>
+              <Text style={styles.reviewN}>{t('reviewsShort', { n: content.rating.count })}</Text>
+            </View>
+          ) : null}
+          {content.evidence ? <Evidence ev={content.evidence} /> : null}
+
+          <Text style={styles.desc}>{pick(detail.desc)}</Text>
+
+          {shown.length ? (
+            <View style={styles.info}>
+              {shown.map(([k, v]) => (
+                <View key={k} style={styles.infoRow}>
+                  <Text style={styles.infoKey}>{k}</Text>
+                  <Text style={styles.infoVal}>{v}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          {detail.reviews.length ? (
+            <View style={styles.reviews}>
+              <Text style={styles.reviewsHead}>{t('travelerReviews')}</Text>
+              {detail.reviews.map((r) => (
+                <View key={r.name} style={styles.review}>
+                  <View style={[styles.rAvatar, { backgroundColor: r.color }]}>
+                    <Text style={styles.rAvatarText}>{r.name.slice(0, 1)}</Text>
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <View style={styles.rHead}>
+                      <Text style={styles.rName}>{r.name}</Text>
+                      <View style={styles.verified}>
+                        <Text style={styles.verifiedText}>{t('visitVerified')}</Text>
+                      </View>
+                      <Text style={styles.rStars}>{'★'.repeat(r.stars)}</Text>
+                    </View>
+                    <Text style={styles.rText}>{r.text[lang]}</Text>
+                    <Text style={styles.rOrig}>{r.text[other]}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          <Pressable
+            style={styles.mapBtn}
+            onPress={() =>
+              Linking.openURL(`https://map.naver.com/p/search/${encodeURIComponent(content.name.ko)}`).catch(() => {})
+            }
+          >
+            <Text style={styles.mapBtnText}>{t('openNaverMap')}</Text>
+          </Pressable>
+          <Text style={styles.note}>{t('sampleInfo')}</Text>
+          <SafeAreaView edges={['bottom']} />
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(15,22,32,0.45)' },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    maxHeight: '82%',
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    overflow: 'hidden',
+  },
+  hero: { height: 150, alignItems: 'center', justifyContent: 'center' },
+  close: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  closeText: { fontSize: 13, fontWeight: '800', color: colors.navy },
+  body: { padding: 20, gap: 10 },
+  title: { fontSize: 22, fontWeight: '900', color: colors.navy },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stars: { fontSize: 15, color: '#e0a100', letterSpacing: 1 },
+  score: { fontSize: 16, fontWeight: '900', color: colors.navy },
+  reviewN: { fontSize: 13, color: colors.sub },
+  desc: { fontSize: 14.5, lineHeight: 23, color: colors.navy },
+  info: { backgroundColor: colors.bg, borderRadius: 14, padding: 14, gap: 8 },
+  infoRow: { flexDirection: 'row', gap: 14 },
+  infoKey: { width: 44, fontSize: 13.5, fontWeight: '800', color: colors.sub },
+  infoVal: { flex: 1, fontSize: 13.5, color: colors.navy },
+  reviews: { gap: 12, marginTop: 4 },
+  reviewsHead: { fontSize: 13, fontWeight: '800', color: colors.sub },
+  review: { flexDirection: 'row', gap: 10 },
+  rAvatar: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  rAvatarText: { color: '#fff', fontWeight: '900', fontSize: 13 },
+  rHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rName: { fontSize: 13, fontWeight: '800', color: colors.navy },
+  verified: { backgroundColor: colors.tealSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  verifiedText: { fontSize: 10.5, fontWeight: '800', color: colors.teal },
+  rStars: { fontSize: 11, color: '#e0a100' },
+  rText: { fontSize: 13.5, color: colors.navy, lineHeight: 20 },
+  rOrig: { fontSize: 11.5, color: colors.sub },
+  mapBtn: {
+    marginTop: 8,
+    backgroundColor: colors.naver,
+    borderRadius: 26,
+    paddingVertical: 15,
+    alignItems: 'center',
+  },
+  mapBtnText: { color: '#fff', fontSize: 15, fontWeight: '900' },
+  note: { fontSize: 11, color: colors.sub },
+});

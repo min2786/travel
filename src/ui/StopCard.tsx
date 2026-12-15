@@ -40,9 +40,43 @@ interface Props {
   date: string;
   isNext: boolean;
   onToggleSkip: () => void;
+  /** 장소 이름을 누르면 세부창 */
+  onOpen: () => void;
 }
 
-export function StopCard({ item, content, date, isNext, onToggleSkip }: Props) {
+/** 에디터 픽 + 현지인 추천 아바타 + 언급 매체 */
+export function Evidence({ ev }: { ev: NonNullable<StopContent['evidence']> }) {
+  const { t } = useI18n();
+  return (
+    <View style={styles.evidence}>
+      {ev.editorPick ? (
+        <View style={styles.editor}>
+          <Text style={styles.editorText}>🏅 {t('editorPick')}</Text>
+        </View>
+      ) : null}
+      <View style={styles.avatars}>
+        {['#e0623f', '#2f8f8a', '#6d5bb8'].map((c, i) => (
+          <View key={c} style={[styles.avatar, { backgroundColor: c, marginLeft: i ? -7 : 0 }]}>
+            <Ionicons name="person" size={11} color="#fff" />
+          </View>
+        ))}
+        <View style={[styles.avatar, styles.avatarMore]}>
+          <Text style={styles.avatarMoreText}>+{ev.curators - 3}</Text>
+        </View>
+      </View>
+      <Text style={styles.curators}>{t('curators', { n: ev.curators })}</Text>
+      <View style={styles.avatars}>
+        {ev.media.map((m, i) => (
+          <View key={m} style={[styles.media, { backgroundColor: mediaMarks[m][1], marginLeft: i ? -5 : 0 }]}>
+            <Text style={styles.mediaText}>{mediaMarks[m][0]}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export function StopCard({ item, content, date, isNext, onToggleSkip, onOpen }: Props) {
   const { t, pick } = useI18n();
   const { stop, status } = item;
   const done = status === 'done';
@@ -83,7 +117,8 @@ export function StopCard({ item, content, date, isNext, onToggleSkip }: Props) {
           <Text
             style={[styles.name, past && styles.namePast]}
             numberOfLines={past ? 1 : 2}
-            onPress={past ? undefined : () => openMap(content.name.ko)}
+            onPress={onOpen}
+            suppressHighlighting
           >
             {pick(content.name)}
           </Text>
@@ -99,36 +134,7 @@ export function StopCard({ item, content, date, isNext, onToggleSkip }: Props) {
             ) : null}
           </Text>
 
-          {ev && !past ? (
-            <View style={styles.evidence}>
-              {ev.editorPick ? (
-                <View style={styles.editor}>
-                  <Text style={styles.editorText}>🏅 {t('editorPick')}</Text>
-                </View>
-              ) : null}
-              <View style={styles.avatars}>
-                {['#e0623f', '#2f8f8a', '#6d5bb8'].map((c, i) => (
-                  <View key={c} style={[styles.avatar, { backgroundColor: c, marginLeft: i ? -7 : 0 }]}>
-                    <Ionicons name="person" size={11} color="#fff" />
-                  </View>
-                ))}
-                <View style={[styles.avatar, styles.avatarMore]}>
-                  <Text style={styles.avatarMoreText}>+{ev.curators - 3}</Text>
-                </View>
-              </View>
-              <Text style={styles.curators}>{t('curators', { n: ev.curators })}</Text>
-              <View style={styles.avatars}>
-                {ev.media.map((m, i) => (
-                  <View
-                    key={m}
-                    style={[styles.media, { backgroundColor: mediaMarks[m][1], marginLeft: i ? -5 : 0 }]}
-                  >
-                    <Text style={styles.mediaText}>{mediaMarks[m][0]}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : null}
+          {ev && !past ? <Evidence ev={ev} /> : null}
 
           {!past && item.issues.length > 0 ? (
             <View style={[styles.issue, { backgroundColor: fc.bg }]}>
@@ -150,7 +156,11 @@ export function StopCard({ item, content, date, isNext, onToggleSkip }: Props) {
         {done ? (
           <View style={[styles.stamp, { borderColor: content.stampColor }]}>
             <View style={[styles.stampInner, { borderColor: content.stampColor }]}>
-              <Text style={[styles.stampText, { color: content.stampColor }]} numberOfLines={1} adjustsFontSizeToFit>
+              <Text
+                style={[styles.stampText, { color: content.stampColor, fontSize: pick(content.stamp).length > 4 ? 10 : 13 }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
                 {pick(content.stamp)}
               </Text>
               <Text style={[styles.stampDate, { color: content.stampColor }]}>{date}</Text>

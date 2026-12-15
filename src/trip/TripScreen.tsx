@@ -7,6 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONTENT, PLANS, TRIP_DATES } from '../data/daegu';
 import { computeTimeline, dwellMinutes, fmt, mustLeaveBy, type StopKind } from '../engine';
 import { useI18n, type StringKey } from '../i18n';
+import { DETAILS } from '../data/daeguDetails';
+import { PlaceSheet } from '../ui/PlaceSheet';
 import { LegRow, StopCard } from '../ui/StopCard';
 import { colors } from '../ui/theme';
 import { useTripSim } from './useTripSim';
@@ -29,7 +31,7 @@ function doneLabel(kind: StopKind): StringKey {
   }
 }
 
-type Menu = 'days' | 'share' | 'yorimichi' | 'account' | null;
+type Menu = 'days' | 'yorimichi' | 'account' | null;
 
 /** 여행 모드 첫 화면: 지금 머무는 곳 + 하루 타임라인. */
 export function TripScreen() {
@@ -37,6 +39,8 @@ export function TripScreen() {
   const trip = useTripSim(PLANS);
   const [menu, setMenu] = useState<Menu>(null);
   const [viewDay, setViewDay] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openStop = openId ? PLANS.flatMap((p) => p.stops).find((s) => s.id === openId) : undefined;
   const { current, next } = trip;
 
   // 날짜 캡슐에서 다른 날을 고르면 그날 일정을 미리 볼 수 있어요 (여행 진행은 그대로).
@@ -107,11 +111,22 @@ export function TripScreen() {
               date={TRIP_DATES[shownDay]}
               isNext={isLive && item === next && trip.started}
               onToggleSkip={() => trip.toggleSkip(item.stop.id)}
+              onOpen={() => setOpenId(item.stop.id)}
             />
           </Fragment>
         ))}
         <Text style={styles.sample}>{t('sample')}</Text>
       </ScrollView>
+
+      {openStop ? (
+        <PlaceSheet
+          visible
+          kind={openStop.kind}
+          content={CONTENT[openStop.id]}
+          detail={DETAILS[openStop.id]}
+          onClose={() => setOpenId(null)}
+        />
+      ) : null}
 
       <SafeAreaView edges={['bottom']} style={styles.foot}>
         <View style={styles.footRow}>
@@ -191,9 +206,6 @@ function Header({
         <Ionicons name={menu === 'days' ? 'chevron-up' : 'chevron-down'} size={14} color={colors.navy} />
       </Pressable>
       <View style={{ flex: 1 }} />
-      <Pressable style={styles.iconBtn} onPress={() => onToggle('share')} accessibilityLabel={t('share')}>
-        <Ionicons name="share-outline" size={21} color={colors.sub} />
-      </Pressable>
       <Pressable style={styles.iconBtn} onPress={() => onToggle('yorimichi')} accessibilityLabel={t('yorimichi')}>
         <Ionicons name="git-branch-outline" size={22} color={colors.coral} />
       </Pressable>
@@ -213,6 +225,10 @@ function DropMenu({ menu, onClose }: { menu: Exclude<Menu, null | 'days'>; onClo
         <View style={styles.menu}>
           {menu === 'account' ? (
             <>
+              <Pressable onPress={onClose} style={styles.menuItem}>
+                <Text style={styles.menuItemText}>{t('shareTrip')}</Text>
+                <Text style={styles.menuItemSub}>LINE · PDF · {t('comingSoon')}</Text>
+              </Pressable>
               <Text style={styles.menuHead}>{t('language')}</Text>
               <View style={styles.langRow}>
                 {(['ja', 'ko'] as const).map((l) => (
@@ -233,7 +249,7 @@ function DropMenu({ menu, onClose }: { menu: Exclude<Menu, null | 'days'>; onClo
             </>
           ) : (
             <>
-              <Text style={styles.menuHead}>{menu === 'share' ? t('share') : t('yorimichi')}</Text>
+              <Text style={styles.menuHead}>{t('yorimichi')}</Text>
               <Text style={styles.menuBody}>{t('comingSoon')}</Text>
             </>
           )}
@@ -246,11 +262,15 @@ function DropMenu({ menu, onClose }: { menu: Exclude<Menu, null | 'days'>; onClo
 function NowPanel({ trip }: { trip: ReturnType<typeof useTripSim> }) {
   const { t, pick } = useI18n();
   const { current, next, timeline } = trip;
+  const dur = (m: number) =>
+    m < 60 ? t('min', { n: m }) : m % 60 ? t('hourMin', { h: Math.floor(m / 60), m: m % 60 }) : t('hourOnly', { h: m / 60 });
 
   if (trip.dayDone) {
     return (
       <View style={styles.now}>
-        <Text style={styles.nowBig}>{trip.isLastDay ? t('tripDone') : t('dayDone')}</Text>
+        <Text style={styles.nowStay} numberOfLines={2}>
+          {trip.isLastDay ? t('tripDone') : t('dayDone')}
+        </Text>
       </View>
     );
   }
@@ -258,40 +278,61 @@ function NowPanel({ trip }: { trip: ReturnType<typeof useTripSim> }) {
   if (!current) {
     return (
       <View style={styles.now}>
-        <Text style={styles.nowLabel}>✧ {t('nextStop')}</Text>
-        <Text style={styles.nowBig} numberOfLines={1}>
-          {next ? `${fmt(next.arrive)}  ${pick(CONTENT[next.stop.id].name)}` : ''}
+        <View style={styles.nowR1}>
+          <Ionicons name="navigate-outline" size={14} color="#fff" />
+          <Text style={styles.nowR1Text}>{t('nextStop')}</Text>
+        </View>
+        <Text style={styles.nowStay} numberOfLines={1} adjustsFontSizeToFit>
+          {next ? `${fmt(next.arrive)} ${pick(CONTENT[next.stop.id].name)}` : ''}
         </Text>
       </View>
     );
   }
 
   const stayed = dwellMinutes(trip.actuals[current.stop.id], trip.now);
+  const avg = current.stop.stayMin;
+  const late = avg > 0 && stayed > avg;
+  const pct = avg > 0 ? Math.min(100, Math.round((stayed / avg) * 100)) : 100;
   const leaveBy = mustLeaveBy(timeline);
   const nextDelta = next?.deltaVsPlan ?? 0;
-  const deltaText =
-    nextDelta < 0 ? t('ahead', { n: -nextDelta }) : nextDelta > 0 ? t('behind', { n: nextDelta }) : t('onTime');
-  const over = current.stop.stayMin > 0 && stayed > current.stop.stayMin;
+  // 머문 시간이 길어지면 큰 글자가 한 줄을 다 쓰므로, 초과 시간은 아래 안내 줄로 내려요.
+  const right = late
+    ? ''
+    : nextDelta < 0
+      ? t('ahead', { n: -nextDelta })
+      : nextDelta > 0
+        ? t('behind', { n: nextDelta })
+        : t('onTime');
+  const hint = late
+    ? `${t('overBy', { d: dur(stayed - avg) })} · ${t('lateHint')}`
+    : leaveBy !== undefined
+      ? t('leaveBy', { t: fmt(leaveBy) })
+      : '';
 
   return (
-    <View style={styles.now}>
-      <Text style={styles.nowLabel} numberOfLines={1}>
-        ⌖ {t('nowAt', { name: pick(CONTENT[current.stop.id].name) })}
-      </Text>
-      <View style={styles.nowRow}>
-        <Text style={styles.nowBig} numberOfLines={1}>
-          {t('stayedBig', { n: stayed })}
+    <View style={[styles.now, late && styles.nowLate]}>
+      <View style={styles.nowR1}>
+        <Ionicons name="locate-outline" size={14} color="#fff" />
+        <Text style={styles.nowR1Text} numberOfLines={1}>
+          {t('nowAt', { name: pick(CONTENT[current.stop.id].name) })}
         </Text>
-        {current.stop.stayMin > 0 ? (
-          <Text style={[styles.nowPlan, over && styles.nowPlanOver]}>
-            {t('stayPlan', { n: current.stop.stayMin })}
+      </View>
+      <View style={styles.nowR2}>
+        <Text style={styles.nowStay} numberOfLines={1} adjustsFontSizeToFit>
+          {t('stayedBig', { d: dur(stayed) })}
+        </Text>
+        {right ? (
+          <Text style={styles.nowRight} numberOfLines={2}>
+            {right}
           </Text>
         ) : null}
       </View>
-      <Text style={styles.nowHint} numberOfLines={2}>
-        {deltaText}
-        {leaveBy !== undefined ? ` · ${t('leaveBy', { t: fmt(leaveBy) })}` : ''}
-      </Text>
+      {avg > 0 ? (
+        <View style={styles.track}>
+          <View style={[styles.trackFill, { width: `${pct}%` }]} />
+        </View>
+      ) : null}
+      {hint ? <Text style={styles.nowHint}>{hint}</Text> : null}
     </View>
   );
 }
@@ -342,6 +383,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
+  menuItem: { gap: 2, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
+  menuItemText: { fontSize: 14, fontWeight: '800', color: colors.navy },
+  menuItemSub: { fontSize: 11, color: colors.sub },
   menuHead: { fontSize: 12, fontWeight: '800', color: colors.sub },
   menuBody: { fontSize: 13, color: colors.navy },
   langRow: { flexDirection: 'row', gap: 6 },
@@ -349,13 +393,17 @@ const styles = StyleSheet.create({
   langOn: { backgroundColor: colors.navy },
   langText: { fontSize: 13, fontWeight: '800', color: colors.navy },
   langTextOn: { color: '#fff' },
-  now: { backgroundColor: colors.teal, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16, gap: 2 },
-  nowLabel: { fontSize: 13, fontWeight: '700', color: 'rgba(255,255,255,0.85)' },
-  nowRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
-  nowBig: { fontSize: 28, fontWeight: '900', color: '#fff', flexShrink: 1 },
-  nowPlan: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.75)', marginBottom: 6 },
-  nowPlanOver: { color: '#ffd37a' },
-  nowHint: { fontSize: 12.5, fontWeight: '700', color: 'rgba(255,255,255,0.9)', marginTop: 2 },
+  // 시안 .now 와 같은 값 (padding 16/18/18, gap 9, 33px)
+  now: { backgroundColor: colors.teal, paddingTop: 16, paddingHorizontal: 18, paddingBottom: 18, gap: 9 },
+  nowLate: { backgroundColor: '#8a5f00' },
+  nowR1: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  nowR1Text: { fontSize: 13.5, fontWeight: '700', color: '#fff', flexShrink: 1 },
+  nowR2: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  nowStay: { fontSize: 33, lineHeight: 36, fontWeight: '900', color: '#fff', flexShrink: 1 },
+  nowRight: { marginLeft: 'auto', fontSize: 13, fontWeight: '700', color: '#fff', textAlign: 'right', maxWidth: 130, marginBottom: 3 },
+  track: { height: 7, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
+  trackFill: { height: '100%', backgroundColor: '#fff', borderRadius: 3 },
+  nowHint: { fontSize: 12, color: 'rgba(255,255,255,0.95)' },
   list: { padding: 14, paddingBottom: 40 },
   listHead: {
     flexDirection: 'row',
