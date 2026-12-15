@@ -924,5 +924,10 @@ export const EN: Record<string, string> = {
  "{} 案内中・{}": "{0} guidance · {1}",
  "終了 ✕": "End ✕",
  "道案内を始めました・周りに気をつけて進んでください": "Directions started · watch your surroundings as you go",
- "道案内を終了しました": "Directions ended"
+ "道案内を終了しました": "Directions ended",
+ "写真は4枚までです": "Up to 4 photos",
+ "写真を外す": "Remove photo",
+ "写真を追加": "Add photos",
+ "ひとこと書くか写真を追加してください": "Write a line or add a photo",
+ "口コミありがとう！公開は準備中で、いまはこの端末だけに表示されます": "Thanks for the review! Publishing is coming soon; for now it shows only on this device.",
 };

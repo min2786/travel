@@ -2243,7 +2243,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  list: { padding: 14, paddingBottom: 60 },
+  list: { padding: 14, paddingBottom: 120 },
   listHead: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2281,7 +2281,8 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 3,
   },
-  foot: { backgroundColor: 'transparent' },
+  // 하단 버튼 줄은 목록 위에 떠 있고 배경이 투명해요 (민 2026-12-15)
+  foot: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'transparent' },
   footRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -2,6 +2,7 @@
  * 타임라인 안에 끼는 것들: 상황 안내(알림), AI 제안 박스, 여행자 후기.
  */
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -9,6 +10,7 @@ import type { StopContent } from '../data/daegu';
 import type { Review } from '../data/daeguDetails';
 import type { StopContext } from '../data/scenario';
 import { useI18n } from '../i18n';
+import { addReview } from '../lib/sync';
 import { Evidence } from '../ui/StopCard';
 import { colors } from '../ui/theme';
 import { toneColors } from './Sheets';
@@ -101,9 +103,11 @@ const Stars = ({ n, size = 12 }: { n: number; size?: number }) => (
   </View>
 );
 
+const MAX_PHOTOS = 4;
+
 export interface ReviewState {
   open: Record<string, boolean>;
-  mine: Record<string, { text: string; stars: number }>;
+  mine: Record<string, { text: string; stars: number; photos?: string[] }>;
 }
 
 /** 여행자 후기 (지금 여기 + 도장 찍은 곳 아래) */
@@ -127,6 +131,18 @@ export function Reviews({
   const { lang, tx, pick: pickL } = useI18n();
   const [pick, setPick] = useState(0);
   const [text, setText] = useState('');
+  // 후기 사진 (최대 4장). 서버 연결 전이라 이 기기에서만 미리보기 (민 2026-12-15)
+  const [photos, setPhotos] = useState<string[]>([]);
+  const addPhotos = async () => {
+    if (photos.length >= MAX_PHOTOS) return onNote('写真は4枚までです', '사진은 4장까지예요');
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: MAX_PHOTOS - photos.length,
+      quality: 0.7,
+    });
+    if (!res.canceled) setPhotos((p) => [...p, ...res.assets.map((a) => a.uri)].slice(0, MAX_PHOTOS));
+  };
   if (!reviews.length && !done) return null;
   const mine = state.mine[id];
   const open = state.open[id] ?? !done;
@@ -198,6 +214,13 @@ export function Reviews({
                 </Text>
                 <Stars n={mine.stars} size={11} />
                 <Text style={i.tx}>{mine.text}</Text>
+                {mine.photos?.length ? (
+                  <View style={i.phRow}>
+                    {mine.photos.map((u) => (
+                      <Image key={u} source={{ uri: u }} style={i.ph} />
+                    ))}
+                  </View>
+                ) : null}
               </View>
             </View>
           ) : done ? (
@@ -211,11 +234,39 @@ export function Reviews({
                 ))}
                 <Text style={i.pickHint}>{pick ? labels[pick] : tx('押して点数をつける', '눌러서 점수 주기')}</Text>
               </View>
+              {photos.length ? (
+                <View style={i.phRow} testID="review-photos">
+                  {photos.map((u) => (
+                    <View key={u}>
+                      <Image source={{ uri: u }} style={i.ph} />
+                      <Pressable
+                        style={i.phX}
+                        hitSlop={6}
+                        onPress={() => setPhotos((p) => p.filter((x) => x !== u))}
+                        accessibilityLabel={tx('写真を外す', '사진 빼기')}
+                      >
+                        <Ionicons name="close" size={12} color="#fff" />
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               <View style={i.cin}>
+                <Pressable
+                  style={i.cam}
+                  onPress={addPhotos}
+                  accessibilityLabel={tx('写真を追加', '사진 추가')}
+                  testID="review-photo"
+                >
+                  <Ionicons name="camera-outline" size={20} color={colors.navy} />
+                  {photos.length ? <Text style={i.camN}>{photos.length}</Text> : null}
+                </Pressable>
                 <TextInput
                   style={i.input}
                   value={text}
                   onChangeText={setText}
+                  multiline
+                  maxLength={500}
                   placeholder={tx('スタンプを押した場所に、ひとこと口コミ', '도장 찍은 곳, 한 줄 후기 남기기')}
                   placeholderTextColor="#9aa3ad"
                 />
@@ -223,11 +274,17 @@ export function Reviews({
                   style={i.send}
                   onPress={() => {
                     if (!pick) return onNote('先に星をつけてください', '별점을 먼저 눌러 주세요');
-                    if (!text.trim()) return;
-                    setState((s) => ({ ...s, mine: { ...s.mine, [id]: { text: text.trim(), stars: pick } } }));
+                    if (!text.trim() && !photos.length)
+                      return onNote('ひとこと書くか写真を追加してください', '한 줄 쓰거나 사진을 추가해 주세요');
+                    setState((s) => ({
+                      ...s,
+                      mine: { ...s.mine, [id]: { text: text.trim(), stars: pick, photos } },
+                    }));
+                    // 로그인 + 서버 연결돼 있으면 저장 (아니면 아무 일 없음). 사진 업로드는 아직 준비 중
+                    addReview({ place_id: id, stars: pick, body: text.trim(), lang });
                     onNote(
-                      '口コミありがとう！次の旅行者の大きな助けになります',
-                      '후기 고마워요! 다음 여행자에게 큰 도움이 돼요',
+                      '口コミありがとう！公開は準備中で、いまはこの端末だけに表示されます',
+                      '후기 고마워요! 공개 기능은 준비 중이라 지금은 이 기기에서만 보여요',
                     );
                   }}
                 >
@@ -320,7 +377,30 @@ const i = StyleSheet.create({
   pick: { flexDirection: 'row', alignItems: 'center', gap: 2, flexWrap: 'wrap' },
   pickLabel: { fontSize: 12.5, fontWeight: '900', color: colors.navy, marginRight: 6 },
   pickHint: { fontSize: 11.5, color: colors.sub, marginLeft: 6 },
-  cin: { flexDirection: 'row', gap: 6 },
+  cin: { flexDirection: 'row', gap: 6, alignItems: 'stretch' },
+  cam: {
+    width: 44,
+    borderRadius: 12,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: '#d5dae0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  camN: { fontSize: 10, fontWeight: '800', color: colors.coral, marginTop: -2 },
+  phRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  ph: { width: 64, height: 64, borderRadius: 10, backgroundColor: '#e8ebef' },
+  phX: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: 'rgba(16,47,90,.85)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   input: {
     flex: 1,
     borderWidth: 1.5,
@@ -330,6 +410,9 @@ const i = StyleSheet.create({
     paddingVertical: 9,
     fontSize: 13,
     color: colors.navy,
+    minHeight: 44,
+    maxHeight: 120,
+    textAlignVertical: 'top',
   },
   send: { backgroundColor: colors.coral, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center' },
   sendText: { color: '#fff', fontWeight: '900', fontSize: 13 },
