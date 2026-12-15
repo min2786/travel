@@ -124,7 +124,7 @@ export function Reviews({
   setState: (fn: (s: ReviewState) => ReviewState) => void;
   onNote: (ja: string, ko: string) => void;
 }) {
-  const { lang, tx } = useI18n();
+  const { lang, tx, pick: pickL } = useI18n();
   const [pick, setPick] = useState(0);
   const [text, setText] = useState('');
   if (!reviews.length && !done) return null;
@@ -132,7 +132,7 @@ export function Reviews({
   const open = state.open[id] ?? !done;
   const r = content.rating;
   const count = (r ? r.count : reviews.length) + (mine ? 1 : 0);
-  const other = lang === 'ja' ? 'ko' : 'ja';
+  const other = lang === 'ko' ? 'ja' : 'ko';
   const labels = [
     '',
     tx('いまいち', '별로예요'),
@@ -181,7 +181,7 @@ export function Reviews({
                     <Text style={i.city}>{lang === 'ja' ? city[0] : city[1]}</Text>
                   </Text>
                   <Stars n={c.stars} size={11} />
-                  <Text style={i.tx}>{c.text[lang]}</Text>
+                  <Text style={i.tx}>{pickL(c.text)}</Text>
                   <Text style={i.txOther}>{c.text[other]}</Text>
                 </View>
               </View>

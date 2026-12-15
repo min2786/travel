@@ -33,7 +33,7 @@ import { TRIP_DATES } from '../data/daegu';
 import { DETAILS, type PlaceDetail } from '../data/daeguDetails';
 import { ASK, CTX, NEAR_KIND, areaOf, greetAsk, type Ask, type NearPlace } from '../data/scenario';
 import { fmt, mustLeaveBy, type StopKind, type TimelineStop } from '../engine';
-import { useI18n, type Localized, type StringKey } from '../i18n';
+import { useI18n, type Lang, type Localized, type StringKey } from '../i18n';
 import { PlaceSheet } from '../ui/PlaceSheet';
 import { LegRow, StopCard } from '../ui/StopCard';
 import { Onboarding, REGIONS } from './Region';
@@ -76,6 +76,7 @@ import {
 } from './Sheets';
 import { useTrip } from './useTrip';
 import { useTaste } from './tasteStore';
+import { LangSheet } from './LangSheet';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 
 const NO_STOPS: never[] = [];
@@ -1367,8 +1368,8 @@ function AccountMenu({
   food: FoodState;
   crew: number;
   loc: boolean;
-  lang: 'ja' | 'ko';
-  setLang: (l: 'ja' | 'ko') => void;
+  lang: Lang;
+  setLang: (l: Lang) => void;
   onLogin: () => void;
   onFood: () => void;
   onMap: () => void;
@@ -1428,15 +1429,7 @@ function AccountMenu({
           </Pressable>
         ))}
       </View>
-      {langOpen ? (
-        <View style={styles.langRow}>
-          {(['ja', 'ko'] as const).map((l) => (
-            <Pressable key={l} style={[styles.langBtn, lang === l && styles.langOn]} onPress={() => setLang(l)}>
-              <Text style={[styles.langText, lang === l && styles.langTextOn]}>{l === 'ja' ? '日本語' : '한국어'}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+      {langOpen ? <LangSheet onClose={() => setLangOpen(false)} /> : null}
       {user ? (
         <Pressable
           onPress={onLogout}
@@ -1799,8 +1792,8 @@ function stayBgOf(kind: StopKind, names: string): keyof typeof STAY_BG {
 }
 /** 숫자와 단위를 나눠요: 12 시간 59 분 */
 function durParts(m: number, lang: string): [string, string][] {
-  const H = lang === 'ja' ? '時間' : '시간';
-  const M = lang === 'ja' ? '分' : '분';
+  const H = lang === 'ja' ? '時間' : lang === 'en' ? 'h' : '시간';
+  const M = lang === 'ja' ? '分' : lang === 'en' ? 'min' : '분';
   const h = Math.floor(m / 60);
   const mm = m % 60;
   if (!h) return [[String(mm), M]];

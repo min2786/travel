@@ -21,7 +21,7 @@ interface Props {
 /** 장소 세부창 (시안의 바텀 시트). 장소 이름을 누르면 열려요. */
 export function PlaceSheet({ visible, kind, content, detail, onClose }: Props) {
   const { t, pick, lang } = useI18n();
-  const other = lang === 'ja' ? 'ko' : 'ja';
+  const other = lang === 'ko' ? 'ja' : 'ko';
   const rows: [string, string | undefined][] = [
     [t('hours'), detail.hours && pick(detail.hours)],
     [t('price'), detail.price && pick(detail.price)],
@@ -85,7 +85,7 @@ export function PlaceSheet({ visible, kind, content, detail, onClose }: Props) {
                       </View>
                       <Text style={styles.rStars}>{'★'.repeat(r.stars)}</Text>
                     </View>
-                    <Text style={styles.rText}>{r.text[lang]}</Text>
+                    <Text style={styles.rText}>{pick(r.text)}</Text>
                     <Text style={styles.rOrig}>{r.text[other]}</Text>
                   </View>
                 </View>

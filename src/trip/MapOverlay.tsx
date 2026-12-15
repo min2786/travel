@@ -24,7 +24,7 @@ import type { StopContent } from '../data/daegu';
 import { MAP_POS } from '../data/scenario';
 import { EMPTY_ART } from './EmptyStates';
 import type { PlanStop } from '../engine';
-import { useI18n } from '../i18n';
+import { useI18n, toEn, type Lang } from '../i18n';
 import { colors, kindColors } from '../ui/theme';
 
 const VB = { x: 0, y: 20, w: 393, h: 600 };
@@ -116,7 +116,9 @@ const ROADS =
 const RIVER = 'M-10 -200 C10 0 0 60 10 110 C70 140 75 225 108 288 S96 425 52 860';
 
 /** 대구 일러스트 바탕: 신천, 길, 녹지 + 명소 스티커 (핀·경로는 위에 그려요) */
-const Background = memo(function Background({ ko }: { ko: boolean }) {
+const Background = memo(function Background({ lang }: { lang: Lang }) {
+  const ko = lang === 'ko';
+  const lb = (ja: string, kk: string) => (ko ? kk : lang === 'en' ? toEn(ja) : ja);
   return (
     <>
       <Defs>
@@ -139,7 +141,7 @@ const Background = memo(function Background({ ko }: { ko: boolean }) {
         opacity={0.9}
       />
       <SvgText x={22} y={160} fontSize={10} fill="#6aa7c6" fontWeight="800" transform="rotate(-84 22 160)">
-        {ko ? '신천 〰' : '新川 〰'}
+        {lb('新川 〰', '신천 〰')}
       </SvgText>
       <G fill="none" strokeLinecap="round" strokeLinejoin="round">
         <Path d={ROADS} stroke="#f1dfc3" strokeWidth={11} />
@@ -185,7 +187,7 @@ const Background = memo(function Background({ ko }: { ko: boolean }) {
                   strokeWidth={o.sw}
                   strokeLinejoin="round"
                 >
-                  {ko ? kk : ja}
+                  {lb(ja, kk)}
                 </SvgText>
               ))
             : null}
@@ -493,7 +495,7 @@ export const MapOverlay = memo(
             }}
           >
             <Svg width={size.w} height={size.h} viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`}>
-              <Background ko={lang === 'ko'} />
+              <Background lang={lang} />
               {layer}
             </Svg>
             {meXY ? (

@@ -184,7 +184,7 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
             <View style={[s.whoIc, { backgroundColor: bg }]}>
               <MaterialCommunityIcons name={ic} size={20} color={fg} />
             </View>
-            <Text style={s.segT}>{ja ? j : ko}</Text>
+            <Text style={s.segT}>{tx(j, ko)}</Text>
           </Pressable>
         ))}
       </View>
@@ -207,7 +207,7 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
               <Image source={img} style={{ width: 30, height: 30 }} resizeMode="contain" />
             </View>
             <Text style={s.lkT} numberOfLines={2}>
-              {ja ? j : ko}
+              {tx(j, ko)}
             </Text>
           </Pressable>
         ))}
@@ -226,7 +226,7 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
             <Pressable key={k} style={[s.lk, on && s.on]} onPress={() => toggleLike(k)} testID={`lk-${k}`}>
               <View style={s.li}>{icon}</View>
               <Text style={s.lkT} numberOfLines={2}>
-                {ja ? j : ko}
+                {tx(j, ko)}
               </Text>
             </Pressable>
           );
@@ -237,8 +237,8 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
       <View style={s.seg}>
         {PACE.map(([j, js, ko, ks], i) => (
           <Pressable key={i} style={[s.segB, t.pace === i && s.on]} onPress={() => up({ pace: i })}>
-            <Text style={s.segT}>{ja ? j : ko}</Text>
-            <Text style={[s.segS, t.pace === i && { color: '#e5533d' }]}>{ja ? js : ks}</Text>
+            <Text style={s.segT}>{tx(j, ko)}</Text>
+            <Text style={[s.segS, t.pace === i && { color: '#e5533d' }]}>{tx(js, ks)}</Text>
           </Pressable>
         ))}
       </View>
@@ -256,7 +256,7 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
             <Pressable key={k} style={[s.ngB, on && s.ngOn]} onPress={() => toggleAvoid(k)}>
               <Text style={[s.ngT, on && { color: '#fff' }]}>
                 {k === 'none' ? '' : '✕ '}
-                {ja ? j : ko}
+                {tx(j, ko)}
               </Text>
             </Pressable>
           );
@@ -267,7 +267,7 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
       <View style={s.seg}>
         {BUDGET.map(([j, ko, w], i) => (
           <Pressable key={i} style={[s.segB, t.budget === i && s.on]} onPress={() => up({ budget: i })}>
-            <Text style={s.segT}>{ja ? j : ko}</Text>
+            <Text style={s.segT}>{tx(j, ko)}</Text>
             <Text style={[s.segS, t.budget === i && { color: '#e5533d' }]}>{w}</Text>
           </Pressable>
         ))}

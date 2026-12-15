@@ -645,6 +645,7 @@ export function modeOptions(leg: Leg, toAirport: boolean): ModeOption[] {
         leg: { mode: 'bus', minutes: 45 },
       },
     ];
+  // 공유 자전거 · 렌터카는 당분간 뺐어요 (민 2026-12-15). 그림 파일은 남겨 둬요
   if (leg.mode === 'walk' && m <= 12)
     return [
       {
@@ -653,16 +654,6 @@ export function modeOptions(leg: Leg, toAirport: boolean): ModeOption[] {
         desc: L(`${m}分・無料`, `${m}분 · 무료`),
         tone: 'g',
         leg: { mode: 'walk', minutes: m },
-      },
-      {
-        art: 'bike',
-        name: L('シェア自転車', '공유 자전거'),
-        desc: L(
-          `約${Math.max(3, Math.round(m / 2))}分・1,000ウォン前後`,
-          `약 ${Math.max(3, Math.round(m / 2))}분 · 1,000원 안팎`,
-        ),
-        tone: 'g',
-        leg: { mode: 'walk', minutes: Math.max(3, Math.round(m / 2)), art: 'bike' },
       },
       {
         art: 'taxi',
@@ -693,13 +684,6 @@ export function modeOptions(leg: Leg, toAirport: boolean): ModeOption[] {
       desc: L(`約${m + 20}分・1,500ウォン・配車15~20分`, `약 ${m + 20}분 · 1,500원 · 배차 15~20분`),
       tone: 'y',
       leg: { mode: 'bus', minutes: m + 20 },
-    },
-    {
-      art: 'rentcar',
-      name: L('レンタカー', '렌터카'),
-      desc: L(`約${m}分・駐車10分・国際免許が必要`, `약 ${m}분 · 주차 10분 · 국제면허 필요`),
-      tone: 'y',
-      leg: { mode: 'taxi', minutes: m + 10, art: 'rentcar' },
     },
     {
       art: 'walk',

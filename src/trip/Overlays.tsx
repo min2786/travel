@@ -200,7 +200,13 @@ export function LoginOverlay({
           <Image source={require('../../assets/splash-icon.png')} style={o.lgLogo} resizeMode="contain" />
           <Text style={[o.lgName, o.lgGlow]}>ミチクサ韓国</Text>
           <Text style={[o.lgTag, o.lgGlow]}>{tx('一緒に旅しよう', '함께 여행해요')}</Text>
-          <Text style={[o.lgCopy, o.lgGlow]}>道草しながら、韓国のリアルを。</Text>
+          <Text style={[o.lgCopy, o.lgGlow]}>
+            {tx(
+              '道草しながら、韓国のリアルを。',
+              '道草しながら、韓国のリアルを。',
+              'Wander a little. See the real Korea.',
+            )}
+          </Text>
         </View>
         <View style={o.lgBody}>
           <View style={o.lgWhy}>

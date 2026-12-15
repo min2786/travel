@@ -12,6 +12,7 @@ import { TRIP_TYPES, type TripType } from './Group';
 import { colors } from '../ui/theme';
 import { providerColor, type Provider } from './Overlays';
 import { TasteForm } from './Taste';
+import { LANG_NAME, LangSheet } from './LangSheet';
 import { LIKE_SHORT, useTaste } from './tasteStore';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -135,10 +136,9 @@ export function SettingsScreen({
   const { tx } = useI18n();
   const [sub, setSub] = useState<'notif' | 'lang' | 'tt' | 'loc' | 'taste' | null>(null);
   const [taste, setTaste] = useTaste();
-  const { lang: ln } = useI18n();
-  const likes = taste.likes.map((k) => LIKE_SHORT[k][ln === 'ja' ? 0 : 1]);
+  const likes = taste.likes.map((k) => tx(LIKE_SHORT[k][0], LIKE_SHORT[k][1]));
   const tasteVal = likes.length
-    ? likes.slice(0, 2).join('・') + (likes.length > 2 ? ` +${likes.length - 2}` : '')
+    ? likes.slice(0, 2).join(tx('・', ' · ')) + (likes.length > 2 ? ` +${likes.length - 2}` : '')
     : tx('未設定', '미설정');
   const { pick } = useI18n();
   const ttName = (t: TripType) =>
@@ -174,12 +174,7 @@ export function SettingsScreen({
 
         <Head text={tx('旅の設定', '여행 설정')} />
         <Group>
-          <Row
-            icon="globe-outline"
-            label={tx('言語', '언어')}
-            value={lang === 'ja' ? '日本語' : '한국어'}
-            onPress={() => setSub('lang')}
-          />
+          <Row icon="globe-outline" label={tx('言語', '언어')} value={LANG_NAME[lang]} onPress={() => setSub('lang')} />
           <Row
             icon="people-outline"
             label={tx('旅行の形式', '여행 형식')}
@@ -267,22 +262,7 @@ export function SettingsScreen({
         </Page>
       ) : null}
 
-      {sub === 'lang' ? (
-        <Page title={tx('言語', '언어')} onBack={() => setSub(null)}>
-          <Group top>
-            {(['ja', 'ko'] as const).map((l, i) => (
-              <Row
-                key={l}
-                label={l === 'ja' ? '日本語' : '한국어'}
-                onPress={() => setLang(l)}
-                last={i === 1}
-                right={lang === l ? <Ionicons name="checkmark" size={20} color={colors.coral} /> : <View />}
-              />
-            ))}
-          </Group>
-          <Note text={tx('はじめは日本語で表示されます。', '처음에는 일본어로 보여요.')} />
-        </Page>
-      ) : null}
+      {sub === 'lang' ? <LangSheet onClose={() => setSub(null)} onNote={onNote} /> : null}
 
       {sub === 'loc' ? (
         <Page title={tx('位置情報', '위치 정보')} onBack={() => setSub(null)}>

@@ -1,11 +1,50 @@
 /**
- * 아주 작은 다국어 모듈. 일본어가 기본, 한국어는 개발·검수용.
- * 기본은 항상 일본어. 사람 아이콘 메뉴의 언어 설정에서 한국어로 바꿀 수 있어요 (민 2026-12-15).
+ * 아주 작은 다국어 모듈. 일본어가 기본, 한국어는 개발·검수용, 영어는 다른 나라 여행자용 (민 2026-12-15).
+ * 기본은 항상 일본어. 사람 아이콘 메뉴 → 설정 → 언어에서 바꿀 수 있어요.
+ * 영어는 코드마다 따로 쓰지 않고, 일본어 문장을 열쇠로 en.ts 사전에서 찾아요 (없으면 일본어).
  */
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
-export type Lang = 'ja' | 'ko';
-export type Localized = Record<Lang, string>;
+import { EN } from './en';
+
+export type Lang = 'ja' | 'ko' | 'en';
+export interface Localized {
+  ja: string;
+  ko: string;
+  en?: string;
+}
+
+/** 사전 열쇠에 {}가 있으면 그 자리는 실행 중에 들어가는 값 (이름·숫자) */
+const PATTERNS = Object.keys(EN)
+  .filter((k) => k.includes('{}'))
+  .map((k) => ({
+    re: new RegExp(`^${k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\}/g, '([\\s\\S]*?)')}$`),
+    en: EN[k],
+  }))
+  // 고정 글자가 긴 것부터 (더 구체적인 문장 먼저)
+  .sort((a, b) => b.re.source.length - a.re.source.length);
+const cache = new Map<string, string>();
+
+/** 일본어 문장 → 영어. 사전에 없으면 일본어 그대로 */
+export function toEn(ja: string): string {
+  const hit = EN[ja];
+  if (hit !== undefined) return hit;
+  const c = cache.get(ja);
+  if (c !== undefined) return c;
+  let out = ja;
+  for (const p of PATTERNS) {
+    const m = p.re.exec(ja);
+    if (m) {
+      out = p.en.replace(/\{(\d)\}/g, (_, i: string) => {
+        const v = m[Number(i) + 1] ?? '';
+        return v ? toEn(v) : v;
+      });
+      break;
+    }
+  }
+  cache.set(ja, out);
+  return out;
+}
 
 const STRINGS = {
   arrived: { ja: '到着しました', ko: '도착했어요' },
@@ -91,12 +130,13 @@ const STRINGS = {
   last_entry_passed: { ja: '受付終了(L.O.・最終入場)に{n}分遅れます', ko: '접수 마감(라스트오더·매표)을 {n}분 넘겨요' },
   missed_fixed: { ja: '{n}分遅れで乗り遅れます', ko: '{n}분 늦어서 놓쳐요' },
   late_for_deadline: { ja: '{n}分遅れて到着します', ko: '{n}분 늦게 도착해요' },
-} satisfies Record<string, Localized>;
+} satisfies Record<string, { ja: string; ko: string }>;
 
 export type StringKey = keyof typeof STRINGS;
 
 export function translate(lang: Lang, key: StringKey, vars: Record<string, string | number> = {}) {
-  return STRINGS[key][lang].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+  const base = lang === 'en' ? toEn(STRINGS[key].ja) : STRINGS[key][lang];
+  return base.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
 }
 
 interface I18n {
@@ -105,8 +145,8 @@ interface I18n {
   t: (key: StringKey, vars?: Record<string, string | number>) => string;
   /** 데이터에 들어 있는 다국어 문구 고르기 */
   pick: (text: Localized) => string;
-  /** 화면 안 짧은 문구: tx('日本語', '한국어') */
-  tx: (ja: string, ko: string) => string;
+  /** 화면 안 짧은 문구: tx('日本語', '한국어') — 영어는 일본어로 사전에서 찾아요 (en을 주면 그걸 써요) */
+  tx: (ja: string, ko: string, en?: string) => string;
 }
 
 const Ctx = createContext<I18n | null>(null);
@@ -118,8 +158,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       lang,
       setLang,
       t: (key, vars) => translate(lang, key, vars),
-      pick: (text) => text[lang],
-      tx: (ja, ko) => (lang === 'ja' ? ja : ko),
+      pick: (text) => (lang === 'en' ? (text.en ?? toEn(text.ja)) : text[lang]),
+      tx: (ja, ko, en) => (lang === 'ja' ? ja : lang === 'ko' ? ko : (en ?? toEn(ja))),
     }),
     [lang],
   );

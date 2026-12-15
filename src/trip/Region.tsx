@@ -439,7 +439,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
             <Text style={[r.name, { color: '#8a939c' }]}>
               {pick(g.name)}
               {'  '}
-              <Text style={r.kana}>{g.kana}</Text>
+              <Text style={r.kana}>{tx(g.kana, g.kana, g.name.ko)}</Text>
             </Text>
             <Text style={[r.desc, { color: '#8a939c' }]} numberOfLines={1}>
               {pick(g.d1)}
@@ -466,7 +466,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
           <Text style={r.name}>
             {pick(g.name)}
             {'  '}
-            <Text style={r.kana}>{g.kana}</Text>
+            <Text style={r.kana}>{tx(g.kana, g.kana, g.name.ko)}</Text>
           </Text>
           <Text style={r.desc} numberOfLines={1}>
             {pick(g.d1)}
@@ -492,7 +492,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
     goOff = !sel.length;
   } else if (step === 2) {
     // 날짜 v2 (민 2026-12-15): 흰 달력 카드, 일요일 빨강·토요일 파랑, 시작·끝 코랄 원 + 사이 연한 띠
-    const W = ja ? '日月火水木金土' : '일월화수목금토';
+    const W = tx('日月火水木金土', '일월화수목금토');
     const wd = (d: number) => W[(d + 1) % 7];
     const days: React.ReactNode[] = [];
     for (let i = 0; i < 2; i++) days.push(<View key={`e${i}`} style={r.dayCell} />);
@@ -581,7 +581,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
     goLabel = tx('次へ ›', '다음 ›');
   } else if (step === 3) {
     // 3단계 v2 (민 샘플 2026-12-15): 도착·출국 카드 2장, 필드 + 찾기, 칩 3개, 요약 알약
-    const W = ja ? '日月火水木金土' : '일월화수목금토';
+    const W = tx('日月火水木金土', '일월화수목금토');
     const wd = (d: number) => W[(d + 1) % 7];
     const chips = (
       <View style={r.ch}>
@@ -724,7 +724,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
             }
             label={tx('Booking.com', 'Booking.com 메일')}
           />
-          <Chip fit keep label="あとで" />
+          <Chip fit keep label={tx('あとで', 'あとで', 'Later')} />
         </View>
       </FCard>,
       <FCard
@@ -746,7 +746,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
         }
       >
         {ob.fx.map((x, i) => (
-          <Res key={i} fixed title={`🔒 ${ja ? x.ja : x.ko}`} sub={ja ? x.subJa : x.subKo} />
+          <Res key={i} fixed title={`🔒 ${tx(x.ja, x.ko)}`} sub={tx(x.subJa, x.subKo)} />
         ))}
         <Pressable
           style={r.add2}
