@@ -35,7 +35,8 @@ import { ASK, CTX, NEAR_KIND, areaOf, greetAsk, type Ask, type NearPlace } from 
 import { fmt, mustLeaveBy, type StopKind, type TimelineStop } from '../engine';
 import { useI18n, type Lang, type Localized, type StringKey } from '../i18n';
 import { PlaceSheet } from '../ui/PlaceSheet';
-import { LegRow, StopCard } from '../ui/StopCard';
+import { LegRow, StopCard, navStepCount } from '../ui/StopCard';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Onboarding, REGIONS } from './Region';
 import { colors } from '../ui/theme';
 import { Day3List, Day3Picker } from './Day3';
@@ -185,6 +186,26 @@ export function TripScreen() {
   const [locArr, setLocArr] = useState(true);
   const [lpAlert, setLpAlert] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  // 줄 안 미니 길 안내 (민 2026-12-15): 한 번에 한 구간만, 안내 중엔 화면이 꺼지지 않게
+  const [nav, setNav] = useState<{ id: string; k: number; n: number } | null>(null);
+  const startNav = (id: string, mode: string) => {
+    setNav({ id, k: 0, n: navStepCount(mode) });
+    note('道案内を始めました・歩きながら画面を見てください', '길안내를 시작했어요 · 걸으면서 화면을 보세요');
+  };
+  const stopNav = () => {
+    setNav(null);
+    note('道案内を終了しました', '길안내를 종료했어요');
+  };
+  useEffect(() => {
+    if (!nav) return;
+    activateKeepAwakeAsync('nav').catch(() => {});
+    // 시연: 2.6초마다 다음 단계. 실제 앱은 GPS + 경로 API(TMAP 보행자·대중교통 / ODsay) 회전 지점으로
+    const tm = setInterval(() => setNav((x) => (x && x.k < x.n - 1 ? { ...x, k: x.k + 1 } : x)), 2600);
+    return () => {
+      clearInterval(tm);
+      deactivateKeepAwake('nav').catch(() => {});
+    };
+  }, [nav?.id]);
   const setTripType = (tt: TripType) => {
     setTripTypeRaw(tt);
     setCrew((c) => (tt === 'all' ? c || 2 : GROUP_SIZE));
@@ -585,9 +606,17 @@ export function TripScreen() {
           {next ? (
             <LegRow
               item={next}
-              // 장소를 마치면 그다음 이동 줄도 회색 (민 2026-12-15)
-              done={done}
+              // 이동 줄은 아래 카드(목적지)의 것 (민 2026-12-15): 목적지에 도착해야 회색.
+              // 가는 중(앞 장소는 끝, 아직 도착 전)에는 초록 그대로 + 길찾기 가능
+              done={(() => {
+                const ns = statusOf(d, k + 1);
+                return ns === 'done' || (ns === 'current' && trip.here);
+              })()}
               onPress={() => setSheet({ type: 'leg', id })}
+              nav={nav?.id === id ? nav.k : null}
+              toName={pick(trip.contentOf(next.stop.id).name).replace(/^(ランチ|夕食|점심|저녁)\s*[・·]\s*/, '')}
+              onNav={() => startNav(id, next.legIn?.leg.mode ?? 'walk')}
+              onNavEnd={() => stopNav()}
             />
           ) : null}
         </Fragment>

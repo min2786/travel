@@ -3,7 +3,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { StopContent } from '../data/daegu';
-import { fmt, type TimelineStop } from '../engine';
+import { fmt, type Leg, type TimelineStop } from '../engine';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useI18n } from '../i18n';
 import { StampArt, stampKindOf } from './StampArt';
 import { artOf } from './art';
@@ -11,11 +12,29 @@ import { moveArt } from './move';
 import { colors, feasibilityColors, kindColors, kindIcons, mediaMarks } from './theme';
 
 /** 이동 줄 (이 블록 → 다음 블록). 누르면 "이동 방법 고르기" 시트. */
-export function LegRow({ item, done, onPress }: { item: TimelineStop; done: boolean; onPress: () => void }) {
+export function LegRow({
+  item,
+  done,
+  onPress,
+  nav,
+  toName,
+  onNav,
+  onNavEnd,
+}: {
+  item: TimelineStop;
+  done: boolean;
+  onPress: () => void;
+  /** 이 구간이 길 안내 중이면 지금 단계 (민 2026-12-15 줄 안 미니 길 안내) */
+  nav?: number | null;
+  toName?: string;
+  onNav?: () => void;
+  onNavEnd?: () => void;
+}) {
   const { t } = useI18n();
   if (!item.legIn) return null;
   const c = feasibilityColors[item.legIn.feasibility];
   const { leg } = item.legIn;
+  if (nav != null && !done) return <NavBar leg={leg} k={nav} toName={toName ?? ''} onEnd={onNavEnd} />;
   return (
     <View style={styles.legRow}>
       {/* 일정 사이 연결선 B안 (민 확정 2026-12-15): 아이콘 가운데를 지나는 노선도 색 줄. 좋음 = 초록 실선, 빠듯 = 노랑 점선 */}
@@ -36,18 +55,146 @@ export function LegRow({ item, done, onPress }: { item: TimelineStop; done: bool
           {t('legAbout', { mode: t(leg.mode), n: leg.minutes })}
         </Text>
         {!done ? (
-          <View style={styles.routeBtn}>
+          // 길찾기 = 이 줄이 바로 길 안내 바로 바뀌어요. 이동 수단 칩은 그대로 수단 고르기 시트
+          <Pressable style={styles.routeBtn} onPress={onNav ?? onPress} hitSlop={6} testID="leg-route">
             <Text style={styles.routeText}>{t('route')}</Text>
-          </View>
+          </Pressable>
         ) : null}
       </Pressable>
     </View>
   );
 }
 
-function LegLine({ tone }: { tone: 'past' | 'ok' | 'tight' | 'impossible' }) {
+type NavIcon = 's' | 'r' | 'l' | 'bus' | 'car' | 'pin';
+/** 이동 수단별 안내 단계 (시연용 · 실제 앱은 GPS + 경로 API의 회전 지점으로) */
+function navSteps(mode: string, to: string): [NavIcon, string, string, string, string, string][] {
+  const arrive: [NavIcon, string, string, string, string, string] = [
+    'pin',
+    `${to}に到着`,
+    `${to} 도착`,
+    '',
+    '到着しました',
+    '도착했어요',
+  ];
+  if (mode === 'taxi')
+    return [
+      ['s', 'タクシー乗り場まで直進', '택시 타는 곳까지 직진', '40m', '徒歩1分', '도보 1분'],
+      ['car', 'タクシーで移動中', '택시로 이동 중', '3.2km', '残り約9分', '약 9분 남음'],
+      ['r', '右側で降ります', '오른쪽에 내려요', '200m', 'まもなく到着', '곧 도착'],
+      arrive,
+    ];
+  if (mode === 'subway' || mode === 'train')
+    return [
+      ['s', '半月堂駅2番出口まで', '반월당역 2번 출구까지', '120m', '徒歩2分', '도보 2분'],
+      ['bus', '地下鉄で2駅移動', '지하철 2정거장 이동', '', '残り約6分', '약 6분 남음'],
+      ['l', '3番出口を出て左', '3번 출구로 나와 왼쪽', '90m', '徒歩1分', '도보 1분'],
+      arrive,
+    ];
+  if (mode === 'bus')
+    return [
+      ['s', 'バス停まで直進', '정류장까지 직진', '150m', '徒歩2分・バス3分後', '도보 2분 · 버스 3분 후'],
+      ['bus', 'バスで移動中', '버스로 이동 중', '', 'あと4停留所', '4정거장 남음'],
+      ['r', '降りて右へ', '내려서 오른쪽', '60m', '徒歩1分', '도보 1분'],
+      arrive,
+    ];
+  return [
+    ['s', '直進', '직진', '120m', '残り7分', '7분 남음'],
+    ['r', '右へ進む', '오른쪽으로 이동', '80m', '残り5分', '5분 남음'],
+    ['l', '左の路地へ', '왼쪽 골목으로', '40m', '残り2分', '2분 남음'],
+    arrive,
+  ];
+}
+export const navStepCount = (mode: string) => navSteps(mode, '').length;
+
+const G = '#1f9d55';
+function NavArrow({ k }: { k: NavIcon }) {
+  return (
+    <Svg viewBox="0 0 32 32" width={30} height={30}>
+      {k === 'r' ? (
+        <>
+          <Path d="M9 27V16a4 4 0 0 1 4-4h9" fill="none" stroke={G} strokeWidth={4} strokeLinecap="round" />
+          <Path d="M19 6l7 6-7 6z" fill={G} />
+        </>
+      ) : k === 'l' ? (
+        <>
+          <Path d="M23 27V16a4 4 0 0 0-4-4h-9" fill="none" stroke={G} strokeWidth={4} strokeLinecap="round" />
+          <Path d="M13 6l-7 6 7 6z" fill={G} />
+        </>
+      ) : k === 's' ? (
+        <>
+          <Path d="M16 28V9" fill="none" stroke={G} strokeWidth={4} strokeLinecap="round" />
+          <Path d="M9 12l7-8 7 8z" fill={G} />
+        </>
+      ) : k === 'bus' ? (
+        <>
+          <Rect x={7} y={5} width={18} height={20} rx={4} fill={G} />
+          <Rect x={10} y={8} width={12} height={7} rx={1.5} fill="#fff" />
+          <Circle cx={11.5} cy={20} r={1.6} fill="#fff" />
+          <Circle cx={20.5} cy={20} r={1.6} fill="#fff" />
+          <Path d="M10 25v3M22 25v3" stroke={G} strokeWidth={3} strokeLinecap="round" />
+        </>
+      ) : k === 'car' ? (
+        <>
+          <Path d="M6 18l2.5-7a3 3 0 0 1 2.8-2h9.4a3 3 0 0 1 2.8 2L26 18v6H6z" fill={G} />
+          <Rect x={9} y={12} width={14} height={5} rx={1.5} fill="#fff" />
+          <Circle cx={10.5} cy={21} r={1.7} fill="#fff" />
+          <Circle cx={21.5} cy={21} r={1.7} fill="#fff" />
+        </>
+      ) : (
+        <>
+          <Path d="M16 29s-9-9.4-9-16a9 9 0 0 1 18 0c0 6.6-9 16-9 16z" fill="#FC573F" />
+          <Circle cx={16} cy={13} r={3.6} fill="#fff" />
+        </>
+      )}
+    </Svg>
+  );
+}
+
+/** 이동 줄이 그 자리에서 길 안내 바로 바뀌어요 (스프링). 마지막 단계는 연한 코랄 + 핀 */
+function NavBar({ leg, k, toName, onEnd }: { leg: Leg; k: number; toName: string; onEnd?: () => void }) {
+  const { t, tx } = useI18n();
+  const steps = navSteps(leg.mode, toName);
+  const st = steps[Math.min(k, steps.length - 1)];
+  const arr = st[0] === 'pin';
+  const sc = useRef(new Animated.Value(0.85)).current;
+  useEffect(() => {
+    sc.setValue(0.85);
+    Animated.spring(sc, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }).start();
+  }, [sc]);
+  const title = tx(st[1], st[2]);
+  return (
+    <View style={styles.navWrap}>
+      <LegLine tone="ok" tall />
+      <Animated.View style={[styles.navb, arr && styles.navArr, { transform: [{ scale: sc }] }]} testID="nav-bar">
+        <NavArrow k={st[0]} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.navT} numberOfLines={1}>
+            {title}
+            {st[3] ? ` · ${st[3]}` : ''}
+          </Text>
+          <Text style={[styles.navS, arr && { color: '#e5533d' }]} numberOfLines={1}>
+            {tx(`${t(leg.mode)} 案内中・${st[4]}`, `${t(leg.mode)} 안내 중 · ${st[5]}`)}
+          </Text>
+        </View>
+        <Pressable style={styles.navX} onPress={onEnd} hitSlop={6} testID="nav-end">
+          <Text style={styles.navXT}>{tx('終了 ✕', '종료 ✕')}</Text>
+        </Pressable>
+      </Animated.View>
+    </View>
+  );
+}
+
+function LegLine({ tone, tall }: { tone: 'past' | 'ok' | 'tight' | 'impossible'; tall?: boolean }) {
   if (tone === 'ok' || tone === 'past') {
-    return <View style={[styles.legLine, { backgroundColor: tone === 'past' ? '#c4cbd3' : '#2fb36a' }]} />;
+    return (
+      <View
+        style={[
+          styles.legLine,
+          tall && { top: 0, bottom: 0, height: undefined },
+          { backgroundColor: tone === 'past' ? '#c4cbd3' : '#2fb36a' },
+        ]}
+      />
+    );
   }
   const col = tone === 'tight' ? '#f0b429' : '#e5533d';
   return (
@@ -443,5 +590,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
   },
+  navWrap: { paddingLeft: 44, paddingRight: 4, paddingVertical: 6, overflow: 'hidden' },
+  navb: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 9,
+    paddingLeft: 10,
+    paddingRight: 8,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#bfe6cc',
+    backgroundColor: '#e9f7ee',
+  },
+  navArr: { backgroundColor: '#fff1ed', borderColor: '#f6c3b8' },
+  navT: { fontSize: 14.5, fontWeight: '900', color: colors.navy },
+  navS: { fontSize: 11.5, fontWeight: '800', color: '#1f9d55' },
+  navX: {
+    backgroundColor: '#fff',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#d5dae0',
+  },
+  navXT: { fontSize: 12, fontWeight: '800', color: '#5b6876' },
   routeText: { fontSize: 12, fontWeight: '800', color: '#fff' },
 });
