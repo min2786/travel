@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 /**
  * 여행 모드 메인 화면. 아이폰 시뮬레이터(시안)의 모든 동작을 옮겼어요.
  *
@@ -87,6 +88,17 @@ const FALLBACK: PlaceDetail = {
 export function TripScreen() {
   const { t, pick, tx, lang, setLang } = useI18n();
   const trip = useTrip(DATES);
+  // 머문 시간 박스 접힘 상태 기억 (시안 A안)
+  const [nowFolded, setNowFolded] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem('nowFolded').then((v) => v === '1' && setNowFolded(true));
+  }, []);
+  const toggleNow = useCallback(() => {
+    setNowFolded((f) => {
+      AsyncStorage.setItem('nowFolded', f ? '0' : '1');
+      return !f;
+    });
+  }, []);
   const [menu, setMenu] = useState<Menu>(null);
   const [viewDay, setViewDay] = useState<number | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -482,7 +494,9 @@ export function TripScreen() {
       </SafeAreaView>
 
       <View style={{ flex: 1 }} {...swipe.panHandlers}>
-        {live && trip.here && !trip.finished ? <NowPanel trip={trip} /> : null}
+        {live && trip.here && !trip.finished ? (
+          <NowPanel trip={trip} collapsed={nowFolded} onToggle={toggleNow} />
+        ) : null}
         {live && trip.finished ? (
           <View style={styles.now}>
             <View style={styles.nowR1}>
@@ -983,7 +997,15 @@ function AccountMenu({
   );
 }
 
-function NowPanel({ trip }: { trip: ReturnType<typeof useTrip> }) {
+function NowPanel({
+  trip,
+  collapsed,
+  onToggle,
+}: {
+  trip: ReturnType<typeof useTrip>;
+  collapsed: boolean;
+  onToggle: () => void;
+}) {
   const { t, pick } = useI18n();
   const cur = trip.cur!;
   const v = useRef(new Animated.Value(0)).current;
@@ -1016,6 +1038,51 @@ function NowPanel({ trip }: { trip: ReturnType<typeof useTrip> }) {
         ? t('behind', { n: nextDelta })
         : t('onTime');
   const hint = late ? t('lateHint') : leaveBy !== undefined ? t('leaveBy', { t: fmt(leaveBy) }) : '';
+  // 시안 접기·펴기 A안: 접힌 상태에서 진행 90%가 되면 장소마다 한 번 5초 펼쳐 보여 줌
+  const [peek, setPeek] = useState(false);
+  const peeked = useRef('');
+  const nearEnd = avg > 0 && pct >= 90;
+  useEffect(() => {
+    const key = `${trip.d}-${cur.id}`;
+    if (!collapsed || !nearEnd || peeked.current === key) return;
+    peeked.current = key;
+    setPeek(true);
+    const tm = setTimeout(() => setPeek(false), 5000);
+    return () => clearTimeout(tm);
+  }, [collapsed, nearEnd, trip.d, cur.id]);
+  useEffect(() => {
+    if (!collapsed) setPeek(false);
+  }, [collapsed]);
+  const name = pick(trip.contentOf(cur.id).name);
+  if (collapsed && !peek) {
+    return (
+      <Pressable
+        onPress={onToggle}
+        accessibilityRole="button"
+        style={[styles.nowMini, late && styles.nowLate]}
+        testID="now-expand"
+      >
+        <View style={styles.nowMiniRow}>
+          <View style={styles.nowDotRing}>
+            <View style={styles.nowDot} />
+          </View>
+          <Text style={styles.nowMiniName} numberOfLines={1}>
+            {name}
+          </Text>
+          <Text style={styles.nowMiniStay} numberOfLines={1}>
+            {dur(trip.stayed)}
+          </Text>
+          {late ? <Text style={styles.nowMiniRight}>+{dur(trip.stayed - avg)}</Text> : null}
+          <Ionicons name="chevron-down" size={15} color="#fff" />
+        </View>
+        {avg > 0 ? (
+          <View style={styles.miniTrack}>
+            <View style={[styles.trackFill, { width: `${pct}%` }]} />
+          </View>
+        ) : null}
+      </Pressable>
+    );
+  }
   return (
     <Animated.View
       style={[
@@ -1037,11 +1104,15 @@ function NowPanel({ trip }: { trip: ReturnType<typeof useTrip> }) {
       <View style={styles.nowR1}>
         <Ionicons name="locate-outline" size={17} color="#fff" />
         <Text style={styles.nowR1Text} numberOfLines={1}>
-          {t('nowAt', { name: pick(trip.contentOf(cur.id).name) })}
+          {t('nowAt', { name })}
         </Text>
         <Text style={styles.nowRight} numberOfLines={1}>
           {right}
         </Text>
+        <Pressable onPress={onToggle} hitSlop={10} style={styles.foldBtn} accessibilityRole="button" testID="now-fold">
+          <Text style={styles.foldText}>{t('fold')}</Text>
+          <Ionicons name="chevron-up" size={14} color="#fff" />
+        </Pressable>
       </View>
       <Text style={styles.nowStay} numberOfLines={1} adjustsFontSizeToFit>
         {t('stayedBig', { d: dur(trip.stayed) })}
@@ -1258,11 +1329,37 @@ const styles = StyleSheet.create({
   now: { backgroundColor: colors.teal, paddingTop: 32, paddingHorizontal: 22, paddingBottom: 34, gap: 14 },
   nowLate: { backgroundColor: '#8a5f00' },
   nowR1: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  nowR1Text: { fontSize: 17, fontWeight: '700', color: '#fff', flexShrink: 1 },
-  nowRight: { marginLeft: 'auto', fontSize: 15, fontWeight: '700', color: '#fff', textAlign: 'right', flexShrink: 0 },
+  nowR1Text: { fontSize: 17, fontWeight: '700', color: '#fff', flexShrink: 1, minWidth: '38%' },
+  nowRight: { marginLeft: 'auto', fontSize: 15, fontWeight: '700', color: '#fff', textAlign: 'right', flexShrink: 1 },
   nowStay: { fontSize: 50, lineHeight: 53, fontWeight: '900', color: '#fff' },
   track: { height: 9, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
   trackFill: { height: '100%', backgroundColor: '#fff', borderRadius: 5 },
+  nowMini: { backgroundColor: colors.teal, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 9, gap: 7 },
+  nowMiniRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  nowDotRing: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: 'rgba(127,240,200,0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nowDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#7ff0c8' },
+  nowMiniName: { maxWidth: '45%', fontSize: 14, fontWeight: '800', color: '#fff' },
+  nowMiniStay: { flex: 1, fontSize: 19, fontWeight: '900', color: '#fff' },
+  nowMiniRight: { fontSize: 12.5, fontWeight: '700', color: 'rgba(255,255,255,0.92)' },
+  miniTrack: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
+  foldBtn: {
+    marginLeft: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+  },
+  foldText: { fontSize: 12, fontWeight: '900', color: '#fff' },
   nowHint: { fontSize: 14.5, color: 'rgba(255,255,255,0.95)' },
   list: { padding: 14, paddingBottom: 60 },
   listHead: {

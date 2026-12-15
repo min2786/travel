@@ -27,6 +27,7 @@ const STRINGS = {
   nowHere: { ja: 'いまここ', ko: '지금 여기' },
   nowAt: { ja: 'いま {name}', ko: '지금 {name}' },
   stayedBig: { ja: '滞在 {d}', ko: '머문 시간 {d}' },
+  fold: { ja: 'たたむ', ko: '접기' },
   overBy: { ja: '予定より +{d}', ko: '예정보다 +{d}' },
   lateHint: { ja: '少し遅れ気味です・この後の予定を再計算しました', ko: '조금 늦어지고 있어요 · 다음 일정 다시 계산했어요' },
   stamps: { ja: 'スタンプ {n}個', ko: '여권 도장 {n}개' },
