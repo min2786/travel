@@ -1254,7 +1254,6 @@ const styles = StyleSheet.create({
   langOn: { backgroundColor: colors.navy },
   langText: { fontSize: 13, fontWeight: '800', color: colors.navy },
   langTextOn: { color: '#fff' },
-  // 시안 .now 최신값: padding 20, gap 10, 위 줄 15px(오른쪽 14px), 머문 시간 46px, 진행바 7px, 힌트 13.5px
   // 시안 .now 최신값 (2026-12-15 02:01): padding 32/22/34, gap 14, 위 줄 17px(오른쪽 15px), 머문 시간 50px, 진행바 9px, 힌트 14.5px
   now: { backgroundColor: colors.teal, paddingTop: 32, paddingHorizontal: 22, paddingBottom: 34, gap: 14 },
   nowLate: { backgroundColor: '#8a5f00' },
