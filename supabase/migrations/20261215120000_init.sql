@@ -9,7 +9,7 @@ create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text,
   avatar_url text,
-  lang text not null default 'ja' check (lang in ('ja', 'ko', 'en')),
+  lang text check (lang in ('ja', 'ko', 'en')),  -- null = 아직 안 고름 (앱이 기기 지역으로 정함)
   -- 여행 취향 (앱 tasteStore 와 같은 모양: who, expect, likes, pace, avoid, budget)
   taste jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),

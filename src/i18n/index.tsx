@@ -165,6 +165,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
     AsyncStorage.setItem('lang', l);
+    // 로그인 중이면 계정에도 저장 → 다른 기기에서도 같은 언어
+    import('../lib/sync').then((m) => m.saveLang(l)).catch(() => {});
   }, []);
   const value = useMemo<I18n>(
     () => ({

@@ -43,6 +43,18 @@ export async function saveLang(lang: 'ja' | 'ko' | 'en') {
   );
 }
 
+/** 로그인 직후: 계정에 저장된 언어 (처음 가입이면 null) */
+export async function loadLang(): Promise<'ja' | 'ko' | 'en' | null> {
+  const db = await ready();
+  if (!db) return null;
+  const { data } = await db
+    .from('profiles')
+    .select('lang')
+    .eq('id', (await currentUserId())!)
+    .single();
+  return data?.lang ?? null;
+}
+
 /* ── 여행 · 일정 ────────────────────────────────── */
 export interface TripInput {
   title: string;

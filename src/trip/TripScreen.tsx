@@ -67,6 +67,7 @@ import { FoodCard, FoodSheet, FriendsCard, foodState, type FoodState } from './F
 import { MapOverlay } from './MapOverlay';
 import { signIn, signOut } from '../lib/auth';
 import { registerPush } from '../lib/push';
+import { loadLang, saveLang } from '../lib/sync';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
 import {
   LocPermSheet,
@@ -1315,7 +1316,11 @@ export function TripScreen() {
                 note('ログインできませんでした・もう一度お試しください', '로그인하지 못했어요 · 다시 시도해 주세요');
               return;
             }
-            if (!r.demo) registerPush();
+            if (!r.demo) {
+              registerPush();
+              // 계정 언어가 있으면 그걸로, 처음 가입이면 지금 언어를 계정에 저장
+              loadLang().then((l) => (l ? setLang(l) : saveLang(lang)));
+            }
             trip.setUser(p);
             // 첫 실행: 지역 고르기를 바로 위에 띄우고, 로그인 화면은 그 밑에서 조금 뒤에 닫아요
             // (먼저 닫으면 0.5초 동안 메인 일정 화면이 비쳐 보였어요)
