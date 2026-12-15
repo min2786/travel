@@ -21,12 +21,18 @@ export function LegRow({ item, done, onPress }: { item: TimelineStop; done: bool
       {/* 일정 사이 연결선 B안 (민 확정 2026-12-15): 아이콘 가운데를 지나는 노선도 색 줄. 좋음 = 초록 실선, 빠듯 = 노랑 점선 */}
       <LegLine tone={done ? 'past' : item.legIn.feasibility} />
       <Pressable
-        style={[styles.legChip, { backgroundColor: c.bg, borderWidth: 1.5, borderColor: c.border }]}
+        style={[
+          styles.legChip,
+          done
+            ? { backgroundColor: '#eceef1', borderWidth: 1.5, borderColor: '#d3d8de' }
+            : { backgroundColor: c.bg, borderWidth: 1.5, borderColor: c.border },
+        ]}
         onPress={onPress}
+        disabled={done}
         hitSlop={4}
       >
         <Image source={moveArt(leg.mode, leg.art)} style={[styles.legArt, done && styles.artPast]} />
-        <Text style={[styles.legText, { color: c.fg }]} numberOfLines={1}>
+        <Text style={[styles.legText, { color: done ? '#8a939d' : c.fg }]} numberOfLines={1}>
           {t('legAbout', { mode: t(leg.mode), n: leg.minutes })}
         </Text>
         {!done ? (
@@ -41,7 +47,7 @@ export function LegRow({ item, done, onPress }: { item: TimelineStop; done: bool
 
 function LegLine({ tone }: { tone: 'past' | 'ok' | 'tight' | 'impossible' }) {
   if (tone === 'ok' || tone === 'past') {
-    return <View style={[styles.legLine, { backgroundColor: tone === 'past' ? '#c9ced4' : '#2fb36a' }]} />;
+    return <View style={[styles.legLine, { backgroundColor: tone === 'past' ? '#c4cbd3' : '#2fb36a' }]} />;
   }
   const col = tone === 'tight' ? '#f0b429' : '#e5533d';
   return (

@@ -581,7 +581,8 @@ export function TripScreen() {
           {next ? (
             <LegRow
               item={next}
-              done={done && statusOf(d, k + 1) !== 'upcoming'}
+              // 장소를 마치면 그다음 이동 줄도 회색 (민 2026-12-15)
+              done={done}
               onPress={() => setSheet({ type: 'leg', id })}
             />
           ) : null}

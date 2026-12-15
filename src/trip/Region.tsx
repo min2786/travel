@@ -15,11 +15,9 @@ import {
   TextInput,
   View,
   type ScrollViewInstance,
-  type StyleProp,
-  type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Image as SvgImage, Path, Rect } from 'react-native-svg';
+import Svg, { ClipPath, Defs, Ellipse, Image as SvgImage } from 'react-native-svg';
 
 import { useI18n, type Localized } from '../i18n';
 
@@ -173,46 +171,6 @@ function Find({ ph, value, onFind, label }: { ph: string; value: string; onFind:
       <Pressable style={r.findBtn} onPress={onFind}>
         <Text style={r.findText}>{label}</Text>
       </Pressable>
-    </View>
-  );
-}
-
-/** 날짜 단계 머리 그림: 달력 + 여행 가방 (시뮬레이터 rg-ill) */
-function DatesArt({ style }: { style: StyleProp<ViewStyle> }) {
-  const cells = [0, 1, 2, 3].flatMap((c) => [0, 1, 2].map((rr) => [c, rr]));
-  const hot = new Set(['1-0', '0-1']);
-  return (
-    <View style={style} pointerEvents="none">
-      <Svg width="100%" height="100%" viewBox="0 0 150 110">
-        <Ellipse cx={78} cy={48} rx={58} ry={40} fill="#e4eef8" />
-        <Path d="M20 92 L58 50 L80 70 L100 52 L140 92Z" fill="#cfe3ee" />
-        <Ellipse cx={118} cy={20} rx={14} ry={6} fill="#fde6dd" />
-        <Ellipse cx={40} cy={30} rx={11} ry={5} fill="#fff" />
-        <G transform="rotate(-6 70 70)">
-          <Rect x={40} y={40} width={62} height={56} rx={7} fill="#fff" stroke="#f3d6cc" strokeWidth={1.5} />
-          <Rect x={40} y={40} width={62} height={14} rx={7} fill="#ff8a73" />
-          <Rect x={40} y={48} width={62} height={6} fill="#ff8a73" />
-          {cells.map(([c, rr]) => (
-            <Rect
-              key={`${c}-${rr}`}
-              x={47 + c * 13}
-              y={60 + rr * 12}
-              width={9}
-              height={7}
-              rx={2}
-              fill={hot.has(`${c}-${rr}`) ? '#ff9e8a' : '#fde2d9'}
-            />
-          ))}
-          {[52, 71, 90].map((cx) => (
-            <Circle key={cx} cx={cx} cy={40} r={3.5} fill="none" stroke="#e5533d" strokeWidth={2} />
-          ))}
-        </G>
-        <Rect x={104} y={58} width={30} height={38} rx={6} fill="#ffc8a8" />
-        <Rect x={113} y={50} width={12} height={9} rx={3} fill="none" stroke="#e5533d" strokeWidth={2.5} />
-        <Path d="M112 64v26M119 64v26M126 64v26" stroke="#f3a582" strokeWidth={2} />
-        <Circle cx={110} cy={98} r={2.5} fill="#c95a3d" />
-        <Circle cx={128} cy={98} r={2.5} fill="#c95a3d" />
-      </Svg>
     </View>
   );
 }
@@ -597,10 +555,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
             <Ionicons name="chevron-back" size={26} color={NAVY} />
           </Pressable>
         ) : null}
-        {step === 2 ? <DatesArt style={[r.ill, { top: insets.top + 24 }]} /> : null}
         <Text style={r.kicker}>{step < 5 ? `STEP ${step} / 4` : tx('確認', '확인')}</Text>
         <Text style={r.title}>{pick(HEAD[step][0])}</Text>
-        <Text style={[r.sub, step === 2 && { maxWidth: '72%' }]}>{pick(HEAD[step][1])}</Text>
+        <Text style={r.sub}>{pick(HEAD[step][1])}</Text>
         <View style={r.bar}>
           <Animated.View
             style={[r.barFill, { width: bar.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }]}
@@ -784,7 +741,6 @@ const r = StyleSheet.create({
     paddingHorizontal: 11,
     overflow: 'hidden',
   },
-  ill: { position: 'absolute', right: 8, width: 128, height: 94 },
   toast: {
     position: 'absolute',
     left: 24,
