@@ -7,7 +7,18 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Animated, PanResponder, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, Line, Path, Pattern, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Defs,
+  Ellipse,
+  G,
+  Image as SvgImage,
+  Line,
+  Path,
+  Pattern,
+  Rect,
+  Text as SvgText,
+} from 'react-native-svg';
 
 import type { StopContent } from '../data/daegu';
 import { MAP_POS } from '../data/scenario';
@@ -68,9 +79,43 @@ const Cloud = ({ x, y }: { x: number; y: number }) => (
   </G>
 );
 
-/** 대구 일러스트 바탕: 금호강·신천, 앞산, 수성못, 동성로, 서문시장, 공항 */
+/* eslint-disable @typescript-eslint/no-require-imports */
+const STK = {
+  gatbawi: require('../../assets/map/gatbawi.png'),
+  airport: require('../../assets/map/airport.png'),
+  tower83: require('../../assets/map/tower83.png'),
+  seomun: require('../../assets/map/seomun.png'),
+  gyesan: require('../../assets/map/gyesan.png'),
+  cheongna: require('../../assets/map/cheongna.png'),
+  kgs: require('../../assets/map/kgs.png'),
+  bakery: require('../../assets/map/bakery.png'),
+  dongseongro: require('../../assets/map/dongseongro.png'),
+  suseong: require('../../assets/map/suseong.png'),
+  apsan: require('../../assets/map/apsan.png'),
+};
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+/** 명소 스티커 (민 ChatGPT 2026-12-15): [그림, 가운데 x, y, 너비, 이름 ja, ko, 글자색] — 393 폭 지도 좌표 */
+const STICKERS: [keyof typeof STK, number, number, number, string, string, string][] = [
+  ['gatbawi', 118, 92, 50, '八公山カッバウィ', '팔공산 갓바위', '#4f8a4c'],
+  ['airport', 356, 70, 52, '大邱空港', '대구공항', '#2f6f9f'],
+  ['tower83', 34, 212, 52, '83タワー', '83타워', '#cc3a1f'],
+  ['seomun', 38, 318, 46, '西門市場', '서문시장', '#a0307a'],
+  ['gyesan', 66, 372, 48, '桂山聖堂・近代路地', '계산성당 · 근대골목', '#6e5a43'],
+  ['cheongna', 140, 414, 40, '青蘿の丘', '청라언덕', '#4f8a4c'],
+  ['kgs', 272, 440, 44, 'キム・グァンソク通り', '김광석길', '#6d5bb8'],
+  ['bakery', 362, 296, 38, '', '', '#d0461e'],
+  ['dongseongro', 346, 378, 50, '東城路', '동성로', '#a0307a'],
+  ['suseong', 352, 452, 56, '寿城池', '수성못', '#4a8db0'],
+  ['apsan', 52, 470, 48, '前山', '앞산', '#4f8a4c'],
+];
+
+const ROADS =
+  'M-200 230 C120 224 260 236 593 228 M204 -300 C196 150 206 380 198 860 M110 334 C210 372 300 420 593 568 M150 -300 C158 180 162 380 172 860';
+const RIVER = 'M-10 -200 C10 0 0 60 10 110 C70 140 75 225 108 288 S96 425 52 860';
+
+/** 대구 일러스트 바탕: 신천, 길, 녹지 + 명소 스티커 (핀·경로는 위에 그려요) */
 const Background = memo(function Background({ ko }: { ko: boolean }) {
-  const L = (ja: string, k: string) => (ko ? k : ja);
   return (
     <>
       <Defs>
@@ -80,19 +125,11 @@ const Background = memo(function Background({ ko }: { ko: boolean }) {
       </Defs>
       <Rect x={-200} y={-300} width={793} height={1160} fill="#fdf6e9" />
       <Rect x={-200} y={-300} width={793} height={1160} fill="url(#dot)" />
-      {/* 앞산 녹지 */}
-      <Path d="M-20 470 C40 450 120 470 190 520 C220 560 200 640 -20 640Z" fill="#e3f1d8" />
-      <Path d="M260 430 C300 420 360 440 393 470 V600 H260Z" fill="#e8f3df" />
-      {/* 금호강 (북쪽, 동서) */}
+      <Path d="M300 380 C330 360 380 370 393 390 V560 H250 C250 500 270 410 300 380Z" fill="#e3f1d8" />
+      <Path d="M262 262 C282 252 340 255 350 275 C360 298 335 318 305 318 C275 318 252 298 262 262Z" fill="#e3f1d8" />
+      <Path d={RIVER} fill="none" stroke="#bfe2f2" strokeWidth={22} strokeLinecap="round" />
       <Path
-        d="M-200 168 C40 150 140 190 240 170 S420 120 600 150"
-        fill="none"
-        stroke="#bfe2f2"
-        strokeWidth={22}
-        strokeLinecap="round"
-      />
-      <Path
-        d="M-200 168 C40 150 140 190 240 170 S420 120 600 150"
+        d={RIVER}
         fill="none"
         stroke="#fff"
         strokeWidth={2}
@@ -100,87 +137,61 @@ const Background = memo(function Background({ ko }: { ko: boolean }) {
         strokeLinecap="round"
         opacity={0.9}
       />
-      <SvgText x={30} y={150} fontSize={10} fill="#6aa7c6" fontWeight="800">
-        {L('琴湖江 〰', '금호강 〰')}
+      <SvgText x={22} y={160} fontSize={10} fill="#6aa7c6" fontWeight="800" transform="rotate(-84 22 160)">
+        {ko ? '신천 〰' : '新川 〰'}
       </SvgText>
-      {/* 신천 (남북) */}
-      <Path
-        d="M236 168 C250 240 236 300 256 360 S300 450 288 640"
-        fill="none"
-        stroke="#cbe8f5"
-        strokeWidth={13}
-        strokeLinecap="round"
-      />
-      <SvgText x={268} y={392} fontSize={9.5} fill="#6aa7c6" fontWeight="800" transform="rotate(72 268 392)">
-        {L('新川', '신천')}
-      </SvgText>
-      {/* 길 */}
       <G fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <Path
-          d="M-200 300 C100 296 260 306 600 298 M196 -300 C190 150 200 380 192 860 M60 300 C120 380 180 450 230 640 M196 300 C250 250 300 180 330 110"
-          stroke="#f1dfc3"
-          strokeWidth={11}
-        />
-        <Path
-          d="M-200 300 C100 296 260 306 600 298 M196 -300 C190 150 200 380 192 860 M60 300 C120 380 180 450 230 640 M196 300 C250 250 300 180 330 110"
-          stroke="#fffdf8"
-          strokeWidth={7}
-        />
+        <Path d={ROADS} stroke="#f1dfc3" strokeWidth={11} />
+        <Path d={ROADS} stroke="#fffdf8" strokeWidth={7} />
       </G>
       <Cloud x={330} y={60} />
-      <Cloud x={80} y={60} />
-      <Cloud x={160} y={230} />
-      <Tree x={40} y={520} />
-      <Tree x={70} y={540} s={0.8} />
-      <Tree x={110} y={500} />
-      <Tree x={170} y={560} s={0.85} />
-      <Tree x={350} y={450} />
-      <Tree x={372} y={520} s={0.8} />
-      <Tree x={120} y={210} s={0.8} />
-      <Tree x={300} y={230} s={0.85} />
-      {/* 앞산 */}
-      <G transform="translate(132 560)">
-        <Path d="M-46 14 L-14 -26 L2 -8 L16 -22 L46 14Z" fill="#b5dba8" />
-        <Path d="M-14 -26 L-8 -17 L-19 -17Z" fill="#fff" />
-        <Line x1={-30} y1={-4} x2={10} y2={-20} stroke="#8a6a4a" strokeWidth={1.2} />
-        <Rect x={-6} y={-17} width={8} height={6} rx={1.5} fill="#cc3a1f" />
-      </G>
-      <SvgText x={132} y={590} textAnchor="middle" fontSize={9.5} fill="#4f8a4c" fontWeight="800">
-        {L('前山', '앞산')}
-      </SvgText>
-      {/* 수성못 */}
-      <Ellipse cx={318} cy={512} rx={34} ry={16} fill="#bfe2f2" />
-      <Ellipse cx={318} cy={512} rx={26} ry={10} fill="#d7eff8" />
-      <SvgText x={318} y={542} textAnchor="middle" fontSize={9.5} fill="#4f86a8" fontWeight="800">
-        {L('寿城池', '수성못')}
-      </SvgText>
-      {/* 동성로 거리 */}
-      <G transform="translate(214 250)">
-        <Rect x={-12} y={-6} width={10} height={18} rx={2} fill="#f4b3a8" />
-        <Rect x={0} y={-12} width={12} height={24} rx={2} fill="#f2c98b" />
-        <Rect x={3} y={-8} width={3} height={3} fill="#fff" />
-        <Rect x={3} y={-2} width={3} height={3} fill="#fff" />
-      </G>
-      <SvgText x={214} y={278} textAnchor="middle" fontSize={9.5} fill="#a83a2f" fontWeight="800">
-        {L('東城路', '동성로')}
-      </SvgText>
-      {/* 서문시장 지붕 */}
-      <G transform="translate(70 262)">
-        <Path d="M-14 4 Q0 -10 14 4Z" fill="#d9584a" />
-        <Rect x={-11} y={4} width={22} height={9} fill="#fbe9cf" stroke="#c9a77d" strokeWidth={1} />
-      </G>
-      <SvgText x={70} y={250} textAnchor="middle" fontSize={9.5} fill="#6e5a43" fontWeight="800">
-        {L('西門市場', '서문시장')}
-      </SvgText>
-      {/* 공항 */}
-      <G transform="translate(340 96)">
-        <Path d="M-12 4 L12 -4 L10 -7 L2 -5 L-5 -11 L-7 -10 L-3 -3 L-9 -1 L-11 -3 L-12 -2Z" fill="#6e7f99" />
-      </G>
-      <SvgText x={340} y={86} textAnchor="middle" fontSize={9.5} fill="#53627a" fontWeight="800">
-        {L('大邱空港', '대구공항')}
-      </SvgText>
+      <Cloud x={80} y={40} />
+      <Cloud x={300} y={160} />
+      <Tree x={300} y={170} />
+      <Tree x={314} y={180} s={0.8} />
+      <Tree x={360} y={330} />
+      <Tree x={372} y={342} s={0.85} />
+      <Tree x={372} y={400} />
+      <Tree x={356} y={520} />
+      <Tree x={380} y={500} s={0.8} />
+      <Tree x={230} y={520} />
+      <Tree x={130} y={470} s={0.9} />
+      <Tree x={60} y={170} s={0.8} />
+      {STICKERS.map(([k, x, y, w, ja, kk, c]) => (
+        <G key={k}>
+          <SvgImage
+            href={STK[k]}
+            x={x - w / 2}
+            y={y - w / 2}
+            width={w}
+            height={w}
+            preserveAspectRatio="xMidYMid meet"
+          />
+          {ja
+            ? [
+                { k: 's', stroke: '#fdf6e9', sw: 3 },
+                { k: 'f', stroke: undefined, sw: 0 },
+              ].map((o) => (
+                <SvgText
+                  key={o.k}
+                  x={x}
+                  y={y + w / 2 + 9}
+                  textAnchor="middle"
+                  fontSize={9.5}
+                  fill={c}
+                  fontWeight="800"
+                  stroke={o.stroke}
+                  strokeWidth={o.sw}
+                  strokeLinejoin="round"
+                >
+                  {ko ? kk : ja}
+                </SvgText>
+              ))
+            : null}
+        </G>
+      ))}
       {/* 나침반 */}
-      <G transform="translate(30 104)">
+      <G transform="translate(30 70)">
         <Circle r={14} fill="#fff" stroke="#f1dfc3" strokeWidth={2} />
         <Path d="M0 -10 L4 0 L0 10 L-4 0Z" fill="#f4b3a8" />
         <Path d="M0 -10 L4 0 L-4 0Z" fill="#cc3a1f" />

@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   Animated,
   Easing,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,6 +22,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n, type Localized } from '../i18n';
 
 const NAVY = '#102F5A';
+/* eslint-disable @typescript-eslint/no-require-imports */
+const REGION_ART: Record<string, number> = {
+  daegu: require('../../assets/regions/daegu.jpg'),
+  gyeongju: require('../../assets/regions/gyeongju.jpg'),
+  busan: require('../../assets/regions/busan.jpg'),
+};
+/* eslint-enable @typescript-eslint/no-require-imports */
 const L = (ja: string, ko: string): Localized => ({ ja, ko });
 
 export const REGIONS: {
@@ -220,14 +228,18 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
           accessibilityState={{ checked: on }}
           testID={`region-${g.id}`}
         >
+          {/* 지역 그림 띠 (민 ChatGPT 2026-12-15): 오른쪽 기준, 높이 100%, 왼쪽은 흰 그라데이션 */}
+          <View style={r.artWrap} pointerEvents="none">
+            <Image source={REGION_ART[g.id]} style={r.artImg} />
+          </View>
           <LinearGradient
-            colors={['#fff', '#fff', g.b]}
-            locations={[0, 0.3, 1]}
-            start={{ x: 0, y: 0.2 }}
-            end={{ x: 1, y: 0.8 }}
+            colors={['rgba(255,255,255,0.94)', 'rgba(255,255,255,0.82)', 'rgba(255,255,255,0)']}
+            locations={[0, 0.34, 0.66]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
             style={StyleSheet.absoluteFill}
+            pointerEvents="none"
           />
-          <Text style={[r.kanji, { color: g.a }]}>{g.kanji}</Text>
           <Badge n={k + 1} on={on} color={g.a} />
           <Text style={r.name}>
             {pick(g.name)} <Text style={[r.kana, { color: g.a }]}>{g.kana}</Text>
@@ -536,9 +548,12 @@ const r = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 15,
     gap: 6,
+    minHeight: 150,
     backgroundColor: '#fff',
     boxShadow: '0 1px 0 rgba(16,47,90,0.06)',
   },
+  artWrap: { position: 'absolute', right: 0, top: 0, bottom: 0, aspectRatio: 760 / 240 },
+  artImg: { width: '100%', height: '100%' },
   kanji: {
     position: 'absolute',
     right: 12,
@@ -561,7 +576,7 @@ const r = StyleSheet.create({
   badgeText: { color: '#fff', fontWeight: '900', fontSize: 14 },
   name: { fontSize: 22, fontWeight: '900', color: NAVY },
   kana: { fontSize: 13, fontWeight: '800' },
-  desc: { fontSize: 12.5, lineHeight: 19, color: '#33476a' },
+  desc: { fontSize: 12.5, lineHeight: 19, color: '#33476a', maxWidth: '62%' },
   chip: {
     alignSelf: 'flex-start',
     fontSize: 11,

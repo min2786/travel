@@ -26,6 +26,8 @@ export type TravelMode = 'walk' | 'taxi' | 'bus' | 'train' | 'subway';
 export interface Leg {
   mode: TravelMode;
   minutes: number;
+  /** 표시용 이동수단 그림 (공유 자전거·렌터카처럼 mode보다 자세할 때) */
+  art?: string;
 }
 
 export interface OpeningHours {

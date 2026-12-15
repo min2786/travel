@@ -3,13 +3,14 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
 import { NEAR, NEAR_KIND, mapLinks, modeOptions, type NearCat, type NearPlace, type Tone } from '../data/scenario';
 import { fmt, type Leg } from '../engine';
 import { useI18n, type Localized } from '../i18n';
 import { Evidence } from '../ui/StopCard';
+import { moveArt } from '../ui/move';
 import { colors, kindColors, kindIcons } from '../ui/theme';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { BrandTile, LineLogo, QrMark } from './Brand';
@@ -208,7 +209,7 @@ export function LegSheet({
               onPick(i, m.leg, m.name);
             }}
           >
-            <Text style={s.modeIc}>{m.emoji}</Text>
+            <Image source={moveArt(m.leg.mode, m.art)} style={s.modeIc} />
             <View style={{ flex: 1 }}>
               <Text style={s.modeName}>{pick(m.name)}</Text>
               <Text style={s.modeDesc}>{pick(m.desc)}</Text>
@@ -535,7 +536,7 @@ const s = StyleSheet.create({
     marginTop: 8,
   },
   modeOn: { borderColor: colors.navy, backgroundColor: '#f2f5f8' },
-  modeIc: { fontSize: 22 },
+  modeIc: { width: 34, height: 34, borderRadius: 9 },
   modeName: { fontSize: 14, fontWeight: '900', color: colors.navy },
   modeDesc: { fontSize: 12, color: colors.sub, marginTop: 2 },
   tag: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },

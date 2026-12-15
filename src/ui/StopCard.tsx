@@ -7,7 +7,8 @@ import { fmt, type TimelineStop } from '../engine';
 import { useI18n } from '../i18n';
 import { StampArt, stampKindOf } from './StampArt';
 import { artOf } from './art';
-import { colors, feasibilityColors, kindColors, kindIcons, mediaMarks, modeEmoji } from './theme';
+import { moveArt } from './move';
+import { colors, feasibilityColors, kindColors, kindIcons, mediaMarks } from './theme';
 
 /** 이동 줄 (이 블록 → 다음 블록). 누르면 "이동 방법 고르기" 시트. */
 export function LegRow({ item, done, onPress }: { item: TimelineStop; done: boolean; onPress: () => void }) {
@@ -24,8 +25,9 @@ export function LegRow({ item, done, onPress }: { item: TimelineStop; done: bool
         onPress={onPress}
         hitSlop={4}
       >
+        <Image source={moveArt(leg.mode, leg.art)} style={[styles.legArt, done && styles.artPast]} />
         <Text style={[styles.legText, { color: c.fg }]} numberOfLines={1}>
-          {modeEmoji[leg.mode]} {t('legAbout', { mode: t(leg.mode), n: leg.minutes })}
+          {t('legAbout', { mode: t(leg.mode), n: leg.minutes })}
         </Text>
         {!done ? (
           <View style={styles.routeBtn}>
@@ -424,6 +426,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   legText: { fontSize: 12, fontWeight: '800' },
+  legArt: { width: 18, height: 18, borderRadius: 5, marginRight: -3 },
   routeBtn: {
     boxShadow: '0 2px 0 #027a37',
     backgroundColor: colors.naver,

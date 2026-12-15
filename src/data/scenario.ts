@@ -611,7 +611,8 @@ export function areaOf(stopId: string): keyof typeof NEAR {
 
 /** 이동 방법 고르기 (거리별). minutes 를 고르면 엔진이 뒤 일정을 다시 계산해요. */
 export interface ModeOption {
-  emoji: string;
+  /** 이동수단 그림 이름 (src/ui/move.ts) */
+  art: string;
   name: Localized;
   desc: Localized;
   tone: Tone;
@@ -623,21 +624,21 @@ export function modeOptions(leg: Leg, toAirport: boolean): ModeOption[] {
   if (toAirport)
     return [
       {
-        emoji: '🚕',
+        art: 'taxi',
         name: L('タクシー (カカオT)', '택시 (카카오 T)'),
         desc: L(`約${m}分・15,000ウォン前後`, `약 ${m}분 · 15,000원 안팎`),
         tone: 'g',
         leg: { mode: 'taxi', minutes: m },
       },
       {
-        emoji: '🚇',
+        art: 'subway',
         name: L('地下鉄1号線+徒歩', '지하철 1호선 + 도보'),
         desc: L('約40分・1,500ウォン・峨洋橋駅から徒歩', '약 40분 · 1,500원 · 아양교역에서 도보'),
         tone: 'y',
         leg: { mode: 'subway', minutes: 40 },
       },
       {
-        emoji: '🚌',
+        art: 'bus',
         name: L('急行バス', '급행버스'),
         desc: L('約45分・1,500ウォン・配車15分', '약 45분 · 1,500원 · 배차 15분'),
         tone: 'y',
@@ -647,24 +648,24 @@ export function modeOptions(leg: Leg, toAirport: boolean): ModeOption[] {
   if (leg.mode === 'walk' && m <= 12)
     return [
       {
-        emoji: '🚶',
+        art: 'walk',
         name: L('徒歩', '도보'),
         desc: L(`${m}分・無料`, `${m}분 · 무료`),
         tone: 'g',
         leg: { mode: 'walk', minutes: m },
       },
       {
-        emoji: '🚲',
+        art: 'bike',
         name: L('シェア自転車', '공유 자전거'),
         desc: L(
           `約${Math.max(3, Math.round(m / 2))}分・1,000ウォン前後`,
           `약 ${Math.max(3, Math.round(m / 2))}분 · 1,000원 안팎`,
         ),
         tone: 'g',
-        leg: { mode: 'walk', minutes: Math.max(3, Math.round(m / 2)) },
+        leg: { mode: 'walk', minutes: Math.max(3, Math.round(m / 2)), art: 'bike' },
       },
       {
-        emoji: '🚕',
+        art: 'taxi',
         name: L('タクシー (カカオT)', '택시 (카카오 T)'),
         desc: L('約4分・4,800ウォン前後', '약 4분 · 4,800원 안팎'),
         tone: 'g',
@@ -673,35 +674,35 @@ export function modeOptions(leg: Leg, toAirport: boolean): ModeOption[] {
     ];
   return [
     {
-      emoji: '🚕',
+      art: 'taxi',
       name: L('タクシー (カカオT)', '택시 (카카오 T)'),
       desc: L(`約${m}分・すぐ出発`, `약 ${m}분 · 바로 출발`),
       tone: 'g',
       leg: { mode: 'taxi', minutes: m },
     },
     {
-      emoji: '🚇',
+      art: 'subway',
       name: L('地下鉄', '지하철'),
       desc: L(`約${m + 10}分・1,500ウォン`, `약 ${m + 10}분 · 1,500원`),
       tone: 'g',
       leg: { mode: 'subway', minutes: m + 10 },
     },
     {
-      emoji: '🚌',
+      art: 'bus',
       name: L('市内バス', '시내버스'),
       desc: L(`約${m + 20}分・1,500ウォン・配車15~20分`, `약 ${m + 20}분 · 1,500원 · 배차 15~20분`),
       tone: 'y',
       leg: { mode: 'bus', minutes: m + 20 },
     },
     {
-      emoji: '🚗',
+      art: 'rentcar',
       name: L('レンタカー', '렌터카'),
       desc: L(`約${m}分・駐車10分・国際免許が必要`, `약 ${m}분 · 주차 10분 · 국제면허 필요`),
       tone: 'y',
-      leg: { mode: 'taxi', minutes: m + 10 },
+      leg: { mode: 'taxi', minutes: m + 10, art: 'rentcar' },
     },
     {
-      emoji: '🚶',
+      art: 'walk',
       name: L('徒歩', '도보'),
       desc: L(`約${m * 4}分`, `약 ${m * 4}분`),
       tone: 'r',
