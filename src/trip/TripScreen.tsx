@@ -1035,7 +1035,7 @@ function NowPanel({ trip }: { trip: ReturnType<typeof useTrip> }) {
       ]}
     >
       <View style={styles.nowR1}>
-        <Ionicons name="locate-outline" size={15} color="#fff" />
+        <Ionicons name="locate-outline" size={17} color="#fff" />
         <Text style={styles.nowR1Text} numberOfLines={1}>
           {t('nowAt', { name: pick(trip.contentOf(cur.id).name) })}
         </Text>
@@ -1255,27 +1255,16 @@ const styles = StyleSheet.create({
   langText: { fontSize: 13, fontWeight: '800', color: colors.navy },
   langTextOn: { color: '#fff' },
   // 시안 .now 최신값: padding 20, gap 10, 위 줄 15px(오른쪽 14px), 머문 시간 46px, 진행바 7px, 힌트 13.5px
-  now: { backgroundColor: colors.teal, padding: 20, gap: 10 },
+  // 시안 .now 최신값 (2026-12-15 02:01): padding 32/22/34, gap 14, 위 줄 17px(오른쪽 15px), 머문 시간 50px, 진행바 9px, 힌트 14.5px
+  now: { backgroundColor: colors.teal, paddingTop: 32, paddingHorizontal: 22, paddingBottom: 34, gap: 14 },
   nowLate: { backgroundColor: '#8a5f00' },
   nowR1: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  nowR1Text: { fontSize: 15, fontWeight: '700', color: '#fff', flexShrink: 1 },
-  nowRight: {
-    marginLeft: 'auto',
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#fff',
-    textAlign: 'right',
-    flexShrink: 0,
-  },
-  nowStay: { fontSize: 46, lineHeight: 48, fontWeight: '900', color: '#fff' },
-  track: {
-    height: 7,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    overflow: 'hidden',
-  },
-  trackFill: { height: '100%', backgroundColor: '#fff', borderRadius: 3 },
-  nowHint: { fontSize: 13.5, color: 'rgba(255,255,255,0.95)' },
+  nowR1Text: { fontSize: 17, fontWeight: '700', color: '#fff', flexShrink: 1 },
+  nowRight: { marginLeft: 'auto', fontSize: 15, fontWeight: '700', color: '#fff', textAlign: 'right', flexShrink: 0 },
+  nowStay: { fontSize: 50, lineHeight: 53, fontWeight: '900', color: '#fff' },
+  track: { height: 9, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
+  trackFill: { height: '100%', backgroundColor: '#fff', borderRadius: 5 },
+  nowHint: { fontSize: 14.5, color: 'rgba(255,255,255,0.95)' },
   list: { padding: 14, paddingBottom: 60 },
   listHead: {
     flexDirection: 'row',

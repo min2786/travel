@@ -129,7 +129,7 @@ export function LoginOverlay({
           </View>
           {btn('LINE', tx('LINEでログイン', 'LINE으로 로그인'), null, 'LINE')}
           {btn('Apple', tx('Appleでサインイン', 'Apple로 로그인'), 'logo-apple')}
-          {btn('Google', tx('Googleでログイン', 'Google로 로그인'), null, 'G')}
+          {btn('Google', tx('Googleでログイン', 'Google로 로그인'), 'logo-google')}
           {btn('Yahoo! JAPAN', tx('Yahoo! JAPAN IDでログイン', 'Yahoo! JAPAN으로 로그인'), null, 'Y!')}
           {btn('mail', tx('メールアドレスで続ける', '메일로 계속하기'), 'mail-outline')}
           <Pressable onPress={onSkip} style={{ alignSelf: 'center', padding: 12 }}>
