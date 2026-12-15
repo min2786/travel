@@ -110,7 +110,7 @@ export const REGIONS: {
 ];
 
 /** 오른쪽 56% 그림, 왼쪽 가장자리는 큰 타원 곡선(가운데 오른쪽 끝·60% 아래, 반지름 0.845w × 0.825h) */
-const ART_ANCHOR: Record<string, number> = { daegu: 0.8 };
+const ART_ANCHOR: Record<string, number> = { daegu: 0.8, seoul: 0.84 };
 function RegionArt({ id }: { id: string }) {
   const [sz, setSz] = useState({ w: 0, h: 0 });
   const { w, h } = sz;
