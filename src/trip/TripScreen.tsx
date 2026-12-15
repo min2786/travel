@@ -869,21 +869,6 @@ export function TripScreen() {
             <Ionicons name="ellipsis-horizontal" size={22} color={colors.navy} />
           </Pressable>
           <Pressable
-            onPress={() => trip.here && trip.fastForward(15)}
-            // 시연용: 길게 누르면 새 날 아침 인사 (체크아웃 없는 날 버전)
-            onLongPress={() => showGreet(true)}
-            style={styles.clock}
-            disabled={trip.finished}
-          >
-            <Text style={styles.clockLabel} numberOfLines={1}>
-              {t('demoClock')}
-            </Text>
-            <Text style={styles.clockTime} numberOfLines={1}>
-              {fmt(trip.now)}
-              {trip.here && !trip.finished ? ` ${t('plus15')}` : ''}
-            </Text>
-          </Pressable>
-          <Pressable
             testID="main"
             onPress={onMain}
             style={({ pressed }) => [
