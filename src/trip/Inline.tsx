@@ -11,7 +11,6 @@ import type { StopContext } from '../data/scenario';
 import { useI18n } from '../i18n';
 import { Evidence } from '../ui/StopCard';
 import { colors } from '../ui/theme';
-import { depthStyle } from '../ui/depth';
 import { toneColors } from './Sheets';
 
 export function AlertBox({ ctx }: { ctx: StopContext }) {
@@ -103,7 +102,6 @@ const Stars = ({ n, size = 12 }: { n: number; size?: number }) => (
 
 export interface ReviewState {
   open: Record<string, boolean>;
-  votes: Record<string, 'u' | 'd' | null>;
   mine: Record<string, { text: string; stars: number }>;
 }
 
@@ -170,13 +168,7 @@ export function Reviews({
       {open ? (
         <>
           {reviews.map((c, ci) => {
-            const vk = `${id}-${ci}`;
-            const v = state.votes[vk];
-            const up = ((c.name.length * 7 + ci * 5) % 26) + 6;
-            const down = ci % 3;
             const city = CITIES[(c.name.length + ci) % CITIES.length];
-            const vote = (t: 'u' | 'd') =>
-              setState((s) => ({ ...s, votes: { ...s.votes, [vk]: s.votes[vk] === t ? null : t } }));
             return (
               <View key={ci} style={i.c1}>
                 <View style={[i.fa, { backgroundColor: c.color }]}>
@@ -190,32 +182,6 @@ export function Reviews({
                   <Stars n={c.stars} size={11} />
                   <Text style={i.tx}>{c.text[lang]}</Text>
                   <Text style={i.txOther}>{c.text[other]}</Text>
-                  <View style={i.vote}>
-                    <Pressable
-                      style={({ pressed }) => [
-                        i.vb,
-                        v === 'u' && i.vbOn,
-                        depthStyle(v === 'u' ? '#0d1620' : '#d5dae0', 3, 1)(pressed),
-                      ]}
-                      onPress={() => vote('u')}
-                    >
-                      <Text style={[i.vbText, v === 'u' && { color: '#fff' }]}>
-                        {tx('おすすめ', '추천')} {up + (v === 'u' ? 1 : 0)}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      style={({ pressed }) => [
-                        i.vb,
-                        v === 'd' && i.vbOn,
-                        depthStyle(v === 'd' ? '#0d1620' : '#d5dae0', 3, 1)(pressed),
-                      ]}
-                      onPress={() => vote('d')}
-                    >
-                      <Text style={[i.vbText, v === 'd' && { color: '#fff' }]}>
-                        {tx('おすすめしない', '비추천')} {down + (v === 'd' ? 1 : 0)}
-                      </Text>
-                    </Pressable>
-                  </View>
                 </View>
               </View>
             );
@@ -350,17 +316,6 @@ const i = StyleSheet.create({
   city: { fontSize: 11, color: colors.sub, fontWeight: '400' },
   tx: { fontSize: 13, color: colors.navy, lineHeight: 19 },
   txOther: { fontSize: 11.5, color: colors.sub, lineHeight: 16 },
-  vote: { flexDirection: 'row', gap: 6, marginTop: 2 },
-  vb: {
-    marginBottom: 3,
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: '#d5dae0',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  vbOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  vbText: { fontSize: 11.5, fontWeight: '800', color: colors.navy },
   pick: { flexDirection: 'row', alignItems: 'center', gap: 2, flexWrap: 'wrap' },
   pickLabel: { fontSize: 12.5, fontWeight: '900', color: colors.navy, marginRight: 6 },
   pickHint: { fontSize: 11.5, color: colors.sub, marginLeft: 6 },

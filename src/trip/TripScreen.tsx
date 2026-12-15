@@ -164,7 +164,7 @@ export function TripScreen() {
     });
   };
   const [legPick, setLegPick] = useState<Record<string, number>>({});
-  const [rv, setRv] = useState<ReviewState>({ open: {}, votes: {}, mine: {} });
+  const [rv, setRv] = useState<ReviewState>({ open: {}, mine: {} });
   const [mapOpen, setMapOpen] = useState(false);
   const [headerH, setHeaderH] = useState(100);
   const [settings, setSettings] = useState(false);
@@ -1182,7 +1182,7 @@ export function TripScreen() {
                   setConfirmReset(false);
                   trip.reset();
                   setViewDay(null);
-                  setRv({ open: {}, votes: {}, mine: {} });
+                  setRv({ open: {}, mine: {} });
                   setLegPick({});
                   setFriendAt(null);
                   scroll.current?.scrollTo({ y: 0, animated: true });
