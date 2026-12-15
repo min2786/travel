@@ -3,12 +3,30 @@ import { Fragment } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CONTENT, PLANS, TRIP_DATES, TRIP_TITLE } from '../data/gyeongju';
-import { dwellMinutes, fmt, mustLeaveBy } from '../engine';
+import { CONTENT, PLANS, TRIP_DATES, TRIP_TITLE } from '../data/daegu';
+import { dwellMinutes, fmt, mustLeaveBy, type StopKind } from '../engine';
 import { useI18n, type StringKey } from '../i18n';
 import { LegRow, StopCard } from '../ui/StopCard';
 import { colors } from '../ui/theme';
 import { useTripSim } from './useTripSim';
+
+/** 지금 있는 곳을 마칠 때 버튼 문구. 이동·숙소는 다음 장소 "도착"으로. */
+function doneLabel(kind: StopKind): StringKey {
+  switch (kind) {
+    case 'must':
+      return 'doneSight';
+    case 'cafe':
+      return 'doneRest';
+    case 'shop':
+      return 'doneShop';
+    case 'eat':
+      return 'doneEnjoy';
+    case 'end':
+      return 'doneDepart';
+    default:
+      return 'arrived';
+  }
+}
 
 /** 여행 모드 첫 화면: 지금 머무는 곳 + 하루 타임라인. */
 export function TripScreen() {
@@ -16,7 +34,7 @@ export function TripScreen() {
   const trip = useTripSim(PLANS);
   const { timeline, current, next } = trip;
 
-  const mainLabel: StringKey = !trip.started ? 'start' : 'arrived';
+  const mainLabel: StringKey = !trip.started ? 'start' : current ? doneLabel(current.stop.kind) : 'arrived';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

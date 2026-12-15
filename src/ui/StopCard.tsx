@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { StopContent } from '../data/gyeongju';
+import type { StopContent } from '../data/daegu';
 import { fmt, type TimelineStop } from '../engine';
 import { useI18n } from '../i18n';
 import { colors, feasibilityColors, kindColors, kindEmoji } from './theme';
@@ -60,10 +60,12 @@ export function StopCard({ item, content, isNext, onToggleSkip }: Props) {
       </View>
 
       <View style={[styles.body, done && styles.bodyWithStamp]}>
-        <Text style={[styles.name, (done || skipped) && styles.textPast, skipped && styles.strike]} numberOfLines={2}>
+        <Text style={[styles.name, (done || skipped) && styles.textPast, skipped && styles.strike]} numberOfLines={done ? 1 : 2}>
           {pick(content.name)}
         </Text>
-        <Text style={styles.note}>{pick(content.note)}</Text>
+        <Text style={styles.note} numberOfLines={done ? 1 : undefined}>
+          {pick(content.note)}
+        </Text>
 
         {content.evidence && !done && !skipped ? (
           <View style={styles.evidence}>
@@ -120,7 +122,7 @@ const styles = StyleSheet.create({
   icon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   iconText: { fontSize: 14, color: '#fff' },
   body: { flex: 1, gap: 3 },
-  bodyWithStamp: { paddingRight: 74 },
+  bodyWithStamp: { paddingRight: 96 },
   name: { fontSize: 15, fontWeight: '800', color: colors.navy },
   note: { fontSize: 12, color: colors.sub },
   textPast: { color: '#8b96a2' },

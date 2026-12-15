@@ -10,6 +10,12 @@ export type Localized = Record<Lang, string>;
 
 const STRINGS = {
   arrived: { ja: '到着しました', ko: '도착했어요' },
+  // 지금 있는 곳을 마칠 때 버튼 (종류별)
+  doneSight: { ja: '見終わった!', ko: '다 봤어요' },
+  doneRest: { ja: 'ゆっくりできた!', ko: '잘 쉬었어요' },
+  doneShop: { ja: '買い物完了!', ko: '다 샀어요' },
+  doneEnjoy: { ja: '満喫した!', ko: '만끽했어요' },
+  doneDepart: { ja: '出国!', ko: '출국!' },
   start: { ja: 'この旅に出発!', ko: '이 루트로 출발!' },
   reset: { ja: '最初から', ko: '처음부터' },
   skip: { ja: 'スキップ', ko: '건너뛰기' },
@@ -52,7 +58,7 @@ const STRINGS = {
   closed_on_arrival: { ja: '着く頃には閉まっています', ko: '도착하면 이미 문을 닫아요' },
   not_open_yet: { ja: '開店まで{n}分待ちます', ko: '문 열 때까지 {n}분 기다려요' },
   closes_during_stay: { ja: '滞在中に閉まります({n}分オーバー)', ko: '머무는 중에 문을 닫아요 ({n}분 초과)' },
-  last_order_passed: { ja: 'ラストオーダーに{n}分遅れます', ko: '라스트오더를 {n}분 넘겨요' },
+  last_entry_passed: { ja: '受付終了(L.O.・最終入場)に{n}分遅れます', ko: '접수 마감(라스트오더·매표)을 {n}분 넘겨요' },
   missed_fixed: { ja: '{n}分遅れで乗り遅れます', ko: '{n}분 늦어서 놓쳐요' },
   late_for_deadline: { ja: '{n}分遅れて到着します', ko: '{n}분 늦게 도착해요' },
 } satisfies Record<string, Localized>;

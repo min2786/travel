@@ -26,6 +26,7 @@ export const kindColors = {
   stay: '#2f6f9f',
   shop: '#a0307a',
   eat: '#e0623f',
+  cafe: '#8a5f00',
 } as const;
 
 export const kindEmoji = {
@@ -35,4 +36,5 @@ export const kindEmoji = {
   stay: '🛏',
   shop: '🛍',
   eat: '🍚',
+  cafe: '☕',
 } as const;

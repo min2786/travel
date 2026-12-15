@@ -16,6 +16,7 @@ export type StopKind =
   | 'fixed' // 고정: 비행기, 버스, 공연처럼 시간이 정해진 것
   | 'must' // 꼭 가기: 관광지
   | 'eat'
+  | 'cafe' // 카페·휴식
   | 'shop'
   | 'stay' // 숙소 (짐 맡기기, 체크인, 출발점)
   | 'end'; // 마감: 이 시간까지 반드시 끝나야 하는 것 (출국 등)
@@ -30,8 +31,8 @@ export interface Leg {
 export interface OpeningHours {
   open?: Minutes;
   close?: Minutes;
-  /** 식당 라스트오더. 이 시간 이후 도착하면 못 먹어요. */
-  lastOrder?: Minutes;
+  /** 접수 마감: 식당 라스트오더, 케이블카 매표 마감 등. 이 시간 이후 시작하면 못 들어가요. */
+  lastEntry?: Minutes;
 }
 
 export interface PlanStop {
@@ -71,7 +72,7 @@ export type IssueCode =
   | 'closed_on_arrival' // 도착하면 이미 문 닫음
   | 'not_open_yet' // 너무 일찍 도착해 기다려야 함
   | 'closes_during_stay' // 머무는 중에 문 닫음
-  | 'last_order_passed' // 라스트오더 지남
+  | 'last_entry_passed' // 라스트오더·매표 마감 지남
   | 'missed_fixed' // 고정 블록(버스 등) 놓침
   | 'late_for_deadline'; // 마감(공항 도착 등)에 늦음
 

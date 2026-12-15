@@ -15,7 +15,7 @@ export const TIGHT_MARGIN_MIN = 15;
 
 const IMPOSSIBLE: Issue['code'][] = [
   'closed_on_arrival',
-  'last_order_passed',
+  'last_entry_passed',
   'missed_fixed',
   'late_for_deadline',
 ];
@@ -143,8 +143,8 @@ function findIssues(stop: PlanStop, arrive: Minutes, start: Minutes, end: Minute
     if (arrive >= h.close) issues.push({ code: 'closed_on_arrival', minutes: arrive - h.close });
     else if (end > h.close) issues.push({ code: 'closes_during_stay', minutes: end - h.close });
   }
-  if (h?.lastOrder !== undefined && start > h.lastOrder)
-    issues.push({ code: 'last_order_passed', minutes: start - h.lastOrder });
+  if (h?.lastEntry !== undefined && start > h.lastEntry)
+    issues.push({ code: 'last_entry_passed', minutes: start - h.lastEntry });
 
   return issues;
 }
@@ -163,6 +163,6 @@ function rate(
   if (stop.fixedStart !== undefined) margins.push(stop.fixedStart - arrive);
   if (stop.arriveBy !== undefined) margins.push(stop.arriveBy - arrive);
   if (stop.hours?.close !== undefined) margins.push(stop.hours.close - end);
-  if (stop.hours?.lastOrder !== undefined) margins.push(stop.hours.lastOrder - start);
+  if (stop.hours?.lastEntry !== undefined) margins.push(stop.hours.lastEntry - start);
   return margins.some((m) => m < TIGHT_MARGIN_MIN) ? 'tight' : 'ok';
 }
