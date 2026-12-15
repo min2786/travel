@@ -61,6 +61,7 @@ import {
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { AiBox, AlertBox, Reviews, type ReviewState } from './Inline';
 import { EmptyGallery } from './EmptyStates';
+import { FoodCard, FoodSheet, FriendsCard, foodState, type FoodState } from './Food';
 import { MapOverlay } from './MapOverlay';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
 import {
@@ -124,6 +125,7 @@ type SheetState =
   | { type: 'd3'; pos: number }
   | { type: 'join' }
   | { type: 'pv'; id: string; isNew?: boolean }
+  | { type: 'food' }
   | { type: 'loc' }
   | null;
 
@@ -212,6 +214,21 @@ export function TripScreen() {
   const shownDay = viewDay ?? trip.d;
   const live = shownDay === trip.d;
   const busy = !!sheet || login !== null || region || trip.passport || mapOpen || settings;
+  // 대구 맛 도감: 일정 순서대로, 마친 음식점은 먹었어요
+  const food = useMemo(
+    () =>
+      foodState(
+        trip.timelines.flatMap((tl, d) =>
+          tl.stops.map((it, k) => ({
+            id: it.stop.id,
+            done: trip.finished || d < trip.d || (d === trip.d && k < trip.i),
+            time: fmt(it.start),
+            place: trip.contentOf(it.stop.id).name,
+          })),
+        ),
+      ),
+    [trip.timelines, trip.finished, trip.d, trip.i, trip.contentOf],
+  );
 
   // GPS 도착 확인 (시트가 열려 있으면 닫힌 뒤에)
   useEffect(() => {
@@ -918,8 +935,9 @@ export function TripScreen() {
         <SafeAreaView edges={['top']} style={styles.menuWrap} pointerEvents="box-none">
           <AccountMenu
             user={trip.user as Provider | null}
-            stamps={trip.stampCount}
-            total={trip.plans.reduce((n, p) => n + p.stops.length, 0)}
+            food={food}
+            crew={crew}
+            loc={loc}
             lang={lang}
             setLang={setLang}
             onLogin={() => {
@@ -931,12 +949,15 @@ export function TripScreen() {
                 ),
               );
             }}
-            onPassport={() => {
+            onFood={() => {
               setMenu(null);
-              needLogin(
-                tx('パスポートのスタンプを残すにはログインが必要です。', '여권 도장을 남기려면 로그인이 필요해요.'),
-                () => trip.setPassport(true),
+              needLogin(tx('グルメ図鑑を使うにはログインが必要です。', '맛 도감을 쓰려면 로그인이 필요해요.'), () =>
+                setSheet({ type: 'food' }),
               );
+            }}
+            onMap={() => {
+              setMenu(null);
+              openMap();
             }}
             onShare={() => {
               setMenu(null);
@@ -958,6 +979,7 @@ export function TripScreen() {
       ) : null}
 
       {/* 시트 */}
+      {sheet?.type === 'food' ? <FoodSheet st={food} onClose={() => setSheet(null)} /> : null}
       {sheet?.type === 'near' && trip.cur ? (
         <NearSheet
           area={areaOf(trip.cur.id)}
@@ -1325,30 +1347,33 @@ export function TripScreen() {
 /** 사람 아이콘 메뉴 (B안 프로필 카드, 민 2026-12-15 확정) */
 function AccountMenu({
   user,
-  stamps,
-  total,
+  food,
+  crew,
+  loc,
   lang,
   setLang,
   onLogin,
-  onPassport,
+  onFood,
+  onMap,
   onShare,
   onSettings,
   onLogout,
 }: {
   user: Provider | null;
-  stamps: number;
-  total: number;
+  food: FoodState;
+  crew: number;
+  loc: boolean;
   lang: 'ja' | 'ko';
   setLang: (l: 'ja' | 'ko') => void;
   onLogin: () => void;
-  onPassport: () => void;
+  onFood: () => void;
+  onMap: () => void;
   onShare: () => void;
   onSettings: () => void;
   onLogout: () => void;
 }) {
   const { tx } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
-  const left = total - stamps;
   return (
     <View style={[styles.menu, { width: 272, padding: 12, gap: 10 }]}>
       <View style={styles.acP}>
@@ -1374,25 +1399,9 @@ function AccountMenu({
           )}
         </View>
       </View>
-      <Pressable style={styles.acPass} onPress={onPassport}>
-        <View style={styles.acPt}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Ionicons name="checkmark-circle-outline" size={15} color="#fff" />
-            <Text style={styles.acPtText}>
-              {tx('パスポートのスタンプ', '여권 도장')} {stamps} / {total}
-            </Text>
-          </View>
-          <Text style={styles.acPtMore}>{tx('見る ›', '보기 ›')}</Text>
-        </View>
-        <View style={styles.acBar}>
-          <View style={[styles.acBarFill, { width: `${total ? Math.round((stamps / total) * 100) : 0}%` }]} />
-        </View>
-        <Text style={styles.acNx}>
-          {left <= 0
-            ? tx('スタンプをぜんぶ集めました!', '모든 도장을 모았어요!')
-            : tx(`あと${left}個で称号「大邱マスター」`, `${left}개 더 모으면 칭호 「대구 마스터」`)}
-        </Text>
-      </Pressable>
+      {/* A안 (민 2026-12-15 확정): 대구 맛 도감 + 함께 여행 중 친구 / 초대 카드 */}
+      <FoodCard st={food} onOpen={onFood} />
+      <FriendsCard crew={crew} loc={loc} onMap={onMap} onInvite={onShare} />
       <View style={styles.acG}>
         {(
           [

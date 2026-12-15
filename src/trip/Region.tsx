@@ -2,7 +2,6 @@
  * 첫 실행 온보딩 (지역·날짜·항공편·숙소·뼈대). 1단계: 여행 지역 고르기 (민 2026-12-15, 처음엔 대구·경주·부산).
  * 여러 곳을 고르면 누른 순서대로 번호가 붙고, 그 순서로 이어서 일정을 짜요.
  */
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -18,6 +17,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { ClipPath, Defs, Ellipse, Image as SvgImage } from 'react-native-svg';
 
 import { useI18n, type Localized } from '../i18n';
 
@@ -60,9 +60,9 @@ export const REGIONS: {
     kanji: '慶州',
     a: '#7a5cc2',
     b: '#ece5fb',
-    d1: L('仏国寺・瞻星台の夜景・皇理団通り', '불국사 · 첨성대 야경 · 황리단길'),
+    d1: L('仏国寺・瞻星台・皇理団通り', '불국사 · 첨성대 · 황리단길'),
     d2: L('韓屋ステイ・慶州パン', '한옥 숙소 · 경주빵'),
-    chip: L('🚌 釜山・大邱から1時間ほど', '🚌 부산·대구에서 1시간 안팎'),
+    chip: L('🚗 釜山・大邱から約1時間', '🚗 부산·대구에서 약 1시간'),
   },
   {
     id: 'busan',
@@ -71,11 +71,47 @@ export const REGIONS: {
     kanji: '釜山',
     a: '#1f7fc4',
     b: '#dcefff',
-    d1: L('海雲台・甘川文化村・チャガルチ市場', '해운대 · 감천문화마을 · 자갈치시장'),
+    d1: L('海雲台・甘川文化村・チャガルチ', '해운대 · 감천마을 · 자갈치'),
     d2: L('テジクッパ・ミルミョン', '돼지국밥 · 밀면'),
-    chip: L('✈ 金海空港へ直行便多数', '✈ 김해공항 직항 많아요'),
+    chip: L('✈ 金海空港へ直行便', '✈ 김해공항 직항'),
   },
 ];
+
+/** 오른쪽 56% 그림, 왼쪽 가장자리는 큰 타원 곡선(가운데 오른쪽 끝·60% 아래, 반지름 0.845w × 0.825h) */
+const ART_ANCHOR: Record<string, number> = { daegu: 0.8 };
+function RegionArt({ id }: { id: string }) {
+  const [sz, setSz] = useState({ w: 0, h: 0 });
+  const { w, h } = sz;
+  const iw = (h * 760) / 240;
+  const x = (w - iw) * (ART_ANCHOR[id] ?? 1);
+  const cid = `rgclip-${id}`;
+  return (
+    <View
+      style={r.artWrap}
+      pointerEvents="none"
+      onLayout={(e) => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+    >
+      {w > 0 ? (
+        <Svg width={w} height={h}>
+          <Defs>
+            <ClipPath id={cid}>
+              <Ellipse cx={w} cy={h * 0.6} rx={w * 0.845} ry={h * 0.825} />
+            </ClipPath>
+          </Defs>
+          <SvgImage
+            href={REGION_ART[id]}
+            x={x}
+            y={0}
+            width={iw}
+            height={h}
+            preserveAspectRatio="none"
+            clipPath={`url(#${cid})`}
+          />
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
 
 function Badge({ n, on, color }: { n: number; on: boolean; color: string }) {
   const s = useRef(new Animated.Value(on ? 1 : 0)).current;
@@ -219,44 +255,36 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
         <Pressable
           key={g.id}
           onPress={() => toggle(g.id)}
-          style={({ pressed }) => [
-            r.card,
-            { borderColor: on ? g.a : 'transparent' },
-            pressed && { transform: [{ scale: 0.98 }] },
-          ]}
+          style={({ pressed }) => [r.card, pressed && { transform: [{ scale: 0.98 }] }]}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: on }}
           testID={`region-${g.id}`}
         >
-          {/* 지역 그림 띠 (민 ChatGPT 2026-12-15): 오른쪽 기준, 높이 100%, 왼쪽은 흰 그라데이션 */}
-          <View style={r.artWrap} pointerEvents="none">
-            <Image source={REGION_ART[g.id]} style={r.artImg} />
-          </View>
-          <LinearGradient
-            colors={['rgba(255,255,255,0.94)', 'rgba(255,255,255,0.82)', 'rgba(255,255,255,0)']}
-            locations={[0, 0.34, 0.66]}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
-          <Badge n={k + 1} on={on} color={g.a} />
+          {/* 지역 그림 (민 2026-12-15 v2): 오른쪽 56%만, 왼쪽은 크게 둥근 곡선으로 잘라요. 글씨 쪽엔 그라데이션 없음 */}
+          <RegionArt id={g.id} />
+          {/* 고른 카드만 2px 코랄 테두리 + 순서 번호 */}
+          {on ? <View style={r.ring} pointerEvents="none" /> : null}
+          <Badge n={k + 1} on={on} color="#FC573F" />
           <Text style={r.name}>
-            {pick(g.name)} <Text style={[r.kana, { color: g.a }]}>{g.kana}</Text>
+            {pick(g.name)}
+            {'  '}
+            <Text style={r.kana}>{g.kana}</Text>
           </Text>
-          <Text style={r.desc}>
+          <Text style={r.desc} numberOfLines={1}>
             {pick(g.d1)}
-            {'\n'}
-            {pick(g.d2)}
           </Text>
-          <Text style={[r.chip, { color: g.a, borderColor: g.b }]}>{pick(g.chip)}</Text>
+          <View style={[r.chip, g.id === 'gyeongju' ? r.chipNavy : r.chipCoral]}>
+            <Text style={[r.chipText, { color: g.id === 'gyeongju' ? NAVY : '#e5533d' }]}>{pick(g.chip)}</Text>
+          </View>
         </Pressable>
       );
     });
     body.push(
-      <Text key="soon" style={r.soon}>
-        {tx('ソウル・全州・済州はもうすぐ追加されます', '서울 · 전주 · 제주는 곧 추가돼요')}
-      </Text>,
+      <View key="soon" style={r.soonRow}>
+        <View style={r.rule} />
+        <Text style={r.soon}>{tx('ソウル・全州・済州もまもなく追加', '서울 · 전주 · 제주도 곧 추가돼요')}</Text>
+        <View style={r.rule} />
+      </View>,
     );
     summary = sel.length ? names.join(' → ') : tx('地域を選んでください', '지역을 골라 주세요');
     goLabel =
@@ -542,18 +570,28 @@ const r = StyleSheet.create({
   list: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 12 },
   card: {
     overflow: 'hidden',
-    borderWidth: 2,
-    borderRadius: 20,
-    paddingTop: 16,
-    paddingHorizontal: 18,
-    paddingBottom: 15,
-    gap: 6,
-    minHeight: 150,
+    borderRadius: 18,
+    minHeight: 156,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
+    gap: 8,
+    justifyContent: 'center',
     backgroundColor: '#fff',
-    boxShadow: '0 1px 0 rgba(16,47,90,0.06)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#e6e9ee',
+    boxShadow: '0 2px 10px rgba(16,47,90,0.07)',
   },
-  artWrap: { position: 'absolute', right: 0, top: 0, bottom: 0, aspectRatio: 760 / 240 },
-  artImg: { width: '100%', height: '100%' },
+  ring: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderWidth: 2,
+    borderRadius: 18,
+    borderColor: '#FC573F',
+  },
+  artWrap: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '56%' },
   kanji: {
     position: 'absolute',
     right: 12,
@@ -574,21 +612,24 @@ const r = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { color: '#fff', fontWeight: '900', fontSize: 14 },
-  name: { fontSize: 22, fontWeight: '900', color: NAVY },
-  kana: { fontSize: 13, fontWeight: '800' },
-  desc: { fontSize: 12.5, lineHeight: 19, color: '#33476a', maxWidth: '62%' },
+  name: { fontSize: 26, fontWeight: '900', color: NAVY },
+  kana: { fontSize: 14, fontWeight: '800', color: '#8a939c' },
+  desc: { fontSize: 12, color: '#33476a', maxWidth: '54%' },
   chip: {
     alignSelf: 'flex-start',
-    fontSize: 11,
-    fontWeight: '800',
     backgroundColor: '#fff',
     borderWidth: 1.5,
     borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    overflow: 'hidden',
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    marginTop: 2,
   },
-  soon: { textAlign: 'center', fontSize: 12, color: '#8a939c', marginTop: 4 },
+  chipCoral: { borderColor: '#f6c3b8' },
+  chipNavy: { borderColor: '#d5dae0' },
+  chipText: { fontSize: 11.5, fontWeight: '900' },
+  soonRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, paddingHorizontal: 4 },
+  rule: { flex: 1, height: 1, backgroundColor: '#e3e6ea' },
+  soon: { textAlign: 'center', fontSize: 12, color: '#8a939c' },
   foot: { paddingHorizontal: 16, paddingTop: 10, gap: 8 },
   sel: { textAlign: 'center', fontSize: 13, fontWeight: '800', color: NAVY },
   go: { minHeight: 50, borderRadius: 14, backgroundColor: '#FC573F', alignItems: 'center', justifyContent: 'center' },
