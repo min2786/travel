@@ -6,7 +6,7 @@
  *
  * 시간 계산은 모두 엔진(computeTimeline)이 해요. AI 제안·들르기·이동 수단 바꾸기는
  * 계획(DayPlan)을 고친 뒤 엔진이 뒤 일정을 다시 계산하는 방식이에요.
- * 데모라서 시계는 3초에 1분씩 흘러가고, GPS 도착은 5초 뒤 자동으로 일어나요.
+ * 샘플 시계는 x1이면 실제 시간처럼 1분에 1분 흐르고 (⋯ 메뉴에서 x2~x8 배속), 이동은 구간 시간만큼 지나면 GPS로 자동 도착해요.
  * 실제 앱에서는 expo-location 의 지오펜스 이벤트가 arrive() 를 부르게 바꾸면 돼요.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -27,9 +27,8 @@ import {
 } from '../engine';
 import type { Localized } from '../i18n';
 
-const TICK_MS = 3000; // 머문 시간: 3초에 1분 (x1 기준)
+const TICK_MS = 60000; // 샘플 시계: x1 = 실제 시간과 같이 1분에 1분 (민 2026-12-15)
 const SPEEDS = [1, 2, 3, 4, 8];
-const TRAVEL_MS = 5000; // 이동 중 → GPS 자동 도착
 const ASK_DELAY_MS = 1800; // "GPS로 위치 확인 중…" 표시 시간
 const PUSH_DELAY_MS = 1400;
 
@@ -57,6 +56,8 @@ interface State {
   i: number;
   here: boolean;
   now: Minutes;
+  /** 이동 중일 때 다음 장소에 도착하는 시각 (시계가 여기 닿으면 GPS 자동 도착) */
+  arriveAt: Minutes | null;
   actuals: Actuals[];
   sel: Record<string, string | null>;
   extra: Extra[];
@@ -74,7 +75,8 @@ const initial = (): State => ({
   d: 0,
   i: 0,
   here: true,
-  now: PLANS[0].startAt,
+  now: PLANS[0].startAt, // 비행기 도착 시각 (TW241 11:05)
+  arriveAt: null,
   actuals: [{ ap: { arrivedAt: PLANS[0].startAt } }, {}],
   sel: {},
   extra: [],
@@ -145,6 +147,10 @@ function startsAtHotel(p?: DayPlan) {
 function dayStartNow(p: DayPlan) {
   return startsAtHotel(p) ? p.startAt : p.startAt - 20;
 }
+/** 다음 날로 넘어갈 때 시계와 도착 시각 (숙소에서 시작하면 바로 도착) */
+function nextDayAt(p: DayPlan) {
+  return { now: dayStartNow(p), arriveAt: startsAtHotel(p) ? null : p.startAt };
+}
 
 export function useTrip(dates: string[]) {
   const [s, setS] = useState<State>(initial);
@@ -157,8 +163,6 @@ export function useTrip(dates: string[]) {
   const travelT = useRef<ReturnType<typeof setTimeout> | null>(null);
   // 체험판 시간 배속 (⋯ 메뉴, 누를 때마다 x1 → x2 → x3 → x4 → x8 → x1)
   const [speed, setSpeed] = useState(1);
-  const speedR = useRef(1);
-  speedR.current = speed;
   const asked = useRef('');
   const pushed = useRef('');
   const latePushed = useRef('');
@@ -190,12 +194,12 @@ export function useTrip(dates: string[]) {
   const curId = cur?.id;
   const stayed = cur && s.here ? Math.max(0, s.now - (s.actuals[s.d][cur.id]?.arrivedAt ?? s.now)) : 0;
 
-  // 머문 시간 시계 (도착해 있을 때만)
+  // 샘플 시계: 머무는 동안도 이동하는 동안도 실제처럼 흘러요 (⋯ 메뉴 배속)
   useEffect(() => {
-    if (!s.here || s.finished) return;
+    if (s.finished) return;
     const id = setInterval(() => setS((x) => ({ ...x, now: x.now + 1 })), TICK_MS / speed);
     return () => clearInterval(id);
-  }, [s.here, s.finished, speed]);
+  }, [s.finished, speed]);
 
   /** GPS(또는 버튼)로 도착 확인 */
   const arrive = useCallback(
@@ -205,15 +209,20 @@ export function useTrip(dates: string[]) {
         if (x.here || x.finished) return x;
         const p = buildPlans(x).plans[x.d];
         const stop = p.stops[x.i];
-        const prev = p.stops[x.i - 1];
-        const now = x.i === 0 ? Math.max(x.now, p.startAt) : x.now + (prev?.legToNext?.minutes ?? 0);
+        // 샘플이라 직접 '도착했어요'를 누르면 남은 이동 시간만큼 시계를 넘겨요
+        const now = Math.max(x.now, x.i === 0 ? p.startAt : manual ? (x.arriveAt ?? x.now) : x.now);
         const actuals = x.actuals.map((a, d) => (d === x.d ? { ...a, [stop.id]: { arrivedAt: now } } : a));
-        return { ...x, here: true, now, actuals };
+        return { ...x, here: true, now, actuals, arriveAt: null };
       });
       emit({ type: 'pill', text: manual ? L('到着を確認', '도착 확인') : L('GPS確認済み', 'GPS 확인됨') });
     },
     [emit],
   );
+
+  // 이동 중: 시계가 도착 시각에 닿으면 GPS 자동 도착
+  useEffect(() => {
+    if (!s.here && !s.finished && s.arriveAt !== null && s.now >= s.arriveAt) arrive(false);
+  }, [s.here, s.finished, s.arriveAt, s.now, arrive]);
 
   /** 완료 버튼: 도장 쾅 → 다음 장소로 이동 시작 */
   const done = useCallback(() => {
@@ -241,21 +250,21 @@ export function useTrip(dates: string[]) {
       });
     }
     const leftAt = s.now;
+    const legMin = plan.stops[s.i]?.legToNext?.minutes ?? 0;
     const lastOfDay = s.i >= plan.stops.length - 1;
     const lastDay = s.d >= plans.length - 1;
     setS((x) => {
       const actuals = x.actuals.map((a, d) => (d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a));
       const base = { ...x, actuals, popped: `${x.d}-${cur.id}`, flash: null };
-      if (!lastOfDay) return { ...base, i: x.i + 1, here: false };
-      if (!lastDay) return { ...base, d: x.d + 1, i: 0, here: false, now: dayStartNow(plans[x.d + 1]) };
+      if (!lastOfDay) return { ...base, i: x.i + 1, here: false, arriveAt: leftAt + legMin };
+      if (!lastDay) return { ...base, d: x.d + 1, i: 0, here: false, ...nextDayAt(plans[x.d + 1]) };
       return { ...base, finished: true };
     });
     if (lastOfDay && lastDay) {
       later(() => setPassport(true), 1400);
     } else {
       if (travelT.current) clearTimeout(travelT.current);
-      const wakeAtHotel = lastOfDay && startsAtHotel(plans[s.d + 1]);
-      travelT.current = setTimeout(() => arrive(false), wakeAtHotel ? 300 : TRAVEL_MS / speedR.current);
+      if (lastOfDay && startsAtHotel(plans[s.d + 1])) travelT.current = setTimeout(() => arrive(false), 300);
     }
   }, [s, cur, plan, plans, dates, contentOf, emit, arrive, later]);
 
@@ -266,15 +275,15 @@ export function useTrip(dates: string[]) {
     const lastDay = s.d >= plans.length - 1;
     if (lastOfDay && lastDay) return false;
     const leftAt = s.now;
+    const legMin = plan.stops[s.i]?.legToNext?.minutes ?? 0;
     setS((x) => {
       const actuals = x.actuals.map((a, d) => (d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a));
       const base = { ...x, actuals, skipped: { ...x.skipped, [`${x.d}-${cur.id}`]: true as const }, flash: null };
-      if (!lastOfDay) return { ...base, i: x.i + 1, here: false };
-      return { ...base, d: x.d + 1, i: 0, here: false, now: dayStartNow(plans[x.d + 1]) };
+      if (!lastOfDay) return { ...base, i: x.i + 1, here: false, arriveAt: leftAt + legMin };
+      return { ...base, d: x.d + 1, i: 0, here: false, ...nextDayAt(plans[x.d + 1]) };
     });
     if (travelT.current) clearTimeout(travelT.current);
-    const wakeAtHotel = lastOfDay && startsAtHotel(plans[s.d + 1]);
-    travelT.current = setTimeout(() => arrive(false), wakeAtHotel ? 300 : TRAVEL_MS / speedR.current);
+    if (lastOfDay && startsAtHotel(plans[s.d + 1])) travelT.current = setTimeout(() => arrive(false), 300);
     return true;
   }, [s, cur, plan, plans, arrive]);
 

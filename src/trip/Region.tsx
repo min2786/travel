@@ -636,8 +636,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
           <Res
             title={tx('✈ TW241・成田 08:40 → 大邱 11:05', '✈ TW241 · 나리타 08:40 → 대구 11:05')}
             sub={tx(
-              '入国審査・荷物受け取り 約1時間 → 12:00 空港出発にしました',
-              '입국 심사·짐 찾기 약 1시간 → 12:00 공항 출발로 잡았어요',
+              '入国審査・荷物・SIM/両替 → 12:50 空港出発にしました',
+              '입국 심사·짐·유심/환전 → 12:50 공항 출발로 잡았어요',
             )}
           />
         ) : null,
@@ -810,7 +810,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
       const rows: [string, string, string][] = [];
       if (first)
         rows.push([
-          '12:00',
+          '11:05',
           ob.fin
             ? tx('大邱空港 到着 (TW241 11:05着)', '대구공항 도착 (TW241 11:05 착)')
             : tx('大邱空港 到着・時間未定', '대구공항 도착 · 시간 미정'),

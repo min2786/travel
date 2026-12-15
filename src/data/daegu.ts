@@ -31,9 +31,9 @@ export const TRIP_DATES = ['12.21', '12.22'];
 export const PLANS: DayPlan[] = [
   {
     day: 1,
-    startAt: hm('12:00'),
+    startAt: hm('11:05'),
     stops: [
-      { id: 'ap', kind: 'fixed', stayMin: 50, fixedStart: hm('12:00'), legToNext: { mode: 'taxi', minutes: 20 } },
+      { id: 'ap', kind: 'fixed', stayMin: 105, fixedStart: hm('11:05'), legToNext: { mode: 'taxi', minutes: 20 } }, // TW241 11:05 착 → 입국 심사·짐·유심/환전 → 12:50 출발
       { id: 'lug', kind: 'stay', stayMin: 10, legToNext: { mode: 'walk', minutes: 10 } },
       {
         id: 'lunch1',

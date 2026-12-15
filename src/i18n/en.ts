@@ -512,7 +512,7 @@ export const EN: Record<string, string> = {
  "便名 (例: TW241)": "Flight no. (e.g. TW241)",
  "検索": "Search",
  "✈ TW241・成田 08:40 → 大邱 11:05": "✈ TW241 · Narita 08:40 → Daegu 11:05",
- "入国審査・荷物受け取り 約1時間 → 12:00 空港出発にしました": "Immigration · baggage ~1 h → leave the airport at 12:00",
+ "入国審査・荷物・SIM/両替 → 12:50 空港出発にしました": "Immigration, bags, SIM/cash → leave the airport at 12:50",
  "✈ TW242・大邱 18:30 → 成田 20:40": "✈ TW242 · Daegu 18:30 → Narita 20:40",
  "2時間前の16:30までに空港へ・最終日はここから逆算": "At the airport by 16:30, 2 h before · last day planned back from here",
  "便名は予約確認書・eチケット・搭乗券で確認できます。": "Find your flight number on your booking, e-ticket or boarding pass.",
