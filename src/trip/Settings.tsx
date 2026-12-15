@@ -157,7 +157,7 @@ export function SettingsScreen({
               <Text style={st.pSub}>
                 {user ? (
                   <>
-                    <Text style={{ color: providerColor[user], fontWeight: '800' }}>
+                    <Text style={{ color: user === 'Kakao' ? '#3c1e1e' : providerColor[user], fontWeight: '800' }}>
                       {user === 'mail' ? tx('メール', '메일') : user}
                     </Text>
                     {tx('でログイン中', '(으)로 로그인 중')}

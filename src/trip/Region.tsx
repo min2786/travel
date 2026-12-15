@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, ClipPath, Defs, Ellipse, Image as SvgImage, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { ClipPath, Defs, Ellipse, G, Image as SvgImage, Line, Rect } from 'react-native-svg';
 
 import { tasteCards } from './Taste';
 import { LIKE_SHORT, PACE_SHORT, WHO_SHORT, useTaste } from './tasteStore';
@@ -27,11 +27,15 @@ import { useI18n, type Localized } from '../i18n';
 const NAVY = '#102F5A';
 /* eslint-disable @typescript-eslint/no-require-imports */
 const REGION_ART: Record<string, number> = {
+  // 서울 그림은 임시 (민이 나중에 진짜 그림을 줄 수 있어요)
+  seoul: require('../../assets/regions/seoul.jpg'),
   daegu: require('../../assets/regions/daegu.jpg'),
   gyeongju: require('../../assets/regions/gyeongju.jpg'),
   busan: require('../../assets/regions/busan.jpg'),
 };
 /* eslint-enable @typescript-eslint/no-require-imports */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const TASTE_POP = require('../../assets/taste-pop.jpg');
 const L = (ja: string, ko: string): Localized => ({ ja, ko });
 
 export const REGIONS: {
@@ -44,7 +48,20 @@ export const REGIONS: {
   d1: Localized;
   d2: Localized;
   chip: Localized;
+  /** 곧 추가: 회색 카드, 못 골라요 */
+  soon?: boolean;
 }[] = [
+  {
+    id: 'seoul',
+    name: L('ソウル', '서울'),
+    kana: 'Seoul',
+    kanji: 'ソウル',
+    a: '#FC573F',
+    b: '#ffe3d6',
+    d1: L('景福宮・明洞・聖水洞', '경복궁 · 명동 · 성수동'),
+    d2: L('', ''),
+    chip: L('✈ 仁川・金浦空港へ直行便', '✈ 인천·김포공항 직항'),
+  },
   {
     id: 'daegu',
     name: L('大邱', '대구'),
@@ -78,6 +95,18 @@ export const REGIONS: {
     d2: L('テジクッパ・ミルミョン', '돼지국밥 · 밀면'),
     chip: L('✈ 金海空港へ直行便', '✈ 김해공항 직항'),
   },
+  {
+    id: 'daejeon',
+    name: L('大田', '대전'),
+    kana: 'テジョン',
+    kanji: '大田',
+    a: '#8a939c',
+    b: '#f4f5f7',
+    d1: L('聖心堂・エキスポ・儒城温泉', '성심당 · 엑스포 · 유성온천'),
+    d2: L('', ''),
+    chip: L('🕒 まもなく追加', '🕒 곧 추가돼요'),
+    soon: true,
+  },
 ];
 
 /** 오른쪽 56% 그림, 왼쪽 가장자리는 큰 타원 곡선(가운데 오른쪽 끝·60% 아래, 반지름 0.845w × 0.825h) */
@@ -110,6 +139,35 @@ function RegionArt({ id }: { id: string }) {
             preserveAspectRatio="none"
             clipPath={`url(#${cid})`}
           />
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
+
+/** 곧 추가 카드의 그림 자리: 빗금 */
+function SoonArt() {
+  const [sz, setSz] = useState({ w: 0, h: 0 });
+  const { w, h } = sz;
+  return (
+    <View
+      style={r.artWrap}
+      pointerEvents="none"
+      onLayout={(e) => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+    >
+      {w > 0 ? (
+        <Svg width={w} height={h}>
+          <Defs>
+            <ClipPath id="rgclip-soon">
+              <Ellipse cx={w} cy={h * 0.6} rx={w * 0.845} ry={h * 0.825} />
+            </ClipPath>
+          </Defs>
+          <G clipPath="url(#rgclip-soon)">
+            <Rect x={0} y={0} width={w} height={h} fill="#eceef1" />
+            {Array.from({ length: Math.ceil((w + h) / 14) }, (_, i) => (
+              <Line key={i} x1={i * 14} y1={0} x2={i * 14 - h} y2={h} stroke="#e0e3e8" strokeWidth={5} />
+            ))}
+          </G>
         </Svg>
       ) : null}
     </View>
@@ -360,6 +418,37 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
     body = REGIONS.map((g) => {
       const k = sel.indexOf(g.id);
       const on = k >= 0;
+      if (g.soon)
+        return (
+          // 곧 추가될 지역 (민 2026-12-15 대전): 회색, 눌러도 안 골라지고 안내만
+          <Pressable
+            key={g.id}
+            onPress={() =>
+              setToast(
+                tx(
+                  `${pick(g.name)}はまもなく追加・少々お待ちください`,
+                  `${pick(g.name)}은 곧 추가돼요 · 조금만 기다려 주세요`,
+                ),
+              )
+            }
+            style={[r.card, r.cardSoon]}
+            accessibilityState={{ disabled: true }}
+            testID={`region-${g.id}`}
+          >
+            <SoonArt />
+            <Text style={[r.name, { color: '#8a939c' }]}>
+              {pick(g.name)}
+              {'  '}
+              <Text style={r.kana}>{g.kana}</Text>
+            </Text>
+            <Text style={[r.desc, { color: '#8a939c' }]} numberOfLines={1}>
+              {pick(g.d1)}
+            </Text>
+            <View style={[r.chip, r.chipSoon]}>
+              <Text style={[r.chipText, { color: '#8a939c' }]}>{pick(g.chip)}</Text>
+            </View>
+          </Pressable>
+        );
       return (
         <Pressable
           key={g.id}
@@ -391,7 +480,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
     body.push(
       <View key="soon" style={r.soonRow}>
         <View style={r.rule} />
-        <Text style={r.soon}>{tx('ソウル・全州・済州もまもなく追加', '서울 · 전주 · 제주도 곧 추가돼요')}</Text>
+        <Text style={r.soon}>{tx('全州・済州もまもなく追加', '전주 · 제주도 곧 추가돼요')}</Text>
         <View style={r.rule} />
       </View>,
     );
@@ -830,7 +919,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
   );
 }
 
-/** 취향을 하나도 안 고르고 채우려 할 때: 과녁을 빗나간 화살 (민 2026-12-15) */
+/** 취향을 하나도 안 고르고 채우려 할 때 (민 2026-12-15 v2: 선글라스 시바 + 과녁 그림) */
 function TastePop({ onPick, onSkip }: { onPick: () => void; onSkip: () => void }) {
   const { tx } = useI18n();
   const sc = useRef(new Animated.Value(0.6)).current;
@@ -844,33 +933,37 @@ function TastePop({ onPick, onSkip }: { onPick: () => void; onSkip: () => void }
   return (
     <Animated.View style={[StyleSheet.absoluteFill, r.tpBg, { opacity: op }]}>
       <Animated.View style={[r.tp, { transform: [{ scale: sc }] }]} testID="taste-pop">
-        <Svg width={150} height={110} viewBox="0 0 150 110">
-          <Circle cx={70} cy={60} r={42} fill="#ffe3dc" />
-          <Circle cx={70} cy={60} r={30} fill="#fff" />
-          <Circle cx={70} cy={60} r={19} fill="#FC573F" />
-          <Circle cx={70} cy={60} r={8} fill="#fff" />
-          <Path d="M128 14 L96 34" stroke={NAVY} strokeWidth={4} strokeLinecap="round" />
-          <Path d="M96 34 l10 -1 l-5 8 z" fill={NAVY} />
-          <Path d="M128 14 l4 -9 M128 14 l9 -2" stroke="#FC573F" strokeWidth={3} strokeLinecap="round" />
-          <SvgText x={14} y={30} fontSize={24} fontWeight="900" fill={NAVY}>
-            ?
-          </SvgText>
-          <SvgText x={120} y={92} fontSize={20} fontWeight="900" fill="#FC573F">
-            ?
-          </SvgText>
-        </Svg>
-        <Text style={r.tpT}>{tx('まだあなたの好みを知りません…', '아직 당신 취향을 몰라요…')}</Text>
+        <View style={r.tpArt}>
+          <Image source={TASTE_POP} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          <LinearGradient
+            colors={['rgba(255,255,255,0)', '#fff']}
+            locations={[0.72, 1]}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+        </View>
+        <Text style={r.tpT}>
+          {tx('まだあなたの旅の', '아직 당신의 여행 ')}
+          <Text style={r.tpHl}>{tx('好み', '취향')}</Text>
+          {tx('を知りません…', '을 몰라요…')}
+        </Text>
         <Text style={r.tpB}>
-          {tx('このままだと誰にでも', '이대로면 누구에게나 ')}
-          <Text style={{ color: NAVY, fontWeight: '900' }}>{tx('無難な旅', '무난한 여행')}</Text>
-          {tx('に。\n10秒だけ教えてくれたら\n', '이 돼요.\n10초만 알려 주시면\n')}
-          <Text style={{ color: '#FC573F', fontWeight: '900' }}>{tx('好みドンピシャ', '취향 저격')}</Text>
-          {tx('の予定で埋めます！', ' 일정으로 채워 드릴게요!')}
+          {tx('このままだと', '이대로면 ')}
+          <Text style={{ color: NAVY, fontWeight: '900' }}>{tx('誰にでも無難な旅', '누구에게나 무난한 여행')}</Text>
+          {tx('に。', '이 돼요.')}
+        </Text>
+        <View style={r.tpPill}>
+          <Text style={r.tpB}>
+            <Text style={{ color: '#e5533d', fontWeight: '900' }}>{tx('10秒だけ', '딱 10초만')}</Text>
+            {tx('教えてくれたら、', ' 알려 주시면,')}
+          </Text>
+        </View>
+        <Text style={r.tpB}>
+          {tx('あなただけの好みドンピシャな旅程を作ります！', '당신만의 취향 저격 여행 일정을 만들어 드릴게요!')}
         </Text>
         <Pressable
           onPress={onPick}
           style={({ pressed }) => [
-            r.go,
             r.tpGo,
             {
               boxShadow: pressed ? '0 1px 0 #c43a26' : '0 4px 0 #c43a26',
@@ -879,7 +972,9 @@ function TastePop({ onPick, onSkip }: { onPick: () => void; onSkip: () => void }
           ]}
           testID="taste-pick"
         >
-          <Text style={r.goText}>{tx('好みを選びに行く', '취향 고르러 가기')}</Text>
+          <Ionicons name="sparkles" size={20} color="#fff" />
+          <Text style={r.tpGoT}>{tx('好みを選びに行く', '취향 고르러 가기')}</Text>
+          <Text style={[r.tpGoT, { fontSize: 22 }]}>›</Text>
         </Pressable>
         <Pressable onPress={onSkip} style={r.tpSk} testID="taste-skip">
           <Text style={r.tpSkT}>{tx('大丈夫、無難でいいです', '괜찮아요, 무난하게 갈게요')}</Text>
@@ -890,29 +985,45 @@ function TastePop({ onPick, onSkip }: { onPick: () => void; onSkip: () => void }
 }
 
 const r = StyleSheet.create({
-  tpBg: { backgroundColor: 'rgba(16,47,90,0.55)', alignItems: 'center', justifyContent: 'center', zIndex: 20 },
+  tpBg: { backgroundColor: 'rgba(16,47,90,0.42)', alignItems: 'center', justifyContent: 'center', zIndex: 20 },
   tp: {
-    width: 320,
+    width: 330,
     backgroundColor: '#fff',
-    borderRadius: 24,
-    padding: 22,
-    paddingTop: 18,
+    borderRadius: 28,
+    paddingHorizontal: 18,
+    paddingBottom: 18,
     alignItems: 'center',
-    gap: 10,
+    gap: 6,
+    overflow: 'hidden',
   },
+  tpArt: { alignSelf: 'stretch', marginHorizontal: -18, height: 126, marginBottom: 4 },
   tpT: { fontSize: 17, fontWeight: '900', color: NAVY, textAlign: 'center' },
+  tpHl: { backgroundColor: 'rgba(252,87,63,0.28)' },
   tpB: { fontSize: 13.5, lineHeight: 21, color: '#5b6876', textAlign: 'center' },
-  tpGo: { alignSelf: 'stretch', marginTop: 6 },
+  tpPill: { backgroundColor: '#fdeee9', borderRadius: 999, paddingHorizontal: 10 },
+  tpGo: {
+    alignSelf: 'stretch',
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: '#FC573F',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 8,
+  },
+  tpGoT: { color: '#fff', fontSize: 16, fontWeight: '900' },
   tpSk: {
     alignSelf: 'stretch',
-    height: 48,
-    borderRadius: 14,
+    height: 46,
+    borderRadius: 999,
     borderWidth: 1.5,
     borderColor: '#aab4c0',
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 4,
   },
-  tpSkT: { fontSize: 14.5, fontWeight: '800', color: '#5b6876' },
+  tpSkT: { fontSize: 13.5, fontWeight: '800', color: '#5b6876' },
   wrap: { backgroundColor: '#fff7f2', zIndex: 89 },
   head: { paddingHorizontal: 22, paddingBottom: 10 },
   kicker: { fontSize: 11, fontWeight: '900', letterSpacing: 0.9, color: '#FC573F' },
@@ -977,6 +1088,8 @@ const r = StyleSheet.create({
   },
   chipCoral: { borderColor: '#f6c3b8' },
   chipNavy: { borderColor: '#d5dae0' },
+  chipSoon: { borderColor: '#dfe2e6', backgroundColor: '#f4f5f7' },
+  cardSoon: { backgroundColor: '#f4f5f7', boxShadow: 'none' },
   chipText: { fontSize: 11.5, fontWeight: '900' },
   soonRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, paddingHorizontal: 4 },
   rule: { flex: 1, height: 1, backgroundColor: '#e3e6ea' },

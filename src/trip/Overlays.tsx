@@ -138,15 +138,16 @@ export function AskDialog({
   );
 }
 
-export type Provider = 'LINE' | 'Apple' | 'Google' | 'mail';
+export type Provider = 'LINE' | 'Apple' | 'Google' | 'Kakao' | 'mail';
 export const providerColor: Record<Provider, string> = {
   LINE: '#06c755',
   Apple: '#111111',
   Google: '#4285f4',
+  Kakao: '#FEE500',
   mail: '#5b6876',
 };
 
-/** 로그인 (일본 사용자 순서: LINE > Apple > Google > 메일. Yahoo! JAPAN은 뺐어요 (민 2026-12-15)) */
+/** 로그인 순서 (민 2026-12-15): Google > Apple > LINE > 카카오 > 메일. Yahoo! JAPAN은 뺐어요 */
 export function LoginOverlay({
   reason,
   onLogin,
@@ -177,7 +178,9 @@ export function LoginOverlay({
       <View style={{ width: 26, alignItems: 'center' }}>
         <LoginLogo p={p} />
       </View>
-      <Text style={[o.lgText, light(p) && { color: colors.navy }]}>{label}</Text>
+      <Text style={[o.lgText, light(p) && { color: colors.navy }, p === 'Kakao' && { color: 'rgba(0,0,0,0.85)' }]}>
+        {label}
+      </Text>
     </Pressable>
   );
   return (
@@ -210,9 +213,10 @@ export function LoginOverlay({
                 )}
             </Text>
           </View>
-          {btn('LINE', tx('LINEでログイン', 'LINE으로 로그인'))}
-          {btn('Apple', tx('Appleでサインイン', 'Apple로 로그인'))}
           {btn('Google', tx('Googleでログイン', 'Google로 로그인'))}
+          {btn('Apple', tx('Appleでサインイン', 'Apple로 로그인'))}
+          {btn('LINE', tx('LINEでログイン', 'LINE으로 로그인'))}
+          {btn('Kakao', tx('カカオで続ける', '카카오로 계속하기'))}
           {btn('mail', tx('メールアドレスで続ける', '메일로 계속하기'))}
           <Pressable onPress={onSkip} style={{ alignSelf: 'center', padding: 12 }}>
             <Text style={o.lgSkip}>{tx('ログインせずに見てみる', '로그인 없이 둘러보기')}</Text>
