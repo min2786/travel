@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,6 +8,8 @@ import type { StopContent } from '../data/daegu';
 import type { PlaceDetail } from '../data/daeguDetails';
 import type { StopKind } from '../engine';
 import { useI18n } from '../i18n';
+import { shareToLine } from '../lib/share';
+import { LineBubble } from '../trip/Brand';
 import { Evidence } from './StopCard';
 import { colors, kindColors, kindIcons } from './theme';
 
@@ -16,11 +19,14 @@ interface Props {
   content: StopContent;
   detail: PlaceDetail;
   onClose: () => void;
+  /** 내 후기 쓰기·수정·삭제 자리 (민 2026-12-15) */
+  mine?: ReactNode;
 }
 
 /** 장소 세부창 (시안의 바텀 시트). 장소 이름을 누르면 열려요. */
-export function PlaceSheet({ visible, kind, content, detail, onClose }: Props) {
-  const { t, pick, lang } = useI18n();
+export function PlaceSheet({ visible, kind, content, detail, onClose, mine }: Props) {
+  const { t, tx, pick, lang } = useI18n();
+  const naverUrl = `https://map.naver.com/p/search/${encodeURIComponent(content.name.ko)}`;
   const other = lang === 'ko' ? 'ja' : 'ko';
   const rows: [string, string | undefined][] = [
     [t('hours'), detail.hours && pick(detail.hours)],
@@ -69,9 +75,10 @@ export function PlaceSheet({ visible, kind, content, detail, onClose }: Props) {
             </View>
           ) : null}
 
-          {detail.reviews.length ? (
+          {detail.reviews.length || mine ? (
             <View style={styles.reviews}>
               <Text style={styles.reviewsHead}>{t('travelerReviews')}</Text>
+              {mine ? <View style={styles.mine}>{mine}</View> : null}
               {detail.reviews.map((r) => (
                 <View key={r.name} style={styles.review}>
                   <View style={[styles.rAvatar, { backgroundColor: r.color }]}>
@@ -93,14 +100,26 @@ export function PlaceSheet({ visible, kind, content, detail, onClose }: Props) {
             </View>
           ) : null}
 
-          <Pressable
-            style={styles.mapBtn}
-            onPress={() =>
-              Linking.openURL(`https://map.naver.com/p/search/${encodeURIComponent(content.name.ko)}`).catch(() => {})
-            }
-          >
-            <Text style={styles.mapBtnText}>{t('openNaverMap')}</Text>
-          </Pressable>
+          {/* 네이버 지도는 그대로, 옆에 LINE으로 보내기 (민 2026-12-15) */}
+          <View style={styles.btnRow}>
+            <Pressable style={[styles.mapBtn, { flex: 1 }]} onPress={() => Linking.openURL(naverUrl).catch(() => {})}>
+              <Text style={styles.mapBtnText} numberOfLines={1}>
+                {t('openNaverMap')}
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[styles.mapBtn, styles.lineBtn]}
+              onPress={() =>
+                shareToLine(`${pick(content.name)}（${content.name.ko}）\n${pick(content.note)}\n${naverUrl}`)
+              }
+              testID="place-line"
+            >
+              <LineBubble size={18} />
+              <Text style={styles.mapBtnText} numberOfLines={1}>
+                {tx('LINEで送る', 'LINE으로 보내기')}
+              </Text>
+            </Pressable>
+          </View>
           <Text style={styles.note}>{t('sampleInfo')}</Text>
           <SafeAreaView edges={['bottom']} />
         </ScrollView>
@@ -145,6 +164,7 @@ const styles = StyleSheet.create({
   infoKey: { width: 44, fontSize: 13.5, fontWeight: '800', color: colors.sub },
   infoVal: { flex: 1, fontSize: 13.5, color: colors.navy },
   reviews: { gap: 12, marginTop: 4 },
+  mine: { gap: 8, backgroundColor: '#fff7f2', borderRadius: 14, padding: 12 },
   reviewsHead: { fontSize: 13, fontWeight: '800', color: colors.sub },
   review: { flexDirection: 'row', gap: 10 },
   rAvatar: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
@@ -157,12 +177,20 @@ const styles = StyleSheet.create({
   rText: { fontSize: 13.5, color: colors.navy, lineHeight: 20 },
   rOrig: { fontSize: 11.5, color: colors.sub },
   mapBtn: {
-    marginTop: 8,
     backgroundColor: colors.naver,
     borderRadius: 26,
     paddingVertical: 15,
     alignItems: 'center',
   },
   mapBtnText: { color: '#fff', fontSize: 15, fontWeight: '900' },
+  btnRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  lineBtn: {
+    flex: 1,
+    backgroundColor: '#06C755',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 0,
+  },
   note: { fontSize: 11, color: colors.sub },
 });

@@ -10,7 +10,7 @@ import type { StopContent } from '../data/daegu';
 import type { Review } from '../data/daeguDetails';
 import type { StopContext } from '../data/scenario';
 import { useI18n } from '../i18n';
-import { addReview } from '../lib/sync';
+import { addReview, removeReview } from '../lib/sync';
 import { Evidence } from '../ui/StopCard';
 import { colors } from '../ui/theme';
 import { toneColors } from './Sheets';
@@ -116,6 +116,7 @@ export function Reviews({
   content,
   reviews,
   done,
+  here,
   state,
   setState,
   onNote,
@@ -124,39 +125,20 @@ export function Reviews({
   content: StopContent;
   reviews: Review[];
   done: boolean;
+  /** 지금 그 장소에 머무는 중 (머무는 동안에도 후기 가능, 민 2026-12-15) */
+  here?: boolean;
   state: ReviewState;
   setState: (fn: (s: ReviewState) => ReviewState) => void;
   onNote: (ja: string, ko: string) => void;
 }) {
   const { lang, tx, pick: pickL } = useI18n();
-  const [pick, setPick] = useState(0);
-  const [text, setText] = useState('');
-  // 후기 사진 (최대 4장). 서버 연결 전이라 이 기기에서만 미리보기 (민 2026-12-15)
-  const [photos, setPhotos] = useState<string[]>([]);
-  const addPhotos = async () => {
-    if (photos.length >= MAX_PHOTOS) return onNote('写真は4枚までです', '사진은 4장까지예요');
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: MAX_PHOTOS - photos.length,
-      quality: 0.7,
-    });
-    if (!res.canceled) setPhotos((p) => [...p, ...res.assets.map((a) => a.uri)].slice(0, MAX_PHOTOS));
-  };
-  if (!reviews.length && !done) return null;
+  const canWrite = done || !!here;
+  if (!reviews.length && !canWrite) return null;
   const mine = state.mine[id];
   const open = state.open[id] ?? !done;
   const r = content.rating;
   const count = (r ? r.count : reviews.length) + (mine ? 1 : 0);
   const other = lang === 'ko' ? 'ja' : 'ko';
-  const labels = [
-    '',
-    tx('いまいち', '별로예요'),
-    tx('少し残念', '아쉬워요'),
-    tx('まあまあ', '괜찮아요'),
-    tx('よかった', '좋아요'),
-    tx('最高！', '최고예요'),
-  ];
   return (
     <View style={i.cm}>
       <View style={i.cmh}>
@@ -176,7 +158,7 @@ export function Reviews({
           <Text style={i.togText}>
             {open
               ? tx('たたむ', '접기')
-              : done && !mine
+              : canWrite && !mine
                 ? tx('口コミを書く・ひらく', '후기 쓰기 · 펼치기')
                 : tx('ひらく', '펼치기')}
           </Text>
@@ -203,103 +185,189 @@ export function Reviews({
               </View>
             );
           })}
-          {mine ? (
-            <View style={i.c1}>
-              <View style={[i.fa, { backgroundColor: colors.coral }]}>
-                <Text style={i.faText}>{tx('私', '나')}</Text>
-              </View>
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text style={i.who}>
-                  {tx('わたし', '나')} <Text style={i.verified}>{tx('訪問済み', '방문 인증')}</Text>
-                </Text>
-                <Stars n={mine.stars} size={11} />
-                <Text style={i.tx}>{mine.text}</Text>
-                {mine.photos?.length ? (
-                  <View style={i.phRow}>
-                    {mine.photos.map((u) => (
-                      <Image key={u} source={{ uri: u }} style={i.ph} />
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            </View>
-          ) : done ? (
-            <>
-              <View style={i.pick}>
-                <Text style={i.pickLabel}>{tx('評価', '별점')}</Text>
-                {[1, 2, 3, 4, 5].map((k) => (
-                  <Pressable key={k} onPress={() => setPick(k)} hitSlop={4}>
-                    <Ionicons name="star" size={24} color={pick >= k ? '#f2a20c' : '#d5dae0'} />
-                  </Pressable>
-                ))}
-                <Text style={i.pickHint}>{pick ? labels[pick] : tx('押して点数をつける', '눌러서 점수 주기')}</Text>
-              </View>
-              {photos.length ? (
-                <View style={i.phRow} testID="review-photos">
-                  {photos.map((u) => (
-                    <View key={u}>
-                      <Image source={{ uri: u }} style={i.ph} />
-                      <Pressable
-                        style={i.phX}
-                        hitSlop={6}
-                        onPress={() => setPhotos((p) => p.filter((x) => x !== u))}
-                        accessibilityLabel={tx('写真を外す', '사진 빼기')}
-                      >
-                        <Ionicons name="close" size={12} color="#fff" />
-                      </Pressable>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-              <View style={i.cin}>
-                <Pressable
-                  style={i.cam}
-                  onPress={addPhotos}
-                  accessibilityLabel={tx('写真を追加', '사진 추가')}
-                  testID="review-photo"
-                >
-                  <Ionicons name="camera-outline" size={20} color={colors.navy} />
-                  {photos.length ? <Text style={i.camN}>{photos.length}</Text> : null}
-                </Pressable>
-                <TextInput
-                  style={i.input}
-                  value={text}
-                  onChangeText={setText}
-                  multiline
-                  maxLength={500}
-                  placeholder={tx('スタンプを押した場所に、ひとこと口コミ', '도장 찍은 곳, 한 줄 후기 남기기')}
-                  placeholderTextColor="#9aa3ad"
-                />
-                <Pressable
-                  style={i.send}
-                  onPress={() => {
-                    if (!pick) return onNote('先に星をつけてください', '별점을 먼저 눌러 주세요');
-                    if (!text.trim() && !photos.length)
-                      return onNote('ひとこと書くか写真を追加してください', '한 줄 쓰거나 사진을 추가해 주세요');
-                    setState((s) => ({
-                      ...s,
-                      mine: { ...s.mine, [id]: { text: text.trim(), stars: pick, photos } },
-                    }));
-                    // 로그인 + 서버 연결돼 있으면 저장 (아니면 아무 일 없음). 사진 업로드는 아직 준비 중
-                    addReview({ place_id: id, stars: pick, body: text.trim(), lang });
-                    onNote(
-                      '口コミありがとう！公開は準備中で、いまはこの端末だけに表示されます',
-                      '후기 고마워요! 공개 기능은 준비 중이라 지금은 이 기기에서만 보여요',
-                    );
-                  }}
-                >
-                  <Text style={i.sendText}>{tx('投稿', '남기기')}</Text>
-                </Pressable>
-              </View>
-            </>
-          ) : (
-            <Text style={i.mineHint}>
-              {tx('到着してスタンプを押すと口コミを書けます', '도착해서 도장을 찍으면 후기를 남길 수 있어요')}
-            </Text>
-          )}
+          <MyReview id={id} canWrite={canWrite} state={state} setState={setState} onNote={onNote} />
         </>
       ) : null}
     </View>
+  );
+}
+
+/**
+ * 내 후기: 쓰기 · 고치기 · 지우기 (일정 카드 아래와 장소 상세 페이지에서 같이 써요, 민 2026-12-15)
+ * canWrite = 도장을 찍었거나 지금 그 장소에 머무는 중
+ */
+export function MyReview({
+  id,
+  canWrite,
+  state,
+  setState,
+  onNote,
+}: {
+  id: string;
+  canWrite: boolean;
+  state: ReviewState;
+  setState: (fn: (s: ReviewState) => ReviewState) => void;
+  onNote: (ja: string, ko: string) => void;
+}) {
+  const { lang, tx } = useI18n();
+  const mine = state.mine[id];
+  const [editing, setEditing] = useState(false);
+  const [pick, setPick] = useState(0);
+  const [text, setText] = useState('');
+  // 후기 사진 (최대 4장). 서버 연결 전이라 이 기기에서만 미리보기
+  const [photos, setPhotos] = useState<string[]>([]);
+  const labels = [
+    '',
+    tx('いまいち', '별로예요'),
+    tx('少し残念', '아쉬워요'),
+    tx('まあまあ', '괜찮아요'),
+    tx('よかった', '좋아요'),
+    tx('最高！', '최고예요'),
+  ];
+  const addPhotos = async () => {
+    if (photos.length >= MAX_PHOTOS) return onNote('写真は4枚までです', '사진은 4장까지예요');
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: MAX_PHOTOS - photos.length,
+      quality: 0.7,
+    });
+    if (!res.canceled) setPhotos((p) => [...p, ...res.assets.map((a) => a.uri)].slice(0, MAX_PHOTOS));
+  };
+  const startEdit = () => {
+    if (!mine) return;
+    setPick(mine.stars);
+    setText(mine.text);
+    setPhotos(mine.photos ?? []);
+    setEditing(true);
+  };
+  const remove = () => {
+    setState((s) => {
+      const m = { ...s.mine };
+      delete m[id];
+      return { ...s, mine: m };
+    });
+    removeReview(id);
+    setEditing(false);
+    setPick(0);
+    setText('');
+    setPhotos([]);
+    onNote('口コミを削除しました', '후기를 지웠어요');
+  };
+  const submit = () => {
+    if (!pick) return onNote('先に星をつけてください', '별점을 먼저 눌러 주세요');
+    if (!text.trim() && !photos.length)
+      return onNote('ひとこと書くか写真を追加してください', '한 줄 쓰거나 사진을 추가해 주세요');
+    setState((s) => ({ ...s, mine: { ...s.mine, [id]: { text: text.trim(), stars: pick, photos } } }));
+    // 로그인 + 서버 연결돼 있으면 저장 (아니면 아무 일 없음). 사진 업로드는 아직 준비 중
+    addReview({ place_id: id, stars: pick, body: text.trim(), lang });
+    if (editing) {
+      setEditing(false);
+      return onNote('口コミを直しました', '후기를 고쳤어요');
+    }
+    onNote(
+      '口コミありがとう！公開は準備中で、いまはこの端末だけに表示されます',
+      '후기 고마워요! 공개 기능은 준비 중이라 지금은 이 기기에서만 보여요',
+    );
+  };
+
+  if (mine && !editing)
+    return (
+      <View style={i.c1} testID="my-review">
+        <View style={[i.fa, { backgroundColor: colors.coral }]}>
+          <Text style={i.faText}>{tx('私', '나')}</Text>
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <View style={i.mineHead}>
+            <Text style={[i.who, { flex: 1 }]}>
+              {tx('わたし', '나')} <Text style={i.verified}>{tx('訪問済み', '방문 인증')}</Text>
+            </Text>
+            <Pressable onPress={startEdit} hitSlop={6} testID="review-edit">
+              <Text style={i.mineAct}>{tx('編集', '수정')}</Text>
+            </Pressable>
+            <Pressable onPress={remove} hitSlop={6} testID="review-delete">
+              <Text style={[i.mineAct, { color: colors.coralDark }]}>{tx('削除', '삭제')}</Text>
+            </Pressable>
+          </View>
+          <Stars n={mine.stars} size={11} />
+          {mine.text ? <Text style={i.tx}>{mine.text}</Text> : null}
+          {mine.photos?.length ? (
+            <View style={i.phRow}>
+              {mine.photos.map((u) => (
+                <Image key={u} source={{ uri: u }} style={i.ph} />
+              ))}
+            </View>
+          ) : null}
+        </View>
+      </View>
+    );
+  if (!canWrite)
+    return (
+      <Text style={i.mineHint}>
+        {tx(
+          'この場所に着いたら（またはスタンプを押したら）口コミを書けます',
+          '이곳에 도착하면 (또는 도장을 찍으면) 후기를 남길 수 있어요',
+        )}
+      </Text>
+    );
+  return (
+    <>
+      <View style={i.pick}>
+        <Text style={i.pickLabel}>{tx('評価', '별점')}</Text>
+        {[1, 2, 3, 4, 5].map((k) => (
+          <Pressable key={k} onPress={() => setPick(k)} hitSlop={4}>
+            <Ionicons name="star" size={24} color={pick >= k ? '#f2a20c' : '#d5dae0'} />
+          </Pressable>
+        ))}
+        <Text style={i.pickHint}>{pick ? labels[pick] : tx('押して点数をつける', '눌러서 점수 주기')}</Text>
+      </View>
+      {photos.length ? (
+        <View style={i.phRow} testID="review-photos">
+          {photos.map((u) => (
+            <View key={u}>
+              <Image source={{ uri: u }} style={i.ph} />
+              <Pressable
+                style={i.phX}
+                hitSlop={6}
+                onPress={() => setPhotos((p) => p.filter((x) => x !== u))}
+                accessibilityLabel={tx('写真を外す', '사진 빼기')}
+              >
+                <Ionicons name="close" size={12} color="#fff" />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <View style={i.cin}>
+        <Pressable
+          style={i.cam}
+          onPress={addPhotos}
+          accessibilityLabel={tx('写真を追加', '사진 추가')}
+          testID="review-photo"
+        >
+          <Ionicons name="camera-outline" size={20} color={colors.navy} />
+          {photos.length ? <Text style={i.camN}>{photos.length}</Text> : null}
+        </Pressable>
+        <TextInput
+          style={i.input}
+          value={text}
+          onChangeText={setText}
+          multiline
+          maxLength={500}
+          placeholder={tx('この場所に、ひとこと口コミ', '이곳에 한 줄 후기 남기기')}
+          placeholderTextColor="#9aa3ad"
+          testID="review-text"
+        />
+        <Pressable style={i.send} onPress={submit} testID="review-send">
+          <Text style={i.sendText}>{editing ? tx('保存', '저장') : tx('投稿', '남기기')}</Text>
+        </Pressable>
+      </View>
+      {editing ? (
+        <Pressable onPress={() => setEditing(false)} hitSlop={6} style={{ alignSelf: 'flex-end' }}>
+          <Text style={i.mineAct}>{tx('キャンセル', '취소')}</Text>
+        </Pressable>
+      ) : null}
+    </>
   );
 }
 
@@ -416,5 +484,7 @@ const i = StyleSheet.create({
   },
   send: { backgroundColor: colors.coral, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center' },
   sendText: { color: '#fff', fontWeight: '900', fontSize: 13 },
+  mineHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  mineAct: { fontSize: 12, fontWeight: '800', color: colors.sub },
   mineHint: { fontSize: 12, color: colors.sub, backgroundColor: colors.bg, borderRadius: 10, padding: 10 },
 });

@@ -226,6 +226,8 @@ interface Props {
   branch?: boolean;
   /** 장소 이름을 누르면 세부창 */
   onOpen: () => void;
+  /** 카드 길게 누르기 (함께/나만 바꾸기) */
+  onLong?: () => void;
   /** 카드 테두리 안 아래쪽에 붙는 내용 (여행자 후기) */
   footer?: ReactNode;
   /** 이름 뒤 태그 (친구가 넣은 일정 등) */
@@ -280,6 +282,7 @@ export function StopCard({
   flash,
   branch,
   onOpen,
+  onLong,
   footer,
   nameTag,
   below,
@@ -340,7 +343,14 @@ export function StopCard({
           },
         ]}
       >
-        <View style={[styles.main, past && styles.mainPast]}>
+        {/* 카드 어디를 눌러도 상세 페이지 (민 2026-12-15, 전에는 제목만) */}
+        <Pressable
+          style={[styles.main, past && styles.mainPast]}
+          onPress={onOpen}
+          onLongPress={onLong}
+          delayLongPress={550}
+          testID="card-open"
+        >
           {art ? (
             <View style={styles.icon}>
               <Image source={art} style={[styles.artImg, past && styles.artPast]} />
@@ -372,12 +382,7 @@ export function StopCard({
                 </Text>
               </View>
             ) : null}
-            <Text
-              style={[styles.name, past && styles.namePast]}
-              numberOfLines={past ? 1 : 2}
-              onPress={onOpen}
-              suppressHighlighting
-            >
+            <Text style={[styles.name, past && styles.namePast]} numberOfLines={past ? 1 : 2} suppressHighlighting>
               {pick(content.name)}
               {flash ? <Text style={styles.flashTag}> {tx(' いま追加 ', ' 방금 추가 ')} </Text> : null}
             </Text>
@@ -437,7 +442,7 @@ export function StopCard({
               />
             </Animated.View>
           ) : null}
-        </View>
+        </Pressable>
         {footer}
       </Animated.View>
     </View>
@@ -468,7 +473,14 @@ const styles = StyleSheet.create({
   mainPast: { backgroundColor: '#eef0f2' },
   artImg: { width: '100%', height: '100%' },
   artPast: { opacity: 0.5, filter: 'grayscale(1)' },
-  icon: { width: 40, height: 40, borderRadius: 11, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   timeCol: { width: 58, paddingTop: 9 },
   time: { fontSize: 16, fontWeight: '800', color: colors.navy, fontVariant: ['tabular-nums'] },
   delta: { fontSize: 11, fontWeight: '700', marginTop: 2 },

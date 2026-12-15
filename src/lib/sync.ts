@@ -182,11 +182,19 @@ export async function addStamp(s: {
   quiet(db.from('stamps').insert(s), 'stamp');
 }
 
-/** 도장이 있는 장소에만 쓸 수 있어요 (서버 규칙) */
+/** 도장을 찍었거나 지금 머무는 장소에만 쓸 수 있어요 (서버 규칙 can_review). 같은 장소는 고치기(upsert) */
 export async function addReview(r: { place_id: string; stars: number; body?: string; lang?: string }) {
   const db = await ready();
   if (!db) return;
   quiet(db.from('reviews').upsert(r, { onConflict: 'user_id,place_id' }), 'review');
+}
+
+export async function removeReview(place_id: string) {
+  const db = await ready();
+  if (!db) return;
+  const uid = await currentUserId();
+  if (!uid) return;
+  quiet(db.from('reviews').delete().eq('user_id', uid).eq('place_id', place_id), 'review delete');
 }
 
 /* ── 푸시 토큰 ──────────────────────────────────── */

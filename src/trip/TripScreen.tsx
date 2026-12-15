@@ -63,7 +63,7 @@ import {
   type TripType,
 } from './Group';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
-import { AiBox, AlertBox, Reviews, type ReviewState } from './Inline';
+import { AiBox, AlertBox, MyReview, Reviews, type ReviewState } from './Inline';
 import { EmptyGallery } from './EmptyStates';
 import { FoodCard, FoodSheet, FriendsCard, foodState, type FoodState } from './Food';
 import { MapOverlay } from './MapOverlay';
@@ -548,6 +548,10 @@ export function TripScreen() {
     return null;
   };
   const place = placeFor(sheet);
+  // 후기를 쓸 수 있는 곳: 지금 머무는 곳 또는 도장 찍은 곳 (민 2026-12-15)
+  const reviewable = (id: string) =>
+    (trip.cur?.id === id && trip.here) ||
+    trip.timelines.some((tl, d) => tl.stops.some((x, k) => x.stop.id === id && statusOf(d, k) === 'done'));
 
   // ---- 그리기 ----
   const renderDay = (d: number) => {
@@ -611,6 +615,7 @@ export function TripScreen() {
                   </>
                 }
                 below={below}
+                onLong={() => setSheet({ type: 'pv', id })}
                 onOpen={() => {
                   if (!/^(ap|lug|co|h1|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
                 }}
@@ -621,6 +626,7 @@ export function TripScreen() {
                       content={c}
                       reviews={DETAILS[id]?.reviews ?? []}
                       done={done}
+                      here={isCur && trip.here}
                       state={rv}
                       setState={setRv}
                       onNote={note}
@@ -1252,6 +1258,11 @@ export function TripScreen() {
           content={place.content}
           detail={place.detail}
           onClose={() => setSheet(null)}
+          mine={
+            sheet?.type === 'place' ? (
+              <MyReview id={sheet.id} canWrite={reviewable(sheet.id)} state={rv} setState={setRv} onNote={note} />
+            ) : undefined
+          }
         />
       ) : null}
 

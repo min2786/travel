@@ -49,6 +49,7 @@ export type RouteLeg = {
   steps?: string[];
 };
 /** 길찾기 (TMAP / ODsay) → 미니 내비 단계 */
+// 지금은 앱에서 부르지 않아요 (민 2026-12-15): 길 안내는 네이버 지도로 넘기고(무료), 미니 내비는 무료 공공데이터로. TMAP·ODsay는 단가 확인 뒤 켜요
 export const route = (
   from: { lat: number; lng: number; name?: string },
   to: { lat: number; lng: number; name?: string },

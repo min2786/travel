@@ -930,4 +930,12 @@ export const EN: Record<string, string> = {
  "写真を追加": "Add photos",
  "ひとこと書くか写真を追加してください": "Write a line or add a photo",
  "口コミありがとう！公開は準備中で、いまはこの端末だけに表示されます": "Thanks for the review! Publishing is coming soon; for now it shows only on this device.",
+ "口コミを削除しました": "Review deleted",
+ "口コミを直しました": "Review updated",
+ "編集": "Edit",
+ "削除": "Delete",
+ "保存": "Save",
+ "この場所に着いたら（またはスタンプを押したら）口コミを書けます": "You can write a review once you arrive here (or get its stamp)",
+ "この場所に、ひとこと口コミ": "A short review of this place",
+ "LINEで送る": "Send on LINE",
 };
