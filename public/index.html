@@ -20,8 +20,10 @@
       #root {
         display: flex;
         height: 100%;
+        height: var(--app-h, 100dvh);
         flex: 1;
       }
+      html, body { height: var(--app-h, 100dvh); }
     </style>
       <style id="boot-style">
       /* JS 가 내려받아지는 동안 빈 흰 화면 대신 보이는 첫 화면 (React 가 뜨면 #root 안이 바뀌며 사라져요) */
@@ -33,6 +35,27 @@
       @keyframes bootpulse { 50% { transform: scale(0.94); } }
       @keyframes bootbar { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
     </style>
+    <script>
+      // 소셜 로그인 화면에서 뒤로/취소로 돌아오면 iOS 가 예전 화면 높이를 그대로 써서 아래가 비어요.
+      // 실제 보이는 높이(innerHeight)로 다시 맞추고 RN 쪽에도 resize 를 알려요.
+      (function () {
+        function fit() {
+          document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
+          if (window.scrollY) window.scrollTo(0, 0);
+        }
+        function refit() {
+          fit();
+          setTimeout(function () { fit(); window.dispatchEvent(new Event('resize')); }, 120);
+          setTimeout(function () { fit(); window.dispatchEvent(new Event('resize')); }, 600);
+        }
+        fit();
+        window.addEventListener('resize', fit);
+        window.addEventListener('orientationchange', refit);
+        window.addEventListener('pageshow', refit);
+        window.addEventListener('focus', refit);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) refit(); });
+      })();
+    </script>
   </head>
   <body>
     <noscript> You need to enable JavaScript to run this app. </noscript>

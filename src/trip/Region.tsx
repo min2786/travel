@@ -858,9 +858,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
 
   return (
     <View style={[StyleSheet.absoluteFill, r.wrap]} testID="region">
-      <View style={[r.head, { paddingTop: insets.top + 52 }]}>
+      <View style={[r.head, { paddingTop: insets.top > 0 ? insets.top + 44 : 52 }]}>
         {step > 1 ? (
-          <Pressable style={[r.back, { top: insets.top + 10 }]} onPress={() => setStep((x) => x - 1)} hitSlop={8}>
+          <Pressable style={[r.back, { top: insets.top > 0 ? insets.top + 4 : 10 }]} onPress={() => setStep((x) => x - 1)} hitSlop={8}>
             <Ionicons name="chevron-back" size={26} color={NAVY} />
           </Pressable>
         ) : null}
