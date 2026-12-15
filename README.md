@@ -4,30 +4,72 @@
 
 지금 들어 있는 것: **여행 모드 첫 화면** (대구 1박 2일 샘플 데이터, 일본어 기본 · 한국어 전환).
 
-## 아이폰(Expo Go)에서 열어 보기
+## 아이폰(Expo Go)에서 열어 보기 (Windows)
 
 Mac 이 없어도 돼요. Windows 컴퓨터와 아이폰만 있으면 돼요.
 
-### 처음 한 번만 준비
+> 아래 회색 상자 안의 **명령 한 줄씩**만 복사해서 붙여 넣고 Enter 를 눌러요.
+> 상자 위아래의 ```` ``` ```` 같은 기호는 복사하지 마세요.
 
-1. 컴퓨터에 [Node.js LTS](https://nodejs.org/ja) 를 설치해요 (설치 프로그램에서 계속 "Next").
-2. 컴퓨터에 [Git](https://git-scm.com/download/win) 을 설치해요.
-3. 아이폰 App Store 에서 **Expo Go** 를 설치하고 로그인해요 (완료).
+### 1. 처음 한 번만 준비
 
-### 실행
+1. **Node.js** 설치: [nodejs.org](https://nodejs.org/ko) 에서 "LTS" 를 내려받아 설치 (계속 "Next").
+2. **Git** 설치: [git-scm.com/download/win](https://git-scm.com/download/win) 에서 내려받아 설치 (설정은 바꾸지 말고 계속 "Next").
+3. 설치가 끝나면 **열려 있던 PowerShell 창을 모두 닫아요** (새로 열어야 git 이 인식돼요).
+4. 시작 메뉴에서 **PowerShell** 을 검색해 그냥 클릭해서 열어요 ("관리자 권한으로 실행" 아님).
+5. 아래 명령을 붙여 넣고 Enter. 물어보면 `Y` 를 누르고 Enter.
+   (npm 실행이 막혀 있는 Windows 기본 설정을 내 계정에서만 풀어 줘요.)
 
-컴퓨터에서 "명령 프롬프트"(또는 PowerShell)를 열고 한 줄씩 입력해요.
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
 
-```bash
+6. 아이폰 App Store 에서 **Expo Go** 를 설치하고 로그인 (완료).
+
+### 2. 코드 받기 (처음 한 번)
+
+PowerShell 에서 한 줄씩 입력해요.
+
+```powershell
+cd $HOME\Documents
 git clone https://github.com/min2786/travel.git
 cd travel
+git checkout claude/project-thread-4ufk19
+npm install
+```
+
+- `git checkout ...` 줄은 PR 이 아직 머지되기 전이라 필요해요. 머지된 뒤에는 이 줄을 빼도 돼요.
+- `npm install` 은 1~3분 걸려요. 노란 `WARN` 글자는 무시해도 돼요.
+
+### 3. 실행 (볼 때마다)
+
+```powershell
+cd $HOME\Documents\travel
+npx expo start
+```
+
+- 처음엔 `Ok to proceed? (y)` 라고 물으면 `y` 후 Enter. Windows 방화벽 창이 뜨면 **허용**.
+- 화면에 QR 코드가 나오면, 아이폰 **기본 카메라 앱**으로 QR 을 찍고 뜨는 알림을 눌러요. Expo Go 에서 앱이 열려요.
+- 컴퓨터와 아이폰이 **같은 와이파이**여야 해요. 안 열리면 `Ctrl + C` 로 끄고 `npx expo start --tunnel` 로 다시 실행해요.
+- 끄려면 PowerShell 에서 `Ctrl + C`.
+
+### 최신 코드로 바꾸기
+
+```powershell
+cd $HOME\Documents\travel
+git pull
 npm install
 npx expo start
 ```
 
-- 화면에 QR 코드가 나오면, 아이폰 **기본 카메라 앱**으로 QR 을 찍고 뜨는 알림을 눌러요. Expo Go 에서 앱이 열려요.
-- 컴퓨터와 아이폰이 **같은 와이파이**여야 해요. 회사·카페 와이파이라 안 열리면 `npx expo start --tunnel` 로 실행해요.
-- 코드를 고치면 아이폰 화면이 저절로 바뀌어요. 끄려면 명령 창에서 `Ctrl + C`.
+### 자주 나오는 오류
+
+| 오류 문구 | 해결 |
+| --- | --- |
+| `'git' 용어가 ... 인식되지 않습니다` | Git 설치 후 PowerShell 창을 닫고 새로 열기 |
+| `스크립트를 실행할 수 없으므로 ... npm.ps1` | 1번의 `Set-ExecutionPolicy` 명령 실행 |
+| `C:\WINDOWS\system32\travel 경로는 존재하지 않으므로` | 관리자 권한 창이에요. 일반 PowerShell 로 열고 `cd $HOME\Documents` 부터 |
+| `'ash' 용어가 ... 인식되지 않습니다` | 상자 위아래의 기호 줄까지 복사한 것. 명령 줄만 복사 |
 
 ### 화면에서 해 볼 것
 
