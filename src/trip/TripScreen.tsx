@@ -168,8 +168,12 @@ export function TripScreen() {
     firstRun.current = true;
     setLogin('');
   };
+  // 첫 실행 여부를 읽는 동안은 크림색으로 가려요 (안 가리면 메인 화면이 잠깐 보였다가 로그인이 떠요)
+  const [booting, setBooting] = useState(true);
   useEffect(() => {
-    AsyncStorage.getItem('firstRunDone').then((v) => v !== '1' && startFirstRun());
+    AsyncStorage.getItem('firstRunDone')
+      .then((v) => v !== '1' && startFirstRun())
+      .finally(() => setBooting(false));
   }, []);
   const afterLogin = useRef<(() => void) | null>(null);
   const [coEdit, setCoEdit] = useState(false);
@@ -1297,6 +1301,7 @@ export function TripScreen() {
 
       {login !== null ? (
         <LoginOverlay
+          instant={firstRun.current}
           reason={login || undefined}
           onLogin={async (p, email) => {
             const r = await signIn(p, email);
@@ -1312,7 +1317,12 @@ export function TripScreen() {
             }
             if (!r.demo) registerPush();
             trip.setUser(p);
-            setLogin(null);
+            // 첫 실행: 지역 고르기를 바로 위에 띄우고, 로그인 화면은 그 밑에서 조금 뒤에 닫아요
+            // (먼저 닫으면 0.5초 동안 메인 일정 화면이 비쳐 보였어요)
+            if (firstRun.current) {
+              setRegion(true);
+              setTimeout(() => setLogin(null), 450);
+            } else setLogin(null);
             note(
               `${p === 'mail' ? 'メール' : p}でログインしました・旅程を保存しました`,
               `${p === 'mail' ? '메일' : p}(으)로 로그인했어요 · 일정이 저장됐어요`,
@@ -1320,12 +1330,13 @@ export function TripScreen() {
             const f = afterLogin.current;
             afterLogin.current = null;
             if (f) setTimeout(f, 500);
-            if (firstRun.current) setTimeout(() => setRegion(true), 500);
           }}
           onSkip={() => {
-            setLogin(null);
             afterLogin.current = null;
-            if (firstRun.current) setTimeout(() => setRegion(true), 350);
+            if (firstRun.current) {
+              setRegion(true);
+              setTimeout(() => setLogin(null), 450);
+            } else setLogin(null);
             note('おためしモード・保存するにはログインしてください', '둘러보기 모드 · 저장하려면 로그인해 주세요');
           }}
         />
@@ -1345,6 +1356,8 @@ export function TripScreen() {
           }}
         />
       ) : null}
+
+      {booting ? <View style={[StyleSheet.absoluteFill, { backgroundColor: '#fff7f2', zIndex: 999 }]} /> : null}
 
       {lpAlert ? (
         <IosLocAlert

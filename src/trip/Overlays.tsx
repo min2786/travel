@@ -33,9 +33,10 @@ import { colors } from '../ui/theme';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { GpsBadge, Stamp } from './Feedback';
 
-function useFadeIn() {
-  const v = useRef(new Animated.Value(0)).current;
+function useFadeIn(instant = false) {
+  const v = useRef(new Animated.Value(instant ? 1 : 0)).current;
   useEffect(() => {
+    if (instant) return;
     Animated.timing(v, { toValue: 1, duration: 240, useNativeDriver: true }).start();
   }, [v]);
   return v;
@@ -154,7 +155,10 @@ export function LoginOverlay({
   reason,
   onLogin,
   onSkip,
+  instant,
 }: {
+  /** 첫 실행: 페이드 없이 바로 (페이드 중에 뒤의 메인 화면이 비쳐 보였어요) */
+  instant?: boolean;
   reason?: string;
   onLogin: (p: Provider, email?: string) => void;
   onSkip: () => void;
@@ -167,7 +171,7 @@ export function LoginOverlay({
   const { width: winW, height: winH } = useWindowDimensions();
   const heroH = Math.round(winH * 0.5);
   const imgH = Math.max(heroH, (winW * 1846) / 852);
-  const v = useFadeIn();
+  const v = useFadeIn(instant);
   const light = (p: Provider) => p === 'Google' || p === 'mail';
   const btn = (p: Provider, label: string) => (
     <Pressable

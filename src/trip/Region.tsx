@@ -32,6 +32,7 @@ const REGION_ART: Record<string, number> = {
   daegu: require('../../assets/regions/daegu.jpg'),
   gyeongju: require('../../assets/regions/gyeongju.jpg'),
   busan: require('../../assets/regions/busan.jpg'),
+  daejeon: require('../../assets/regions/daejeon.jpg'),
 };
 /* eslint-enable @typescript-eslint/no-require-imports */
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -110,8 +111,8 @@ export const REGIONS: {
 ];
 
 /** 오른쪽 56% 그림, 왼쪽 가장자리는 큰 타원 곡선(가운데 오른쪽 끝·60% 아래, 반지름 0.845w × 0.825h) */
-const ART_ANCHOR: Record<string, number> = { daegu: 0.8, seoul: 0.84 };
-function RegionArt({ id }: { id: string }) {
+const ART_ANCHOR: Record<string, number> = { daegu: 0.8, seoul: 0.84, daejeon: 0.84 };
+function RegionArt({ id, dim }: { id: string; dim?: boolean }) {
   const [sz, setSz] = useState({ w: 0, h: 0 });
   const { w, h } = sz;
   const iw = (h * 760) / 240;
@@ -119,7 +120,7 @@ function RegionArt({ id }: { id: string }) {
   const cid = `rgclip-${id}`;
   return (
     <View
-      style={r.artWrap}
+      style={[r.artWrap, dim && { opacity: 0.55 }]}
       pointerEvents="none"
       onLayout={(e) => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
@@ -435,7 +436,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
             accessibilityState={{ disabled: true }}
             testID={`region-${g.id}`}
           >
-            <SoonArt />
+            {REGION_ART[g.id] ? <RegionArt id={g.id} dim /> : <SoonArt />}
             <Text style={[r.name, { color: '#8a939c' }]}>
               {pick(g.name)}
               {'  '}
