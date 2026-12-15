@@ -126,3 +126,17 @@ export async function currentUserId(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   return data.session?.user.id ?? null;
 }
+
+/** 이미 로그인돼 있으면 어떤 방법으로 했는지 (웹은 Google 등에서 돌아온 뒤 이걸로 알아요). 없으면 null */
+export async function currentProvider(): Promise<AuthProvider | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  const u = data.session?.user;
+  if (!u) return null;
+  const p = String(u.app_metadata?.provider ?? '');
+  if (p === 'google') return 'Google';
+  if (p === 'apple') return 'Apple';
+  if (p === 'kakao') return 'Kakao';
+  if (p.includes('line')) return 'LINE';
+  return 'mail';
+}

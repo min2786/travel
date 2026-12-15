@@ -67,7 +67,7 @@ import { AiBox, AlertBox, MyReview, Reviews, type ReviewState } from './Inline';
 import { EmptyGallery } from './EmptyStates';
 import { FoodCard, FoodSheet, FriendsCard, foodState, type FoodState } from './Food';
 import { MapOverlay } from './MapOverlay';
-import { signIn, signOut } from '../lib/auth';
+import { currentProvider, signIn, signOut } from '../lib/auth';
 import { registerPush } from '../lib/push';
 import { loadLang, saveLang } from '../lib/sync';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
@@ -181,8 +181,22 @@ export function TripScreen() {
   // 첫 실행 여부를 읽는 동안은 크림색으로 가려요 (안 가리면 메인 화면이 잠깐 보였다가 로그인이 떠요)
   const [booting, setBooting] = useState(true);
   useEffect(() => {
-    AsyncStorage.getItem('firstRunDone')
-      .then((v) => v !== '1' && startFirstRun())
+    // 웹은 Google·카카오 로그인 화면에 갔다가 돌아오면 페이지가 새로 열려요: 세션이 있으면 로그인 화면은 건너뛰어요
+    Promise.all([AsyncStorage.getItem('firstRunDone'), currentProvider().catch(() => null)])
+      .then(([v, prov]) => {
+        if (prov) {
+          trip.setUser(prov);
+          loadLang().then((l) => (l ? setLang(l) : saveLang(lang)));
+          if (v !== '1') {
+            firstRun.current = true;
+            setRegion(true);
+          }
+          note(
+            `${prov === 'mail' ? 'メール' : prov}でログインしました`,
+            `${prov === 'mail' ? '메일' : prov}(으)로 로그인했어요`,
+          );
+        } else if (v !== '1') startFirstRun();
+      })
       .finally(() => setBooting(false));
   }, []);
   const afterLogin = useRef<(() => void) | null>(null);

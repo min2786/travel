@@ -940,4 +940,5 @@ export const EN: Record<string, string> = {
  "LINEで送る": "Send on LINE",
  "NAVERマップで道案内を開きました": "Opened directions in NAVER Map",
  "NAVERマップ(Web)で道案内を開きました": "Opened directions in NAVER Map (web)",
+ "{}でログインしました": "Logged in with {0}",
 };
