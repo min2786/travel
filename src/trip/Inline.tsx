@@ -71,7 +71,9 @@ export function AiBox({
                 <View style={[i.tag, o.tone === 'y' && { backgroundColor: '#f2b632' }]}>
                   <Text style={i.tagText}>{pick(o.tag)}</Text>
                 </View>
-                <View style={[i.chk, on && i.chkOn]}>{on ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}</View>
+                <View style={[i.chk, on && i.chkOn]}>
+                  {on ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
+                </View>
               </Pressable>
             );
           })}
@@ -131,7 +133,14 @@ export function Reviews({
   const r = content.rating;
   const count = (r ? r.count : reviews.length) + (mine ? 1 : 0);
   const other = lang === 'ja' ? 'ko' : 'ja';
-  const labels = ['', tx('いまいち', '별로예요'), tx('少し残念', '아쉬워요'), tx('まあまあ', '괜찮아요'), tx('よかった', '좋아요'), tx('最高!', '최고예요')];
+  const labels = [
+    '',
+    tx('いまいち', '별로예요'),
+    tx('少し残念', '아쉬워요'),
+    tx('まあまあ', '괜찮아요'),
+    tx('よかった', '좋아요'),
+    tx('最高!', '최고예요'),
+  ];
   return (
     <View style={i.cm}>
       <View style={i.cmh}>
@@ -149,7 +158,11 @@ export function Reviews({
           onPress={() => setState((s) => ({ ...s, open: { ...s.open, [id]: !open } }))}
         >
           <Text style={i.togText}>
-            {open ? tx('たたむ', '접기') : done && !mine ? tx('口コミを書く・ひらく', '후기 쓰기 · 펼치기') : tx('ひらく', '펼치기')}
+            {open
+              ? tx('たたむ', '접기')
+              : done && !mine
+                ? tx('口コミを書く・ひらく', '후기 쓰기 · 펼치기')
+                : tx('ひらく', '펼치기')}
           </Text>
         </Pressable>
       </View>
@@ -161,7 +174,8 @@ export function Reviews({
             const up = ((c.name.length * 7 + ci * 5) % 26) + 6;
             const down = ci % 3;
             const city = CITIES[(c.name.length + ci) % CITIES.length];
-            const vote = (t: 'u' | 'd') => setState((s) => ({ ...s, votes: { ...s.votes, [vk]: s.votes[vk] === t ? null : t } }));
+            const vote = (t: 'u' | 'd') =>
+              setState((s) => ({ ...s, votes: { ...s.votes, [vk]: s.votes[vk] === t ? null : t } }));
             return (
               <View key={ci} style={i.c1}>
                 <View style={[i.fa, { backgroundColor: c.color }]}>
@@ -229,7 +243,10 @@ export function Reviews({
                     if (!pick) return onNote('先に星をつけてください', '별점을 먼저 눌러 주세요');
                     if (!text.trim()) return;
                     setState((s) => ({ ...s, mine: { ...s.mine, [id]: { text: text.trim(), stars: pick } } }));
-                    onNote('口コミありがとう!次の旅行者の大きな助けになります', '후기 고마워요! 다음 여행자에게 큰 도움이 돼요');
+                    onNote(
+                      '口コミありがとう!次の旅行者の大きな助けになります',
+                      '후기 고마워요! 다음 여행자에게 큰 도움이 돼요',
+                    );
                   }}
                 >
                   <Text style={i.sendText}>{tx('投稿', '남기기')}</Text>
@@ -253,7 +270,14 @@ const i = StyleSheet.create({
   alertText: { flex: 1, fontSize: 13, fontWeight: '700', lineHeight: 19 },
   ai: { backgroundColor: colors.navy, borderRadius: 18, padding: 14, marginTop: 8, gap: 10 },
   aiHead: { flexDirection: 'row', gap: 10 },
-  spark: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.coral, alignItems: 'center', justifyContent: 'center' },
+  spark: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.coral,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   aiLabel: { color: '#f2b632', fontSize: 11.5, fontWeight: '900' },
   aiMsg: { color: '#fff', fontSize: 14, lineHeight: 20, marginTop: 3, fontWeight: '700' },
   group: { color: 'rgba(255,255,255,0.7)', fontSize: 11.5, fontWeight: '900', marginTop: 2 },
@@ -270,12 +294,34 @@ const i = StyleSheet.create({
   optOn: { backgroundColor: '#fff', borderColor: '#fff' },
   optName: { color: '#fff', fontSize: 14, fontWeight: '900' },
   optSub: { color: 'rgba(255,255,255,0.75)', fontSize: 12 },
-  evDark: { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 10, paddingHorizontal: 6, paddingBottom: 4, alignSelf: 'flex-start' },
+  evDark: {
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingBottom: 4,
+    alignSelf: 'flex-start',
+  },
   tag: { backgroundColor: '#3fae73', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   tagText: { color: '#fff', fontSize: 11, fontWeight: '900' },
-  chk: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
+  chk: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   chkOn: { backgroundColor: colors.coral, borderColor: colors.coral },
-  cm: { backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, paddingHorizontal: 14, paddingBottom: 12, gap: 10 },
+  cm: {
+    backgroundColor: '#fff',
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingTop: 12,
+    paddingHorizontal: 14,
+    paddingBottom: 12,
+    gap: 10,
+  },
   cmh: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 2 },
   avg: { fontSize: 13, fontWeight: '900', color: colors.navy, marginLeft: 4 },
   cmhText: { fontSize: 12.5, fontWeight: '700', color: colors.sub },
@@ -297,7 +343,16 @@ const i = StyleSheet.create({
   pickLabel: { fontSize: 12.5, fontWeight: '900', color: colors.navy, marginRight: 6 },
   pickHint: { fontSize: 11.5, color: colors.sub, marginLeft: 6 },
   cin: { flexDirection: 'row', gap: 6 },
-  input: { flex: 1, borderWidth: 1.5, borderColor: '#d5dae0', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: 13, color: colors.navy },
+  input: {
+    flex: 1,
+    borderWidth: 1.5,
+    borderColor: '#d5dae0',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 13,
+    color: colors.navy,
+  },
   send: { backgroundColor: colors.coral, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center' },
   sendText: { color: '#fff', fontWeight: '900', fontSize: 13 },
   mineHint: { fontSize: 12, color: colors.sub, backgroundColor: colors.bg, borderRadius: 10, padding: 10 },

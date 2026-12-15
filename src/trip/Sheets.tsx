@@ -11,6 +11,7 @@ import { fmt, type Leg } from '../engine';
 import { useI18n, type Localized } from '../i18n';
 import { Evidence } from '../ui/StopCard';
 import { colors, kindColors, kindIcons } from '../ui/theme';
+import { BrandTile, LineLogo, QrMark } from './Brand';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
 
 export const toneColors: Record<Tone, { bg: string; fg: string }> = {
@@ -461,55 +462,70 @@ export function ShareSheet({
     );
   }
 
+  // 공유 ① B안 확정 (2026-12-15): 보기만/함께 편집 세그먼트 + LINE 초대 버튼 + QR + PDF + 다른 방법
   return (
     <Sheet
       onClose={onClose}
       head={
         <SheetHead
-          icon="share-social-outline"
-          title={tx('友だちに旅程をシェア', '친구에게 일정 공유하기')}
+          icon="people-outline"
+          title={tx('だれと一緒に行く?', '누구랑 같이 갈까요?')}
           sub={tx(
-            '受け取る人はアプリがなくてもカードとPDFで見られます。',
-            '받는 사람은 앱이 없어도 카드와 PDF로 볼 수 있어요.',
+            `${title}・${TRIP_DATES[0]}–${TRIP_DATES[1].split('.')[1]}・受け取る人はアプリがなくてもカードとPDFで見られます。`,
+            `${title} · ${TRIP_DATES[0]}–${TRIP_DATES[1].split('.')[1]} · 받는 사람은 앱이 없어도 카드와 PDF로 볼 수 있어요.`,
           )}
           onClose={onClose}
         />
       }
     >
-      {card()}
+      <Text style={s.secLabel}>{tx('受け取る人ができること', '받는 사람이 할 수 있는 것')}</Text>
+      <View style={s.seg}>
+        {[false, true].map((co) => (
+          <Pressable
+            key={String(co)}
+            style={[s.segBtn, coEdit === co && s.segOn]}
+            onPress={() => setCoEdit(co)}
+            testID={co ? 'seg-co' : 'seg-view'}
+          >
+            <Text style={[s.segText, coEdit === co && s.segTextOn]}>
+              {co ? tx('一緒に編集', '함께 편집') : tx('見るだけ', '보기만')}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <Pressable style={s.lineBtn} onPress={() => onSend({ ja: 'LINE', ko: 'LINE' }, pdf)} testID="share-line">
+        <View style={s.lineLogo}>
+          <LineLogo size={32} />
+        </View>
+        <Text style={s.lineText}>{tx('LINEで招待を送る', 'LINE으로 초대 보내기')}</Text>
+      </Pressable>
+      <View style={s.qr}>
+        <QrMark />
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={s.qrT}>{tx('近くにいるならQRで', '옆에 있으면 QR로')}</Text>
+          <Text style={s.qrS}>{tx('友だちのカメラで読み取るとすぐ参加', '친구 카메라로 찍으면 바로 합류')}</Text>
+        </View>
+      </View>
       <View style={s.opt}>
         <View style={{ flex: 1 }}>
           <Text style={s.optTitle}>{tx('旅程表PDFも一緒に送る', '일정표 PDF 같이 보내기')}</Text>
-          <Text style={s.optSub}>
-            {tx('日別の時間表・地図・営業時間をPDFに', '날짜별 시간표·지도·영업시간을 PDF로 정리')}
-          </Text>
+          <Text style={s.optSub}>{tx('日別の時間表・地図・営業時間', '날짜별 시간표·지도·영업시간')}</Text>
         </View>
         <Switch value={pdf} onValueChange={setPdf} trackColor={{ true: colors.teal, false: '#d5dae0' }} />
       </View>
       {pdf ? pdfRow(() => setView('pdf')) : null}
-      <View style={s.opt}>
-        <View style={{ flex: 1 }}>
-          <Text style={s.optTitle}>{tx('友だちも一緒に編集', '친구도 함께 편집')}</Text>
-          <Text style={s.optSub}>
-            {tx(
-              '友だちがアプリを入れて招待を受けると一緒に直せます',
-              '친구가 앱을 설치하고 초대를 수락하면 같이 고쳐요',
-            )}
-          </Text>
-        </View>
-        <Switch value={coEdit} onValueChange={setCoEdit} trackColor={{ true: colors.teal, false: '#d5dae0' }} />
-      </View>
+      <Text style={[s.secLabel, { marginTop: 12 }]}>{tx('ほかの方法で送る', '다른 방법으로 보내기')}</Text>
       <View style={s.apps}>
-        {APPS.map((a, i) => (
-          <Pressable key={a.mark} style={s.app} onPress={() => onSend(i === 4 ? null : { ja: a.ja, ko: a.ko }, pdf)}>
-            <View style={[s.appIc, { backgroundColor: a.color }]}>
-              <Text style={[s.appMark, { color: a.fg ?? '#fff' }]}>{a.mark}</Text>
-            </View>
-            <Text style={s.appName} numberOfLines={1}>
-              {pick({ ja: a.ja, ko: a.ko })}
-            </Text>
-          </Pressable>
-        ))}
+        {APPS.map((a, i) =>
+          i === 0 ? null : (
+            <Pressable key={a.mark} style={s.app} onPress={() => onSend(i === 4 ? null : { ja: a.ja, ko: a.ko }, pdf)}>
+              <BrandTile i={i} />
+              <Text style={s.appName} numberOfLines={1}>
+                {pick({ ja: a.ja, ko: a.ko })}
+              </Text>
+            </Pressable>
+          ),
+        )}
       </View>
     </Sheet>
   );
@@ -598,7 +614,7 @@ const s = StyleSheet.create({
   },
   pdfIconText: { color: '#fff', fontSize: 10, fontWeight: '900' },
   apps: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-  app: { alignItems: 'center', gap: 5, width: '19%' },
+  app: { alignItems: 'center', gap: 5, width: '23%' },
   appIc: { width: 50, height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   appMark: { fontSize: 12, fontWeight: '900' },
   appName: { fontSize: 10.5, color: colors.navy, fontWeight: '700' },
@@ -643,6 +659,40 @@ const s = StyleSheet.create({
   joinRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#d8dce1' },
   joinT: { fontSize: 14.5, fontWeight: '700', color: colors.navy },
   joinD: { fontSize: 12, color: '#8a939c' },
+  secLabel: { fontSize: 12, fontWeight: '800', color: colors.sub, marginTop: 2, marginBottom: 6 },
+  seg: { flexDirection: 'row', backgroundColor: '#f2f4f6', borderRadius: 12, padding: 3, marginBottom: 12 },
+  segBtn: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10 },
+  segOn: {
+    backgroundColor: '#fff',
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  segText: { fontSize: 13.5, fontWeight: '800', color: colors.sub },
+  segTextOn: { color: colors.navy, fontWeight: '900' },
+  lineBtn: {
+    height: 54,
+    borderRadius: 14,
+    backgroundColor: '#06c755',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  lineLogo: { position: 'absolute', left: 14 },
+  lineText: { color: '#fff', fontSize: 16, fontWeight: '900' },
+  qr: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#f2f4f6',
+    marginBottom: 10,
+  },
+  qrT: { fontSize: 13.5, fontWeight: '900', color: colors.navy },
+  qrS: { fontSize: 11.5, color: colors.sub },
   cardDay: { fontWeight: '900', color: colors.coralDark },
   cardBtns: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.line },
   cardBtn: { flex: 1, textAlign: 'center', paddingVertical: 10, fontSize: 12.5, fontWeight: '900' },

@@ -8,15 +8,7 @@ import { useI18n } from '../i18n';
 import { colors, feasibilityColors, kindColors, kindIcons, mediaMarks, modeEmoji } from './theme';
 
 /** 이동 줄 (이 블록 → 다음 블록). 누르면 "이동 방법 고르기" 시트. */
-export function LegRow({
-  item,
-  done,
-  onPress,
-}: {
-  item: TimelineStop;
-  done: boolean;
-  onPress: () => void;
-}) {
+export function LegRow({ item, done, onPress }: { item: TimelineStop; done: boolean; onPress: () => void }) {
   const { t } = useI18n();
   if (!item.legIn) return null;
   const c = feasibilityColors[item.legIn.feasibility];
@@ -55,6 +47,12 @@ interface Props {
   onOpen: () => void;
   /** 카드 테두리 안 아래쪽에 붙는 내용 (여행자 후기) */
   footer?: ReactNode;
+  /** 이름 뒤 태그 (친구가 넣은 일정 등) */
+  nameTag?: ReactNode;
+  /** 설명 줄 아래 추가 줄 (친구 한마디, 참가 인원 등) */
+  below?: ReactNode;
+  /** 따로 또 같이: 나만의 자유시간 카드 (보라 점선) */
+  mine?: boolean;
 }
 
 /** 에디터 픽 + 현지인 추천 아바타 + 언급 매체 */
@@ -89,7 +87,21 @@ export function Evidence({ ev }: { ev: NonNullable<StopContent['evidence']> }) {
   );
 }
 
-export function StopCard({ item, content, date, status, moving, popped, flash, branch, onOpen, footer }: Props) {
+export function StopCard({
+  item,
+  content,
+  date,
+  status,
+  moving,
+  popped,
+  flash,
+  branch,
+  onOpen,
+  footer,
+  nameTag,
+  below,
+  mine,
+}: Props) {
   const { t, pick, tx } = useI18n();
   const { stop } = item;
   const done = status === 'done';
@@ -104,7 +116,12 @@ export function StopCard({ item, content, date, status, moving, popped, flash, b
   useEffect(() => {
     if (!popped) return;
     pop.setValue(0);
-    Animated.timing(pop, { toValue: 1, duration: 450, easing: Easing.bezier(0.2, 1.6, 0.4, 1), useNativeDriver: true }).start();
+    Animated.timing(pop, {
+      toValue: 1,
+      duration: 450,
+      easing: Easing.bezier(0.2, 1.6, 0.4, 1),
+      useNativeDriver: true,
+    }).start();
     Animated.sequence([
       Animated.delay(300),
       Animated.timing(shake, { toValue: 1, duration: 60, useNativeDriver: true }),
@@ -128,6 +145,7 @@ export function StopCard({ item, content, date, status, moving, popped, flash, b
         style={[
           styles.card,
           current && styles.cardCurrent,
+          mine && !current && styles.cardMine,
           flash && styles.cardFlash,
           {
             transform: [
@@ -163,10 +181,16 @@ export function StopCard({ item, content, date, status, moving, popped, flash, b
                 </Text>
               </View>
             ) : null}
-            <Text style={[styles.name, past && styles.namePast]} numberOfLines={past ? 1 : 2} onPress={onOpen} suppressHighlighting>
+            <Text
+              style={[styles.name, past && styles.namePast]}
+              numberOfLines={past ? 1 : 2}
+              onPress={onOpen}
+              suppressHighlighting
+            >
               {pick(content.name)}
               {flash ? <Text style={styles.flashTag}> {tx(' いま追加 ', ' 방금 추가 ')} </Text> : null}
             </Text>
+            {nameTag}
             <Text style={[styles.note, past && styles.textPast]} numberOfLines={past ? 1 : 2}>
               {pick(content.note)}
               {content.rating && !past ? (
@@ -179,6 +203,7 @@ export function StopCard({ item, content, date, status, moving, popped, flash, b
               ) : null}
             </Text>
 
+            {below}
             {ev && !past ? <Evidence ev={ev} /> : null}
 
             {!past && item.issues.length > 0 ? (
@@ -199,13 +224,22 @@ export function StopCard({ item, content, date, status, moving, popped, flash, b
                 {
                   borderColor: content.stampColor,
                   opacity: pop,
-                  transform: [{ rotate: `${rot}deg` }, { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [2.6, 1] }) }],
+                  transform: [
+                    { rotate: `${rot}deg` },
+                    { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [2.6, 1] }) },
+                  ],
                 },
               ]}
             >
               <View style={[styles.stampInner, { borderColor: content.stampColor }]}>
                 <Text
-                  style={[styles.stampText, { color: content.stampColor, fontSize: pick(content.stamp).length > 4 ? 9.5 : pick(content.stamp).length > 3 ? 11.5 : 13 }]}
+                  style={[
+                    styles.stampText,
+                    {
+                      color: content.stampColor,
+                      fontSize: pick(content.stamp).length > 4 ? 9.5 : pick(content.stamp).length > 3 ? 11.5 : 13,
+                    },
+                  ]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
@@ -231,6 +265,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   cardCurrent: { borderColor: colors.teal },
+  cardMine: { borderColor: '#b9a3e6', borderStyle: 'dashed', backgroundColor: '#f6f1ff' },
   main: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 14 },
   mainPast: { backgroundColor: '#eef0f2' },
   icon: { width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
@@ -341,7 +376,15 @@ const styles = StyleSheet.create({
   reviewLink: { fontSize: 12, fontWeight: '800', color: colors.teal },
   legRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 30, height: 42 },
   legBar: { width: 2, height: 18, borderRadius: 1, backgroundColor: '#c9ced4', marginRight: 4 },
-  legChip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, paddingLeft: 10, paddingRight: 4, paddingVertical: 4 },
+  legChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 14,
+    paddingLeft: 10,
+    paddingRight: 4,
+    paddingVertical: 4,
+  },
   legText: { fontSize: 12, fontWeight: '800' },
   routeBtn: { backgroundColor: colors.naver, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4 },
   routeText: { fontSize: 12, fontWeight: '800', color: '#fff' },

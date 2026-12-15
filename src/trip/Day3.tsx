@@ -52,7 +52,19 @@ function Plus({ big, onPress }: { big?: boolean; onPress: () => void }) {
   );
 }
 
-function FixedCard({ icon, time, name, sub, onDel }: { icon: 'airplane-outline' | 'car-outline'; time: string; name: string; sub: string; onDel?: () => void }) {
+function FixedCard({
+  icon,
+  time,
+  name,
+  sub,
+  onDel,
+}: {
+  icon: 'airplane-outline' | 'car-outline';
+  time: string;
+  name: string;
+  sub: string;
+  onDel?: () => void;
+}) {
   return (
     <View style={d.card}>
       <View style={[d.ic, { backgroundColor: icon === 'car-outline' ? colors.navy : '#2f6f9f' }]}>
@@ -88,7 +100,11 @@ export function Day3List({
   const { tx } = useI18n();
   const base = d3Base(d3.arrival);
   const leave = d3Leave(d3.departure);
-  const rows = d3.items.map((x, k) => ({ ...x, time: base + k * 90, v: verdict(k, x.place, d3.arrival, d3.departure) }));
+  const rows = d3.items.map((x, k) => ({
+    ...x,
+    time: base + k * 90,
+    v: verdict(k, x.place, d3.arrival, d3.departure),
+  }));
   const cnt = { g: 0, y: 0, r: 0 };
   rows.forEach((r) => cnt[r.v.tone]++);
   const empty = !rows.length && !d3.arrival && !d3.departure;
@@ -118,7 +134,11 @@ export function Day3List({
       ) : (
         <View style={d.cnt}>
           <Text style={d.cntText}>
-            {d3.editingAgain ? tx('修正中', '수정 중') : empty ? tx('まだ予定なし', '아직 일정 없음') : tx('編集中', '편집 중')}
+            {d3.editingAgain
+              ? tx('修正中', '수정 중')
+              : empty
+                ? tx('まだ予定なし', '아직 일정 없음')
+                : tx('編集中', '편집 중')}
           </Text>
         </View>
       )}
@@ -139,7 +159,9 @@ export function Day3List({
       <>
         <View style={d.fxh}>
           <Ionicons name="lock-closed" size={12} color={colors.sub} />
-          <Text style={d.fxhText}>{tx('出国時間から逆算して自動でつながります', '출국 시간에서 거꾸로 자동 연결돼요')}</Text>
+          <Text style={d.fxhText}>
+            {tx('出国時間から逆算して自動でつながります', '출국 시간에서 거꾸로 자동 연결돼요')}
+          </Text>
         </View>
         <FixedCard
           icon="car-outline"
@@ -151,7 +173,10 @@ export function Day3List({
           icon="airplane-outline"
           time={d3.departure}
           name={tx('大邱空港 出国', '대구공항 출국')}
-          sub={tx(`2時間前 ${fmt(hm(d3.departure) - 120)} 空港着・締め切り`, `2시간 전 ${fmt(hm(d3.departure) - 120)} 공항 도착 · 마감`)}
+          sub={tx(
+            `2時間前 ${fmt(hm(d3.departure) - 120)} 空港着・締め切り`,
+            `2시간 전 ${fmt(hm(d3.departure) - 120)} 공항 도착 · 마감`,
+          )}
           onDel={locked ? undefined : () => setD3((x) => ({ ...x, departure: undefined }))}
         />
       </>
@@ -165,8 +190,14 @@ export function Day3List({
         <View style={[d.alert, bad && { backgroundColor: '#fbe4e1' }]}>
           <Text style={[d.alertText, bad && { color: '#a12a1e' }]}>
             {bad
-              ? tx('出国に間に合わないかもしれない予定があります。赤いブロックを確認してください。', '출국에 못 맞출 수 있는 일정이 있어요. 빨간 블록을 확인해 주세요.')
-              : tx('AIが営業時間と出国時間を確認しました。無理のない予定です。', 'AI가 영업시간과 출국 시간을 확인했어요. 무리 없는 일정이에요.')}
+              ? tx(
+                  '出国に間に合わないかもしれない予定があります。赤いブロックを確認してください。',
+                  '출국에 못 맞출 수 있는 일정이 있어요. 빨간 블록을 확인해 주세요.',
+                )
+              : tx(
+                  'AIが営業時間と出国時間を確認しました。無理のない予定です。',
+                  'AI가 영업시간과 출국 시간을 확인했어요. 무리 없는 일정이에요.',
+                )}
           </Text>
         </View>
         {inCard}
@@ -174,7 +205,15 @@ export function Day3List({
           <View key={r.key}>
             <PlaceCard r={r} />
             {k < rows.length - 1 ? (
-              <Text style={d.leg}>{[tx('🚶 徒歩 約10分', '🚶 도보 약 10분'), tx('🚕 タクシー 約15分', '🚕 택시 약 15분'), tx('🚶 徒歩 約6分', '🚶 도보 약 6분')][k % 3]}</Text>
+              <Text style={d.leg}>
+                {
+                  [
+                    tx('🚶 徒歩 約10分', '🚶 도보 약 10분'),
+                    tx('🚕 タクシー 約15分', '🚕 택시 약 15분'),
+                    tx('🚶 徒歩 約6分', '🚶 도보 약 6분'),
+                  ][k % 3]
+                }
+              </Text>
             ) : null}
           </View>
         ))}
@@ -188,10 +227,29 @@ export function Day3List({
       {head}
       {rows.length ? (
         <View style={d.vsum}>
-          {cnt.g ? <VerdictPill small v={{ tone: 'g', label: { ja: `よい ${cnt.g}`, ko: `좋아요 ${cnt.g}` }, why: { ja: '', ko: '' } }} /> : null}
-          {cnt.y ? <VerdictPill small v={{ tone: 'y', label: { ja: `ギリギリ ${cnt.y}`, ko: `빠듯해요 ${cnt.y}` }, why: { ja: '', ko: '' } }} /> : null}
-          {cnt.r ? <VerdictPill small v={{ tone: 'r', label: { ja: `難しい ${cnt.r}`, ko: `어려움 ${cnt.r}` }, why: { ja: '', ko: '' } }} /> : null}
-          <Text style={d.vsumNote}>{d3.departure ? tx(`出国 ${d3.departure} 基準`, `출국 ${d3.departure} 기준`) : tx('出国の予定なし', '출국 일정 없음')}</Text>
+          {cnt.g ? (
+            <VerdictPill
+              small
+              v={{ tone: 'g', label: { ja: `よい ${cnt.g}`, ko: `좋아요 ${cnt.g}` }, why: { ja: '', ko: '' } }}
+            />
+          ) : null}
+          {cnt.y ? (
+            <VerdictPill
+              small
+              v={{ tone: 'y', label: { ja: `ギリギリ ${cnt.y}`, ko: `빠듯해요 ${cnt.y}` }, why: { ja: '', ko: '' } }}
+            />
+          ) : null}
+          {cnt.r ? (
+            <VerdictPill
+              small
+              v={{ tone: 'r', label: { ja: `難しい ${cnt.r}`, ko: `어려움 ${cnt.r}` }, why: { ja: '', ko: '' } }}
+            />
+          ) : null}
+          <Text style={d.vsumNote}>
+            {d3.departure
+              ? tx(`出国 ${d3.departure} 基準`, `출국 ${d3.departure} 기준`)
+              : tx('出国の予定なし', '출국 일정 없음')}
+          </Text>
         </View>
       ) : null}
       {inCard}
@@ -199,7 +257,10 @@ export function Day3List({
         <>
           <Plus big onPress={() => onPick(0)} />
           <Text style={d.emptyNote}>
-            {tx('空いている日です。+ を押して最初の予定を入れてみましょう。\n入国・出国も + から入れられます。', '비어 있는 날이에요. + 를 눌러 첫 일정을 넣어 보세요.\n입국·출국도 + 에서 넣을 수 있어요.')}
+            {tx(
+              '空いている日です。+ を押して最初の予定を入れてみましょう。\n入国・出国も + から入れられます。',
+              '비어 있는 날이에요. + 를 눌러 첫 일정을 넣어 보세요.\n입국·출국도 + 에서 넣을 수 있어요.',
+            )}
           </Text>
         </>
       ) : (
@@ -207,10 +268,7 @@ export function Day3List({
           <Plus onPress={() => onPick(0)} />
           {rows.map((r, k) => (
             <View key={r.key}>
-              <PlaceCard
-                r={r}
-                onDel={() => setD3((x) => ({ ...x, items: x.items.filter((y) => y.key !== r.key) }))}
-              />
+              <PlaceCard r={r} onDel={() => setD3((x) => ({ ...x, items: x.items.filter((y) => y.key !== r.key) }))} />
               <Plus onPress={() => onPick(k + 1)} />
             </View>
           ))}
@@ -219,7 +277,12 @@ export function Day3List({
       {outCards ??
         (rows.length || d3.arrival ? (
           <Pressable style={d.hint} onPress={() => onPick(rows.length)}>
-            <Text style={d.hintText}>{tx('出国の予定を入れると、ブロックごとに行けるか教えます', '출국 일정을 넣으면 블록마다 가능 여부를 알려드려요')}</Text>
+            <Text style={d.hintText}>
+              {tx(
+                '出国の予定を入れると、ブロックごとに行けるか教えます',
+                '출국 일정을 넣으면 블록마다 가능 여부를 알려드려요',
+              )}
+            </Text>
           </Pressable>
         ) : null)}
     </View>
@@ -267,10 +330,23 @@ export function Day3Picker({
   const cats = useCats();
   const [f, setF] = useState<NearCat | 'all'>('all');
   const [q, setQ] = useState('');
-  const list = ALL.filter((x) => (f === 'all' || x.cat === f) && (!q || x.name.ja.includes(q) || x.name.ko.includes(q)));
-  const ai = !q && f === 'all' ? aiPicks(pos, d3.items.map((x) => x.place), ALL) : [];
+  const list = ALL.filter(
+    (x) => (f === 'all' || x.cat === f) && (!q || x.name.ja.includes(q) || x.name.ko.includes(q)),
+  );
+  const ai =
+    !q && f === 'all'
+      ? aiPicks(
+          pos,
+          d3.items.map((x) => x.place),
+          ALL,
+        )
+      : [];
   const where =
-    pos === 0 ? tx('いちばん前に', '맨 앞에') : pos >= d3.items.length ? tx('いちばん後ろに', '맨 뒤에') : tx(`${pos}番目の後に`, `${pos}번째 뒤에`);
+    pos === 0
+      ? tx('いちばん前に', '맨 앞에')
+      : pos >= d3.items.length
+        ? tx('いちばん後ろに', '맨 뒤에')
+        : tx(`${pos}番目の後に`, `${pos}번째 뒤에`);
   const add = (p: NearPlace) => {
     setD3((x) => {
       const items = [...x.items];
@@ -285,16 +361,27 @@ export function Day3Picker({
     setD3((x) => ({ ...x, [kind]: on ? undefined : t }));
     onClose();
     if (kind === 'arrival')
-      on ? onNote('入国の予定を外しました', '입국 일정을 뺐어요') : onNote(`入国 ${t} を入れました・最初の予定の時間を合わせます`, `입국 ${t}을 넣었어요 · 첫 일정 시간이 맞춰져요`);
+      on
+        ? onNote('入国の予定を外しました', '입국 일정을 뺐어요')
+        : onNote(
+            `入国 ${t} を入れました・最初の予定の時間を合わせます`,
+            `입국 ${t}을 넣었어요 · 첫 일정 시간이 맞춰져요`,
+          );
     else
-      on ? onNote('出国の予定を外しました', '출국 일정을 뺐어요') : onNote(`出国 ${t}・空港へ出る時間まで逆算しました`, `출국 ${t} · 공항 갈 시간까지 거꾸로 계산했어요`);
+      on
+        ? onNote('出国の予定を外しました', '출국 일정을 뺐어요')
+        : onNote(`出国 ${t}・空港へ出る時間まで逆算しました`, `출국 ${t} · 공항 갈 시간까지 거꾸로 계산했어요`);
   };
   return (
     <Sheet
       onClose={onClose}
       maxHeight={0.88}
       head={
-        <SheetHead icon="sparkles-outline" title={tx(`3日目 ${where}予定を入れる`, `3일차 ${where} 일정 넣기`)} onClose={onClose}>
+        <SheetHead
+          icon="sparkles-outline"
+          title={tx(`3日目 ${where}予定を入れる`, `3일차 ${where} 일정 넣기`)}
+          onClose={onClose}
+        >
           <View style={d.fxPick}>
             {(
               [
@@ -371,7 +458,11 @@ export function Day3Picker({
           extra={<VerdictPill v={verdict(pos, p, d3.arrival, d3.departure)} />}
         />
       ))}
-      {!list.length ? <Text style={[sheetStyles.sub, { paddingVertical: 12 }]}>{tx('見つかりませんでした。', '검색 결과가 없어요.')}</Text> : null}
+      {!list.length ? (
+        <Text style={[sheetStyles.sub, { paddingVertical: 12 }]}>
+          {tx('見つかりませんでした。', '검색 결과가 없어요.')}
+        </Text>
+      ) : null}
     </Sheet>
   );
 }
@@ -410,11 +501,35 @@ const d = StyleSheet.create({
   tm: { width: 50, fontSize: 15, fontWeight: '800', color: colors.navy, paddingTop: 8, fontVariant: ['tabular-nums'] },
   name: { fontSize: 15, fontWeight: '900', color: colors.navy },
   sub: { fontSize: 12, color: colors.sub },
-  del: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  del: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   delText: { fontSize: 18, fontWeight: '700', color: colors.sub, marginTop: -2 },
   plus: { alignItems: 'center', paddingVertical: 4 },
-  plusBig: { paddingVertical: 24, borderWidth: 2, borderStyle: 'dashed', borderColor: '#c9ced4', borderRadius: 18, marginVertical: 6 },
-  plusCircle: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.coral, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  plusBig: {
+    paddingVertical: 24,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: '#c9ced4',
+    borderRadius: 18,
+    marginVertical: 6,
+  },
+  plusCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 2,
+    borderColor: colors.coral,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+  },
   plusText: { fontSize: 18, fontWeight: '900', color: colors.coral, marginTop: -2 },
   emptyNote: { textAlign: 'center', fontSize: 13, color: colors.sub, lineHeight: 20, marginTop: 6 },
   hint: { borderWidth: 2, borderStyle: 'dashed', borderColor: '#c9ced4', borderRadius: 14, padding: 12, marginTop: 6 },
@@ -422,7 +537,15 @@ const d = StyleSheet.create({
   fxh: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10, marginBottom: 2 },
   fxhText: { fontSize: 11.5, color: colors.sub, fontWeight: '700' },
   leg: { fontSize: 12, fontWeight: '800', color: '#17673a', paddingLeft: 60, paddingVertical: 6 },
-  vd: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, alignSelf: 'flex-start' },
+  vd: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    alignSelf: 'flex-start',
+  },
   vdDot: { width: 7, height: 7, borderRadius: 4 },
   vdText: { fontSize: 11.5, fontWeight: '900' },
   vdWhy: { fontSize: 11.5, color: colors.sub, lineHeight: 16 },
@@ -431,7 +554,15 @@ const d = StyleSheet.create({
   fxpLabel: { fontSize: 13, fontWeight: '900', color: colors.navy },
   fxpSub: { fontSize: 10.5, color: colors.sub },
   tchips: { flexDirection: 'row', gap: 4 },
-  tc: { flex: 1, borderRadius: 999, borderWidth: 1.5, borderColor: '#d5dae0', backgroundColor: '#fff', paddingVertical: 5, alignItems: 'center' },
+  tc: {
+    flex: 1,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: '#d5dae0',
+    backgroundColor: '#fff',
+    paddingVertical: 5,
+    alignItems: 'center',
+  },
   tcOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   tcText: { fontSize: 11.5, fontWeight: '800', color: colors.navy },
   aip: { backgroundColor: '#fff6f3', borderRadius: 16, padding: 12, gap: 10, marginTop: 4, marginBottom: 6 },

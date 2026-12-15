@@ -106,7 +106,10 @@ function Push({ title, msg, k, onTap }: { title: string; msg: string; k: number;
     setGone(false);
     v.setValue(0);
     Animated.spring(v, { toValue: 1, useNativeDriver: true, friction: 8 }).start();
-    const t = setTimeout(() => Animated.timing(v, { toValue: 0, duration: 250, useNativeDriver: true }).start(() => setGone(true)), 5200);
+    const t = setTimeout(
+      () => Animated.timing(v, { toValue: 0, duration: 250, useNativeDriver: true }).start(() => setGone(true)),
+      5200,
+    );
     return () => clearTimeout(t);
   }, [k, v]);
   if (gone) return null;
@@ -184,7 +187,9 @@ export function FxLayer({
   }, [ev]);
   return (
     <>
-      {toast && toast.fx.type === 'toast' ? <StampToast k={toast.key} content={toast.fx.content} date={toast.fx.date} /> : null}
+      {toast && toast.fx.type === 'toast' ? (
+        <StampToast k={toast.key} content={toast.fx.content} date={toast.fx.date} />
+      ) : null}
       {pill && pill.ev.fx.type === 'pill' ? (
         <Pill
           k={pill.ev.key}
@@ -219,7 +224,16 @@ export function GpsBadge({ text }: { text: string }) {
 const st = StyleSheet.create({
   stamp: { alignItems: 'stretch' },
   stampInner: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  toastWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', zIndex: 60 },
+  toastWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 60,
+  },
   snackWrap: { position: 'absolute', left: 0, right: 0, bottom: 110, alignItems: 'center', zIndex: 70 },
   snack: {
     maxWidth: '88%',

@@ -31,7 +31,16 @@ function posOf(list: PlanStop[], i: number): [number, number] {
 }
 
 /** 흰 테두리 글자 (지도 위에서 잘 읽히게) */
-function HaloText(p: { x: number; y: number; anchor: 'start' | 'middle' | 'end'; size: number; weight: string; fill: string; halo: string; text: string }) {
+function HaloText(p: {
+  x: number;
+  y: number;
+  anchor: 'start' | 'middle' | 'end';
+  size: number;
+  weight: string;
+  fill: string;
+  halo: string;
+  text: string;
+}) {
   const base = { x: p.x, y: p.y, textAnchor: p.anchor, fontSize: p.size, fontWeight: p.weight } as const;
   return (
     <G>
@@ -76,20 +85,48 @@ function Background({ ko }: { ko: boolean }) {
       <Path d="M-20 470 C40 450 120 470 190 520 C220 560 200 640 -20 640Z" fill="#e3f1d8" />
       <Path d="M260 430 C300 420 360 440 393 470 V600 H260Z" fill="#e8f3df" />
       {/* 금호강 (북쪽, 동서) */}
-      <Path d="M-200 168 C40 150 140 190 240 170 S420 120 600 150" fill="none" stroke="#bfe2f2" strokeWidth={22} strokeLinecap="round" />
-      <Path d="M-200 168 C40 150 140 190 240 170 S420 120 600 150" fill="none" stroke="#fff" strokeWidth={2} strokeDasharray="3 14" strokeLinecap="round" opacity={0.9} />
+      <Path
+        d="M-200 168 C40 150 140 190 240 170 S420 120 600 150"
+        fill="none"
+        stroke="#bfe2f2"
+        strokeWidth={22}
+        strokeLinecap="round"
+      />
+      <Path
+        d="M-200 168 C40 150 140 190 240 170 S420 120 600 150"
+        fill="none"
+        stroke="#fff"
+        strokeWidth={2}
+        strokeDasharray="3 14"
+        strokeLinecap="round"
+        opacity={0.9}
+      />
       <SvgText x={30} y={150} fontSize={10} fill="#6aa7c6" fontWeight="800">
         {L('琴湖江 〰', '금호강 〰')}
       </SvgText>
       {/* 신천 (남북) */}
-      <Path d="M236 168 C250 240 236 300 256 360 S300 450 288 640" fill="none" stroke="#cbe8f5" strokeWidth={13} strokeLinecap="round" />
+      <Path
+        d="M236 168 C250 240 236 300 256 360 S300 450 288 640"
+        fill="none"
+        stroke="#cbe8f5"
+        strokeWidth={13}
+        strokeLinecap="round"
+      />
       <SvgText x={268} y={392} fontSize={9.5} fill="#6aa7c6" fontWeight="800" transform="rotate(72 268 392)">
         {L('新川', '신천')}
       </SvgText>
       {/* 길 */}
       <G fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <Path d="M-200 300 C100 296 260 306 600 298 M196 -300 C190 150 200 380 192 860 M60 300 C120 380 180 450 230 640 M196 300 C250 250 300 180 330 110" stroke="#f1dfc3" strokeWidth={11} />
-        <Path d="M-200 300 C100 296 260 306 600 298 M196 -300 C190 150 200 380 192 860 M60 300 C120 380 180 450 230 640 M196 300 C250 250 300 180 330 110" stroke="#fffdf8" strokeWidth={7} />
+        <Path
+          d="M-200 300 C100 296 260 306 600 298 M196 -300 C190 150 200 380 192 860 M60 300 C120 380 180 450 230 640 M196 300 C250 250 300 180 330 110"
+          stroke="#f1dfc3"
+          strokeWidth={11}
+        />
+        <Path
+          d="M-200 300 C100 296 260 306 600 298 M196 -300 C190 150 200 380 192 860 M60 300 C120 380 180 450 230 640 M196 300 C250 250 300 180 330 110"
+          stroke="#fffdf8"
+          strokeWidth={7}
+        />
       </G>
       <Cloud x={330} y={60} />
       <Cloud x={80} y={60} />
@@ -382,7 +419,14 @@ export function MapOverlay({
                   {done ? (
                     <G>
                       <Circle cx={x + 9} cy={y - 9} r={7} fill="#fff" stroke={c.stampColor} strokeWidth={1.6} />
-                      <SvgText x={x + 9} y={y - 6} textAnchor="middle" fontSize={8} fill={c.stampColor} fontWeight="900">
+                      <SvgText
+                        x={x + 9}
+                        y={y - 6}
+                        textAnchor="middle"
+                        fontSize={8}
+                        fill={c.stampColor}
+                        fontWeight="900"
+                      >
                         ✓
                       </SvgText>
                     </G>
@@ -410,7 +454,16 @@ export function MapOverlay({
                   opacity={pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] })}
                 />
                 <Circle cx={me[0]} cy={me[1]} r={8} fill={colors.teal} stroke="#fff" strokeWidth={3} />
-                <HaloText x={me[0]} y={me[1] - 16} anchor="middle" size={10} weight="900" fill={colors.teal} halo="#fff" text={tx('わたし', '나')} />
+                <HaloText
+                  x={me[0]}
+                  y={me[1] - 16}
+                  anchor="middle"
+                  size={10}
+                  weight="900"
+                  fill={colors.teal}
+                  halo="#fff"
+                  text={tx('わたし', '나')}
+                />
               </G>
             ) : null}
           </Svg>
@@ -458,7 +511,11 @@ export function MapOverlay({
             {stops.map((s, i) => (
               <View
                 key={s.id}
-                style={[m.pd, i < curIndex && { backgroundColor: colors.navy }, i === curIndex && { backgroundColor: colors.teal }]}
+                style={[
+                  m.pd,
+                  i < curIndex && { backgroundColor: colors.navy },
+                  i === curIndex && { backgroundColor: colors.teal },
+                ]}
               />
             ))}
           </View>

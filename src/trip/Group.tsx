@@ -1,0 +1,283 @@
+// 함께 쓰는 여행 UI: 공유 ④ A안 (얼굴 + 친구가 넣은 일정 태그 + 되돌리기 토스트)
+// + 여행 형식 (다 같이 · 팀으로 · 따로 또 같이) 확정안 2026-12-15
+import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { useI18n } from '../i18n';
+import { colors } from '../ui/theme';
+import { Face } from './Brand';
+
+export type TripType = 'all' | 'team' | 'sep';
+
+/** 데모 동행자. 0 = 나(ユイ), 1 = 친구(ミキ) */
+export const FRIEND = { ja: 'ミキ', ko: '미키' };
+export const GROUP_SIZE = 8;
+
+/** 인원으로 먼저 추천: 2〜5명 다 같이, 6명 이상 팀으로 */
+export const typeForSize = (n: number): TripType => (n >= 6 ? 'team' : 'all');
+
+/** 타이틀바 얼굴 묶음. n명 중 앞의 몇 명만 보이고 나머지는 +N */
+export function FaceStack({
+  n,
+  online,
+  count,
+  size = 28,
+}: {
+  n: number;
+  /** 지금 접속 중인 친구에 초록 점 */
+  online?: number;
+  /** 팀으로: 오른쪽에 코랄 인원 숫자 */
+  count?: boolean;
+  size?: number;
+}) {
+  const shown = Math.min(n, n > 3 ? 3 : n);
+  const rest = n - shown;
+  return (
+    <View style={[st.stack, count && st.stackCount]} accessibilityLabel={`${n}`}>
+      {Array.from({ length: shown }, (_, i) => (
+        <View key={i} style={[st.face, { marginLeft: i ? -9 : 0, borderRadius: size / 2 + 2 }]}>
+          <Face i={i} size={size} />
+          {online === i ? <View style={st.on} /> : null}
+        </View>
+      ))}
+      {rest > 0 && !count ? (
+        <View style={[st.more, { width: size, height: size, borderRadius: size / 2 }]}>
+          <Text style={st.moreText}>+{rest}</Text>
+        </View>
+      ) : null}
+      {count ? <Text style={st.countText}>{n}</Text> : null}
+    </View>
+  );
+}
+
+/** 친구가 넣은 일정: 이름 뒤 파란 칩 + 한마디 */
+export function FriendTag() {
+  const { pick } = useI18n();
+  return (
+    <View style={st.frTag}>
+      <Face i={1} size={18} />
+      <Text style={st.frTagText}>{pick(FRIEND)}</Text>
+    </View>
+  );
+}
+export function FriendQuote() {
+  const { tx } = useI18n();
+  return <Text style={st.frQuote}>{tx('“ここ絶対寄らなきゃ!”', '“여기 꼭 들러야 해!”')}</Text>;
+}
+
+/** 남색 토스트 "미키 님이 '○○'을 넣었어요 · 되돌리기" (6초) */
+export function CoToast({ place, onUndo, onHide }: { place: string; onUndo: () => void; onHide: () => void }) {
+  const { tx, pick } = useI18n();
+  const v = useRef(new Animated.Value(0)).current;
+  const hide = useRef(onHide);
+  hide.current = onHide;
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 300, useNativeDriver: true }).start();
+    const t = setTimeout(() => hide.current(), 6000);
+    return () => clearTimeout(t);
+  }, [v, place]);
+  return (
+    <Animated.View
+      style={[
+        st.toast,
+        { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] },
+      ]}
+    >
+      <Face i={1} size={30} />
+      <Text style={st.toastText}>
+        <Text style={{ fontWeight: '900' }}>{pick(FRIEND)}</Text>
+        {tx(`さんが「${place}」を入れました`, ` 님이 '${place}'을 넣었어요`)}
+      </Text>
+      <Pressable onPress={onUndo} hitSlop={8} testID="co-undo">
+        <Text style={st.toastUndo}>{tx('元に戻す', '되돌리기')}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** 팀으로: 그룹 이름 + 팀 칸 (팀별로 지금 어디 있는지) */
+export function TeamStrip({ here, other }: { here: string; other: string }) {
+  const { tx } = useI18n();
+  const team = (label: string, place: string, bg: string, fg: string, from: number) => (
+    <View style={[st.team, { backgroundColor: bg }]}>
+      <Text style={[st.teamName, { color: fg }]} numberOfLines={1}>
+        {label} · {place}
+      </Text>
+      <View style={{ flexDirection: 'row' }}>
+        {[0, 1, 2, 3].map((k) => (
+          <View key={k} style={[st.face, { marginLeft: k ? -6 : 0 }]}>
+            <Face i={from + k} size={22} />
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+  return (
+    <View style={st.teamWrap}>
+      <Text style={st.group}>
+        {tx('写真サークル 大邱MT', '사진 동아리 대구 MT')} · {tx(`${GROUP_SIZE}人`, `${GROUP_SIZE}명`)}
+      </Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {team(tx('A班', 'A팀'), here, '#e3f3f0', colors.teal, 0)}
+        {team(tx('B班', 'B팀'), other, '#e8f0fb', '#2f6f9f', 2)}
+      </View>
+    </View>
+  );
+}
+
+/** 참가 인원 줄: 얼굴 + "n/8명 참가" */
+export function Crew({ n, note }: { n: number; note?: string }) {
+  const { tx } = useI18n();
+  return (
+    <View style={{ marginTop: 6, gap: 4 }}>
+      {note ? <Text style={st.crewNote}>{note}</Text> : null}
+      <View style={st.crew}>
+        <FaceStack n={Math.min(n, 4)} size={20} />
+        {n > 4 ? (
+          <View style={[st.more, { width: 20, height: 20, borderRadius: 10, marginLeft: -6 }]}>
+            <Text style={[st.moreText, { fontSize: 9 }]}>{n - 3}</Text>
+          </View>
+        ) : null}
+        <Text style={st.crewText}>{tx(`${n}/${GROUP_SIZE}人 参加`, `${n}/${GROUP_SIZE}명 참가`)}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** 따로 또 같이: 나만 보이는 자유시간 배지 */
+export function MineBadge() {
+  const { tx } = useI18n();
+  return (
+    <View style={st.mine}>
+      <Ionicons name="lock-closed-outline" size={11} color="#6b4fbf" />
+      <Text style={st.mineText}>{tx('自分だけ', '나만')}</Text>
+    </View>
+  );
+}
+
+/** 따로 또 같이: 단체 버스 집합 칩 */
+export function BusChip({ time }: { time: string }) {
+  const { tx } = useI18n();
+  return (
+    <View style={st.bus}>
+      <Text style={st.busText}>🚌 {tx(`団体バス ${time} 出発`, `단체 버스 ${time} 출발`)}</Text>
+    </View>
+  );
+}
+
+/** 설정 → 여행 형식 항목 */
+export const TRIP_TYPES: { id: TripType; ja: [string, string]; ko: [string, string] }[] = [
+  {
+    id: 'all',
+    ja: ['みんな一緒', '家族・恋人・友だち・全員同じ予定'],
+    ko: ['다 같이', '가족 · 연인 · 친구 · 모두 같은 일정'],
+  },
+  {
+    id: 'team',
+    ja: ['チームで', 'サークル・学校・会社・班に分かれて合流'],
+    ko: ['팀으로', '동아리 · 학교 · 회사 · 팀 나눠 다니다 합류'],
+  },
+  {
+    id: 'sep',
+    ja: ['別々でも一緒', 'パッケージ・団体予定+自由時間'],
+    ko: ['따로 또 같이', '패키지 · 단체 일정 + 내 자유시간'],
+  },
+];
+
+const st = StyleSheet.create({
+  stack: { flexDirection: 'row', alignItems: 'center', marginRight: 2 },
+  stackCount: {
+    backgroundColor: '#fff1ec',
+    borderRadius: 999,
+    paddingLeft: 3,
+    paddingRight: 10,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderColor: '#ffd2c4',
+  },
+  face: { borderWidth: 2, borderColor: '#fff', borderRadius: 16, position: 'relative' },
+  on: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#2fd36b',
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
+  more: {
+    marginLeft: -9,
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
+  moreText: { color: '#fff', fontSize: 10.5, fontWeight: '900' },
+  countText: { marginLeft: 6, fontSize: 12.5, fontWeight: '900', color: colors.coral },
+  frTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    backgroundColor: '#eaf2fb',
+    borderRadius: 999,
+    paddingLeft: 2,
+    paddingRight: 8,
+    paddingVertical: 2,
+    marginTop: 4,
+  },
+  frTagText: { fontSize: 11, fontWeight: '800', color: '#2f6f9f' },
+  frQuote: { fontSize: 12, color: '#2f6f9f', marginTop: 3 },
+  toast: {
+    position: 'absolute',
+    left: 14,
+    right: 14,
+    bottom: 110,
+    backgroundColor: colors.navy,
+    borderRadius: 16,
+    paddingVertical: 11,
+    paddingHorizontal: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 8,
+  },
+  toastText: { flex: 1, color: '#fff', fontSize: 13, lineHeight: 18 },
+  toastUndo: { color: '#ffb4a3', fontSize: 13, fontWeight: '900' },
+  teamWrap: { backgroundColor: '#fff', paddingHorizontal: 16, paddingBottom: 12, gap: 8 },
+  group: { fontSize: 13, fontWeight: '900', color: colors.navy },
+  team: { flex: 1, borderRadius: 10, padding: 9, gap: 6 },
+  teamName: { fontSize: 11.5, fontWeight: '900' },
+  crew: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  crewNote: { fontSize: 12, color: colors.sub },
+  crewText: { fontSize: 11.5, fontWeight: '900', color: colors.teal },
+  mine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 3,
+    backgroundColor: '#ece4ff',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginTop: 4,
+  },
+  mineText: { fontSize: 11, fontWeight: '800', color: '#6b4fbf' },
+  bus: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.navy,
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    marginTop: 6,
+  },
+  busText: { color: '#fff', fontSize: 11, fontWeight: '900' },
+});

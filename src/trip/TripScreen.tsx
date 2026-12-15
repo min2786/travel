@@ -34,6 +34,19 @@ import { LegRow, StopCard } from '../ui/StopCard';
 import { colors } from '../ui/theme';
 import { Day3List, Day3Picker } from './Day3';
 import { FxLayer } from './Feedback';
+import {
+  BusChip,
+  CoToast,
+  Crew,
+  FaceStack,
+  FriendQuote,
+  FriendTag,
+  GROUP_SIZE,
+  MineBadge,
+  TeamStrip,
+  typeForSize,
+  type TripType,
+} from './Group';
 import { AiBox, AlertBox, Reviews, type ReviewState } from './Inline';
 import { MapOverlay } from './MapOverlay';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
@@ -106,6 +119,21 @@ export function TripScreen() {
   const [login, setLogin] = useState<string | null>(null);
   const afterLogin = useRef<(() => void) | null>(null);
   const [coEdit, setCoEdit] = useState(false);
+  // 함께 쓰는 여행: crew = 동행 인원 (0 = 혼자), 여행 형식, 친구가 넣은 일정, 되돌리기 토스트
+  const [crew, setCrew] = useState(0);
+  const [tripType, setTripTypeRaw] = useState<TripType>('all');
+  const [friendAt, setFriendAt] = useState<string | null>(null);
+  const [coToast, setCoToast] = useState<string | null>(null);
+  const setTripType = (tt: TripType) => {
+    setTripTypeRaw(tt);
+    setCrew((c) => (tt === 'all' ? c || 2 : GROUP_SIZE));
+  };
+  const joinShared = (n: number) => {
+    setCrew((c) => {
+      if (!c) setTripTypeRaw(typeForSize(n));
+      return Math.max(c, n);
+    });
+  };
   const [legPick, setLegPick] = useState<Record<string, number>>({});
   const [rv, setRv] = useState<ReviewState>({ open: {}, votes: {}, mine: {} });
   const [mapOpen, setMapOpen] = useState(false);
@@ -114,6 +142,16 @@ export function TripScreen() {
   const [notif, setNotif] = useState<NotifPrefs>(defaultNotif);
 
   const note = useCallback((ja: string, ko: string) => trip.emit({ type: 'snack', text: { ja, ko } }), [trip]);
+  // 공유 ④ A안: 친구가 들어와서 다음 일정에 장소를 넣음 → 이름 태그 + 되돌리기 토스트
+  const startCo = () => {
+    joinShared(2);
+    setTimeout(() => {
+      const nx = trip.timelines[trip.d]?.stops[trip.i + 1];
+      if (!nx) return;
+      setFriendAt(nx.stop.id);
+      setCoToast(pick(trip.contentOf(nx.stop.id).name));
+    }, 1800);
+  };
 
   const shownDay = viewDay ?? trip.d;
   const live = shownDay === trip.d;
@@ -347,6 +385,26 @@ export function TripScreen() {
       const c = trip.contentOf(id);
       const ctx = isCur && trip.here ? CTX[id] : undefined;
       const next = items[k + 1];
+      const plain = /^(ap|lug|h1|bag|fly)$/.test(id);
+      const isMine = (it?: TimelineStop) => !!it && (it.stop.kind === 'shop' || it.stop.kind === 'cafe');
+      const sep = crew > 0 && tripType === 'sep';
+      const mine = sep && isMine(item);
+      const prev = items[k - 1];
+      const below = (
+        <>
+          {friendAt === id ? <FriendQuote /> : null}
+          {mine ? (
+            <Text style={{ fontSize: 12, color: '#6b4fbf', marginTop: 3 }}>
+              {tx(`${fmt(item.end)}までにバスへ戻る`, `${fmt(item.end)}까지 버스로 돌아오기`)}
+            </Text>
+          ) : null}
+          {sep && !mine && !plain && isMine(prev) ? <BusChip time={fmt(item.start)} /> : null}
+          {sep && !mine && !plain && !isMine(prev) ? <Crew n={GROUP_SIZE} /> : null}
+          {crew > 0 && tripType === 'team' && item.stop.kind === 'eat' ? (
+            <Crew n={GROUP_SIZE} note={tx('A・B班 合流', 'A·B팀 합류')} />
+          ) : null}
+        </>
+      );
       return (
         <Fragment key={id}>
           <View onLayout={at(`card-${id}`)} style={{ marginBottom: 0 }}>
@@ -359,6 +417,14 @@ export function TripScreen() {
               popped={trip.popped === `${d}-${id}`}
               flash={trip.flash === id}
               branch={/^(near-|museum|hanokcafe|rest|chungna)/.test(id)}
+              mine={mine}
+              nameTag={
+                <>
+                  {friendAt === id ? <FriendTag /> : null}
+                  {mine ? <MineBadge /> : null}
+                </>
+              }
+              below={below}
               onOpen={() => {
                 if (!/^(ap|lug|h1|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
               }}
@@ -422,6 +488,7 @@ export function TripScreen() {
             <Ionicons name={menu === 'days' ? 'chevron-up' : 'chevron-down'} size={14} color={colors.navy} />
           </Pressable>
           <View style={{ flex: 1 }} />
+          {crew > 0 ? <FaceStack n={crew} online={1} count={tripType === 'team'} /> : null}
           <Pressable
             style={[styles.iconBtn, menu === 'br' && styles.iconBtnOn]}
             onPress={() => {
@@ -495,6 +562,16 @@ export function TripScreen() {
       </SafeAreaView>
 
       <View style={{ flex: 1 }} {...swipe.panHandlers}>
+        {live && crew > 0 && tripType === 'team' && trip.cur ? (
+          <TeamStrip
+            here={curName}
+            other={pick(
+              trip.contentOf(
+                trip.timelines[trip.d].stops[Math.min(trip.i + 2, trip.timelines[trip.d].stops.length - 1)].stop.id,
+              ).name,
+            )}
+          />
+        ) : null}
         {live && trip.here && !trip.finished ? (
           <NowPanel trip={trip} collapsed={nowFolded} onToggle={toggleNow} />
         ) : null}
@@ -748,6 +825,7 @@ export function TripScreen() {
         <JoinSheet
           onStart={(p) => {
             setSheet(null);
+            if (p.list) joinShared(2);
             note(
               `友だちの旅程に参加しました・一緒に編集中${p.loc ? '・位置共有オン' : ''}`,
               `친구 일정에 합류했어요 · 함께 편집 중${p.loc ? ' · 위치 공유 켜짐' : ''}`,
@@ -787,6 +865,7 @@ export function TripScreen() {
           onSend={(ch, pdf) => {
             setSheet(null);
             if (!ch) return note('リンクをコピーしました', '링크를 복사했어요');
+            if (coEdit) setTimeout(startCo, 4000);
             note(`${ch.ja}で送りました${pdf ? '・PDF添付' : ''}`, `${ch.ko}(으)로 보냈어요${pdf ? ' · PDF 첨부' : ''}`);
             setTimeout(
               () =>
@@ -859,6 +938,8 @@ export function TripScreen() {
 
       {settings ? (
         <SettingsScreen
+          tripType={tripType}
+          setTripType={setTripType}
           user={trip.user as Provider | null}
           lang={lang}
           setLang={setLang}
@@ -896,6 +977,17 @@ export function TripScreen() {
         />
       ) : null}
 
+      {coToast ? (
+        <CoToast
+          place={coToast}
+          onHide={() => setCoToast(null)}
+          onUndo={() => {
+            setFriendAt(null);
+            setCoToast(null);
+            note('元に戻しました・ミキにも知らせます', '되돌렸어요 · 미키에게도 알려줄게요');
+          }}
+        />
+      ) : null}
       <FxLayer
         ev={!notif.push && trip.fx?.fx.type === 'push' ? null : trip.fx}
         curName={curName}

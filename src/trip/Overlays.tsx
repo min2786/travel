@@ -4,7 +4,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { StopContent } from '../data/daegu';
@@ -90,7 +100,12 @@ export function LoginOverlay({
   const { tx } = useI18n();
   const insets = useSafeAreaInsets();
   const v = useFadeIn();
-  const btn = (p: Provider, label: string, icon: React.ComponentProps<typeof Ionicons>['name'] | null, mark?: string) => (
+  const btn = (
+    p: Provider,
+    label: string,
+    icon: React.ComponentProps<typeof Ionicons>['name'] | null,
+    mark?: string,
+  ) => (
     <Pressable
       key={p}
       style={[o.lgBtn, p === 'Google' || p === 'mail' ? o.lgBtnLight : { backgroundColor: providerColor[p] }]}
@@ -136,7 +151,10 @@ export function LoginOverlay({
             <Text style={o.lgSkip}>{tx('ログインせずに見てみる', '로그인 없이 둘러보기')}</Text>
           </Pressable>
           <Text style={o.lgTos}>
-            {tx('続けると利用規約とプライバシーポリシーに同意したことになります。', '계속하면 이용약관과 개인정보 처리방침에 동의하게 돼요.')}
+            {tx(
+              '続けると利用規約とプライバシーポリシーに同意したことになります。',
+              '계속하면 이용약관과 개인정보 처리방침에 동의하게 돼요.',
+            )}
           </Text>
         </View>
       </ScrollView>
@@ -195,7 +213,13 @@ function PassportStamp({ s, i, hit }: { s: PassStamp; i: number; hit: boolean })
   const { pick, tx } = useI18n();
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (hit) Animated.timing(v, { toValue: 1, duration: 380, easing: Easing.out(Easing.back(1.6)), useNativeDriver: true }).start();
+    if (hit)
+      Animated.timing(v, {
+        toValue: 1,
+        duration: 380,
+        easing: Easing.out(Easing.back(1.6)),
+        useNativeDriver: true,
+      }).start();
   }, [hit, v]);
   const name = pick(s.content.name).replace(/^(ランチ・|夕食・|점심 · |저녁 · )/, '');
   const shape = (i * 7 + name.length) % 3; // 0 원 / 1 사각 / 2 타원
@@ -254,23 +278,30 @@ export function Passport({
     const ts: ReturnType<typeof setTimeout>[] = [];
     stamps.forEach((_, i) =>
       ts.push(
-        setTimeout(() => {
-          setHit(i + 1);
-          shake.setValue(0);
-          Animated.sequence([
-            Animated.timing(shake, { toValue: 1, duration: 60, useNativeDriver: true }),
-            Animated.timing(shake, { toValue: -1, duration: 60, useNativeDriver: true }),
-            Animated.timing(shake, { toValue: 0, duration: 60, useNativeDriver: true }),
-          ]).start();
-          if (i % 3 === 0 && i > 5) scroll.current?.scrollTo({ y: 120 + Math.floor(i / 3) * 96 - 200, animated: true });
-        }, 700 + i * 330),
+        setTimeout(
+          () => {
+            setHit(i + 1);
+            shake.setValue(0);
+            Animated.sequence([
+              Animated.timing(shake, { toValue: 1, duration: 60, useNativeDriver: true }),
+              Animated.timing(shake, { toValue: -1, duration: 60, useNativeDriver: true }),
+              Animated.timing(shake, { toValue: 0, duration: 60, useNativeDriver: true }),
+            ]).start();
+            if (i % 3 === 0 && i > 5)
+              scroll.current?.scrollTo({ y: 120 + Math.floor(i / 3) * 96 - 200, animated: true });
+          },
+          700 + i * 330,
+        ),
       ),
     );
     ts.push(
-      setTimeout(() => {
-        setSum(true);
-        setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, sumY.current - 80), animated: true }), 100);
-      }, 700 + stamps.length * 330 + 400),
+      setTimeout(
+        () => {
+          setSum(true);
+          setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, sumY.current - 80), animated: true }), 100);
+        },
+        700 + stamps.length * 330 + 400,
+      ),
     );
     return () => ts.forEach(clearTimeout);
   }, [stamps, shake]);
@@ -278,7 +309,14 @@ export function Passport({
   const n = stamps.length;
   return (
     <View style={[StyleSheet.absoluteFill, o.pp]}>
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 40, paddingHorizontal: 18 }}>
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={{
+          paddingTop: insets.top + 12,
+          paddingBottom: insets.bottom + 40,
+          paddingHorizontal: 18,
+        }}
+      >
         <View style={o.ppTop}>
           <Text style={o.ppHead}>PASSPORT · 旅券</Text>
           <Pressable onPress={onClose} style={o.ppX} hitSlop={8}>
@@ -289,7 +327,10 @@ export function Passport({
           {dates[0]} – {dates[1]} · {tx('大邱', '대구')}
         </Text>
         <Animated.View
-          style={[o.ppBook, { transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-4, 4] }) }] }]}
+          style={[
+            o.ppBook,
+            { transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-4, 4] }) }] },
+          ]}
         >
           <Text style={o.ppVisa}>VISA · 査証 · 사증</Text>
           <View style={o.ppGrid}>
@@ -300,7 +341,9 @@ export function Passport({
         </Animated.View>
         {sum ? (
           <View style={o.ppSum} onLayout={(e) => (sumY.current = e.nativeEvent.layout.y)}>
-            <Text style={o.ppTitle}>🏅 {tx('称号ゲット・大邱ミチクサマスター', '칭호 획득 · 대구 미치쿠사 마스터')}</Text>
+            <Text style={o.ppTitle}>
+              🏅 {tx('称号ゲット・大邱ミチクサマスター', '칭호 획득 · 대구 미치쿠사 마스터')}
+            </Text>
             <Text style={o.ppH3}>{tx(`スタンプ${n}個をぜんぶ集めました!`, `도장 ${n}개를 모두 모았어요!`)}</Text>
             <Text style={o.ppP}>
               {tx(
@@ -326,9 +369,13 @@ export function Passport({
             </Pressable>
             <Pressable
               style={[o.ppBtn, { backgroundColor: '#fff' }]}
-              onPress={() => onNote('パスポート画像を写真に保存しました(試作)', '여권 이미지를 사진첩에 저장했어요 (시안)')}
+              onPress={() =>
+                onNote('パスポート画像を写真に保存しました(試作)', '여권 이미지를 사진첩에 저장했어요 (시안)')
+              }
             >
-              <Text style={[o.ppBtnText, { color: colors.navy }]}>{tx('パスポート画像を保存', '여권 이미지 저장')}</Text>
+              <Text style={[o.ppBtnText, { color: colors.navy }]}>
+                {tx('パスポート画像を保存', '여권 이미지 저장')}
+              </Text>
             </Pressable>
             <Pressable
               style={[o.ppBtn, { backgroundColor: colors.coral }]}
@@ -401,7 +448,17 @@ const o = StyleSheet.create({
   ppText: { fontSize: 15, fontWeight: '900' },
   ppName: { fontSize: 8.5, fontWeight: '700', maxWidth: 76 },
   ppSum: { backgroundColor: '#fff', borderRadius: 20, padding: 18, marginTop: 16, gap: 8 },
-  ppTitle: { alignSelf: 'flex-start', backgroundColor: '#fbecb6', color: '#7a5400', fontWeight: '900', fontSize: 12, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden' },
+  ppTitle: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#fbecb6',
+    color: '#7a5400',
+    fontWeight: '900',
+    fontSize: 12,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    overflow: 'hidden',
+  },
   ppH3: { fontSize: 20, fontWeight: '900', color: colors.navy },
   ppP: { fontSize: 13, color: colors.sub, lineHeight: 19 },
   ppStats: { flexDirection: 'row', gap: 6, marginVertical: 6 },

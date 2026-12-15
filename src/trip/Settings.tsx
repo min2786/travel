@@ -8,6 +8,7 @@ import { Animated, Dimensions, Pressable, ScrollView, StyleSheet, Switch, Text, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useI18n, type Lang } from '../i18n';
+import { TRIP_TYPES, type TripType } from './Group';
 import { colors } from '../ui/theme';
 import { providerColor, type Provider } from './Overlays';
 
@@ -26,7 +27,7 @@ function Page({ title, onBack, children }: { title: string; onBack: () => void; 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, st.page, { transform: [{ translateX: x }] }]}>
       <View style={[st.nav, { paddingTop: insets.top + 6 }]}>
-        <Pressable onPress={back} hitSlop={10} style={st.navBack}>
+        <Pressable onPress={back} hitSlop={10} style={st.navBack} accessibilityLabel="back" testID="st-back">
           <Ionicons name="chevron-back" size={26} color={colors.navy} />
         </Pressable>
         <Text style={st.navTitle}>{title}</Text>
@@ -59,7 +60,11 @@ function Row({
   right?: ReactNode;
 }) {
   return (
-    <Pressable style={({ pressed }) => [st.row, pressed && onPress && { backgroundColor: '#ececf1' }]} onPress={onPress} disabled={!onPress}>
+    <Pressable
+      style={({ pressed }) => [st.row, pressed && onPress && { backgroundColor: '#ececf1' }]}
+      onPress={onPress}
+      disabled={!onPress}
+    >
       {icon ? <Ionicons name={icon} size={20} color={colors.navy} style={{ width: 26 }} /> : null}
       <View style={[st.rowIn, !last && st.rowLine]}>
         <Text style={st.label}>{label}</Text>
@@ -96,7 +101,11 @@ export function SettingsScreen({
   onLogout,
   onClose,
   onNote,
+  tripType,
+  setTripType,
 }: {
+  tripType: TripType;
+  setTripType: (t: TripType) => void;
   user: Provider | null;
   lang: Lang;
   setLang: (l: Lang) => void;
@@ -108,7 +117,10 @@ export function SettingsScreen({
   onNote: (ja: string, ko: string) => void;
 }) {
   const { tx } = useI18n();
-  const [sub, setSub] = useState<'notif' | 'lang' | null>(null);
+  const [sub, setSub] = useState<'notif' | 'lang' | 'tt' | null>(null);
+  const { pick } = useI18n();
+  const ttName = (t: TripType) =>
+    pick({ ja: TRIP_TYPES.find((x) => x.id === t)!.ja[0], ko: TRIP_TYPES.find((x) => x.id === t)!.ko[0] });
   const soon = () => onNote('この画面は次のステップで作ります', '이 화면은 다음 단계에서 만들어요');
   return (
     <>
@@ -123,7 +135,9 @@ export function SettingsScreen({
               <Text style={st.pSub}>
                 {user ? (
                   <>
-                    <Text style={{ color: providerColor[user], fontWeight: '800' }}>{user === 'mail' ? tx('メール', '메일') : user}</Text>
+                    <Text style={{ color: providerColor[user], fontWeight: '800' }}>
+                      {user === 'mail' ? tx('メール', '메일') : user}
+                    </Text>
                     {tx('でログイン中', '(으)로 로그인 중')}
                   </>
                 ) : (
@@ -138,10 +152,32 @@ export function SettingsScreen({
 
         <Head text={tx('旅の設定', '여행 설정')} />
         <Group>
-          <Row icon="globe-outline" label={tx('言語', '언어')} value={lang === 'ja' ? '日本語' : '한국어'} onPress={() => setSub('lang')} />
-          <Row icon="walk-outline" label={tx('いつもの移動手段', '평소 이동 수단')} value={tx('徒歩＋タクシー', '도보 + 택시')} onPress={soon} />
+          <Row
+            icon="globe-outline"
+            label={tx('言語', '언어')}
+            value={lang === 'ja' ? '日本語' : '한국어'}
+            onPress={() => setSub('lang')}
+          />
+          <Row
+            icon="people-outline"
+            label={tx('旅行の形式', '여행 형식')}
+            value={ttName(tripType)}
+            onPress={() => setSub('tt')}
+          />
+          <Row
+            icon="walk-outline"
+            label={tx('いつもの移動手段', '평소 이동 수단')}
+            value={tx('徒歩＋タクシー', '도보 + 택시')}
+            onPress={soon}
+          />
           <Row icon="map-outline" label={tx('ナビアプリ', '길찾기 앱')} value="NAVER Map" onPress={soon} />
-          <Row icon="cash-outline" label={tx('通貨の表示', '통화 표시')} value={tx('円(¥)', '엔(¥)')} onPress={soon} last />
+          <Row
+            icon="cash-outline"
+            label={tx('通貨の表示', '통화 표시')}
+            value={tx('円(¥)', '엔(¥)')}
+            onPress={soon}
+            last
+          />
         </Group>
 
         <Head text={tx('通知・位置情報', '알림 · 위치 정보')} />
@@ -152,15 +188,31 @@ export function SettingsScreen({
             value={notif.push ? tx('オン', '켜짐') : tx('オフ', '꺼짐')}
             onPress={() => setSub('notif')}
           />
-          <Row icon="location-outline" label={tx('位置情報', '위치 정보')} value={tx('旅行中のみ', '여행 중에만')} onPress={soon} last />
+          <Row
+            icon="location-outline"
+            label={tx('位置情報', '위치 정보')}
+            value={tx('旅行中のみ', '여행 중에만')}
+            onPress={soon}
+            last
+          />
         </Group>
 
         <Head text={tx('アカウント・サポート', '계정 · 지원')} />
         <Group>
-          <Row icon="link-outline" label={tx('連携アカウント', '연결된 계정')} value={user ? (user === 'mail' ? tx('メール', '메일') : user) : tx('なし', '없음')} onPress={user ? soon : onLogin} />
+          <Row
+            icon="link-outline"
+            label={tx('連携アカウント', '연결된 계정')}
+            value={user ? (user === 'mail' ? tx('メール', '메일') : user) : tx('なし', '없음')}
+            onPress={user ? soon : onLogin}
+          />
           <Row icon="help-circle-outline" label={tx('ヘルプ・お問い合わせ', '도움말 · 문의')} onPress={soon} />
           <Row icon="document-text-outline" label={tx('利用規約', '이용약관')} onPress={soon} />
-          <Row icon="shield-checkmark-outline" label={tx('プライバシーポリシー', '개인정보 처리방침')} onPress={soon} last />
+          <Row
+            icon="shield-checkmark-outline"
+            label={tx('プライバシーポリシー', '개인정보 처리방침')}
+            onPress={soon}
+            last
+          />
         </Group>
 
         {user ? (
@@ -190,7 +242,45 @@ export function SettingsScreen({
         </Page>
       ) : null}
 
-      {sub === 'notif' ? <NotifScreen notif={notif} setNotif={setNotif} onBack={() => setSub(null)} onNote={onNote} /> : null}
+      {sub === 'tt' ? (
+        <Page title={tx('旅行の形式', '여행 형식')} onBack={() => setSub(null)}>
+          <Head text={tx('どんなふうに回る旅?', '어떻게 다니는 여행이에요?')} />
+          <Group>
+            {TRIP_TYPES.map((x, i) => (
+              <Pressable
+                key={x.id}
+                testID={`tt-${x.id}`}
+                style={({ pressed }) => [st.row, pressed && { backgroundColor: '#ececf1' }]}
+                onPress={() => {
+                  setTripType(x.id);
+                  onNote(
+                    `旅行の形式: ${x.ja[0]}・メイン画面の構成が変わります`,
+                    `여행 형식: ${x.ko[0]} · 메인 화면 구성이 바뀌어요`,
+                  );
+                }}
+              >
+                <View style={[st.rowIn, i < 2 && st.rowLine, { paddingVertical: 11 }]}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[st.label, { fontWeight: '800' }]}>{pick({ ja: x.ja[0], ko: x.ko[0] })}</Text>
+                    <Text style={{ fontSize: 12, color: '#8a939c' }}>{pick({ ja: x.ja[1], ko: x.ko[1] })}</Text>
+                  </View>
+                  {tripType === x.id ? <Ionicons name="checkmark" size={20} color="#06c755" /> : null}
+                </View>
+              </Pressable>
+            ))}
+          </Group>
+          <Note
+            text={tx(
+              '形式に合わせてメイン画面の構成が変わります。予定・スタンプ・口コミはそのままです。人数でまずおすすめします:2〜5人はみんな一緒、6人以上はチームで。変更できるのは幹事だけで、一人旅では使いません。',
+              '형식에 맞춰 메인 화면 구성이 바뀌어요. 일정 · 도장 · 후기는 그대로예요. 인원으로 먼저 추천해요: 2〜5명은 다 같이, 6명 이상은 팀으로. 방장만 바꿀 수 있고, 혼자 여행일 때는 쓰지 않아요.',
+            )}
+          />
+        </Page>
+      ) : null}
+
+      {sub === 'notif' ? (
+        <NotifScreen notif={notif} setNotif={setNotif} onBack={() => setSub(null)} onNote={onNote} />
+      ) : null}
     </>
   );
 }
@@ -223,7 +313,11 @@ function NotifScreen({
   return (
     <Page title={tx('AIのお知らせ', 'AI 알림')} onBack={onBack}>
       <Group top>
-        <Row label={tx('プッシュ通知', '푸시 알림')} last right={sw(notif.push, (v) => setNotif((n) => ({ ...n, push: v })))} />
+        <Row
+          label={tx('プッシュ通知', '푸시 알림')}
+          last
+          right={sw(notif.push, (v) => setNotif((n) => ({ ...n, push: v })))}
+        />
       </Group>
       <Note text={tx('オフにすると、アプリ内のお知らせ一覧にだけ届きます。', '끄면 앱 안의 알림 목록으로만 와요.')} />
 
@@ -246,18 +340,29 @@ function NotifScreen({
       <Head text={tx('通知の方法', '알림 방법')} />
       <Group>
         <Row label={tx('サウンド', '소리')} right={sw(notif.sound, (v) => setNotif((n) => ({ ...n, sound: v })))} />
-        <Row label={tx('バイブレーション', '진동')} right={sw(notif.vibe, (v) => setNotif((n) => ({ ...n, vibe: v })))} />
+        <Row
+          label={tx('バイブレーション', '진동')}
+          right={sw(notif.vibe, (v) => setNotif((n) => ({ ...n, vibe: v })))}
+        />
         <Row
           label={tx('おやすみ時間', '조용한 시간')}
           value={notif.quiet ? '23:00〜8:00' : tx('オフ', '꺼짐')}
           onPress={() => {
             setNotif((n) => ({ ...n, quiet: !n.quiet }));
-            onNote(notif.quiet ? 'おやすみ時間をオフにしました' : 'おやすみ時間をオンにしました', notif.quiet ? '조용한 시간을 껐어요' : '조용한 시간을 켰어요');
+            onNote(
+              notif.quiet ? 'おやすみ時間をオフにしました' : 'おやすみ時間をオンにしました',
+              notif.quiet ? '조용한 시간을 껐어요' : '조용한 시간을 켰어요',
+            );
           }}
           last
         />
       </Group>
-      <Note text={tx('おやすみ時間中は音を鳴らさず、朝にまとめてお知らせします。', '조용한 시간에는 소리 없이, 아침에 모아서 알려드려요.')} />
+      <Note
+        text={tx(
+          'おやすみ時間中は音を鳴らさず、朝にまとめてお知らせします。',
+          '조용한 시간에는 소리 없이, 아침에 모아서 알려드려요.',
+        )}
+      />
     </Page>
   );
 }
@@ -283,13 +388,28 @@ const st = StyleSheet.create({
     borderColor: '#c6c6c8',
   },
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, backgroundColor: '#fff' },
-  rowIn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, paddingRight: 14, marginLeft: 4 },
+  rowIn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 48,
+    paddingRight: 14,
+    marginLeft: 4,
+  },
   rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#c6c6c8' },
   label: { flex: 1, fontSize: 16, color: colors.navy },
   value: { fontSize: 15, color: '#8a8a8e' },
   note: { fontSize: 12.5, color: '#8a8a8e', marginHorizontal: 18, marginTop: 7, lineHeight: 18 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  av: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#ffe3d8', alignItems: 'center', justifyContent: 'center' },
+  av: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#ffe3d8',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   avText: { fontSize: 20, fontWeight: '900', color: colors.coral },
   pName: { fontSize: 18, fontWeight: '800', color: colors.navy },
   pSub: { fontSize: 12.5, color: '#8a8a8e' },
