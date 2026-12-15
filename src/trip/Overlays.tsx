@@ -158,6 +158,9 @@ export function LoginOverlay({
 }) {
   const { tx } = useI18n();
   const insets = useSafeAreaInsets();
+  const { width: winW, height: winH } = useWindowDimensions();
+  const heroH = Math.round(winH * 0.5);
+  const imgH = Math.max(heroH, (winW * 1846) / 852);
   const v = useFadeIn();
   const light = (p: Provider) => p === 'Google' || p === 'mail';
   const btn = (p: Provider, label: string) => (
@@ -180,15 +183,22 @@ export function LoginOverlay({
   return (
     <Animated.View style={[StyleSheet.absoluteFill, o.lg, { opacity: v }]}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <LinearGradient colors={['#fc573f', '#cc3a1f']} style={[o.lgHero, { paddingTop: insets.top + 30 }]}>
+        {/* 첫 화면: 미니어처 대구 그림 (민 2026-12-15). cover, 세로 26% 기준, 아래는 크림색으로 페이드 */}
+        <View style={[o.lgHero, { height: heroH, paddingTop: insets.top + 30 }]}>
+          <Image
+            source={require('../../assets/miniature-daegu.jpg')}
+            style={{ position: 'absolute', left: 0, width: winW, height: imgH, top: -(imgH - heroH) * 0.26 }}
+            resizeMode="cover"
+          />
+          <LinearGradient
+            colors={['rgba(255,247,242,0)', '#fff7f2']}
+            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 70 }}
+          />
           <Image source={require('../../assets/splash-icon.png')} style={o.lgLogo} resizeMode="contain" />
-          <Text style={o.lgName}>ミチクサ韓国</Text>
-          <Text style={o.lgTag}>{tx('一緒に旅しよう', '함께 여행해요')}</Text>
-          <Text style={o.lgCopy}>道草しながら、韓国のリアルを。</Text>
-          <View style={o.lgStamp}>
-            <Stamp text="ようこそ" color="#fff" size={78} rotate={12} />
-          </View>
-        </LinearGradient>
+          <Text style={[o.lgName, o.lgGlow]}>ミチクサ韓国</Text>
+          <Text style={[o.lgTag, o.lgGlow]}>{tx('一緒に旅しよう', '함께 여행해요')}</Text>
+          <Text style={[o.lgCopy, o.lgGlow]}>道草しながら、韓国のリアルを。</Text>
+        </View>
         <View style={o.lgBody}>
           <View style={o.lgWhy}>
             <Ionicons name="information-circle-outline" size={18} color={colors.teal} />
@@ -544,15 +554,22 @@ const o = StyleSheet.create({
   askBtnV2: { minHeight: 46, paddingVertical: 0, justifyContent: 'center' },
   askBtnSecV2: { borderWidth: 1.5, borderColor: '#cfd4da' },
   askBtnText: { fontSize: 15, fontWeight: '900', color: colors.navy },
-  lg: { backgroundColor: '#fff', zIndex: 90 },
-  lgHero: { alignItems: 'center', paddingBottom: 30, paddingHorizontal: 20 },
+  lg: { backgroundColor: '#fff7f2', zIndex: 90 },
+  lgHero: {
+    alignItems: 'center',
+    paddingBottom: 30,
+    paddingHorizontal: 20,
+    overflow: 'hidden',
+    backgroundColor: '#f6dbe6',
+  },
+  lgGlow: { color: '#102F5A', textShadowColor: 'rgba(255,244,238,0.9)', textShadowRadius: 10 },
   lgLogo: { width: 84, height: 84 },
   lgName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 8 },
   lgTag: { color: '#fff', fontSize: 15, fontWeight: '800', marginTop: 2 },
   lgCopy: { color: 'rgba(255,255,255,0.9)', fontSize: 13, marginTop: 8 },
   lgStamp: { position: 'absolute', right: 18, bottom: 14, opacity: 0.55 },
   lgBody: { padding: 20, gap: 10 },
-  lgWhy: { flexDirection: 'row', gap: 8, backgroundColor: colors.tealSoft, borderRadius: 14, padding: 12 },
+  lgWhy: { flexDirection: 'row', gap: 8, backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 14, padding: 12 },
   lgWhyText: { flex: 1, fontSize: 13, color: colors.navy, lineHeight: 19 },
   lgBtn: {
     flexDirection: 'row',

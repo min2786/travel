@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * 왼쪽으로 밀면 일러스트 지도, 마지막 "出国!" 다음엔 여권 도장 페이지.
  */
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -1397,7 +1398,7 @@ function NowPanel({
   collapsed: boolean;
   onToggle: () => void;
 }) {
-  const { t, pick } = useI18n();
+  const { t, pick, lang } = useI18n();
   const cur = trip.cur!;
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -1445,30 +1446,39 @@ function NowPanel({
     if (!collapsed) setPeek(false);
   }, [collapsed]);
   const name = pick(trip.contentOf(cur.id).name);
+  const bg = STAY_BG[stayBgOf(cur.kind, name + cur.id)];
+  // 시안: 힌트 한 줄 (늦으면 "+N 초과 · 다시 계산" 주황, 아니면 출발 시각 안내, 없으면 예정 대비 상태)
+  const hintLine = late ? `${right}・${t('recalced')}` : hint || right;
+  const units = durParts(trip.stayed, lang);
   if (collapsed && !peek) {
     return (
-      <Pressable
-        onPress={onToggle}
-        accessibilityRole="button"
-        style={[styles.nowMini, late && styles.nowLate]}
-        testID="now-expand"
-      >
+      <Pressable onPress={onToggle} accessibilityRole="button" style={styles.artMini} testID="now-expand">
+        <Image source={bg} style={styles.artImg} resizeMode="cover" />
+        <LinearGradient
+          colors={['rgba(255,250,246,0.82)', 'rgba(255,250,246,0.6)', 'rgba(255,250,246,0.1)']}
+          locations={[0, 0.55, 0.85]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={StyleSheet.absoluteFill}
+        />
         <View style={styles.nowMiniRow}>
-          <View style={styles.nowDotRing}>
-            <View style={styles.nowDot} />
+          <View style={styles.artDotRing}>
+            <View style={styles.artDot} />
           </View>
-          <Text style={styles.nowMiniName} numberOfLines={1}>
+          <Text style={styles.artMiniName} numberOfLines={1}>
             {name}
           </Text>
-          <Text style={styles.nowMiniStay} numberOfLines={1}>
+          <Text style={styles.artMiniStay} numberOfLines={1}>
             {dur(trip.stayed)}
           </Text>
-          {late ? <Text style={styles.nowMiniRight}>+{dur(trip.stayed - avg)}</Text> : null}
-          <Ionicons name="chevron-down" size={15} color="#fff" />
+          {late ? <Text style={styles.artMiniLate}>+{dur(trip.stayed - avg)}</Text> : null}
+          <View style={styles.artChev}>
+            <Ionicons name="chevron-down" size={14} color={ART_NAVY} />
+          </View>
         </View>
         {avg > 0 ? (
-          <View style={styles.miniTrack}>
-            <View style={[styles.trackFill, { width: `${pct}%` }]} />
+          <View style={[styles.artTrack, { width: '100%', height: 4 }]}>
+            <View style={[styles.artFill, late && styles.artFillLate, { width: `${pct}%` }]} />
           </View>
         ) : null}
       </Pressable>
@@ -1477,49 +1487,86 @@ function NowPanel({
   return (
     <Animated.View
       style={[
-        styles.now,
-        late && styles.nowLate,
+        styles.art,
         {
           opacity: v,
-          transform: [
-            {
-              translateY: v.interpolate({
-                inputRange: [0, 1],
-                outputRange: [-14, 0],
-              }),
-            },
-          ],
+          transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }],
         },
       ]}
     >
-      <View style={styles.nowR1}>
-        <Ionicons name="locate-outline" size={17} color="#fff" />
-        <Text style={styles.nowR1Text} numberOfLines={1}>
+      {/* 머문 시간 박스 일러스트 배경 (민 2026-12-15): 장소 종류별 그림, 오른쪽 기준 cover + 왼쪽 크림 워시 */}
+      <Image source={bg} style={styles.artImg} resizeMode="cover" />
+      <LinearGradient
+        colors={['rgba(255,250,246,0.6)', 'rgba(255,250,246,0.35)', 'rgba(255,250,246,0)']}
+        locations={[0, 0.48, 0.72]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <View style={styles.artR1}>
+        <Ionicons name="locate" size={16} color={colors.coral} />
+        <Text style={styles.artR1Text} numberOfLines={1}>
           {t('nowAt', { name })}
         </Text>
-        <Text style={styles.nowRight} numberOfLines={1}>
-          {right}
-        </Text>
-        <Pressable onPress={onToggle} hitSlop={10} style={styles.foldBtn} accessibilityRole="button" testID="now-fold">
-          <Text style={styles.foldText}>{t('fold')}</Text>
-          <Ionicons name="chevron-up" size={14} color="#fff" />
-        </Pressable>
       </View>
-      <Text style={styles.nowStay} numberOfLines={1} adjustsFontSizeToFit>
-        {t('stayedBig', { d: dur(trip.stayed) })}
-      </Text>
+      <Pressable onPress={onToggle} hitSlop={10} style={styles.artFold} accessibilityRole="button" testID="now-fold">
+        <Text style={styles.artFoldText}>{t('fold')}</Text>
+        <Ionicons name="chevron-up" size={13} color={ART_NAVY} />
+      </Pressable>
+      <View style={styles.artStay}>
+        <Text style={styles.artStayLabel}>{t('stayLabel')}</Text>
+        {units.map(([n, u]) => (
+          <Fragment key={u}>
+            <Text style={styles.artNum}>{n}</Text>
+            <Text style={styles.artUnit}>{u}</Text>
+          </Fragment>
+        ))}
+      </View>
       {avg > 0 ? (
-        <View style={styles.track}>
-          <View style={[styles.trackFill, { width: `${pct}%` }]} />
+        <View style={styles.artTrack}>
+          <View style={[styles.artFill, late && styles.artFillLate, { width: `${pct}%` }]} />
         </View>
       ) : null}
-      {hint ? (
-        <Text style={styles.nowHint} numberOfLines={1} adjustsFontSizeToFit>
-          {hint}
+      {hintLine ? (
+        <Text style={[styles.artHint, late && { color: '#a35400' }]} numberOfLines={2}>
+          {hintLine}
         </Text>
       ) : null}
     </Animated.View>
   );
+}
+
+const ART_NAVY = '#102F5A';
+const STAY_BG = {
+  sight: require('../../assets/stay/sight.jpg'),
+  food: require('../../assets/stay/food.jpg'),
+  cafe: require('../../assets/stay/cafe.jpg'),
+  shop: require('../../assets/stay/shop.jpg'),
+  hotel: require('../../assets/stay/hotel.jpg'),
+  air: require('../../assets/stay/air.jpg'),
+};
+/** 시안 규칙: 카페 이름이면 cafe, must = sight, eat = food, shop, stay = hotel, fixed·end = 공항 */
+function stayBgOf(kind: StopKind, names: string): keyof typeof STAY_BG {
+  if (kind === 'cafe' || /カフェ|카페|cafe|커피|コーヒー/i.test(names)) return 'cafe';
+  if (kind === 'must') return 'sight';
+  if (kind === 'eat') return 'food';
+  if (kind === 'shop') return 'shop';
+  if (kind === 'stay') return 'hotel';
+  return 'air';
+}
+/** 숫자와 단위를 나눠요: 12 시간 59 분 */
+function durParts(m: number, lang: string): [string, string][] {
+  const H = lang === 'ja' ? '時間' : '시간';
+  const M = lang === 'ja' ? '分' : '분';
+  const h = Math.floor(m / 60);
+  const mm = m % 60;
+  if (!h) return [[String(mm), M]];
+  return mm
+    ? [
+        [String(h), H],
+        [String(mm), M],
+      ]
+    : [[String(h), H]];
 }
 
 const styles = StyleSheet.create({
@@ -1753,6 +1800,91 @@ const styles = StyleSheet.create({
   },
   foldText: { fontSize: 12, fontWeight: '900', color: '#fff' },
   nowHint: { fontSize: 14.5, color: 'rgba(255,255,255,0.95)' },
+  art: {
+    marginTop: 8,
+    marginHorizontal: 10,
+    marginBottom: 2,
+    borderRadius: 22,
+    paddingTop: 14,
+    paddingHorizontal: 16,
+    paddingBottom: 15,
+    gap: 7,
+    overflow: 'hidden',
+    backgroundColor: '#fdf1ea',
+    boxShadow: '0 1px 0 rgba(16,47,90,0.06)',
+  },
+  artImg: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: 0,
+    height: '100%',
+    aspectRatio: 722 / 300,
+    minWidth: '100%',
+  },
+  artR1: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 70 },
+  artR1Text: { fontSize: 14, fontWeight: '800', color: ART_NAVY, flexShrink: 1 },
+  artFold: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+  },
+  artFoldText: { fontSize: 12, fontWeight: '900', color: ART_NAVY },
+  artStay: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'nowrap' },
+  artStayLabel: { fontSize: 15, fontWeight: '800', color: ART_NAVY, opacity: 0.8, marginRight: 8 },
+  artNum: { fontSize: 48, lineHeight: 50, fontWeight: '900', letterSpacing: -1.6, color: ART_NAVY },
+  artUnit: { fontSize: 19, fontWeight: '800', color: ART_NAVY, marginLeft: 2, marginRight: 6 },
+  artTrack: { width: '60%', height: 7, borderRadius: 99, backgroundColor: 'rgba(252,87,63,0.18)', overflow: 'hidden' },
+  artFill: { height: '100%', borderRadius: 99, backgroundColor: '#FC573F' },
+  artFillLate: { backgroundColor: '#e58a00' },
+  artHint: {
+    maxWidth: '62%',
+    fontSize: 13,
+    lineHeight: 17.5,
+    fontWeight: '700',
+    color: '#33476a',
+    textShadowColor: 'rgba(255,250,246,0.9)',
+    textShadowRadius: 6,
+  },
+  artMini: {
+    marginTop: 8,
+    marginHorizontal: 10,
+    marginBottom: 2,
+    borderRadius: 16,
+    paddingTop: 10,
+    paddingHorizontal: 14,
+    paddingBottom: 9,
+    gap: 6,
+    overflow: 'hidden',
+    backgroundColor: '#fdf1ea',
+  },
+  artDotRing: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: 'rgba(252,87,63,0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  artDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FC573F' },
+  artMiniName: { maxWidth: '45%', fontSize: 14, fontWeight: '800', color: ART_NAVY },
+  artMiniStay: { flex: 1, fontSize: 19, fontWeight: '900', color: ART_NAVY },
+  artMiniLate: { fontSize: 12.5, fontWeight: '800', color: '#a35400' },
+  artChev: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   list: { padding: 14, paddingBottom: 60 },
   listHead: {
     flexDirection: 'row',
