@@ -34,7 +34,9 @@
           "resizeMode": "contain",
           "backgroundColor": "#FC573F"
         }
-      ]
+      ],
+      "expo-web-browser",
+      "expo-sharing"
     ],
     "scheme": "michikusa",
     "experiments": {
