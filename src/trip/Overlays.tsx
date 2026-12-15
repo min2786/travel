@@ -8,6 +8,7 @@ import {
   Animated,
   Easing,
   Image,
+  useWindowDimensions,
   ImageBackground,
   Pressable,
   ScrollView,
@@ -22,9 +23,9 @@ import type { StopContent } from '../data/daegu';
 import type { Ask } from '../data/scenario';
 import { fmt, type StopKind } from '../engine';
 import { useI18n } from '../i18n';
-import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
+import { CORAL_DEPTH, depthStyle } from '../ui/depth';
 import { StampArt, stampKindOf } from '../ui/StampArt';
-import { LoginLogo } from './Brand';
+import { LineBubble, LoginLogo } from './Brand';
 import { colors } from '../ui/theme';
 import { GpsBadge, Stamp } from './Feedback';
 
@@ -77,7 +78,8 @@ export function AskDialog({
               style={({ pressed }) => [
                 o.askBtn,
                 pri ? o.askBtnPri : o.askBtnSec,
-                pri ? depthStyle(CORAL_DEPTH)(pressed) : depthStyle(NAVY_DEPTH, 4, 1)(pressed),
+                // 보조 버튼은 평평하게 (남색 테두리만, 민 2026-12-15)
+                pri ? depthStyle(CORAL_DEPTH)(pressed) : pressed && { opacity: 0.8 },
               ]}
               onPress={() => onAnswer(k)}
             >
@@ -90,16 +92,15 @@ export function AskDialog({
   );
 }
 
-export type Provider = 'LINE' | 'Apple' | 'Google' | 'Yahoo! JAPAN' | 'mail';
+export type Provider = 'LINE' | 'Apple' | 'Google' | 'mail';
 export const providerColor: Record<Provider, string> = {
   LINE: '#06c755',
   Apple: '#111111',
   Google: '#4285f4',
-  'Yahoo! JAPAN': '#ff0033',
   mail: '#5b6876',
 };
 
-/** 로그인 (일본 사용자 순서: LINE > Apple > Google > Yahoo! JAPAN > 메일) */
+/** 로그인 (일본 사용자 순서: LINE > Apple > Google > 메일. Yahoo! JAPAN은 뺐어요 (민 2026-12-15)) */
 export function LoginOverlay({
   reason,
   onLogin,
@@ -112,14 +113,15 @@ export function LoginOverlay({
   const { tx } = useI18n();
   const insets = useSafeAreaInsets();
   const v = useFadeIn();
-  const light = (p: Provider) => p === 'Google' || p === 'mail' || p === 'Yahoo! JAPAN';
+  const light = (p: Provider) => p === 'Google' || p === 'mail';
   const btn = (p: Provider, label: string) => (
     <Pressable
       key={p}
+      // 로그인 버튼은 그림자·눌림 없이 평평하게 (민 2026-12-15)
       style={({ pressed }) => [
         o.lgBtn,
         light(p) ? (p === 'mail' ? o.lgBtnMail : o.lgBtnLight) : { backgroundColor: providerColor[p] },
-        depthStyle('rgba(0,0,0,0.22)', 4, 1)(pressed),
+        pressed && { opacity: 0.85 },
       ]}
       onPress={() => onLogin(p)}
     >
@@ -155,15 +157,14 @@ export function LoginOverlay({
           {btn('LINE', tx('LINEでログイン', 'LINE으로 로그인'))}
           {btn('Apple', tx('Appleでサインイン', 'Apple로 로그인'))}
           {btn('Google', tx('Googleでログイン', 'Google로 로그인'))}
-          {btn('Yahoo! JAPAN', tx('Yahoo! JAPAN IDでログイン', 'Yahoo! JAPAN으로 로그인'))}
           {btn('mail', tx('メールアドレスで続ける', '메일로 계속하기'))}
           <Pressable onPress={onSkip} style={{ alignSelf: 'center', padding: 12 }}>
             <Text style={o.lgSkip}>{tx('ログインせずに見てみる', '로그인 없이 둘러보기')}</Text>
           </Pressable>
           <Text style={o.lgTos}>
             {tx(
-              '続けると利用規約とプライバシーポリシーに同意したことになります。',
-              '계속하면 이용약관과 개인정보 처리방침에 동의하게 돼요.',
+              '続けると利用規約とプライバシーポリシーに同意したことになります。\n位置情報は旅行中だけ使います。',
+              '계속하면 이용약관과 개인정보 처리방침에 동의하게 돼요.\n위치 정보는 여행 중에만 써요.',
             )}
           </Text>
         </View>
@@ -196,7 +197,7 @@ function Confetti() {
     );
   }, [pieces]);
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View style={[StyleSheet.absoluteFill, { zIndex: 20, elevation: 20 }]} pointerEvents="none">
       {pieces.map((p, i) => (
         <Animated.View
           key={i}
@@ -277,21 +278,33 @@ export function Passport({
   const [hit, setHit] = useState(0);
   const [sum, setSum] = useState(false);
   const shake = useRef(new Animated.Value(0)).current;
-  // 도장첩 표지 B (금박 마크) → 1초 뒤 왼쪽 축으로 펼쳐짐, 그다음 비자 페이지에 도장 (시안 2026-12-15)
-  const cover = useRef(new Animated.Value(0)).current;
+  // 여권 열기 (시안 2026-12-15): 닫힌 표지(0.62배) → 왼쪽 경첩으로 책처럼 넘어감(90°를 넘으면 안쪽 면)
+  // → 두 쪽 펼침(0.5배, 오른쪽으로 이동) → 비자 페이지로 확대, 표지는 사라짐. 0.35초 뒤 시작, 1.8초.
+  const op = useRef(new Animated.Value(0)).current;
+  const { width: winW } = useWindowDimensions();
+  const bookW = Math.min(winW, 600) - 36;
   useEffect(() => {
+    op.setValue(0);
     const t = setTimeout(
-      () =>
-        Animated.timing(cover, {
-          toValue: 1,
-          duration: 1000,
-          easing: Easing.bezier(0.5, 0, 0.3, 1),
-          useNativeDriver: true,
-        }).start(),
-      1000,
+      () => Animated.timing(op, { toValue: 1, duration: 1800, easing: Easing.linear, useNativeDriver: true }).start(),
+      350,
     );
     return () => clearTimeout(t);
-  }, [cover]);
+  }, [op]);
+  const ease = Easing.bezier(0.4, 0, 0.25, 1);
+  const K = [0, 0.18, 0.58, 0.72, 1];
+  const camScale = op.interpolate({ inputRange: K, outputRange: [0.62, 0.62, 0.5, 0.5, 1], easing: ease });
+  const camX = op.interpolate({ inputRange: K, outputRange: [0, 0, bookW / 2, bookW / 2, 0], easing: ease });
+  const coverRot = op.interpolate({
+    inputRange: [0, 0.18, 0.58, 1],
+    outputRange: ['0deg', '4deg', '180deg', '180deg'],
+    easing: ease,
+  });
+  const coverOp = op.interpolate({ inputRange: [0, 0.72, 1], outputRange: [1, 1, 0] });
+  const frontOp = op.interpolate({ inputRange: [0, 0.37, 0.371, 1], outputRange: [1, 1, 0, 0] });
+  const backOp = op.interpolate({ inputRange: [0, 0.37, 0.371, 1], outputRange: [0, 0, 1, 1] });
+  const darkOp = op.interpolate({ inputRange: [0, 0.18, 0.4, 1], outputRange: [0, 0, 1, 1] });
+  const shadeOp = op.interpolate({ inputRange: [0, 0.18, 0.58, 1], outputRange: [1, 1, 0, 0] });
   const scroll = useRef<ScrollViewInstance>(null);
   const sumY = useRef(0);
   useEffect(() => {
@@ -309,7 +322,7 @@ export function Passport({
             ]).start();
             if (i % 4 === 0 && i > 11) scroll.current?.scrollTo({ y: Math.floor(i / 4) * 78 - 160, animated: true });
           },
-          2000 + i * 330,
+          2300 + i * 330,
         ),
       ),
     );
@@ -319,7 +332,7 @@ export function Passport({
           setSum(true);
           setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, sumY.current - 80), animated: true }), 100);
         },
-        2000 + stamps.length * 330 + 400,
+        2300 + stamps.length * 330 + 400,
       ),
     );
     return () => ts.forEach(clearTimeout);
@@ -345,7 +358,14 @@ export function Passport({
         <Text style={o.ppSub}>
           {dates[0]} – {dates[1]} · {tx('大邱', '대구')}
         </Text>
-        <View style={{ width: '100%', alignSelf: 'stretch' }}>
+        <Animated.View
+          style={{
+            width: '100%',
+            alignSelf: 'stretch',
+            zIndex: 2,
+            transform: [{ scale: camScale }, { translateX: camX }],
+          }}
+        >
           <Animated.View
             style={{
               width: '100%',
@@ -365,22 +385,48 @@ export function Passport({
               </View>
             </ImageBackground>
           </Animated.View>
-          <Animated.Image
-            source={require('../../assets/passport-cover.jpg')}
-            resizeMode="stretch"
+          {/* 표지 아래 페이지에 드리운 그림자 */}
+          <Animated.View pointerEvents="none" style={[o.ppShade, { opacity: shadeOp }]} />
+          <Animated.View
             pointerEvents="none"
             style={[
               o.ppCover,
               {
-                opacity: cover.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
-                transform: [
-                  { perspective: 1000 },
-                  { rotateY: cover.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '105deg'] }) },
-                ],
+                opacity: coverOp,
+                transform: [{ perspective: 1400 }, { rotateY: coverRot }],
               },
             ]}
-          />
-        </View>
+          >
+            {/* 안쪽 면: 남색 테두리 + 크림색 종이 + 책등 그림자 */}
+            <Animated.View style={[o.ppFace, o.ppInner, { opacity: backOp }]}>
+              <View style={o.ppPaper} />
+              <LinearGradient
+                colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={o.ppSpine}
+              />
+            </Animated.View>
+            <Animated.View style={[o.ppFace, { opacity: frontOp }]}>
+              <Image source={require('../../assets/passport-cover.jpg')} resizeMode="stretch" style={o.ppCoverImg} />
+              <LinearGradient
+                colors={['rgba(0,0,0,0.45)', 'rgba(255,255,255,0.08)', 'rgba(0,0,0,0.15)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={o.ppHinge}
+              />
+              <Animated.View style={[StyleSheet.absoluteFill, { opacity: darkOp }]}>
+                <LinearGradient
+                  colors={['rgba(255,255,255,0.12)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']}
+                  locations={[0, 0.3, 1]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={StyleSheet.absoluteFill}
+                />
+              </Animated.View>
+            </Animated.View>
+          </Animated.View>
+        </Animated.View>
         {sum ? (
           <View style={o.ppSum} onLayout={(e) => (sumY.current = e.nativeEvent.layout.y)}>
             <Text style={o.ppTitle}>
@@ -410,17 +456,10 @@ export function Passport({
               style={({ pressed }) => [o.ppBtn, { backgroundColor: '#06c755' }, depthStyle('#04913f')(pressed)]}
               onPress={onShare}
             >
-              <Text style={o.ppBtnText}>{tx('LINEでパスポートを自慢', 'LINE으로 여권 자랑하기')}</Text>
-            </Pressable>
-            <Pressable
-              style={[o.ppBtn, { backgroundColor: '#fff' }]}
-              onPress={() =>
-                onNote('パスポート画像を写真に保存しました(試作)', '여권 이미지를 사진첩에 저장했어요 (시안)')
-              }
-            >
-              <Text style={[o.ppBtnText, { color: colors.navy }]}>
-                {tx('パスポート画像を保存', '여권 이미지 저장')}
-              </Text>
+              <View style={o.ppBtnRow}>
+                <LineBubble size={22} />
+                <Text style={o.ppBtnText}>{tx('LINEでパスポートを自慢', 'LINE으로 여권 자랑하기')}</Text>
+              </View>
             </Pressable>
             <Pressable
               style={[o.ppBtn, { backgroundColor: colors.coral }]}
@@ -472,7 +511,7 @@ const o = StyleSheet.create({
   lgMark: { color: '#fff', fontWeight: '900', fontSize: 13 },
   lgText: { color: '#fff', fontSize: 15, fontWeight: '900' },
   lgSkip: { fontSize: 13, fontWeight: '800', color: colors.sub, textDecorationLine: 'underline' },
-  lgTos: { fontSize: 11, color: colors.sub, textAlign: 'center' },
+  lgTos: { fontSize: 11, color: colors.sub, textAlign: 'center', lineHeight: 16 },
   pp: { backgroundColor: '#1b2430', zIndex: 95 },
   ppTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ppHead: { color: '#f2d38a', fontSize: 18, fontWeight: '900', letterSpacing: 2 },
@@ -501,11 +540,26 @@ const o = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: 0,
-    width: '100%',
-    aspectRatio: 600 / 837,
-    borderRadius: 14,
+    right: 0,
+    bottom: 0,
     transformOrigin: 'left center',
   },
+  ppFace: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 12, overflow: 'hidden' },
+  ppCoverImg: { width: '100%', height: '100%' },
+  ppHinge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 14 },
+  ppInner: { backgroundColor: '#2c4677', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  ppPaper: { position: 'absolute', left: 9, top: 9, right: 9, bottom: 9, borderRadius: 6, backgroundColor: '#efe4cc' },
+  ppSpine: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 22 },
+  ppShade: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+  },
+  ppBtnRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ppGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   ppCell: { width: '33.33%', height: 88, alignItems: 'center', justifyContent: 'center' },
   ppStamp: {

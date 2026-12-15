@@ -95,6 +95,14 @@ export function LineLogo({ size = 32 }: { size?: number }) {
   return <SvgXml xml={TILES[0].svg} width={size} height={size} />;
 }
 
+const LINE_BUBBLE =
+  '<svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6 1.1-.5 6-3.5 8.2-6 1.5-1.7 2.2-3.3 2.2-5C22 6.6 17.5 3 12 3z" fill="#fff"/><text x="12" y="12.9" text-anchor="middle" font-size="5.4" font-weight="900" fill="#06c755" font-family="Arial,Helvetica,sans-serif">LINE</text></svg>';
+
+/** 초록 버튼 위에 얹는 흰 말풍선 LINE 로고 */
+export function LineBubble({ size = 20 }: { size?: number }) {
+  return <SvgXml xml={LINE_BUBBLE} width={size} height={size} />;
+}
+
 const QR_SVG =
   '<svg width="62" height="62" viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill="#1f2d3d" d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM4 4h1v1H4zM5 5h1v1H5zM6 4h1v1H6zM4 6h1v1H4zM6 6h1v1H6z"/><path fill="#fff" d="M1 1h1v1H1zM5 1h1v1H5zM1 5h1v1H1z"/></svg>';
 
@@ -113,8 +121,6 @@ const LOGIN_SVG: Record<string, string> = {
     '<svg width="20" height="20" viewBox="0 0 24 24"><path fill="#fff" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.4 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.71zM14.08 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.77-.97 2.82 1.02.08 2.07-.52 2.71-1.28z"/></svg>',
   Google:
     '<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
-  'Yahoo! JAPAN':
-    '<svg width="23" height="20" viewBox="0 0 28 24"><text x="14" y="18" text-anchor="middle" font-size="17" font-weight="900" font-style="italic" fill="#ff0033" font-family="Georgia,\'Times New Roman\',serif">Y!</text></svg>',
   mail: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1f2d3d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6l8.5 7 8.5-7"/></svg>',
 };
 export function LoginLogo({ p }: { p: string }) {

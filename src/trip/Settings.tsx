@@ -217,7 +217,15 @@ export function SettingsScreen({
             icon="link-outline"
             label={tx('連携アカウント', '연결된 계정')}
             value={user ? (user === 'mail' ? tx('メール', '메일') : user) : tx('なし', '없음')}
-            onPress={user ? soon : onLogin}
+            onPress={
+              user
+                ? () =>
+                    onNote(
+                      'LINE・Apple・Googleのアカウントを連携できます',
+                      'LINE · Apple · Google 계정을 연결할 수 있어요',
+                    )
+                : onLogin
+            }
           />
           <Row icon="help-circle-outline" label={tx('ヘルプ・お問い合わせ', '도움말 · 문의')} onPress={soon} />
           <Row icon="document-text-outline" label={tx('利用規約', '이용약관')} onPress={soon} />
