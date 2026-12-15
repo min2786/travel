@@ -190,7 +190,7 @@ function LegLine({ tone, tall }: { tone: 'past' | 'ok' | 'tight' | 'impossible';
       <View
         style={[
           styles.legLine,
-          tall && { top: 0, bottom: 0, height: undefined },
+          tall && { top: 0, bottom: 0 },
           { backgroundColor: tone === 'past' ? '#c4cbd3' : '#2fb36a' },
         ]}
       />
@@ -571,7 +571,8 @@ const styles = StyleSheet.create({
   reviewLink: { fontSize: 12, fontWeight: '800', color: colors.teal },
   // iPhone에서 줄이 위아래 박스 위로 올라가던 문제 (민 2026-12-15): 줄을 이 칸 안에서만 그리도록 높이 고정 + 잘라내기
   legRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 44, height: LEG_H, overflow: 'hidden' },
-  legLine: { position: 'absolute', left: LINE_X - 1.25, top: 3, height: LEG_H - 6, width: 2.5, borderRadius: 3 },
+  // 높이 대신 top/bottom으로 줄 길이를 정해요 (길 안내 바로 줄이 길어져도 끊기지 않게, 민 2026-12-15)
+  legLine: { position: 'absolute', left: LINE_X - 1.25, top: 3, bottom: 3, width: 2.5, borderRadius: 3 },
   legChip: {
     flexDirection: 'row',
     alignItems: 'center',
