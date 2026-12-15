@@ -397,14 +397,6 @@ export function ShareSheet({
   }
 
   if (view === 'recv') {
-    const locks: [string, boolean][] = [
-      [tx('旅程を見る', '일정 보기'), true],
-      [tx('PDF保存', 'PDF 저장'), true],
-      [tx('一緒に編集', '함께 편집'), false],
-      [tx('GPSスタンプ', 'GPS 도장'), false],
-      [tx('AIおすすめ・寄り道', 'AI 추천·들르기'), false],
-      [tx('口コミを書く', '후기 쓰기'), false],
-    ];
     return (
       <Sheet
         onClose={onClose}
@@ -437,29 +429,12 @@ export function ShareSheet({
             </View>
           </View>
         </View>
-        <Text style={[sheetStyles.sub, { marginTop: 12, fontSize: 11 }]}>
-          michikusa.app/t/daegu-2d · {tx('Webプレビュー(閲覧のみ)', '웹 미리보기 (보기 전용)')}
-        </Text>
-        <View style={s.locks}>
-          {locks.map(([l, ok]) => (
-            <View key={l} style={[s.lock, ok && s.lockOk]}>
-              <Text style={[s.lockText, ok && { color: '#17673a' }]}>
-                {l} {ok ? '✓' : '🔒'}
-              </Text>
-            </View>
-          ))}
-        </View>
+        {/* 민 2026-12-15: URL 줄·잠금 칩·스토어 문구를 빼고 버튼만 */}
         <Pressable style={({ pressed }) => [s.getApp, depthStyle(CORAL_DEPTH)(pressed)]} onPress={onJoin}>
           <Text style={s.getAppText}>
             {tx('アプリで開いてこの旅程を自分のものに', '앱에서 열고 이 일정 내 것으로 가져오기')}
           </Text>
         </Pressable>
-        <Text style={[sheetStyles.sub, { textAlign: 'center', marginTop: 6 }]}>
-          {tx(
-            'App Store・Google Play・登録すると友だちの旅程にすぐ参加',
-            'App Store · Google Play · 가입하면 친구 일정에 바로 합류',
-          )}
-        </Text>
       </Sheet>
     );
   }
@@ -649,10 +624,6 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  locks: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  lock: { borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 10, paddingVertical: 5 },
-  lockOk: { backgroundColor: '#e3f4ea' },
-  lockText: { fontSize: 11.5, fontWeight: '800', color: colors.sub },
   joinTitle: { fontSize: 16, fontWeight: '900', color: colors.navy },
   joinGroup: {
     backgroundColor: '#fff',

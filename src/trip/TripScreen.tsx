@@ -36,6 +36,7 @@ import { fmt, mustLeaveBy, type StopKind, type TimelineStop } from '../engine';
 import { useI18n, type Localized, type StringKey } from '../i18n';
 import { PlaceSheet } from '../ui/PlaceSheet';
 import { LegRow, StopCard } from '../ui/StopCard';
+import { REGIONS, RegionPicker } from './Region';
 import { colors } from '../ui/theme';
 import { Day3List, Day3Picker } from './Day3';
 import { FxLayer } from './Feedback';
@@ -151,6 +152,16 @@ export function TripScreen() {
   const [viewDay, setViewDay] = useState<number | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [login, setLogin] = useState<string | null>(null);
+  // 첫 실행: 로그인(또는 둘러보기) → 1단계 여행 지역 고르기 (민 2026-12-15)
+  const [region, setRegion] = useState(false);
+  const firstRun = useRef(false);
+  const startFirstRun = () => {
+    firstRun.current = true;
+    setLogin('');
+  };
+  useEffect(() => {
+    AsyncStorage.getItem('firstRunDone').then((v) => v !== '1' && startFirstRun());
+  }, []);
   const afterLogin = useRef<(() => void) | null>(null);
   const [coEdit, setCoEdit] = useState(false);
   // 함께 쓰는 여행: crew = 동행 인원 (0 = 혼자), 여행 형식, 친구가 넣은 일정, 되돌리기 토스트
@@ -198,7 +209,7 @@ export function TripScreen() {
 
   const shownDay = viewDay ?? trip.d;
   const live = shownDay === trip.d;
-  const busy = !!sheet || !!login || trip.passport || mapOpen || settings;
+  const busy = !!sheet || login !== null || region || trip.passport || mapOpen || settings;
 
   // GPS 도착 확인 (시트가 열려 있으면 닫힌 뒤에)
   useEffect(() => {
@@ -567,12 +578,15 @@ export function TripScreen() {
       <StatusBar style="dark" />
       <SafeAreaView edges={['top']} style={styles.headerWrap} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
         <View style={styles.bar}>
-          <Image
-            source={require('../../assets/brand/wordmark.png')}
-            style={styles.brand}
-            resizeMode="contain"
-            accessibilityLabel="ミチクサ韓国"
-          />
+          {/* 시연용: 로고를 길게 누르면 첫 실행(로그인 → 지역 고르기)을 다시 보여 줘요 */}
+          <Pressable onLongPress={startFirstRun} delayLongPress={700}>
+            <Image
+              source={require('../../assets/brand/wordmark.png')}
+              style={styles.brand}
+              resizeMode="contain"
+              accessibilityLabel="ミチクサ韓国"
+            />
+          </Pressable>
           <Pressable style={styles.dateCap} onPress={() => setMenu((m) => (m === 'days' ? null : 'days'))}>
             <Text style={styles.dateCapText} numberOfLines={1}>
               {t('dayN', { n: shownDay + 1 })} · {DATES[shownDay]}
@@ -1201,11 +1215,28 @@ export function TripScreen() {
             const f = afterLogin.current;
             afterLogin.current = null;
             if (f) setTimeout(f, 500);
+            if (firstRun.current) setTimeout(() => setRegion(true), 500);
           }}
           onSkip={() => {
             setLogin(null);
             afterLogin.current = null;
+            if (firstRun.current) setTimeout(() => setRegion(true), 350);
             note('おためしモード・保存するにはログインしてください', '둘러보기 모드 · 저장하려면 로그인해 주세요');
+          }}
+        />
+      ) : null}
+
+      {region ? (
+        <RegionPicker
+          onDone={(ids) => {
+            setRegion(false);
+            firstRun.current = false;
+            AsyncStorage.setItem('firstRunDone', '1');
+            const nm = ids.map((id) => REGIONS.find((g) => g.id === id)!.name);
+            note(
+              `${nm.map((x) => x.ja).join(' → ')}の旅を始めます・サンプルは大邱1泊2日です`,
+              `${nm.map((x) => x.ko).join(' → ')} 여행을 시작해요 · 샘플은 대구 1박 2일이에요`,
+            );
           }}
         />
       ) : null}
@@ -1409,6 +1440,22 @@ function NowPanel({
   // 진행 막대는 200ms 뒤 700ms 동안 scaleX 0→1. 움직이는 동안 탭 무시, 동작 줄이기 설정 존중.
   const out = useRef(new Animated.Value(0)).current;
   const inn = useRef(new Animated.Value(1)).current;
+  // 도착 때 등장 (민 2026-12-15): 박스가 아래로 750ms 펼쳐지고, 그림은 위에서 -35%·1.15배·0에서 900ms,
+  // 줄은 -16px 위에서 500ms (180/260/340/420ms), 막대는 450ms 뒤 700ms.
+  const drop = useRef(new Animated.Value(0)).current;
+  const ent = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then((rm) => {
+      if (rm) {
+        drop.setValue(1);
+        ent.setValue(1);
+        return;
+      }
+      const e = Easing.bezier(0.2, 0.9, 0.3, 1);
+      Animated.timing(drop, { toValue: 1, duration: 750, easing: e, useNativeDriver: false }).start();
+      Animated.timing(ent, { toValue: 1, duration: ENT_MS, easing: Easing.linear, useNativeDriver: true }).start();
+    });
+  }, [drop, ent]);
   const busy = useRef(false);
   const reduce = useRef(false);
   const [boxW, setBoxW] = useState(Dimensions.get('window').width);
@@ -1457,12 +1504,39 @@ function NowPanel({
     const o1 = Math.min(1, (i * 30 + 200) / OUT_MS);
     const a = delay / IN_MS;
     const b = (delay + 460) / IN_MS;
+    const ed = [0, 180, 260, 340, 420, 420][i] / ENT_MS;
+    const ee = Math.min(1, ed + 500 / ENT_MS);
     return {
       opacity: Animated.multiply(
-        out.interpolate({ inputRange: [0, o0, Math.max(o0 + 0.01, o1)], outputRange: [1, 1, 0], extrapolate: 'clamp' }),
-        inn.interpolate({ inputRange: [0, a, b, 1], outputRange: [0, 0, 1, 1], easing: easeOut, extrapolate: 'clamp' }),
+        Animated.multiply(
+          out.interpolate({
+            inputRange: [0, o0, Math.max(o0 + 0.01, o1)],
+            outputRange: [1, 1, 0],
+            extrapolate: 'clamp',
+          }),
+          inn.interpolate({
+            inputRange: [0, a, b, 1],
+            outputRange: [0, 0, 1, 1],
+            easing: easeOut,
+            extrapolate: 'clamp',
+          }),
+        ),
+        ent.interpolate({
+          inputRange: [0, ed, ee, 1],
+          outputRange: [0, 0, 1, 1],
+          easing: easeOut,
+          extrapolate: 'clamp',
+        }),
       ),
       transform: [
+        {
+          translateY: ent.interpolate({
+            inputRange: [0, ed, ee, 1],
+            outputRange: [-16, -16, 0, 0],
+            easing: easeOut,
+            extrapolate: 'clamp',
+          }),
+        },
         {
           translateX: Animated.add(
             out.interpolate({
@@ -1482,12 +1556,22 @@ function NowPanel({
     };
   };
   const imgIn = 620 / IN_MS;
+  const dropStyle = {
+    overflow: 'hidden' as const,
+    maxHeight: drop.interpolate({ inputRange: [0, 1], outputRange: [0, 320] }),
+    opacity: drop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
+  };
+  const entImg = 900 / ENT_MS;
   const imgAnim = {
     opacity: Animated.multiply(
-      out.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] }),
-      inn.interpolate({ inputRange: [0, imgIn, 1], outputRange: [0.2, 1, 1], easing: easeOut }),
+      Animated.multiply(
+        out.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] }),
+        inn.interpolate({ inputRange: [0, imgIn, 1], outputRange: [0.2, 1, 1], easing: easeOut }),
+      ),
+      ent.interpolate({ inputRange: [0, entImg, 1], outputRange: [0, 1, 1], easing: easeOut }),
     ),
     transform: [
+      { translateY: ent.interpolate({ inputRange: [0, entImg, 1], outputRange: [-68, 0, 0], easing: easeOut }) },
       {
         translateX: Animated.add(
           out.interpolate({ inputRange: [0, 1], outputRange: [0, boxW * 0.18] }),
@@ -1496,15 +1580,23 @@ function NowPanel({
       },
       {
         scale: Animated.multiply(
-          out.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }),
-          inn.interpolate({ inputRange: [0, imgIn, 1], outputRange: [1.12, 1, 1], easing: easeOut }),
+          Animated.multiply(
+            out.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }),
+            inn.interpolate({ inputRange: [0, imgIn, 1], outputRange: [1.12, 1, 1], easing: easeOut }),
+          ),
+          ent.interpolate({ inputRange: [0, entImg, 1], outputRange: [1.15, 1, 1], easing: easeOut }),
         ),
       },
     ],
   };
   const fillAnim = {
     transform: [
-      { scaleX: inn.interpolate({ inputRange: [0, 200 / IN_MS, 1], outputRange: [0, 0, 1], easing: easeOut }) },
+      {
+        scaleX: Animated.multiply(
+          inn.interpolate({ inputRange: [0, 200 / IN_MS, 1], outputRange: [0, 0, 1], easing: easeOut }),
+          ent.interpolate({ inputRange: [0, 450 / ENT_MS, 1], outputRange: [0, 0, 1], easing: easeOut }),
+        ),
+      },
     ],
   };
   const dur = (m: number) =>
@@ -1560,100 +1652,105 @@ function NowPanel({
   const units = durParts(trip.stayed, lang);
   if (collapsed && !peek) {
     return (
-      <Pressable
-        onPress={animToggle}
-        accessibilityRole="button"
-        style={styles.artMini}
-        testID="now-expand"
-        onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}
-      >
+      <Animated.View style={dropStyle}>
+        <Pressable
+          onPress={animToggle}
+          accessibilityRole="button"
+          style={styles.artMini}
+          testID="now-expand"
+          onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}
+        >
+          <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
+          <LinearGradient
+            colors={['rgba(255,250,246,0.82)', 'rgba(255,250,246,0.6)', 'rgba(255,250,246,0.1)']}
+            locations={[0, 0.55, 0.85]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.nowMiniRow}>
+            <Animated.View style={[styles.artDotRing, rowAnim(0, 80)]}>
+              <View style={styles.artDot} />
+            </Animated.View>
+            <Animated.Text style={[styles.artMiniName, rowAnim(1, 140)]} numberOfLines={1}>
+              {name}
+            </Animated.Text>
+            <Animated.Text style={[styles.artMiniStay, rowAnim(2, 200)]} numberOfLines={1}>
+              {dur(trip.stayed)}
+            </Animated.Text>
+            {late ? (
+              <Animated.Text style={[styles.artMiniLate, rowAnim(3, 260)]}>+{dur(trip.stayed - avg)}</Animated.Text>
+            ) : null}
+            <Animated.View style={[styles.artChev, rowAnim(4, 300)]}>
+              <Ionicons name="chevron-down" size={14} color={ART_NAVY} />
+            </Animated.View>
+          </View>
+          {avg > 0 ? (
+            <View style={[styles.artTrack, { width: '100%', height: 4 }]}>
+              <Animated.View style={[styles.artFill, late && styles.artFillLate, { width: `${pct}%` }, fillAnim]} />
+            </View>
+          ) : null}
+        </Pressable>
+      </Animated.View>
+    );
+  }
+  return (
+    <Animated.View style={dropStyle}>
+      <View style={styles.art} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
+        {/* 머문 시간 박스 일러스트 배경 (민 2026-12-15): 장소 종류별 그림, 오른쪽 기준 cover + 왼쪽 크림 워시 */}
         <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
         <LinearGradient
-          colors={['rgba(255,250,246,0.82)', 'rgba(255,250,246,0.6)', 'rgba(255,250,246,0.1)']}
-          locations={[0, 0.55, 0.85]}
+          colors={['rgba(255,250,246,0.6)', 'rgba(255,250,246,0.35)', 'rgba(255,250,246,0)']}
+          locations={[0, 0.48, 0.72]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={StyleSheet.absoluteFill}
         />
-        <View style={styles.nowMiniRow}>
-          <Animated.View style={[styles.artDotRing, rowAnim(0, 80)]}>
-            <View style={styles.artDot} />
-          </Animated.View>
-          <Animated.Text style={[styles.artMiniName, rowAnim(1, 140)]} numberOfLines={1}>
-            {name}
-          </Animated.Text>
-          <Animated.Text style={[styles.artMiniStay, rowAnim(2, 200)]} numberOfLines={1}>
-            {dur(trip.stayed)}
-          </Animated.Text>
-          {late ? (
-            <Animated.Text style={[styles.artMiniLate, rowAnim(3, 260)]}>+{dur(trip.stayed - avg)}</Animated.Text>
-          ) : null}
-          <Animated.View style={[styles.artChev, rowAnim(4, 300)]}>
-            <Ionicons name="chevron-down" size={14} color={ART_NAVY} />
-          </Animated.View>
-        </View>
-        {avg > 0 ? (
-          <View style={[styles.artTrack, { width: '100%', height: 4 }]}>
-            <Animated.View style={[styles.artFill, late && styles.artFillLate, { width: `${pct}%` }, fillAnim]} />
-          </View>
-        ) : null}
-      </Pressable>
-    );
-  }
-  return (
-    <View style={styles.art} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
-      {/* 머문 시간 박스 일러스트 배경 (민 2026-12-15): 장소 종류별 그림, 오른쪽 기준 cover + 왼쪽 크림 워시 */}
-      <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
-      <LinearGradient
-        colors={['rgba(255,250,246,0.6)', 'rgba(255,250,246,0.35)', 'rgba(255,250,246,0)']}
-        locations={[0, 0.48, 0.72]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <Animated.View style={[styles.artR1, rowAnim(0, 80)]}>
-        <Ionicons name="locate" size={16} color={colors.coral} />
-        <Text style={styles.artR1Text} numberOfLines={1}>
-          {t('nowAt', { name })}
-        </Text>
-      </Animated.View>
-      <Animated.View style={[styles.artFold, rowAnim(1, 140)]}>
-        <Pressable
-          onPress={animToggle}
-          hitSlop={10}
-          style={styles.artFoldIn}
-          accessibilityRole="button"
-          testID="now-fold"
-        >
-          <Text style={styles.artFoldText}>{t('fold')}</Text>
-          <Ionicons name="chevron-up" size={13} color={ART_NAVY} />
-        </Pressable>
-      </Animated.View>
-      <Animated.View style={[styles.artStay, rowAnim(2, 200)]}>
-        <Text style={styles.artStayLabel}>{t('stayLabel')}</Text>
-        {units.map(([n, u]) => (
-          <Fragment key={u}>
-            <Text style={styles.artNum}>{n}</Text>
-            <Text style={styles.artUnit}>{u}</Text>
-          </Fragment>
-        ))}
-      </Animated.View>
-      {avg > 0 ? (
-        <Animated.View style={[styles.artTrack, rowAnim(3, 260)]}>
-          <Animated.View style={[styles.artFill, late && styles.artFillLate, { width: `${pct}%` }, fillAnim]} />
+        <Animated.View style={[styles.artR1, rowAnim(0, 80)]}>
+          <Ionicons name="locate" size={16} color={colors.coral} />
+          <Text style={styles.artR1Text} numberOfLines={1}>
+            {t('nowAt', { name })}
+          </Text>
         </Animated.View>
-      ) : null}
-      {hintLine ? (
-        <Animated.Text style={[styles.artHint, late && { color: '#a35400' }, rowAnim(4, 300)]} numberOfLines={2}>
-          {hintLine}
-        </Animated.Text>
-      ) : null}
-    </View>
+        <Animated.View style={[styles.artFold, rowAnim(1, 140)]}>
+          <Pressable
+            onPress={animToggle}
+            hitSlop={10}
+            style={styles.artFoldIn}
+            accessibilityRole="button"
+            testID="now-fold"
+          >
+            <Text style={styles.artFoldText}>{t('fold')}</Text>
+            <Ionicons name="chevron-up" size={13} color={ART_NAVY} />
+          </Pressable>
+        </Animated.View>
+        <Animated.View style={[styles.artStay, rowAnim(2, 200)]}>
+          <Text style={styles.artStayLabel}>{t('stayLabel')}</Text>
+          {units.map(([n, u]) => (
+            <Fragment key={u}>
+              <Text style={styles.artNum}>{n}</Text>
+              <Text style={styles.artUnit}>{u}</Text>
+            </Fragment>
+          ))}
+        </Animated.View>
+        {avg > 0 ? (
+          <Animated.View style={[styles.artTrack, rowAnim(3, 260)]}>
+            <Animated.View style={[styles.artFill, late && styles.artFillLate, { width: `${pct}%` }, fillAnim]} />
+          </Animated.View>
+        ) : null}
+        {hintLine ? (
+          <Animated.Text style={[styles.artHint, late && { color: '#a35400' }, rowAnim(4, 300)]} numberOfLines={2}>
+            {hintLine}
+          </Animated.Text>
+        ) : null}
+      </View>
+    </Animated.View>
   );
 }
 
 const OUT_MS = 320;
 const IN_MS = 900;
+const ENT_MS = 1150;
 
 const ART_NAVY = '#102F5A';
 const STAY_BG = {
@@ -1920,10 +2017,10 @@ const styles = StyleSheet.create({
   foldText: { fontSize: 12, fontWeight: '900', color: '#fff' },
   nowHint: { fontSize: 14.5, color: 'rgba(255,255,255,0.95)' },
   art: {
-    paddingTop: 14,
-    paddingHorizontal: 16,
-    paddingBottom: 15,
-    gap: 7,
+    paddingTop: 24,
+    paddingHorizontal: 18,
+    paddingBottom: 26,
+    gap: 11,
     overflow: 'hidden',
     backgroundColor: '#fdf1ea',
   },
@@ -1938,7 +2035,7 @@ const styles = StyleSheet.create({
   },
   artR1: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 70 },
   artR1Text: { fontSize: 14, fontWeight: '800', color: ART_NAVY, flexShrink: 1 },
-  artFold: { position: 'absolute', top: 12, right: 12 },
+  artFold: { position: 'absolute', top: 20, right: 14 },
   artFoldIn: {
     flexDirection: 'row',
     alignItems: 'center',
