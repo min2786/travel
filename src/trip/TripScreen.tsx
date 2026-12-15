@@ -60,6 +60,7 @@ import {
 } from './Group';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { AiBox, AlertBox, Reviews, type ReviewState } from './Inline';
+import { EmptyGallery } from './EmptyStates';
 import { MapOverlay } from './MapOverlay';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
 import {
@@ -170,6 +171,7 @@ export function TripScreen() {
   const [friendAt, setFriendAt] = useState<string | null>(null);
   const [coToast, setCoToast] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [esDemo, setEsDemo] = useState(false);
   // 나만 일정 + 친구 화면 보기 / 위치 공유 (★ 확정 2026-12-15)
   const [pv, setPv] = useState<Record<string, true>>({});
   const [asFr, setAsFr] = useState(false);
@@ -798,6 +800,9 @@ export function TripScreen() {
         <View style={styles.footRow}>
           <Pressable
             onPress={() => setMoreOpen((o) => !o)}
+            // 시연용: 길게 누르면 빈 화면 · 오류 화면 6종
+            onLongPress={() => setEsDemo(true)}
+            delayLongPress={600}
             style={({ pressed }) => [styles.moreBtn, depthStyle(NAVY_DEPTH, 3, 1)(pressed)]}
             accessibilityLabel={tx('その他', '더보기')}
             testID="more"
@@ -1312,6 +1317,7 @@ export function TripScreen() {
           else if (target === 'ai') openAi();
         }}
       />
+      {esDemo ? <EmptyGallery onClose={() => setEsDemo(false)} /> : null}
     </View>
   );
 }

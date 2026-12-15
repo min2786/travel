@@ -22,6 +22,7 @@ import Svg, {
 
 import type { StopContent } from '../data/daegu';
 import { MAP_POS } from '../data/scenario';
+import { EMPTY_ART } from './EmptyStates';
 import type { PlanStop } from '../engine';
 import { useI18n } from '../i18n';
 import { colors, kindColors } from '../ui/theme';
@@ -388,9 +389,12 @@ export const MapOverlay = memo(
       () => (
         <>
           {stops.length === 0 ? (
-            <SvgText x={196} y={300} textAnchor="middle" fontSize={13} fill={colors.sub}>
-              {tx('まだ予定がない日です', '아직 일정이 없는 날이에요')}
-            </SvgText>
+            <>
+              <SvgImage href={EMPTY_ART.noplan.src} x={126} y={150} width={140} height={140 / EMPTY_ART.noplan.ar} />
+              <SvgText x={196} y={310} textAnchor="middle" fontSize={13} fill={colors.sub}>
+                {tx('まだ予定がない日です', '아직 일정이 없는 날이에요')}
+              </SvgText>
+            </>
           ) : null}
           {pts.slice(0, -1).map((a, i) => {
             const b = pts[i + 1];
