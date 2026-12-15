@@ -21,9 +21,9 @@ export const colors = {
 
 /** 신호등 색: [배경, 글자] */
 export const feasibilityColors = {
-  ok: { bg: '#e3f4ea', fg: '#17673a' },
-  tight: { bg: '#fdf1d6', fg: '#7a5400' },
-  impossible: { bg: '#fbe4e1', fg: '#a12a1e' },
+  ok: { bg: '#e3f4ea', fg: '#17673a', border: '#9fd6b0' },
+  tight: { bg: '#fdf1d6', fg: '#7a5400', border: '#ecd08f' },
+  impossible: { bg: '#fbe4e1', fg: '#a12a1e', border: '#f0b3a6' },
 } as const;
 
 /** 블록 종류별 아이콘 칸 색 */

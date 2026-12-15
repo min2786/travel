@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useI18n } from '../i18n';
 import { colors } from '../ui/theme';
+import { depthStyle } from '../ui/depth';
 
 export function Sheet({
   onClose,
@@ -93,7 +94,15 @@ export function Chips<T extends string>({
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
       {items.map(([k, label]) => (
-        <Pressable key={k} style={[s.chip, value === k && s.chipOn]} onPress={() => onChange(k)}>
+        <Pressable
+          key={k}
+          style={({ pressed }) => [
+            s.chip,
+            value === k && s.chipOn,
+            depthStyle(value === k ? '#0d1620' : '#d5dae0', 3, 1)(pressed),
+          ]}
+          onPress={() => onChange(k)}
+        >
           <Text style={[s.chipText, value === k && s.chipTextOn]}>{label}</Text>
         </Pressable>
       ))}
@@ -139,7 +148,14 @@ const s = StyleSheet.create({
   xText: { fontSize: 12, fontWeight: '800', color: colors.navy },
   sub: { fontSize: 12.5, color: colors.sub, marginTop: 6, lineHeight: 18 },
   chips: { gap: 6, paddingTop: 10 },
-  chip: { borderRadius: 999, borderWidth: 1.5, borderColor: '#d5dae0', paddingHorizontal: 13, paddingVertical: 7 },
+  chip: {
+    marginBottom: 3,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: '#d5dae0',
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+  },
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontSize: 12.5, fontWeight: '800', color: colors.navy },
   chipTextOn: { color: '#fff' },

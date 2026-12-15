@@ -47,6 +47,7 @@ import {
   typeForSize,
   type TripType,
 } from './Group';
+import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { AiBox, AlertBox, Reviews, type ReviewState } from './Inline';
 import { MapOverlay } from './MapOverlay';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
@@ -680,11 +681,11 @@ export function TripScreen() {
         <View style={styles.footRow}>
           <Pressable
             onPress={() => setMoreOpen((o) => !o)}
-            style={styles.moreBtn}
+            style={({ pressed }) => [styles.moreBtn, depthStyle(NAVY_DEPTH, 3, 1)(pressed)]}
             accessibilityLabel={tx('その他', '더보기')}
             testID="more"
           >
-            <Ionicons name="ellipsis-horizontal" size={22} color="#fff" />
+            <Ionicons name="ellipsis-horizontal" size={22} color={colors.navy} />
           </Pressable>
           <Pressable onPress={() => trip.fastForward(15)} style={styles.clock} disabled={!trip.here || trip.finished}>
             <Text style={styles.clockLabel} numberOfLines={1}>
@@ -698,7 +699,10 @@ export function TripScreen() {
           <Pressable
             testID="main"
             onPress={onMain}
-            style={[styles.btn, mainDisabled && styles.btnOff]}
+            style={({ pressed }) => [
+              styles.btn,
+              mainDisabled ? [styles.btnOff, { boxShadow: '0 5px 0 #9aa1a9' }] : depthStyle(CORAL_DEPTH)(pressed),
+            ]}
             disabled={mainDisabled}
           >
             <Text style={styles.btnText} numberOfLines={1} adjustsFontSizeToFit>
@@ -1030,11 +1034,14 @@ export function TripScreen() {
               {tx('押したスタンプと進み具合がすべて消えます。', '찍은 도장과 진행 상황이 모두 지워져요.')}
             </Text>
             <View style={styles.cfBtns}>
-              <Pressable style={styles.cfBtn} onPress={() => setConfirmReset(false)}>
+              <Pressable
+                style={({ pressed }) => [styles.cfBtn, styles.cfBtnNo, depthStyle(NAVY_DEPTH, 4, 1)(pressed)]}
+                onPress={() => setConfirmReset(false)}
+              >
                 <Text style={styles.cfNo}>{tx('キャンセル', '취소')}</Text>
               </Pressable>
               <Pressable
-                style={[styles.cfBtn, styles.cfBtnLine]}
+                style={({ pressed }) => [styles.cfBtn, styles.cfBtnYes, depthStyle(CORAL_DEPTH)(pressed)]}
                 testID="reset-yes"
                 onPress={() => {
                   setConfirmReset(false);
@@ -1295,7 +1302,13 @@ function NowPanel({
         <Text style={styles.nowRight} numberOfLines={1}>
           {right}
         </Text>
-        <Pressable onPress={onToggle} hitSlop={10} style={styles.foldBtn} accessibilityRole="button" testID="now-fold">
+        <Pressable
+          onPress={onToggle}
+          hitSlop={10}
+          style={[styles.foldBtn, { boxShadow: '0 2px 0 rgba(0,0,0,0.25)' }]}
+          accessibilityRole="button"
+          testID="now-fold"
+        >
           <Text style={styles.foldText}>{t('fold')}</Text>
           <Ionicons name="chevron-up" size={14} color="#fff" />
         </Pressable>
@@ -1345,6 +1358,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#fde8e4',
   },
   iconBtnOn: { backgroundColor: colors.coral },
   accBtn: {
@@ -1597,9 +1611,12 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: colors.navy,
+    backgroundColor: '#fff',
+    borderWidth: 2,
+    borderColor: colors.navy,
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 3,
   },
   moreMenu: {
     position: 'absolute',
@@ -1632,7 +1649,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 50,
   },
-  cfBox: { width: 290, backgroundColor: '#fff', borderRadius: 18, paddingTop: 20, overflow: 'hidden' },
+  cfBox: { width: 290, backgroundColor: '#fff', borderRadius: 18, paddingTop: 20 },
   cfTitle: { fontSize: 16.5, fontWeight: '900', color: colors.navy, textAlign: 'center', paddingHorizontal: 18 },
   cfBody: {
     fontSize: 13.5,
@@ -1642,11 +1659,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     lineHeight: 19,
   },
-  cfBtns: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#d8dce1', marginTop: 18 },
-  cfBtn: { flex: 1, paddingVertical: 13, alignItems: 'center' },
-  cfBtnLine: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: '#d8dce1' },
+  cfBtns: { flexDirection: 'row', gap: 8, marginTop: 16, paddingHorizontal: 16, paddingBottom: 18 },
+  cfBtn: { flex: 1, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  cfBtnNo: { backgroundColor: '#fff', borderWidth: 2, borderColor: colors.navy },
+  cfBtnYes: { backgroundColor: colors.coralDark },
   cfNo: { fontSize: 15, fontWeight: '700', color: colors.navy },
-  cfYes: { fontSize: 15, fontWeight: '900', color: colors.coralDark },
+  cfYes: { fontSize: 15, fontWeight: '900', color: '#fff' },
   btn2: {
     paddingHorizontal: 14,
     paddingVertical: 14,
@@ -1671,11 +1689,8 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     backgroundColor: colors.coral,
     alignItems: 'center',
-    shadowColor: colors.coral,
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+    marginBottom: 5,
   },
-  btnOff: { backgroundColor: '#b9c0c8', shadowOpacity: 0 },
+  btnOff: { backgroundColor: '#b9c0c8' },
   btnText: { fontSize: 16, fontWeight: '900', color: '#fff' },
 });

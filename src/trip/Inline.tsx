@@ -11,6 +11,7 @@ import type { StopContext } from '../data/scenario';
 import { useI18n } from '../i18n';
 import { Evidence } from '../ui/StopCard';
 import { colors } from '../ui/theme';
+import { depthStyle } from '../ui/depth';
 import { toneColors } from './Sheets';
 
 export function AlertBox({ ctx }: { ctx: StopContext }) {
@@ -190,12 +191,26 @@ export function Reviews({
                   <Text style={i.tx}>{c.text[lang]}</Text>
                   <Text style={i.txOther}>{c.text[other]}</Text>
                   <View style={i.vote}>
-                    <Pressable style={[i.vb, v === 'u' && i.vbOn]} onPress={() => vote('u')}>
+                    <Pressable
+                      style={({ pressed }) => [
+                        i.vb,
+                        v === 'u' && i.vbOn,
+                        depthStyle(v === 'u' ? '#0d1620' : '#d5dae0', 3, 1)(pressed),
+                      ]}
+                      onPress={() => vote('u')}
+                    >
                       <Text style={[i.vbText, v === 'u' && { color: '#fff' }]}>
                         {tx('おすすめ', '추천')} {up + (v === 'u' ? 1 : 0)}
                       </Text>
                     </Pressable>
-                    <Pressable style={[i.vb, v === 'd' && i.vbOn]} onPress={() => vote('d')}>
+                    <Pressable
+                      style={({ pressed }) => [
+                        i.vb,
+                        v === 'd' && i.vbOn,
+                        depthStyle(v === 'd' ? '#0d1620' : '#d5dae0', 3, 1)(pressed),
+                      ]}
+                      onPress={() => vote('d')}
+                    >
                       <Text style={[i.vbText, v === 'd' && { color: '#fff' }]}>
                         {tx('おすすめしない', '비추천')} {down + (v === 'd' ? 1 : 0)}
                       </Text>
@@ -336,7 +351,14 @@ const i = StyleSheet.create({
   tx: { fontSize: 13, color: colors.navy, lineHeight: 19 },
   txOther: { fontSize: 11.5, color: colors.sub, lineHeight: 16 },
   vote: { flexDirection: 'row', gap: 6, marginTop: 2 },
-  vb: { borderRadius: 999, borderWidth: 1, borderColor: '#d5dae0', paddingHorizontal: 10, paddingVertical: 4 },
+  vb: {
+    marginBottom: 3,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: '#d5dae0',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
   vbOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   vbText: { fontSize: 11.5, fontWeight: '800', color: colors.navy },
   pick: { flexDirection: 'row', alignItems: 'center', gap: 2, flexWrap: 'wrap' },

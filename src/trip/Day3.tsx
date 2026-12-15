@@ -22,6 +22,7 @@ import {
 import { fmt, hm } from '../engine';
 import { useI18n } from '../i18n';
 import { colors, kindColors, kindIcons } from '../ui/theme';
+import { CORAL_DEPTH, depthStyle } from '../ui/depth';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
 import { NearRow, toneColors, useCats } from './Sheets';
 import type { D3State } from './useTrip';
@@ -434,7 +435,10 @@ export function Day3Picker({
                     <Text style={d.name}>{pick(o.place.name)}</Text>
                     <VerdictPill small v={verdict(pos, o.place, d3.arrival, d3.departure)} />
                   </View>
-                  <Pressable style={sheetStyles.addBtn} onPress={() => add(o.place)}>
+                  <Pressable
+                    style={({ pressed }) => [sheetStyles.addBtn, depthStyle(CORAL_DEPTH, 4, 1)(pressed)]}
+                    onPress={() => add(o.place)}
+                  >
                     <Text style={sheetStyles.addText}>{tx('入れる', '넣기')}</Text>
                   </Pressable>
                 </View>

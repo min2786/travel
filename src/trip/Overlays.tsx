@@ -21,6 +21,7 @@ import type { StopContent } from '../data/daegu';
 import type { Ask } from '../data/scenario';
 import { fmt, type StopKind } from '../engine';
 import { useI18n } from '../i18n';
+import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { LoginLogo } from './Brand';
 import { colors } from '../ui/theme';
 import { GpsBadge, Stamp } from './Feedback';
@@ -69,7 +70,15 @@ export function AskDialog({
         </View>
         <View style={o.askBtns}>
           {btns.map(([k, label, pri]) => (
-            <Pressable key={k} style={[o.askBtn, pri && o.askBtnPri]} onPress={() => onAnswer(k)}>
+            <Pressable
+              key={k}
+              style={({ pressed }) => [
+                o.askBtn,
+                pri ? o.askBtnPri : o.askBtnSec,
+                pri ? depthStyle(CORAL_DEPTH)(pressed) : depthStyle(NAVY_DEPTH, 4, 1)(pressed),
+              ]}
+              onPress={() => onAnswer(k)}
+            >
               <Text style={[o.askBtnText, pri && { color: '#fff' }]}>{label}</Text>
             </Pressable>
           ))}
@@ -105,7 +114,11 @@ export function LoginOverlay({
   const btn = (p: Provider, label: string) => (
     <Pressable
       key={p}
-      style={[o.lgBtn, light(p) ? (p === 'mail' ? o.lgBtnMail : o.lgBtnLight) : { backgroundColor: providerColor[p] }]}
+      style={({ pressed }) => [
+        o.lgBtn,
+        light(p) ? (p === 'mail' ? o.lgBtnMail : o.lgBtnLight) : { backgroundColor: providerColor[p] },
+        depthStyle('rgba(0,0,0,0.22)', 4, 1)(pressed),
+      ]}
       onPress={() => onLogin(p)}
     >
       <View style={{ width: 26, alignItems: 'center' }}>
@@ -359,7 +372,10 @@ export function Passport({
                 </View>
               ))}
             </View>
-            <Pressable style={[o.ppBtn, { backgroundColor: '#06c755' }]} onPress={onShare}>
+            <Pressable
+              style={({ pressed }) => [o.ppBtn, { backgroundColor: '#06c755' }, depthStyle('#04913f')(pressed)]}
+              onPress={onShare}
+            >
               <Text style={o.ppBtnText}>{tx('LINEでパスポートを自慢', 'LINE으로 여권 자랑하기')}</Text>
             </Pressable>
             <Pressable
@@ -394,9 +410,10 @@ const o = StyleSheet.create({
   askBody: { padding: 18, gap: 8 },
   askQ: { fontSize: 22, fontWeight: '900', color: colors.navy },
   askD: { fontSize: 13.5, color: colors.sub, lineHeight: 20 },
-  askBtns: { paddingHorizontal: 18, paddingBottom: 18, gap: 8 },
+  askBtns: { paddingHorizontal: 18, paddingBottom: 22, gap: 12 },
   askBtn: { borderRadius: 999, paddingVertical: 14, alignItems: 'center', backgroundColor: colors.bg },
   askBtnPri: { backgroundColor: colors.coral },
+  askBtnSec: { backgroundColor: '#fff', borderWidth: 2, borderColor: colors.navy },
   askBtnText: { fontSize: 15, fontWeight: '900', color: colors.navy },
   lg: { backgroundColor: '#fff', zIndex: 90 },
   lgHero: { alignItems: 'center', paddingBottom: 30, paddingHorizontal: 20 },

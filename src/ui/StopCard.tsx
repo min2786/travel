@@ -16,7 +16,11 @@ export function LegRow({ item, done, onPress }: { item: TimelineStop; done: bool
   return (
     <View style={styles.legRow}>
       <View style={styles.legBar} />
-      <Pressable style={[styles.legChip, { backgroundColor: c.bg }]} onPress={onPress} hitSlop={4}>
+      <Pressable
+        style={[styles.legChip, { backgroundColor: c.bg, borderWidth: 1.5, borderColor: c.border }]}
+        onPress={onPress}
+        hitSlop={4}
+      >
         <Text style={[styles.legText, { color: c.fg }]} numberOfLines={1}>
           {modeEmoji[leg.mode]} {t('legAbout', { mode: t(leg.mode), n: leg.minutes })}
         </Text>
@@ -403,6 +407,12 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   legText: { fontSize: 12, fontWeight: '800' },
-  routeBtn: { backgroundColor: colors.naver, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4 },
+  routeBtn: {
+    boxShadow: '0 2px 0 #027a37',
+    backgroundColor: colors.naver,
+    borderRadius: 12,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
   routeText: { fontSize: 12, fontWeight: '800', color: '#fff' },
 });

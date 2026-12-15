@@ -11,6 +11,7 @@ import { fmt, type Leg } from '../engine';
 import { useI18n, type Localized } from '../i18n';
 import { Evidence } from '../ui/StopCard';
 import { colors, kindColors, kindIcons } from '../ui/theme';
+import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { BrandTile, LineLogo, QrMark } from './Brand';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
 
@@ -65,7 +66,7 @@ export function NearRow({
         {p.curators && !extra ? <Evidence ev={{ curators: p.curators, editorPick: false, media: ['blog'] }} /> : null}
         {extra}
       </View>
-      <Pressable style={sheetStyles.addBtn} onPress={onAdd}>
+      <Pressable style={({ pressed }) => [sheetStyles.addBtn, depthStyle(CORAL_DEPTH, 4, 1)(pressed)]} onPress={onAdd}>
         <Text style={sheetStyles.addText}>{addLabel}</Text>
       </Pressable>
     </View>
@@ -447,7 +448,7 @@ export function ShareSheet({
             </View>
           ))}
         </View>
-        <Pressable style={s.getApp} onPress={onJoin}>
+        <Pressable style={({ pressed }) => [s.getApp, depthStyle(CORAL_DEPTH)(pressed)]} onPress={onJoin}>
           <Text style={s.getAppText}>
             {tx('アプリで開いてこの旅程を自分のものに', '앱에서 열고 이 일정 내 것으로 가져오기')}
           </Text>
@@ -493,7 +494,11 @@ export function ShareSheet({
           </Pressable>
         ))}
       </View>
-      <Pressable style={s.lineBtn} onPress={() => onSend({ ja: 'LINE', ko: 'LINE' }, pdf)} testID="share-line">
+      <Pressable
+        style={({ pressed }) => [s.lineBtn, depthStyle('#04913f')(pressed)]}
+        onPress={() => onSend({ ja: 'LINE', ko: 'LINE' }, pdf)}
+        testID="share-line"
+      >
         <View style={s.lineLogo}>
           <LineLogo size={32} />
         </View>
@@ -771,7 +776,11 @@ export function JoinSheet({ onStart, onLater }: { onStart: (p: JoinPrefs) => voi
           </View>
         ))}
       </View>
-      <Pressable style={s.getApp} onPress={() => onStart(p)} testID="join-start">
+      <Pressable
+        style={({ pressed }) => [s.getApp, depthStyle(CORAL_DEPTH)(pressed)]}
+        onPress={() => onStart(p)}
+        testID="join-start"
+      >
         <Text style={s.getAppText}>{tx('共有をはじめる', '공유 시작하기')}</Text>
       </Pressable>
       <Pressable onPress={onLater} style={{ alignSelf: 'center', padding: 10, marginTop: 2 }}>
