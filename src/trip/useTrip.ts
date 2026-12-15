@@ -62,6 +62,8 @@ interface State {
   finished: boolean;
   popped: string | null;
   flash: string | null;
+  /** 건너뛴 장소 `${d}-${id}` (도장 대신 회색 건너뜀) */
+  skipped: Record<string, true>;
   d3: D3State;
 }
 
@@ -78,6 +80,7 @@ const initial = (): State => ({
   finished: false,
   popped: null,
   flash: null,
+  skipped: {},
   d3: { items: [], locked: false, editingAgain: false },
 });
 
@@ -213,9 +216,7 @@ export function useTrip(dates: string[]) {
     const lastOfDay = s.i >= plan.stops.length - 1;
     const lastDay = s.d >= plans.length - 1;
     setS((x) => {
-      const actuals = x.actuals.map((a, d) =>
-        d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a,
-      );
+      const actuals = x.actuals.map((a, d) => (d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a));
       const base = { ...x, actuals, popped: `${x.d}-${cur.id}`, flash: null };
       if (!lastOfDay) return { ...base, i: x.i + 1, here: false };
       if (!lastDay) return { ...base, d: x.d + 1, i: 0, here: false, now: plans[x.d + 1].startAt - 20 };
@@ -228,6 +229,24 @@ export function useTrip(dates: string[]) {
       travelT.current = setTimeout(() => arrive(false), TRAVEL_MS);
     }
   }, [s, cur, plan, plans, dates, contentOf, emit, arrive, later]);
+
+  // ⋯ 메뉴 → 이번 장소 건너뛰기: 도장 없이 다음 장소로 (처음부터 버튼 D안, 2026-12-15)
+  const skip = useCallback((): boolean => {
+    if (s.finished || !cur) return false;
+    const lastOfDay = s.i >= plan.stops.length - 1;
+    const lastDay = s.d >= plans.length - 1;
+    if (lastOfDay && lastDay) return false;
+    const leftAt = s.now;
+    setS((x) => {
+      const actuals = x.actuals.map((a, d) => (d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a));
+      const base = { ...x, actuals, skipped: { ...x.skipped, [`${x.d}-${cur.id}`]: true as const }, flash: null };
+      if (!lastOfDay) return { ...base, i: x.i + 1, here: false };
+      return { ...base, d: x.d + 1, i: 0, here: false, now: plans[x.d + 1].startAt - 20 };
+    });
+    if (travelT.current) clearTimeout(travelT.current);
+    travelT.current = setTimeout(() => arrive(false), TRAVEL_MS);
+    return true;
+  }, [s, cur, plan, plans, arrive]);
 
   // GPS 도착 확인 창 (입국·체크인·숙소·출국)
   const askOk = useRef(false);
@@ -279,7 +298,13 @@ export function useTrip(dates: string[]) {
     if (!ctx.ai && !ctx.alert) return;
     pushed.current = key;
     const t = setTimeout(() => {
-      if (ctx.ai) emit({ type: 'push', title: L('AIが次を準備しました', 'AI가 다음을 준비했어요'), msg: ctx.ai.msg, target: 'ai' });
+      if (ctx.ai)
+        emit({
+          type: 'push',
+          title: L('AIが次を準備しました', 'AI가 다음을 준비했어요'),
+          msg: ctx.ai.msg,
+          target: 'ai',
+        });
       else if (ctx.alert) emit({ type: 'push', title: L('お知らせ', '알림'), msg: ctx.alert.text, target: 'ai' });
     }, PUSH_DELAY_MS);
     return () => clearTimeout(t);
@@ -314,7 +339,10 @@ export function useTrip(dates: string[]) {
       else if (a?.kind === 'insert')
         emit({
           type: 'snack',
-          text: L(`タイムラインに「${a.block.content.name.ja}」を入れました`, `타임라인에 '${a.block.content.name.ko}' 넣었어요`),
+          text: L(
+            `タイムラインに「${a.block.content.name.ja}」を入れました`,
+            `타임라인에 '${a.block.content.name.ko}' 넣었어요`,
+          ),
         });
       else if (a?.kind === 'replace') {
         const n = a.content.name ?? L('', '');
@@ -353,10 +381,16 @@ export function useTrip(dates: string[]) {
     [curId, emit],
   );
 
-  const setLeg = useCallback((id: string, leg: Leg, name: Localized) => {
-    setS((x) => ({ ...x, legOv: { ...x.legOv, [id]: leg } }));
-    emit({ type: 'snack', text: L(`${name.ja}に変えました・この後を再計算`, `${name.ko}(으)로 바꿨어요 · 뒤 일정 다시 계산`) });
-  }, [emit]);
+  const setLeg = useCallback(
+    (id: string, leg: Leg, name: Localized) => {
+      setS((x) => ({ ...x, legOv: { ...x.legOv, [id]: leg } }));
+      emit({
+        type: 'snack',
+        text: L(`${name.ja}に変えました・この後を再計算`, `${name.ko}(으)로 바꿨어요 · 뒤 일정 다시 계산`),
+      });
+    },
+    [emit],
+  );
 
   const setD3 = useCallback((fn: (d: D3State) => D3State) => setS((x) => ({ ...x, d3: fn(x.d3) })), []);
 
@@ -375,7 +409,10 @@ export function useTrip(dates: string[]) {
   const clearFlash = useCallback(() => setS((x) => (x.flash ? { ...x, flash: null } : x)), []);
 
   const stampCount = plans.reduce(
-    (n, p, d) => n + p.stops.filter((_, k) => s.finished || d < s.d || (d === s.d && k < s.i)).length,
+    (n, p, d) =>
+      n +
+      p.stops.filter((st, k) => (s.finished || d < s.d || (d === s.d && k < s.i)) && !s.skipped[`${d}-${st.id}`])
+        .length,
     0,
   );
 
@@ -397,6 +434,7 @@ export function useTrip(dates: string[]) {
     passport,
     setPassport,
     done,
+    skip,
     arrive,
     choose,
     addNear,

@@ -53,6 +53,8 @@ interface Props {
   below?: ReactNode;
   /** 따로 또 같이: 나만의 자유시간 카드 (보라 점선) */
   mine?: boolean;
+  /** ⋯ 메뉴로 건너뛴 장소: 도장 대신 회색 "건너뜀" */
+  skipped?: boolean;
 }
 
 /** 에디터 픽 + 현지인 추천 아바타 + 언급 매체 */
@@ -101,6 +103,7 @@ export function StopCard({
   nameTag,
   below,
   mine,
+  skipped,
 }: Props) {
   const { t, pick, tx } = useI18n();
   const { stop } = item;
@@ -217,7 +220,11 @@ export function StopCard({
             ) : null}
           </View>
 
-          {done ? (
+          {done && skipped ? (
+            <View style={styles.skippedChip}>
+              <Text style={styles.skippedText}>{tx('スキップ', '건너뜀')}</Text>
+            </View>
+          ) : done ? (
             <Animated.View
               style={[
                 styles.stamp,
@@ -265,6 +272,16 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   cardCurrent: { borderColor: colors.teal },
+  skippedChip: {
+    position: 'absolute',
+    right: 12,
+    top: 10,
+    backgroundColor: '#f2f4f6',
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  skippedText: { fontSize: 11, fontWeight: '800', color: '#8a939c' },
   cardMine: { borderColor: '#b9a3e6', borderStyle: 'dashed', backgroundColor: '#f6f1ff' },
   main: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 14 },
   mainPast: { backgroundColor: '#eef0f2' },

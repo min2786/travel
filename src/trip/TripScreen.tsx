@@ -124,6 +124,8 @@ export function TripScreen() {
   const [tripType, setTripTypeRaw] = useState<TripType>('all');
   const [friendAt, setFriendAt] = useState<string | null>(null);
   const [coToast, setCoToast] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const setTripType = (tt: TripType) => {
     setTripTypeRaw(tt);
     setCrew((c) => (tt === 'all' ? c || 2 : GROUP_SIZE));
@@ -282,12 +284,18 @@ export function TripScreen() {
     })),
   );
   const passStamps: PassStamp[] = trip.timelines.flatMap((x, d) =>
-    x.stops.map((s) => ({
-      day: d,
-      time: s.start,
-      kind: s.stop.kind,
-      content: trip.contentOf(s.stop.id),
-    })),
+    x.stops.flatMap((s, k) =>
+      !(trip.finished || d < trip.d || (d === trip.d && k < trip.i)) || trip.skipped[`${d}-${s.stop.id}`]
+        ? []
+        : [
+            {
+              day: d,
+              time: s.start,
+              kind: s.stop.kind,
+              content: trip.contentOf(s.stop.id),
+            },
+          ],
+    ),
   );
   const curName = trip.cur ? pick(trip.contentOf(trip.cur.id).name) : '';
 
@@ -418,6 +426,7 @@ export function TripScreen() {
               flash={trip.flash === id}
               branch={/^(near-|museum|hanokcafe|rest|chungna)/.test(id)}
               mine={mine}
+              skipped={!!trip.skipped[`${d}-${id}`]}
               nameTag={
                 <>
                   {friendAt === id ? <FriendTag /> : null}
@@ -625,21 +634,57 @@ export function TripScreen() {
         ) : null}
       </View>
 
+      {moreOpen ? <Pressable style={StyleSheet.absoluteFill} onPress={() => setMoreOpen(false)} /> : null}
       <SafeAreaView edges={['bottom']} style={styles.foot}>
+        {moreOpen ? (
+          <View style={styles.moreMenu}>
+            {(
+              [
+                ['play-skip-forward-outline', tx('この場所をスキップ', '이번 장소 건너뛰기'), 'skip'],
+                ['create-outline', tx('予定を直す', '일정 고치기'), 'edit'],
+                ['refresh-outline', tx('最初からやり直す', '처음부터 다시'), 'reset'],
+              ] as const
+            ).map(([ic, label, k]) => (
+              <Pressable
+                key={k}
+                testID={`more-${k}`}
+                style={({ pressed }) => [styles.moreItem, pressed && { backgroundColor: '#f2f4f6' }]}
+                onPress={() => {
+                  setMoreOpen(false);
+                  if (k === 'reset') return setConfirmReset(true);
+                  if (k === 'edit')
+                    return note(
+                      '予定を直す・カードを長押しすると順番を変えたり外したりできます',
+                      '일정 고치기 · 카드를 길게 누르면 순서를 바꾸거나 뺄 수 있어요',
+                    );
+                  const name = curName;
+                  const curId = trip.cur?.id;
+                  if (viewDay !== null && viewDay !== trip.d) setViewDay(null);
+                  if (!trip.skip()) return note('いまはスキップできる場所がありません', '지금은 건너뛸 장소가 없어요');
+                  note(
+                    `「${name}」をスキップしました・次の予定を計算し直しました`,
+                    `'${name}' 건너뛰었어요 · 다음 일정 다시 계산했어요`,
+                  );
+                  if (curId) {
+                    const nx = trip.timelines[trip.d].stops[trip.i + 1];
+                    if (nx) pendingScroll.current = `card-${nx.stop.id}`;
+                  }
+                }}
+              >
+                <Ionicons name={ic} size={19} color={k === 'reset' ? colors.coralDark : colors.navy} />
+                <Text style={[styles.moreText, k === 'reset' && { color: colors.coralDark }]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         <View style={styles.footRow}>
           <Pressable
-            onPress={() => {
-              trip.reset();
-              setViewDay(null);
-              setRv({ open: {}, votes: {}, mine: {} });
-              setLegPick({});
-              scroll.current?.scrollTo({ y: 0, animated: true });
-            }}
-            style={styles.btn2}
+            onPress={() => setMoreOpen((o) => !o)}
+            style={styles.moreBtn}
+            accessibilityLabel={tx('その他', '더보기')}
+            testID="more"
           >
-            <Text style={styles.btn2Text} numberOfLines={1}>
-              {t('reset')}
-            </Text>
+            <Ionicons name="ellipsis-horizontal" size={22} color="#fff" />
           </Pressable>
           <Pressable onPress={() => trip.fastForward(15)} style={styles.clock} disabled={!trip.here || trip.finished}>
             <Text style={styles.clockLabel} numberOfLines={1}>
@@ -925,7 +970,7 @@ export function TripScreen() {
 
       {trip.passport ? (
         <Passport
-          stamps={passStamps.filter((_, k) => trip.finished || k < trip.stampCount)}
+          stamps={passStamps}
           dates={DATES}
           onClose={() => trip.setPassport(false)}
           onShare={() => {
@@ -977,6 +1022,37 @@ export function TripScreen() {
         />
       ) : null}
 
+      {confirmReset ? (
+        <View style={styles.cfWrap}>
+          <View style={styles.cfBox}>
+            <Text style={styles.cfTitle}>{tx('最初からやり直しますか?', '처음부터 다시 할까요?')}</Text>
+            <Text style={styles.cfBody}>
+              {tx('押したスタンプと進み具合がすべて消えます。', '찍은 도장과 진행 상황이 모두 지워져요.')}
+            </Text>
+            <View style={styles.cfBtns}>
+              <Pressable style={styles.cfBtn} onPress={() => setConfirmReset(false)}>
+                <Text style={styles.cfNo}>{tx('キャンセル', '취소')}</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.cfBtn, styles.cfBtnLine]}
+                testID="reset-yes"
+                onPress={() => {
+                  setConfirmReset(false);
+                  trip.reset();
+                  setViewDay(null);
+                  setRv({ open: {}, votes: {}, mine: {} });
+                  setLegPick({});
+                  setFriendAt(null);
+                  scroll.current?.scrollTo({ y: 0, animated: true });
+                  note('最初からやり直します', '처음부터 다시 시작해요');
+                }}
+              >
+                <Text style={styles.cfYes}>{tx('最初から', '처음부터')}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      ) : null}
       {coToast ? (
         <CoToast
           place={coToast}
@@ -1517,6 +1593,60 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
+  moreBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moreMenu: {
+    position: 'absolute',
+    left: 14,
+    bottom: '100%',
+    marginBottom: 8,
+    width: 220,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 6,
+    shadowColor: '#1f2d3d',
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 14 },
+    elevation: 12,
+  },
+  moreItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+  },
+  moreText: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  cfWrap: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(15,23,32,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 50,
+  },
+  cfBox: { width: 290, backgroundColor: '#fff', borderRadius: 18, paddingTop: 20, overflow: 'hidden' },
+  cfTitle: { fontSize: 16.5, fontWeight: '900', color: colors.navy, textAlign: 'center', paddingHorizontal: 18 },
+  cfBody: {
+    fontSize: 13.5,
+    color: colors.sub,
+    textAlign: 'center',
+    marginTop: 8,
+    paddingHorizontal: 18,
+    lineHeight: 19,
+  },
+  cfBtns: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#d8dce1', marginTop: 18 },
+  cfBtn: { flex: 1, paddingVertical: 13, alignItems: 'center' },
+  cfBtnLine: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: '#d8dce1' },
+  cfNo: { fontSize: 15, fontWeight: '700', color: colors.navy },
+  cfYes: { fontSize: 15, fontWeight: '900', color: colors.coralDark },
   btn2: {
     paddingHorizontal: 14,
     paddingVertical: 14,
