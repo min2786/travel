@@ -72,6 +72,16 @@ import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 
 const NO_STOPS: never[] = [];
 
+/** GPS 도착 팝업 v2 머리 그림 (민 2026-12-15) */
+const ASK_PIC: Record<string, number> = {
+  ap: require('../../assets/ask/ap.jpg'),
+  lug: require('../../assets/ask/lug.jpg'),
+  h1: require('../../assets/ask/h1.jpg'),
+  co: require('../../assets/ask/co.jpg'),
+  fly: require('../../assets/ask/fly.jpg'),
+  mrn: require('../../assets/ask/mrn.jpg'),
+};
+
 const DATES = [...TRIP_DATES, '12.23'];
 const WEEK: Localized[] = [
   { ja: '月', ko: '월' },
@@ -1114,6 +1124,7 @@ export function TripScreen() {
           color={trip.contentOf(trip.ask).stampColor}
           date={DATES[trip.d]}
           day={trip.d + 1}
+          pic={ASK_PIC[trip.ask]}
           onAnswer={answer}
         />
       ) : greet ? (
@@ -1122,6 +1133,7 @@ export function TripScreen() {
           color={colors.coral}
           date={DATES[trip.d]}
           day={trip.d + 1}
+          pic={ASK_PIC.mrn}
           onAnswer={(k) => {
             setGreet(null);
             if (k === 'n') note(greet.no[1].ja, greet.no[1].ko);

@@ -221,9 +221,9 @@ export function FxLayer({
   );
 }
 
-export function GpsBadge({ text }: { text: string }) {
+export function GpsBadge({ text, outline }: { text: string; outline?: boolean }) {
   return (
-    <View style={st.gpsBadge}>
+    <View style={[st.gpsBadge, outline && st.gpsOutline]}>
       <Ionicons name="locate" size={12} color={colors.teal} />
       <Text style={st.gpsBadgeText} numberOfLines={1}>
         {text}
@@ -296,6 +296,13 @@ const st = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
     maxWidth: '100%',
+  },
+  gpsOutline: {
+    backgroundColor: '#fff',
+    borderWidth: 1.5,
+    borderColor: '#0b6e69',
+    paddingHorizontal: 11,
+    paddingVertical: 3,
   },
   gpsBadgeText: { fontSize: 11, fontWeight: '800', color: colors.teal, flexShrink: 1 },
 });

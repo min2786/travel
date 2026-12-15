@@ -17,6 +17,7 @@ import {
   Text,
   View,
   type ScrollViewInstance,
+  type ImageSourcePropType,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -47,15 +48,19 @@ export function AskDialog({
   color,
   date,
   day,
+  pic,
   onAnswer,
 }: {
   a: Ask;
   color: string;
   date: string;
   day?: number;
+  /** v2 머리 그림 (시안 2026-12-15). 있으면 그라데이션·아이콘·도장 대신 이 그림만 */
+  pic?: ImageSourcePropType;
   onAnswer: (k: 'y' | 'a' | 'n') => void;
 }) {
   const { pick, tx } = useI18n();
+  const v2 = pic != null;
   const v = useFadeIn();
   const scale = v.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] });
   const btns: ['y' | 'a' | 'n', string, boolean][] = [
@@ -65,8 +70,14 @@ export function AskDialog({
   ];
   return (
     <Animated.View style={[StyleSheet.absoluteFill, o.dim, { opacity: v }]}>
-      <Animated.View style={[o.ask, { transform: [{ scale }] }]}>
-        {a.morning ? (
+      <Animated.View style={[o.ask, v2 && { borderRadius: 28 }, { transform: [{ scale }] }]}>
+        {pic ? (
+          <View style={o.askPicWrap}>
+            <View style={o.askPic}>
+              <Image source={pic} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            </View>
+          </View>
+        ) : a.morning ? (
           // 새 날 아침: 복숭아빛→분홍 해돋이 (시안 2026-12-15)
           <LinearGradient colors={['#ffd58f', '#ffab74', '#f6798a']} locations={[0, 0.55, 1]} style={o.askImg}>
             <View style={o.askSun}>
@@ -91,7 +102,7 @@ export function AskDialog({
             </View>
           </LinearGradient>
         )}
-        <View style={o.askBody}>
+        <View style={[o.askBody, v2 && o.askBodyV2]}>
           {a.morning ? (
             <Text style={o.askMk}>
               {tx(
@@ -100,19 +111,21 @@ export function AskDialog({
               )}
             </Text>
           ) : null}
-          {a.greet ? null : <GpsBadge text={`${tx('GPS確認済み', 'GPS 확인됨')} · ${pick(a.where)}`} />}
-          <Text style={o.askQ}>{pick(a.q)}</Text>
-          <Text style={o.askD}>{pick(a.d)}</Text>
+          {a.greet ? null : <GpsBadge outline={v2} text={`${tx('GPS確認済み', 'GPS 확인됨')} · ${pick(a.where)}`} />}
+          <Text style={[o.askQ, v2 && o.askQV2]}>{pick(a.q)}</Text>
+          <Text style={[o.askD, v2 && o.askDV2]}>{pick(a.d)}</Text>
         </View>
-        <View style={o.askBtns}>
+        <View style={[o.askBtns, v2 && o.askBtnsV2]}>
           {btns.map(([k, label, pri]) => (
             <Pressable
               key={k}
               style={({ pressed }) => [
                 o.askBtn,
                 pri ? o.askBtnPri : o.askBtnSec,
-                // 보조 버튼은 평평하게 (남색 테두리만, 민 2026-12-15)
-                pri ? depthStyle(CORAL_DEPTH)(pressed) : pressed && { opacity: 0.8 },
+                v2 && o.askBtnV2,
+                v2 && !pri && o.askBtnSecV2,
+                // v2: 주 버튼도 평평하게. 보조 버튼은 원래부터 평평 (민 2026-12-15)
+                pri && !v2 ? depthStyle(CORAL_DEPTH)(pressed) : pressed && { opacity: 0.8 },
               ]}
               onPress={() => onAnswer(k)}
             >
@@ -522,6 +535,14 @@ const o = StyleSheet.create({
   askBtn: { borderRadius: 999, paddingVertical: 14, alignItems: 'center', backgroundColor: colors.bg },
   askBtnPri: { backgroundColor: colors.coral },
   askBtnSec: { backgroundColor: '#fff', borderWidth: 2, borderColor: '#aab4c0' },
+  askPicWrap: { paddingHorizontal: 10, paddingTop: 10 },
+  askPic: { width: '100%', aspectRatio: 750 / 326, borderRadius: 20, overflow: 'hidden' },
+  askBodyV2: { alignItems: 'center', paddingHorizontal: 22, paddingTop: 16, paddingBottom: 4, gap: 6 },
+  askQV2: { fontSize: 20, textAlign: 'center', letterSpacing: -0.2 },
+  askDV2: { fontSize: 13, textAlign: 'center' },
+  askBtnsV2: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20, gap: 10 },
+  askBtnV2: { minHeight: 46, paddingVertical: 0, justifyContent: 'center' },
+  askBtnSecV2: { borderWidth: 1.5, borderColor: '#cfd4da' },
   askBtnText: { fontSize: 15, fontWeight: '900', color: colors.navy },
   lg: { backgroundColor: '#fff', zIndex: 90 },
   lgHero: { alignItems: 'center', paddingBottom: 30, paddingHorizontal: 20 },
