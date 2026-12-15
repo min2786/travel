@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { StopContent } from '../data/daegu';
 import { fmt, type TimelineStop } from '../engine';
 import { useI18n } from '../i18n';
 import { StampArt, stampKindOf } from './StampArt';
+import { artOf } from './art';
 import { colors, feasibilityColors, kindColors, kindIcons, mediaMarks, modeEmoji } from './theme';
 
 /** 이동 줄 (이 블록 → 다음 블록). 누르면 "이동 방법 고르기" 시트. */
@@ -135,6 +136,7 @@ export function StopCard({
   const past = done;
   const fc = feasibilityColors[item.feasibility];
   const ev = content.evidence;
+  const art = artOf(stop.id, content.art);
 
   // 도장 쾅 (scale 2.6 → 1) + 카드 흔들림
   const pop = useRef(new Animated.Value(popped ? 0 : 1)).current;
@@ -182,9 +184,15 @@ export function StopCard({
         ]}
       >
         <View style={[styles.main, past && styles.mainPast]}>
-          <View style={[styles.icon, { backgroundColor: past ? '#8b9096' : kindColors[stop.kind] }]}>
-            <Ionicons name={kindIcons[stop.kind]} size={22} color="#fff" />
-          </View>
+          {art ? (
+            <View style={styles.icon}>
+              <Image source={art} style={[styles.artImg, past && styles.artPast]} />
+            </View>
+          ) : (
+            <View style={[styles.icon, { backgroundColor: past ? '#8b9096' : kindColors[stop.kind] }]}>
+              <Ionicons name={kindIcons[stop.kind]} size={22} color="#fff" />
+            </View>
+          )}
 
           <View style={styles.timeCol}>
             <Text style={[styles.time, past && styles.textPast]} numberOfLines={1}>
@@ -301,6 +309,8 @@ const styles = StyleSheet.create({
   cardMine: { borderColor: '#b9a3e6', borderStyle: 'dashed', backgroundColor: '#f6f1ff' },
   main: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 14 },
   mainPast: { backgroundColor: '#eef0f2' },
+  artImg: { width: '100%', height: '100%' },
+  artPast: { opacity: 0.5, filter: [{ grayscale: 1 }] },
   icon: { width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   timeCol: { width: 58, paddingTop: 9 },
   time: { fontSize: 16, fontWeight: '800', color: colors.navy, fontVariant: ['tabular-nums'] },

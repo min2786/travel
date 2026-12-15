@@ -1,0 +1,82 @@
+// 장소 종류 그림 아이콘 (민 ChatGPT 48종, 2026-12-15 확정). 브랜드 로고를 흉내 내지 않음.
+/* eslint-disable @typescript-eslint/no-require-imports */
+export const ART = {
+  art: require('../../assets/art/art.png'),
+  bakery: require('../../assets/art/bakery.png'),
+  bathhouse: require('../../assets/art/bathhouse.png'),
+  bbq: require('../../assets/art/bbq.png'),
+  beauty: require('../../assets/art/beauty.png'),
+  bed: require('../../assets/art/bed.png'),
+  book: require('../../assets/art/book.png'),
+  burger: require('../../assets/art/burger.png'),
+  bus: require('../../assets/art/bus.png'),
+  cablecar: require('../../assets/art/cablecar.png'),
+  chicken: require('../../assets/art/chicken.png'),
+  church: require('../../assets/art/church.png'),
+  coffee: require('../../assets/art/coffee.png'),
+  conv: require('../../assets/art/conv.png'),
+  dessert: require('../../assets/art/dessert.png'),
+  dutyfree: require('../../assets/art/dutyfree.png'),
+  fashion: require('../../assets/art/fashion.png'),
+  festival: require('../../assets/art/festival.png'),
+  hanbok: require('../../assets/art/hanbok.png'),
+  hanok: require('../../assets/art/hanok.png'),
+  hansik: require('../../assets/art/hansik.png'),
+  locker: require('../../assets/art/locker.png'),
+  lodging: require('../../assets/art/lodging.png'),
+  market: require('../../assets/art/market.png'),
+  mart: require('../../assets/art/mart.png'),
+  mountain: require('../../assets/art/mountain.png'),
+  museum: require('../../assets/art/museum.png'),
+  nightview: require('../../assets/art/nightview.png'),
+  noodle: require('../../assets/art/noodle.png'),
+  pagoda: require('../../assets/art/pagoda.png'),
+  palace: require('../../assets/art/palace.png'),
+  park: require('../../assets/art/park.png'),
+  pharmacy: require('../../assets/art/pharmacy.png'),
+  photo: require('../../assets/art/photo.png'),
+  plane: require('../../assets/art/plane.png'),
+  ramen: require('../../assets/art/ramen.png'),
+  rest: require('../../assets/art/rest.png'),
+  sea: require('../../assets/art/sea.png'),
+  seafood: require('../../assets/art/seafood.png'),
+  show: require('../../assets/art/show.png'),
+  soju: require('../../assets/art/soju.png'),
+  stew: require('../../assets/art/stew.png'),
+  street: require('../../assets/art/street.png'),
+  streetfood: require('../../assets/art/streetfood.png'),
+  taxi: require('../../assets/art/taxi.png'),
+  tower: require('../../assets/art/tower.png'),
+  train: require('../../assets/art/train.png'),
+  variety: require('../../assets/art/variety.png'),
+} as const;
+export type ArtName = keyof typeof ART;
+
+/** 대구 샘플: 장소 id → 그림 (데이터의 art 필드가 있으면 그쪽이 우선) */
+export const ARTOF: Record<string, ArtName> = {
+  ap: 'plane',
+  in3: 'plane',
+  fly: 'plane',
+  fly3: 'plane',
+  lug: 'locker',
+  bag: 'locker',
+  lunch1: 'stew',
+  lunch2: 'hansik',
+  dinner: 'bbq',
+  kundae: 'church',
+  kgs: 'art',
+  apsan: 'cablecar',
+  oy: 'beauty',
+  seomun: 'market',
+  cafe: 'coffee',
+  bread: 'bakery',
+  h1: 'bed',
+  co: 'lodging',
+  bus3: 'taxi',
+};
+
+/** 맞는 그림이 없으면 undefined → 기존 색 선 아이콘 */
+export function artOf(id: string, art?: string) {
+  const n = (art && art in ART ? art : ARTOF[id]) as ArtName | undefined;
+  return n ? ART[n] : undefined;
+}

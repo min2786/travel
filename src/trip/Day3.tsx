@@ -21,6 +21,7 @@ import {
 } from '../data/scenario';
 import { fmt, hm } from '../engine';
 import { useI18n } from '../i18n';
+import { artOf } from '../ui/art';
 import { colors, kindColors, kindIcons } from '../ui/theme';
 import { CORAL_DEPTH, depthStyle } from '../ui/depth';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
@@ -59,18 +60,27 @@ function FixedCard({
   name,
   sub,
   onDel,
+  id,
 }: {
+  id: string;
   icon: 'airplane-outline' | 'car-outline';
   time: string;
   name: string;
   sub: string;
   onDel?: () => void;
 }) {
+  const art = artOf(id);
   return (
     <View style={d.card}>
-      <View style={[d.ic, { backgroundColor: icon === 'car-outline' ? colors.navy : '#2f6f9f' }]}>
-        <Ionicons name={icon} size={18} color="#fff" />
-      </View>
+      {art ? (
+        <View style={d.ic}>
+          <Image source={art} style={{ width: '100%', height: '100%' }} />
+        </View>
+      ) : (
+        <View style={[d.ic, { backgroundColor: icon === 'car-outline' ? colors.navy : '#2f6f9f' }]}>
+          <Ionicons name={icon} size={18} color="#fff" />
+        </View>
+      )}
       <Text style={d.tm}>{time}</Text>
       <View style={{ flex: 1 }}>
         <Text style={d.name}>{name}</Text>
@@ -148,6 +158,7 @@ export function Day3List({
 
   const inCard = d3.arrival ? (
     <FixedCard
+      id="in3"
       icon="airplane-outline"
       time={d3.arrival}
       name={tx('大邱空港 入国', '대구공항 입국')}
@@ -165,12 +176,14 @@ export function Day3List({
           </Text>
         </View>
         <FixedCard
+          id="bus3"
           icon="car-outline"
           time={fmt(leave)}
           name={tx('空港へタクシー', '공항으로 택시')}
           sub={tx('出国時間から逆算・固定', '출국 시간에서 거꾸로 계산 · 고정')}
         />
         <FixedCard
+          id="fly3"
           icon="airplane-outline"
           time={d3.departure}
           name={tx('大邱空港 出国', '대구공항 출국')}

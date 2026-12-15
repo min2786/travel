@@ -19,6 +19,8 @@ export interface StopContent {
   evidence?: { curators: number; editorPick: boolean; media: Media[] };
   /** 별점 (샘플) */
   rating?: { score: number; count: number };
+  /** 장소 종류 그림 아이콘 이름 (src/ui/art.ts). 없으면 id 기본값 → 없으면 색 선 아이콘 */
+  art?: string;
 }
 
 export type Media = 'yt' | 'blog' | 'cafe' | 'ct' | 'ig';
