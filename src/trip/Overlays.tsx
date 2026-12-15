@@ -30,7 +30,7 @@ import { CORAL_DEPTH, depthStyle } from '../ui/depth';
 import { StampArt, stampKindOf } from '../ui/StampArt';
 import { LineBubble, LoginLogo } from './Brand';
 import { colors } from '../ui/theme';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { providerReadyNow } from '../lib/auth';
 import { GpsBadge, Stamp } from './Feedback';
 
 function useFadeIn(instant = false) {
@@ -182,7 +182,7 @@ export function LoginOverlay({
         light(p) ? (p === 'mail' ? o.lgBtnMail : o.lgBtnLight) : { backgroundColor: providerColor[p] },
         pressed && { opacity: 0.85 },
       ]}
-      onPress={() => (p === 'mail' && isSupabaseConfigured ? setMailOpen(true) : onLogin(p))}
+      onPress={() => (p === 'mail' && providerReadyNow('mail') ? setMailOpen(true) : onLogin(p))}
     >
       <View style={{ width: 26, alignItems: 'center' }}>
         <LoginLogo p={p} />
