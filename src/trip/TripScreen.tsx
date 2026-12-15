@@ -1375,20 +1375,16 @@ function AccountMenu({
   const { tx } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
   return (
-    <View style={[styles.menu, { width: 272, padding: 12, gap: 10 }]}>
+    <View style={[styles.menu, { width: 338, padding: 14, gap: 12, borderRadius: 24 }]}>
       <View style={styles.acP}>
         <View style={styles.acAv}>
           <Text style={styles.acAvText}>{user ? tx('ユ', '유') : '?'}</Text>
-          {user ? <View style={[styles.acDot, { backgroundColor: providerColor[user] }]} /> : null}
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: 3 }}>
           <Text style={styles.acName}>{user ? tx('ユイさん', '유이 님') : tx('ゲスト', '게스트')}</Text>
           {user ? (
             <Text style={styles.acBy}>
-              <Text style={{ color: providerColor[user], fontWeight: '900' }}>
-                {user === 'mail' ? tx('メール', '메일') : user}
-              </Text>
-              {tx('でログイン', '(으)로 로그인')}
+              {`${user === 'mail' ? tx('メール', '메일') : user} ${tx('連携', '연동')} · ${tx('大邱 1泊2日', '대구 1박 2일')}`}
             </Text>
           ) : (
             <Pressable onPress={onLogin} hitSlop={6}>
@@ -1398,6 +1394,10 @@ function AccountMenu({
             </Pressable>
           )}
         </View>
+        <Pressable style={styles.bell} onPress={onSettings} accessibilityLabel={tx('お知らせ', '알림')}>
+          <Ionicons name="notifications-outline" size={21} color={colors.navy} />
+          <View style={styles.bellDot} />
+        </Pressable>
       </View>
       {/* A안 (민 2026-12-15 확정): 대구 맛 도감 + 함께 여행 중 친구 / 초대 카드 */}
       <FoodCard st={food} onOpen={onFood} />
@@ -1405,17 +1405,21 @@ function AccountMenu({
       <View style={styles.acG}>
         {(
           [
-            ['share', 'share-social-outline', tx('旅程シェア', '일정 공유'), onShare],
-            ['lang', 'globe-outline', tx('言語', '언어'), () => setLangOpen((o) => !o)],
-            ['set', 'settings-outline', tx('設定', '설정'), onSettings],
+            ['share', 'share-social-outline', tx('旅程シェア', '일정 공유'), onShare, '#fdeeee', colors.coral],
+            ['lang', 'globe-outline', tx('言語', '언어'), () => setLangOpen((o) => !o), '#eaf2fd', '#2f6fd6'],
+            ['set', 'settings-outline', tx('設定', '설정'), onSettings, '#f3effc', '#7a5cc2'],
           ] as const
-        ).map(([k, icon, label, fn]) => (
+        ).map(([k, icon, label, fn, bg, fg]) => (
           <Pressable
             key={k}
-            style={[styles.acGb, k === 'lang' && langOpen && { backgroundColor: '#e6ebf0' }]}
+            style={[
+              styles.acGb,
+              { backgroundColor: bg },
+              k === 'lang' && langOpen && { borderWidth: 1.5, borderColor: fg },
+            ]}
             onPress={fn}
           >
-            <Ionicons name={icon} size={20} color={k === 'share' ? colors.coral : colors.navy} />
+            <Ionicons name={icon} size={22} color={fg} />
             <Text style={styles.acGt}>{label}</Text>
           </Pressable>
         ))}
@@ -1430,7 +1434,11 @@ function AccountMenu({
         </View>
       ) : null}
       {user ? (
-        <Pressable onPress={onLogout} style={{ alignSelf: 'center', padding: 4 }}>
+        <Pressable
+          onPress={onLogout}
+          style={{ alignSelf: 'center', padding: 4, flexDirection: 'row', gap: 6, alignItems: 'center' }}
+        >
+          <Ionicons name="log-out-outline" size={17} color={colors.sub} />
           <Text style={styles.acOut}>{tx('ログアウト', '로그아웃')}</Text>
         </Pressable>
       ) : null}
@@ -1923,14 +1931,34 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   acAv: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     backgroundColor: '#ffe3d8',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  acAvText: { color: colors.coral, fontWeight: '900', fontSize: 18 },
+  acAvText: { color: colors.coral, fontWeight: '900', fontSize: 22 },
+  bell: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 2px 8px rgba(16,47,90,0.12)',
+  },
+  bellDot: {
+    position: 'absolute',
+    top: 8,
+    right: 9,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FC573F',
+    borderWidth: 1.5,
+    borderColor: '#fff',
+  },
   acDot: {
     position: 'absolute',
     right: -1,
@@ -1941,8 +1969,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#fff',
   },
-  acName: { fontSize: 16, fontWeight: '900', color: colors.navy },
-  acBy: { fontSize: 11, color: colors.sub },
+  acName: { fontSize: 17, fontWeight: '900', color: colors.navy },
+  acBy: { fontSize: 12, color: '#8a939c' },
   acPass: {
     backgroundColor: colors.navy,
     borderRadius: 16,
@@ -1964,17 +1992,17 @@ const styles = StyleSheet.create({
   },
   acBarFill: { height: '100%', backgroundColor: '#ffb4a3', borderRadius: 3 },
   acNx: { color: 'rgba(255,255,255,0.85)', fontSize: 10.5 },
-  acG: { flexDirection: 'row', gap: 6 },
+  acG: { flexDirection: 'row', gap: 8 },
   acGb: {
     flex: 1,
     alignItems: 'center',
-    gap: 5,
-    paddingVertical: 10,
-    borderRadius: 14,
+    gap: 6,
+    paddingVertical: 14,
+    borderRadius: 18,
     backgroundColor: '#f2f4f6',
   },
-  acGt: { fontSize: 11.5, fontWeight: '900', color: colors.navy },
-  acOut: { fontSize: 12, color: colors.sub },
+  acGt: { fontSize: 13, fontWeight: '900', color: colors.navy },
+  acOut: { fontSize: 13, color: colors.sub },
   menuItemText: { fontSize: 14, fontWeight: '800', color: colors.navy },
   menuItemSub: { fontSize: 11, color: colors.sub },
   menuHead: {

@@ -3,7 +3,9 @@
  * 공유 여행이면 함께 여행 중인 친구 카드, 혼자면 초대 카드. 여권 도장은 출국 이벤트 페이지에 그대로 남아요.
  * 대구 10미 = 대구시가 고른 대표 음식 10가지. 일정에서 그 음식점을 마치면 자동으로 채워져요.
  */
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useI18n, type Localized } from '../i18n';
 import { ART } from '../ui/art';
@@ -14,21 +16,52 @@ import { Sheet, SheetHead } from './Sheet';
 const L = (ja: string, ko: string): Localized => ({ ja, ko });
 
 export const FOODS: { art: keyof typeof ART; name: Localized; short: Localized; stop?: string }[] = [
-  { art: 'hansik', name: L('タロクッパ', '따로국밥'), short: L('タロクッパ', '따로국밥'), stop: 'lunch2' },
+  {
+    art: 'hansik',
+    name: L('タロクッパ', '따로국밥'),
+    short: L('タロクッパ', '따로국밥'),
+    stop: 'lunch2',
+  },
   {
     art: 'stew',
     name: L('トンインドン・チムカルビ', '동인동 찜갈비'),
     short: L('チムカルビ', '찜갈비'),
     stop: 'lunch1',
   },
-  { art: 'bbq', name: L('マクチャン', '막창'), short: L('マクチャン', '막창'), stop: 'dinner' },
-  { art: 'streetfood', name: L('ナプチャクマンドゥ', '납작만두'), short: L('ナプチャク', '납작만두'), stop: 'seomun' },
-  { art: 'noodle', name: L('ヌルングクス', '누른국수'), short: L('ヌルングクス', '누른국수') },
+  {
+    art: 'bbq',
+    name: L('マクチャン', '막창'),
+    short: L('マクチャン', '막창'),
+    stop: 'dinner',
+  },
+  {
+    art: 'streetfood',
+    name: L('ナプチャクマンドゥ', '납작만두'),
+    short: L('ナプチャク', '납작만두'),
+    stop: 'seomun',
+  },
+  {
+    art: 'noodle',
+    name: L('ヌルングクス', '누른국수'),
+    short: L('ヌルングクス', '누른국수'),
+  },
   { art: 'seafood', name: L('ムチムフェ', '무침회'), short: L('ムチムフェ', '무침회') },
-  { art: 'ramen', name: L('ヤキウドン', '야끼우동'), short: L('ヤキウドン', '야끼우동') },
+  {
+    art: 'ramen',
+    name: L('ヤキウドン', '야끼우동'),
+    short: L('ヤキウドン', '야끼우동'),
+  },
   { art: 'bbq', name: L('ムンティギ', '뭉티기'), short: L('ムンティギ', '뭉티기') },
-  { art: 'stew', name: L('ノンメギ・メウンタン', '논메기 매운탕'), short: L('メウンタン', '매운탕') },
-  { art: 'seafood', name: L('フグプルコギ', '복어불고기'), short: L('フグプルコギ', '복어불고기') },
+  {
+    art: 'stew',
+    name: L('ノンメギ・メウンタン', '논메기 매운탕'),
+    short: L('メウンタン', '매운탕'),
+  },
+  {
+    art: 'seafood',
+    name: L('フグプルコギ', '복어불고기'),
+    short: L('フグプルコギ', '복어불고기'),
+  },
 ];
 
 export interface FoodState {
@@ -51,44 +84,114 @@ export function foodState(order: { id: string; done: boolean; time: string; plac
 
 const stripMeal = (s: string) => s.replace(/^(昼食|夕食|ランチ|ディナー|점심|저녁)\s*[・·]\s*/, '');
 
-/** 계정 메뉴 안 남색 카드 */
+/* eslint-disable @typescript-eslint/no-require-imports */
+const SKYLINE = require('../../assets/regions/daegu.jpg');
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+/** 계정 메뉴 안 남색 카드 (민 2026-12-15 새 템플릿): 83타워 그림, 가로로 넘기는 음식 카드, 다음 코스 알약 */
 export function FoodCard({ st, onOpen }: { st: FoodState; onOpen: () => void }) {
   const { pick, tx } = useI18n();
   const n = st.eaten.filter(Boolean).length;
+  const nx = st.next?.i;
+  const order = [
+    ...FOODS.map((_, i) => i).filter((i) => st.eaten[i]),
+    ...(nx !== undefined ? [nx] : []),
+    ...FOODS.map((_, i) => i).filter((i) => !st.eaten[i] && i !== nx),
+  ];
   return (
-    <Pressable style={f.card} onPress={onOpen} testID="acc-food">
-      <View style={f.t}>
-        <Text style={f.tText}>
-          🍲 {tx('大邱グルメ図鑑', '대구 맛 도감')} {n} / 10
-        </Text>
-        <Text style={f.more}>{tx('見る ›', '보기 ›')}</Text>
+    <View style={f.card}>
+      <LinearGradient
+        colors={['#1b3a6b', '#102F5A']}
+        start={{ x: 0.33, y: 0 }}
+        end={{ x: 0.67, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      {/* 오른쪽 위 대구 하늘선 그림 (왼쪽·아래로 흐려짐) */}
+      <View style={f.sky} pointerEvents="none">
+        <Image source={SKYLINE} style={f.skyImg} />
+        <LinearGradient
+          colors={['#1b3a6b', 'rgba(27,58,107,0)']}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 0.7, y: 0.5 }}
+          style={StyleSheet.absoluteFill}
+        />
+        <LinearGradient
+          colors={['rgba(24,53,99,0)', '#183563']}
+          start={{ x: 0.5, y: 0.45 }}
+          end={{ x: 0.5, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
       </View>
-      <View style={f.bar}>
-        <View style={[f.fill, { width: `${n * 10}%` }]} />
-      </View>
-      <View style={f.grid}>
-        {FOODS.map((d, i) => (
-          <View key={i} style={f.cell}>
-            <Image source={ART[d.art]} style={[f.ic, !st.eaten[i] && f.off]} />
-            <Text style={[f.cellText, !st.eaten[i] && { color: '#9fb0c6' }]} numberOfLines={1}>
-              {pick(d.short)}
-            </Text>
+      <Pressable onPress={onOpen} testID="acc-food" style={{ gap: 10 }}>
+        <View style={f.t}>
+          <View style={f.tic}>
+            <Ionicons name="restaurant" size={17} color="#fff" />
           </View>
-        ))}
-      </View>
-      <Text style={f.nx}>
-        {st.next ? (
-          <>
-            {tx('次の味: ', '다음 맛: ')}
-            <Text style={{ fontWeight: '900', color: '#fff' }}>{pick(FOODS[st.next.i].short)}</Text>
-            {` · ${st.next.time} ${stripMeal(pick(st.next.place))} `}
-            {tx('が旅程にあります', '일정에 있어요')}
-          </>
-        ) : (
-          tx('旅程にある味はぜんぶ食べました!', '일정에 있는 맛은 다 먹었어요!')
-        )}
-      </Text>
-    </Pressable>
+          <Text style={f.tText}>
+            {tx('大邱グルメ図鑑', '대구 맛 도감')} {n} / 10
+          </Text>
+        </View>
+        <View style={f.row2}>
+          <View style={f.bar}>
+            <View style={[f.fill, { width: `${n * 10}%` }]} />
+          </View>
+          <Text style={f.more}>{tx('すべて見る ›', '전체보기 ›')}</Text>
+        </View>
+      </Pressable>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={f.dishes}>
+        {order.map((i) => {
+          const d = FOODS[i];
+          const eaten = st.eaten[i];
+          const next = i === nx;
+          return (
+            <Pressable key={i} onPress={onOpen} style={[f.dish, eaten ? f.dEat : next ? f.dNext : f.dLock]}>
+              {next ? (
+                <View style={f.spark} pointerEvents="none">
+                  {[-1, 0, 1].map((k) => (
+                    <View key={k} style={[f.sparkBar, { transform: [{ rotate: `${k * 25}deg` }] }]} />
+                  ))}
+                </View>
+              ) : null}
+              <View>
+                <Image source={ART[d.art]} style={[f.dImg, !eaten && !next && f.off]} />
+                {!eaten && !next ? (
+                  <View style={f.lock}>
+                    <Ionicons name="lock-closed-outline" size={16} color="#fff" />
+                  </View>
+                ) : null}
+              </View>
+              <Text style={[f.dName, !eaten && !next && { color: 'rgba(255,255,255,0.75)' }]} numberOfLines={1}>
+                {pick(d.short)}
+              </Text>
+              {eaten ? (
+                <View style={f.check}>
+                  <Ionicons name="checkmark" size={11} color="#fff" />
+                </View>
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <Pressable style={f.pill} onPress={onOpen}>
+        <View style={f.pillL}>
+          <Ionicons name="calendar-outline" size={15} color={colors.coral} />
+          <Text style={f.pillLabel}>{tx('次のコース', '다음 코스')}</Text>
+        </View>
+        <View style={f.pillDiv} />
+        <Text style={f.pillText} numberOfLines={2}>
+          {st.next ? (
+            <>
+              <Text style={{ fontWeight: '900' }}>{pick(FOODS[st.next.i].short)}</Text>
+              {` · ${st.next.time} ${stripMeal(pick(st.next.place))} `}
+              {tx('の予定があります', '일정이 있어요')}
+            </>
+          ) : (
+            tx('旅程にある味はぜんぶ食べました!', '일정에 있는 맛은 다 먹었어요!')
+          )}
+        </Text>
+        <Text style={f.pillCh}>›</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -163,65 +266,123 @@ export function FriendsCard({
   return (
     <Pressable style={f.fr} onPress={onMap} testID="acc-friends">
       <View style={f.h}>
-        <Text style={f.hText}>👥 {tx(`一緒に旅行中・${crew + 1}人`, `함께 여행 중 · ${crew + 1}명`)}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ionicons name="people-outline" size={18} color={colors.navy} />
+          <Text style={f.hText}>{tx(`一緒に旅行中・${crew + 1}人`, `함께 여행 중 · ${crew + 1}명`)}</Text>
+        </View>
         <Text style={f.hMore}>{tx('地図で見る ›', '지도에서 보기 ›')}</Text>
       </View>
-      {PEOPLE.slice(0, crew).map((p) => {
+      {PEOPLE.slice(0, crew).map((p, k) => {
         const on = p.loc && loc;
+        // 위치 켜짐 = 핀, 위치 끔 = 핀(회색), 아직 못 찾음 = 화살표
+        const icon = p.loc ? 'location-outline' : 'navigate-outline';
+        const text = p.loc
+          ? on
+            ? tx('西門市場の近く・2分前', '서문시장 근처 · 2분 전')
+            : tx('位置情報オフ', '위치 끔')
+          : tx('位置を探しています…', '위치 탐색 중…');
         return (
-          <View key={p.face} style={f.r}>
+          <View key={p.face} style={[f.r, k > 0 && f.rLine]}>
             <View style={[f.face, { borderColor: p.ring }]}>
-              <Face i={p.face} size={28} />
+              <Face i={p.face} size={30} />
             </View>
             <Text style={f.rn}>{pick(p.name)}</Text>
+            <Ionicons name={icon} size={15} color="#8a939c" />
             <Text style={f.rs} numberOfLines={1}>
-              {on ? tx('西門市場の近く・2分前', '서문시장 근처 · 2분 전') : tx('位置情報オフ', '위치 끔')}
+              {text}
             </Text>
             <View style={[f.dot, { backgroundColor: on ? '#2fd36b' : '#c3c9cf' }]} />
           </View>
         );
       })}
-      {rest > 0 ? <Text style={f.rest}>{tx(`ほか${rest}人`, `외 ${rest}명`)}</Text> : null}
+      {rest > 0 ? (
+        <View style={[f.r, f.rLine]}>
+          <View style={[f.face, { borderColor: '#d5dae0', backgroundColor: '#f2f4f7' }]}>
+            <Ionicons name="people-outline" size={15} color="#8a939c" />
+          </View>
+          <Text style={f.rs}>{tx(`ほか${rest}人`, `외 ${rest}명`)}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
 
 const f = StyleSheet.create({
-  card: { backgroundColor: '#102F5A', borderRadius: 16, padding: 12, gap: 8 },
-  t: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  tText: { color: '#fff', fontSize: 13, fontWeight: '900' },
-  more: { color: '#b9c6d8', fontSize: 11, fontWeight: '700' },
-  bar: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: '#FC573F', borderRadius: 3 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
-  cell: { width: '20%', alignItems: 'center', gap: 2 },
-  ic: { width: 30, height: 30, borderRadius: 8 },
-  off: { opacity: 0.5, filter: 'grayscale(1)' },
-  cellText: { color: '#fff', fontSize: 8.5, fontWeight: '800' },
-  nx: {
-    color: '#d5deea',
-    fontSize: 11,
-    lineHeight: 16,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 10,
-    paddingVertical: 7,
-    paddingHorizontal: 9,
+  card: { borderRadius: 20, padding: 14, gap: 12, overflow: 'hidden', backgroundColor: '#102F5A' },
+  sky: { position: 'absolute', top: 0, right: 0, width: 200, height: 84, opacity: 0.75, overflow: 'hidden' },
+  skyImg: { position: 'absolute', left: -193, top: 0, width: 475, height: 150 },
+  t: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tic: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: '#FC573F',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  tText: { color: '#fff', fontSize: 17, fontWeight: '900' },
+  row2: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  bar: { flex: 1, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' },
+  fill: { height: '100%', backgroundColor: '#FC573F', borderRadius: 4 },
+  more: { color: '#fff', fontSize: 11.5, fontWeight: '800' },
+  dishes: { gap: 8, paddingTop: 8, paddingBottom: 4, paddingRight: 4, paddingLeft: 2 },
+  dish: { width: 58, height: 72, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  dEat: { backgroundColor: '#fff' },
+  dNext: {
+    backgroundColor: '#fff4f1',
+    borderWidth: 2.5,
+    borderColor: '#FC573F',
+    boxShadow: '0 0 10px rgba(252,87,63,0.65)',
+  },
+  dLock: { backgroundColor: 'rgba(255,255,255,0.14)' },
+  dImg: { width: 46, height: 46, borderRadius: 10 },
+  off: { opacity: 0.35, filter: 'grayscale(1)' },
+  lock: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  dName: { fontSize: 10, fontWeight: '900', color: '#102F5A' },
+  check: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#FC573F',
+    borderWidth: 2,
+    borderColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  spark: { position: 'absolute', top: -9, flexDirection: 'row', gap: 3 },
+  sparkBar: { width: 2, height: 5, borderRadius: 1, backgroundColor: '#FC573F' },
+  pill: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  pillL: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  pillLabel: { color: colors.coral, fontWeight: '900', fontSize: 12 },
+  pillDiv: { width: 1, height: 26, backgroundColor: '#e3e6ea' },
+  pillText: { flex: 1, fontSize: 11.5, lineHeight: 16, color: colors.navy },
+  pillCh: { color: '#9aa4ae', fontSize: 16 },
   sg: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, paddingTop: 6, paddingBottom: 10 },
   sc: { width: '33.33%', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   sic: { width: 62, height: 62, borderRadius: 14 },
   sn: { fontSize: 12, fontWeight: '800', color: '#102F5A', textAlign: 'center' },
   ss: { fontSize: 10.5, fontWeight: '700', color: '#9aa4ae' },
-  fr: { borderWidth: 1.5, borderColor: '#e2e6ea', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12 },
-  h: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
-  hText: { fontSize: 13, fontWeight: '900', color: colors.navy },
-  hMore: { fontSize: 11, color: colors.sub },
-  r: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 2 },
-  face: { width: 33, height: 33, borderRadius: 17, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  rn: { fontSize: 12, fontWeight: '900', color: colors.navy },
-  rs: { flex: 1, fontSize: 11, color: colors.sub },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  rest: { fontSize: 11, color: colors.sub, paddingTop: 2, paddingLeft: 2 },
+  fr: { borderWidth: 1.5, borderColor: '#e8ebef', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14 },
+  h: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
+  hText: { fontSize: 15, fontWeight: '900', color: colors.navy },
+  hMore: { fontSize: 11.5, color: colors.sub },
+  r: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 8 },
+  rLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#dde1e6' },
+  face: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  rn: { width: 44, fontSize: 14, fontWeight: '900', color: colors.navy },
+  rs: { flex: 1, fontSize: 12, color: colors.sub },
+  dot: { width: 9, height: 9, borderRadius: 5 },
   inv: { borderStyle: 'dashed', flexDirection: 'row', alignItems: 'center', gap: 10 },
   pl: {
     width: 30,
