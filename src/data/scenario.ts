@@ -4,6 +4,7 @@
  * 지도 위치(MAP), 3일차 추천 규칙에 쓰여요. 모두 시안용 샘플이에요.
  */
 import { hm, type Leg, type PlanStop, type StopKind } from '../engine';
+import { cleanPlaceName, googleWebUrl, kakaoWebUrl, naverWebUrl, type RoutePoint } from '../lib/route';
 import type { Localized } from '../i18n';
 import type { Media, StopContent } from './daegu';
 
@@ -695,17 +696,30 @@ export function modeOptions(leg: Leg, toAirport: boolean): ModeOption[] {
   ];
 }
 
-/** 지도 앱 길찾기 링크 */
-export function mapLinks(destKo: string, mode: Leg['mode']) {
-  const q = encodeURIComponent(`${destKo.replace(/^(점심|저녁) · /, '')} 대구`);
-  const tm = mode === 'walk' ? 'walking' : mode === 'taxi' ? 'driving' : 'transit';
+/** 길찾기용 지점: 한국어 이름 + 좌표 (GEO 에 없으면 이름만) */
+const ROUTE_NAME: Record<string, string> = {
+  ap: '대구국제공항',
+  fly: '대구국제공항',
+  lug: '동성로 숙소',
+  co: '동성로 숙소',
+  h1: '동성로 숙소',
+  bag: '동성로 숙소',
+};
+export function routePoint(id: string, ko: string): RoutePoint {
+  const g = GEO[id];
+  return { name: ROUTE_NAME[id] ?? cleanPlaceName(ko), lat: g?.[1], lng: g?.[0] };
+}
+
+/** 지도 앱 길찾기 링크: 출발지·도착지·이동 방법을 넣은 채로 (민 2026-12-16) */
+export function mapLinks(from: RoutePoint, to: RoutePoint, mode: Leg['mode']) {
   return [
     {
       name: 'NAVER',
       color: '#03a94d',
       mark: 'N',
       desc: L('日本語対応・おすすめ', '일본어 지원 · 추천'),
-      url: `https://map.naver.com/p/search/${q}`,
+      url: naverWebUrl(from, to, mode),
+      naver: true,
     },
     {
       name: 'KakaoMap',
@@ -713,14 +727,14 @@ export function mapLinks(destKo: string, mode: Leg['mode']) {
       fg: '#3c1e1e',
       mark: 'K',
       desc: L('バス到着情報', '버스 도착 정보'),
-      url: `https://map.kakao.com/?q=${q}`,
+      url: kakaoWebUrl(from, to, mode),
     },
     {
       name: 'Google',
       color: '#4285f4',
       mark: 'G',
       desc: L('公共交通中心', '대중교통 위주'),
-      url: `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=${tm}`,
+      url: googleWebUrl(from, to, mode),
     },
     {
       name: 'Kakao T',

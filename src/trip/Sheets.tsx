@@ -8,6 +8,7 @@ import { Image, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } 
 import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
 import { NEAR, NEAR_KIND, mapLinks, modeOptions, type NearCat, type NearPlace, type Tone } from '../data/scenario';
 import { fmt, type Leg } from '../engine';
+import { openNaverRoute, type RoutePoint } from '../lib/route';
 import { useI18n, type Localized } from '../i18n';
 import { Evidence } from '../ui/StopCard';
 import { moveArt } from '../ui/move';
@@ -173,7 +174,8 @@ export function SearchSheet({ onAdd, onClose }: { onAdd: (p: NearPlace) => void;
 export function LegSheet({
   fromName,
   toName,
-  toKo,
+  from,
+  to,
   leg,
   chosen,
   toAirport,
@@ -182,7 +184,8 @@ export function LegSheet({
 }: {
   fromName: string;
   toName: string;
-  toKo: string;
+  from: RoutePoint;
+  to: RoutePoint;
   leg: Leg;
   chosen: number;
   toAirport: boolean;
@@ -235,15 +238,19 @@ export function LegSheet({
       <Text style={sheetStyles.section}>{tx('地図アプリで道案内', '지도 앱으로 길찾기')}</Text>
       <Text style={[sheetStyles.sub, { marginTop: 3 }]}>
         {tx(
-          '目的地と移動手段を入れた状態で開きます。アプリがなければWebで開きます。',
-          '도착지와 이동 방법을 넣은 채로 열려요. 앱이 없으면 웹으로 열려요.',
+          '出発地・目的地・移動手段を入れた状態で開きます。アプリがなければWebで開きます。',
+          '출발지·도착지·이동 방법을 넣은 채로 열려요. 앱이 없으면 웹으로 열려요.',
         )}
       </Text>
       <View style={s.navs}>
-        {mapLinks(toKo, mode)
+        {mapLinks(from, to, mode)
           .filter((x) => !x.taxiOnly || mode === 'taxi')
           .map((x) => (
-            <Pressable key={x.name} style={s.nav} onPress={() => Linking.openURL(x.url).catch(() => {})}>
+            <Pressable
+              key={x.name}
+              style={s.nav}
+              onPress={() => (x.naver ? openNaverRoute(from, to, mode) : Linking.openURL(x.url).catch(() => {}))}
+            >
               <View style={[s.navMark, { backgroundColor: x.color }]}>
                 <Text style={[s.navMarkText, { color: x.fg ?? '#fff' }]}>{x.mark}</Text>
               </View>

@@ -638,7 +638,7 @@ export const EN: Record<string, string> = {
  "移動手段をえらぶ": "Choose how to get there",
  "{} → {} ・変えるとこの後の時間を再計算します": "{0} → {1} · changing it recalculates the times after",
  "地図アプリで道案内": "Directions in a map app",
- "目的地と移動手段を入れた状態で開きます。アプリがなければWebで開きます。": "Opens with your destination and travel mode set. Opens on the web if the app isn't installed.",
+ "出発地・目的地・移動手段を入れた状態で開きます。アプリがなければWebで開きます。": "Opens with your start, destination and travel mode set. Opens on the web if the app isn't installed.",
  "※ Googleマップは韓国では徒歩・車の案内が制限され、公共交通中心の表示になります。所要時間・料金はサンプルです。": "* Google Maps limits walking and driving directions in Korea and focuses on public transit. Times and fares are samples.",
  "メッセージ": "Messages",
  "カカオトーク": "KakaoTalk",
@@ -938,4 +938,6 @@ export const EN: Record<string, string> = {
  "この場所に着いたら（またはスタンプを押したら）口コミを書けます": "You can write a review once you arrive here (or get its stamp)",
  "この場所に、ひとこと口コミ": "A short review of this place",
  "LINEで送る": "Send on LINE",
+ "NAVERマップで道案内を開きました": "Opened directions in NAVER Map",
+ "NAVERマップ(Web)で道案内を開きました": "Opened directions in NAVER Map (web)",
 };

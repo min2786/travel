@@ -34,7 +34,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
 import { inviteLink, itineraryHtml, shareOther, sharePdf, shareToLine } from '../lib/share';
 import { DETAILS, type PlaceDetail } from '../data/daeguDetails';
-import { ASK, CTX, NEAR_KIND, areaOf, greetAsk, type Ask, type NearPlace } from '../data/scenario';
+import { ASK, CTX, NEAR_KIND, areaOf, greetAsk, routePoint, type Ask, type NearPlace } from '../data/scenario';
 import { fmt, mustLeaveBy, type StopKind, type TimelineStop } from '../engine';
 import { useI18n, type Lang, type Localized, type StringKey } from '../i18n';
 import { PlaceSheet } from '../ui/PlaceSheet';
@@ -85,6 +85,7 @@ import { useTrip } from './useTrip';
 import { useTaste } from './tasteStore';
 import { LangSheet } from './LangSheet';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
+import { openNaverRoute } from '../lib/route';
 
 // 차례가 된 카드 위 여백: 도착 = 상자 바로 아래 12px, 이동 중 = 위 이동 줄(길찾기)까지 보이게
 const CARD_GAP_HERE = 12;
@@ -661,7 +662,19 @@ export function TripScreen() {
               onPress={() => setSheet({ type: 'leg', id })}
               nav={nav?.id === id ? nav.k : null}
               toName={pick(trip.contentOf(next.stop.id).name).replace(/^(ランチ|夕食|점심|저녁)\s*[・·]\s*/, '')}
-              onNav={() => startNav(id, next.legIn?.leg.mode ?? 'walk')}
+              // 길찾기 = 지도 앱으로 넘기기 (민 2026-12-16). 줄 안 미니 내비(startNav)는 남겨 두지만 여기선 안 불러요
+              onNav={() => {
+                openNaverRoute(
+                  routePoint(id, trip.contentOf(id).name.ko),
+                  routePoint(next.stop.id, trip.contentOf(next.stop.id).name.ko),
+                  next.legIn?.leg.mode ?? 'walk',
+                ).then((w) =>
+                  note(
+                    w === 'app' ? 'NAVERマップで道案内を開きました' : 'NAVERマップ(Web)で道案内を開きました',
+                    w === 'app' ? '네이버 지도로 길찾기를 열었어요' : '네이버 지도(웹)로 길찾기를 열었어요',
+                  ),
+                );
+              }}
               onNavEnd={() => stopNav()}
             />
           ) : null}
@@ -1079,7 +1092,8 @@ export function TripScreen() {
         <LegSheet
           fromName={pick(trip.contentOf(legInfo.from.id).name)}
           toName={legInfo.to ? pick(trip.contentOf(legInfo.to.id).name) : ''}
-          toKo={legInfo.to ? trip.contentOf(legInfo.to.id).name.ko : ''}
+          from={routePoint(legInfo.from.id, trip.contentOf(legInfo.from.id).name.ko)}
+          to={legInfo.to ? routePoint(legInfo.to.id, trip.contentOf(legInfo.to.id).name.ko) : { name: '' }}
           leg={legInfo.leg}
           chosen={legPick[sheet.id] ?? 0}
           toAirport={legInfo.to?.id === 'fly' || legInfo.from.id === 'ap'}
