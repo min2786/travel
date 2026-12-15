@@ -35,6 +35,11 @@ import { colors } from '../ui/theme';
 import { Day3List, Day3Picker } from './Day3';
 import { FxLayer } from './Feedback';
 import {
+  AsFriendBar,
+  FriendLocLine,
+  IosLocAlert,
+  PrivateBlock,
+  PvTag,
   BusChip,
   CoToast,
   Crew,
@@ -48,10 +53,20 @@ import {
   type TripType,
 } from './Group';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
+import { YoriIcon } from './Brand';
 import { AiBox, AlertBox, Reviews, type ReviewState } from './Inline';
 import { MapOverlay } from './MapOverlay';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
-import { JoinSheet, LegSheet, NearSheet, SearchSheet, ShareSheet, type ShareRow } from './Sheets';
+import {
+  LocPermSheet,
+  PrivacySheet,
+  JoinSheet,
+  LegSheet,
+  NearSheet,
+  SearchSheet,
+  ShareSheet,
+  type ShareRow,
+} from './Sheets';
 import { useTrip } from './useTrip';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 
@@ -90,6 +105,8 @@ type SheetState =
   | { type: 'nearPlace'; p: NearPlace }
   | { type: 'd3'; pos: number }
   | { type: 'join' }
+  | { type: 'pv'; id: string; isNew?: boolean }
+  | { type: 'loc' }
   | null;
 
 const FALLBACK: PlaceDetail = {
@@ -126,6 +143,13 @@ export function TripScreen() {
   const [friendAt, setFriendAt] = useState<string | null>(null);
   const [coToast, setCoToast] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  // 나만 일정 + 친구 화면 보기 / 위치 공유 (★ 확정 2026-12-15)
+  const [pv, setPv] = useState<Record<string, true>>({});
+  const [asFr, setAsFr] = useState(false);
+  const [loc, setLoc] = useState(false);
+  const [locEx, setLocEx] = useState(false);
+  const [locArr, setLocArr] = useState(true);
+  const [lpAlert, setLpAlert] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const setTripType = (tt: TripType) => {
     setTripTypeRaw(tt);
@@ -416,44 +440,54 @@ export function TripScreen() {
       );
       return (
         <Fragment key={id}>
-          <View onLayout={at(`card-${id}`)} style={{ marginBottom: 0 }}>
-            <StopCard
-              item={item}
-              content={c}
-              date={DATES[d]}
-              status={st}
-              moving={isCur && !trip.here}
-              popped={trip.popped === `${d}-${id}`}
-              flash={trip.flash === id}
-              branch={/^(near-|museum|hanokcafe|rest|chungna)/.test(id)}
-              mine={mine}
-              skipped={!!trip.skipped[`${d}-${id}`]}
-              nameTag={
-                <>
-                  {friendAt === id ? <FriendTag /> : null}
-                  {mine ? <MineBadge /> : null}
-                </>
-              }
-              below={below}
-              onOpen={() => {
-                if (!/^(ap|lug|h1|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
-              }}
-              footer={
-                (done || isCur) && !/^(ap|lug|h1|bag|fly)$/.test(id) ? (
-                  <Reviews
-                    id={id}
-                    content={c}
-                    reviews={DETAILS[id]?.reviews ?? []}
-                    done={done}
-                    state={rv}
-                    setState={setRv}
-                    onNote={note}
-                  />
-                ) : null
-              }
-            />
-          </View>
-          {ctx ? (
+          <Pressable
+            onLayout={at(`card-${id}`)}
+            onLongPress={() => setSheet({ type: 'pv', id })}
+            delayLongPress={550}
+            style={({ pressed }) => [{ marginBottom: 0 }, pressed && { transform: [{ scale: 0.99 }] }]}
+          >
+            {asFr && pv[id] ? (
+              <PrivateBlock time={fmt(item.start)} min={item.stop.stayMin || 40} />
+            ) : (
+              <StopCard
+                item={item}
+                content={c}
+                date={DATES[d]}
+                status={st}
+                moving={isCur && !trip.here}
+                popped={trip.popped === `${d}-${id}`}
+                flash={trip.flash === id}
+                branch={/^(near-|museum|hanokcafe|rest|chungna)/.test(id)}
+                mine={mine || !!pv[id]}
+                skipped={!!trip.skipped[`${d}-${id}`]}
+                nameTag={
+                  <>
+                    {friendAt === id ? <FriendTag /> : null}
+                    {mine ? <MineBadge /> : null}
+                    {pv[id] && !mine ? <PvTag /> : null}
+                  </>
+                }
+                below={below}
+                onOpen={() => {
+                  if (!/^(ap|lug|h1|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
+                }}
+                footer={
+                  (done || isCur) && !/^(ap|lug|h1|bag|fly)$/.test(id) ? (
+                    <Reviews
+                      id={id}
+                      content={c}
+                      reviews={DETAILS[id]?.reviews ?? []}
+                      done={done}
+                      state={rv}
+                      setState={setRv}
+                      onNote={note}
+                    />
+                  ) : null
+                }
+              />
+            )}
+          </Pressable>
+          {ctx && !asFr ? (
             <View onLayout={at('ai')}>
               <AlertBox ctx={ctx} />
               <AiBox
@@ -507,7 +541,7 @@ export function TripScreen() {
             }}
             accessibilityLabel={t('yorimichi')}
           >
-            <Ionicons name="git-branch-outline" size={21} color={menu === 'br' ? '#fff' : colors.coral} />
+            <YoriIcon color={menu === 'br' ? '#fff' : colors.coral} />
           </Pressable>
           <Pressable
             style={[styles.accBtn, trip.user && { borderWidth: 0, backgroundColor: '#e8784f' }]}
@@ -572,6 +606,25 @@ export function TripScreen() {
       </SafeAreaView>
 
       <View style={{ flex: 1 }} {...swipe.panHandlers}>
+        {live && crew > 0 && loc && trip.cur ? (
+          <FriendLocLine
+            where={
+              crew > 2
+                ? tx(
+                    `ほか${crew - 2}人も付近・${pick(trip.contentOf(trip.timelines[trip.d].stops[Math.min(trip.i + 1, trip.timelines[trip.d].stops.length - 1)].stop.id).name)}`,
+                    `외 ${crew - 2}명도 근처 · ${pick(trip.contentOf(trip.timelines[trip.d].stops[Math.min(trip.i + 1, trip.timelines[trip.d].stops.length - 1)].stop.id).name)}`,
+                  )
+                : pick(
+                    trip.contentOf(
+                      trip.timelines[trip.d].stops[Math.min(trip.i + 1, trip.timelines[trip.d].stops.length - 1)].stop
+                        .id,
+                    ).name,
+                  ).replace(/^(ランチ・|夕食・|점심 · |저녁 · )/, '')
+            }
+            exact={locEx}
+            onMap={openMap}
+          />
+        ) : null}
         {live && crew > 0 && tripType === 'team' && trip.cur ? (
           <TeamStrip
             here={curName}
@@ -621,6 +674,7 @@ export function TripScreen() {
                   <Text style={styles.stampPillText}>{t('stamps', { n: trip.stampCount })}</Text>
                 </View>
               </View>
+              {asFr ? <AsFriendBar onExit={() => setAsFr(false)} /> : null}
               {tl ? renderDay(shownDay) : null}
               <Text style={styles.sample}>{t('sample')}</Text>
             </>
@@ -729,6 +783,7 @@ export function TripScreen() {
             }
             moving={live && !trip.here}
             isToday={live && !trip.finished}
+            friend={crew > 0 && loc}
             onClose={closeMap}
             onRoute={() => {
               const st = trip.plans[trip.d].stops;
@@ -836,9 +891,9 @@ export function TripScreen() {
           onClose={() => setSheet(null)}
           onOpen={(p) => setSheet({ type: 'nearPlace', p })}
           onAdd={(p) => {
-            setSheet(null);
             setViewDay(null);
             const id = trip.addNear(p);
+            setSheet(id && crew > 0 ? { type: 'pv', id, isNew: true } : null);
             if (id) pendingScroll.current = `card-${id}`;
           }}
         />
@@ -847,9 +902,9 @@ export function TripScreen() {
         <SearchSheet
           onClose={() => setSheet(null)}
           onAdd={(p) => {
-            setSheet(null);
             setViewDay(null);
             const id = trip.addNear(p);
+            setSheet(id && crew > 0 ? { type: 'pv', id, isNew: true } : null);
             if (id) pendingScroll.current = `card-${id}`;
           }}
         />
@@ -870,11 +925,60 @@ export function TripScreen() {
           onClose={() => setSheet(null)}
         />
       ) : null}
+      {sheet?.type === 'loc' ? (
+        <LocPermSheet
+          onClose={() => setSheet(null)}
+          onGo={() => {
+            setSheet(null);
+            setTimeout(() => setLpAlert(true), 250);
+          }}
+        />
+      ) : null}
+      {sheet?.type === 'pv'
+        ? (() => {
+            const pid = sheet.id;
+            const it = trip.timelines.flatMap((x) => x.stops).find((x) => x.stop.id === pid);
+            if (!it) return null;
+            const nm = pick(trip.contentOf(pid).name);
+            return (
+              <PrivacySheet
+                name={nm}
+                time={fmt(it.start)}
+                min={it.stop.stayMin || 40}
+                mine={!!pv[pid]}
+                shared={crew > 0}
+                setMine={(v) => {
+                  setPv((o) => {
+                    const n = { ...o };
+                    if (v) n[pid] = true;
+                    else delete n[pid];
+                    return n;
+                  });
+                  note(
+                    v
+                      ? `「${nm}」を自分だけに変えました・ミキには自由時間と見えます`
+                      : `「${nm}」をミキと一緒に見るに変えました`,
+                    v
+                      ? `'${nm}' 나만 보기로 바꿨어요 · 미키에겐 개인 시간으로 보여요`
+                      : `'${nm}' 미키와 함께 보기로 바꿨어요`,
+                  );
+                }}
+                onFriendView={() => {
+                  setSheet(null);
+                  setAsFr(true);
+                  scroll.current?.scrollTo({ y: 0, animated: true });
+                }}
+                onClose={() => setSheet(null)}
+              />
+            );
+          })()
+        : null}
       {sheet?.type === 'join' ? (
         <JoinSheet
           onStart={(p) => {
             setSheet(null);
             if (p.list) joinShared(2);
+            if (p.loc) setTimeout(() => setSheet({ type: 'loc' }), 900);
             note(
               `友だちの旅程に参加しました・一緒に編集中${p.loc ? '・位置共有オン' : ''}`,
               `친구 일정에 합류했어요 · 함께 편집 중${p.loc ? ' · 위치 공유 켜짐' : ''}`,
@@ -987,6 +1091,16 @@ export function TripScreen() {
 
       {settings ? (
         <SettingsScreen
+          loc={loc}
+          locEx={locEx}
+          locArr={locArr}
+          setLocEx={setLocEx}
+          setLocArr={setLocArr}
+          onLocOn={() => {
+            setSettings(false);
+            setTimeout(() => setSheet({ type: 'loc' }), 300);
+          }}
+          onLocOff={() => setLoc(false)}
           tripType={tripType}
           setTripType={setTripType}
           user={trip.user as Provider | null}
@@ -1026,6 +1140,24 @@ export function TripScreen() {
         />
       ) : null}
 
+      {lpAlert ? (
+        <IosLocAlert
+          onPick={(l) => {
+            setLpAlert(false);
+            if (l === 0)
+              return note(
+                '位置共有はオンにしませんでした・設定 → 位置情報からいつでもオンにできます',
+                '위치 공유를 켜지 않았어요 · 설정 → 위치 정보에서 언제든 켤 수 있어요',
+              );
+            joinShared(2);
+            setLoc(true);
+            note(
+              `ミキと位置共有をオンにしました・${DATES[1]}の夜に自動でオフになります`,
+              `미키와 위치 공유를 켰어요 · ${DATES[1]} 밤에 자동으로 꺼져요`,
+            );
+          }}
+        />
+      ) : null}
       {confirmReset ? (
         <View style={styles.cfWrap}>
           <View style={styles.cfBox}>

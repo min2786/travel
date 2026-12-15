@@ -201,7 +201,10 @@ export function MapOverlay({
   isToday,
   onClose,
   onRoute,
+  friend,
 }: {
+  /** 위치 공유 중인 친구 핀 (다음 장소 근처) */
+  friend?: boolean;
   stops: PlanStop[];
   contentOf: (id: string) => StopContent;
   /** 오늘이면 지금 블록 번호, 지난 날이면 stops.length, 앞날이면 -1 */
@@ -444,6 +447,29 @@ export function MapOverlay({
                 </G>
               );
             })}
+            {friend && isToday && curIndex >= 0 && pts.length ? (
+              <G
+                transform={`translate(${pts[Math.min(curIndex + 1, pts.length - 1)][0] + 22} ${
+                  pts[Math.min(curIndex + 1, pts.length - 1)][1] - 26
+                })`}
+              >
+                <Circle r={17} fill="#cdeee8" stroke="#2f6f9f" strokeWidth={3} />
+                <SvgText y={5} textAnchor="middle" fontSize={14} fontWeight="900" fill="#2f6f9f">
+                  {tx('ミ', '미')}
+                </SvgText>
+                <Circle cx={12} cy={12} r={5} fill="#2fd36b" stroke="#fff" strokeWidth={2} />
+                <HaloText
+                  x={0}
+                  y={31}
+                  anchor="middle"
+                  size={10}
+                  weight="900"
+                  fill="#2f6f9f"
+                  halo="#fff"
+                  text={tx('ミキ・2分前', '미키 · 2분 전')}
+                />
+              </G>
+            ) : null}
             {me ? (
               <G>
                 <AnimatedCircle

@@ -8,6 +8,7 @@ import {
   Animated,
   Easing,
   Image,
+  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -243,7 +244,10 @@ function PassportStamp({ s, i, hit }: { s: PassStamp; i: number; hit: boolean })
           {
             borderColor: c,
             opacity: v,
-            transform: [{ rotate: `${r}deg` }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [2.4, 1] }) }],
+            transform: [
+              { rotate: `${r}deg` },
+              { scale: v.interpolate({ inputRange: [0, 1], outputRange: [2.4 * 0.76, 0.76] }) },
+            ],
           },
         ]}
       >
@@ -280,6 +284,21 @@ export function Passport({
   const [hit, setHit] = useState(0);
   const [sum, setSum] = useState(false);
   const shake = useRef(new Animated.Value(0)).current;
+  // 도장첩 표지 B (금박 마크) → 1초 뒤 왼쪽 축으로 펼쳐짐, 그다음 비자 페이지에 도장 (시안 2026-12-15)
+  const cover = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const t = setTimeout(
+      () =>
+        Animated.timing(cover, {
+          toValue: 1,
+          duration: 1000,
+          easing: Easing.bezier(0.5, 0, 0.3, 1),
+          useNativeDriver: true,
+        }).start(),
+      1000,
+    );
+    return () => clearTimeout(t);
+  }, [cover]);
   const scroll = useRef<ScrollViewInstance>(null);
   const sumY = useRef(0);
   useEffect(() => {
@@ -295,10 +314,9 @@ export function Passport({
               Animated.timing(shake, { toValue: -1, duration: 60, useNativeDriver: true }),
               Animated.timing(shake, { toValue: 0, duration: 60, useNativeDriver: true }),
             ]).start();
-            if (i % 3 === 0 && i > 5)
-              scroll.current?.scrollTo({ y: 120 + Math.floor(i / 3) * 96 - 200, animated: true });
+            if (i % 4 === 0 && i > 11) scroll.current?.scrollTo({ y: Math.floor(i / 4) * 78 - 160, animated: true });
           },
-          700 + i * 330,
+          2000 + i * 330,
         ),
       ),
     );
@@ -308,7 +326,7 @@ export function Passport({
           setSum(true);
           setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, sumY.current - 80), animated: true }), 100);
         },
-        700 + stamps.length * 330 + 400,
+        2000 + stamps.length * 330 + 400,
       ),
     );
     return () => ts.forEach(clearTimeout);
@@ -334,19 +352,44 @@ export function Passport({
         <Text style={o.ppSub}>
           {dates[0]} – {dates[1]} · {tx('大邱', '대구')}
         </Text>
-        <Animated.View
-          style={[
-            o.ppBook,
-            { transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-4, 4] }) }] },
-          ]}
-        >
-          <Text style={o.ppVisa}>VISA · 査証 · 사증</Text>
-          <View style={o.ppGrid}>
-            {stamps.map((s, i) => (
-              <PassportStamp key={`${s.day}-${i}`} s={s} i={i} hit={hit > i} />
-            ))}
-          </View>
-        </Animated.View>
+        <View style={{ width: '100%', alignSelf: 'stretch' }}>
+          <Animated.View
+            style={{
+              width: '100%',
+              transform: [{ translateY: shake.interpolate({ inputRange: [-1, 1], outputRange: [-2, 2] }) }],
+            }}
+          >
+            <ImageBackground
+              source={require('../../assets/visa-page.jpg')}
+              style={o.ppBook}
+              imageStyle={{ borderRadius: 10 }}
+            >
+              <Text style={o.ppVisa}>
+                {dates[0]} – {dates[dates.length - 1]}
+              </Text>
+              <View style={o.ppGrid}>
+                {stamps.map((s, i) => (
+                  <PassportStamp key={`${s.day}-${i}`} s={s} i={i} hit={hit > i} />
+                ))}
+              </View>
+            </ImageBackground>
+          </Animated.View>
+          <Animated.Image
+            source={require('../../assets/passport-cover.jpg')}
+            resizeMode="stretch"
+            pointerEvents="none"
+            style={[
+              o.ppCover,
+              {
+                opacity: cover.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
+                transform: [
+                  { perspective: 1000 },
+                  { rotateY: cover.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '105deg'] }) },
+                ],
+              },
+            ]}
+          />
+        </View>
         {sum ? (
           <View style={o.ppSum} onLayout={(e) => (sumY.current = e.nativeEvent.layout.y)}>
             <Text style={o.ppTitle}>
@@ -444,10 +487,36 @@ const o = StyleSheet.create({
   ppHead: { color: '#f2d38a', fontSize: 18, fontWeight: '900', letterSpacing: 2 },
   ppX: { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   ppSub: { color: 'rgba(255,255,255,0.7)', fontSize: 12.5, marginTop: 4, marginBottom: 12 },
-  ppBook: { backgroundColor: '#f7f0df', borderRadius: 14, padding: 12, borderWidth: 2, borderColor: '#d9c9a3' },
-  ppVisa: { textAlign: 'center', fontSize: 11, fontWeight: '900', color: '#a89463', letterSpacing: 2, marginBottom: 6 },
+  ppBook: {
+    width: '100%',
+    aspectRatio: 2 / 3,
+    overflow: 'hidden',
+    paddingTop: '16%',
+    paddingHorizontal: '9%',
+    paddingBottom: '8%',
+    borderRadius: 10,
+  },
+  ppVisa: {
+    position: 'absolute',
+    top: '6.8%',
+    left: 0,
+    right: 0,
+    textAlign: 'center',
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#6b5a3f',
+  },
+  ppCover: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: '100%',
+    aspectRatio: 600 / 837,
+    borderRadius: 14,
+    transformOrigin: 'left center',
+  },
   ppGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  ppCell: { width: '33.33%', height: 96, alignItems: 'center', justifyContent: 'center' },
+  ppCell: { width: '25%', height: 78, alignItems: 'center', justifyContent: 'center' },
   ppStamp: {
     width: 84,
     height: 84,

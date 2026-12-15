@@ -13,6 +13,7 @@ import { Evidence } from '../ui/StopCard';
 import { colors, kindColors, kindIcons } from '../ui/theme';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { BrandTile, LineLogo, QrMark } from './Brand';
+import { PrivateBlock } from './Group';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
 
 export const toneColors: Record<Tone, { bg: string; fg: string }> = {
@@ -664,6 +665,23 @@ const s = StyleSheet.create({
   joinRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#d8dce1' },
   joinT: { fontSize: 14.5, fontWeight: '700', color: colors.navy },
   joinD: { fontSize: 12, color: '#8a939c' },
+  pvo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 2,
+    borderColor: '#e3e6ea',
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: 10,
+  },
+  pvoOn: { borderColor: colors.navy, backgroundColor: '#f6f8fb' },
+  pvoT: { fontSize: 15, fontWeight: '900', color: colors.navy },
+  pvoD: { fontSize: 12, color: colors.sub, marginTop: 2, lineHeight: 17 },
+  pvpre: { backgroundColor: '#f2f4f6', borderRadius: 14, padding: 12, marginTop: 4, marginBottom: 12 },
+  pvpreT: { fontSize: 12, fontWeight: '900', color: colors.navy, marginBottom: 6 },
   secLabel: { fontSize: 12, fontWeight: '800', color: colors.sub, marginTop: 2, marginBottom: 6 },
   seg: { flexDirection: 'row', backgroundColor: '#f2f4f6', borderRadius: 12, padding: 3, marginBottom: 12 },
   segBtn: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10 },
@@ -786,6 +804,139 @@ export function JoinSheet({ onStart, onLater }: { onStart: (p: JoinPrefs) => voi
       <Pressable onPress={onLater} style={{ alignSelf: 'center', padding: 10, marginTop: 2 }}>
         <Text style={{ fontSize: 13, fontWeight: '800', color: colors.sub }}>{tx('あとで', '나중에 할게요')}</Text>
       </Pressable>
+    </Sheet>
+  );
+}
+
+// 위치 공유 켜기 전 안내 시트 (★ 확정 2026-12-15)
+export function LocPermSheet({ onGo, onClose }: { onGo: () => void; onClose: () => void }) {
+  const { tx } = useI18n();
+  const lines = [
+    tx(
+      `旅行の日(${TRIP_DATES[0]}–${TRIP_DATES[1].split('.')[1]})だけ共有、終わったら自動でオフ`,
+      `여행 날짜(${TRIP_DATES[0]}–${TRIP_DATES[1].split('.')[1]})에만 공유, 끝나면 자동으로 꺼져요`,
+    ),
+    tx('一緒に行くミキだけに見えます', '함께 가는 미키에게만 보여요'),
+    tx(
+      '基本は「付近」だけ表示(正確な位置は自分で選んだときだけ)',
+      "기본은 '근처'로만 보여요 (정확한 위치는 내가 고를 때만)",
+    ),
+    tx('いつ更新されたかも必ず一緒に表示', '언제 업데이트됐는지 항상 같이 보여요'),
+  ];
+  return (
+    <Sheet
+      onClose={onClose}
+      head={
+        <SheetHead
+          icon="locate-outline"
+          title={tx('旅行中だけお互いの位置を見る', '여행 중에만 서로 위치를 봐요')}
+          onClose={onClose}
+        />
+      }
+    >
+      <View style={{ gap: 7, marginTop: 4, marginBottom: 14 }}>
+        {lines.map((l) => (
+          <Text key={l} style={{ fontSize: 13, lineHeight: 19, color: '#33404d' }}>
+            ✓ {l}
+          </Text>
+        ))}
+      </View>
+      <Pressable
+        style={({ pressed }) => [s.getApp, { marginTop: 0 }, depthStyle(CORAL_DEPTH)(pressed)]}
+        onPress={onGo}
+        testID="loc-go"
+      >
+        <Text style={s.getAppText}>{tx('つづける', '계속')}</Text>
+      </Pressable>
+      <Text style={[sheetStyles.sub, { marginTop: 10 }]}>
+        {tx(
+          '次の画面でiPhoneが位置情報の許可を聞きます。「Appの使用中は許可」を押してください。',
+          "다음 화면에서 iPhone이 위치 권한을 물어봐요. '앱을 사용하는 동안 허용'을 눌러 주세요.",
+        )}
+      </Text>
+    </Sheet>
+  );
+}
+
+// 나만 일정 (★ 확정 2026-12-15): 카드를 길게 누르면 함께 / 나만
+export function PrivacySheet({
+  name,
+  time,
+  min,
+  mine,
+  shared,
+  setMine,
+  onFriendView,
+  onClose,
+}: {
+  name: string;
+  time: string;
+  min: number;
+  mine: boolean;
+  shared: boolean;
+  setMine: (v: boolean) => void;
+  onFriendView: () => void;
+  onClose: () => void;
+}) {
+  const { tx } = useI18n();
+  const opt = (v: boolean, em: string, t: string, d: string) => (
+    <Pressable
+      key={String(v)}
+      style={[s.pvo, mine === v && s.pvoOn]}
+      onPress={() => setMine(v)}
+      testID={`pv-${v ? 'me' : 'all'}`}
+    >
+      <Text style={{ fontSize: 22, width: 30, textAlign: 'center' }}>{em}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={s.pvoT}>{t}</Text>
+        <Text style={s.pvoD}>{d}</Text>
+      </View>
+    </Pressable>
+  );
+  return (
+    <Sheet
+      onClose={onClose}
+      head={
+        <SheetHead
+          icon="person-outline"
+          title={tx('この予定はだれに見える?', '이 일정은 누구에게 보일까요?')}
+          sub={`${name}${shared ? '' : tx('・友だちと共有した旅で違いが見えます', ' · 친구와 공유한 여행에서 차이가 보여요')}`}
+          onClose={onClose}
+        />
+      }
+    >
+      {opt(
+        false,
+        '👥',
+        tx('一緒', '함께'),
+        tx('ミキも見て一緒に直せます(基本)', '미키도 보고 같이 고칠 수 있어요 (기본)'),
+      )}
+      {opt(
+        true,
+        '🔒',
+        tx('自分だけ', '나만'),
+        tx('ミキには名前・場所なしで「自由時間」とだけ見えます', '미키에게는 이름·장소 없이 "개인 시간"으로만 보여요'),
+      )}
+      <View style={s.pvpre}>
+        <Text style={s.pvpreT}>{tx('ミキの画面では', '미키 화면에서는')}</Text>
+        {mine ? (
+          <PrivateBlock time={time} min={min} />
+        ) : (
+          <Text style={{ fontSize: 12, color: colors.sub }}>
+            {time} {name} · {tx('そのまま見えます', '그대로 보여요')}
+          </Text>
+        )}
+      </View>
+      <Pressable
+        style={({ pressed }) => [s.getApp, { marginTop: 0 }, depthStyle(CORAL_DEPTH)(pressed)]}
+        onPress={onFriendView}
+        testID="pv-friend"
+      >
+        <Text style={s.getAppText}>{tx('ミキの画面で見る', '미키 화면으로 보기')}</Text>
+      </Pressable>
+      <Text style={[sheetStyles.sub, { marginTop: 10 }]}>
+        {tx('予定カードを長押しすればいつでも変えられます。', '일정 카드를 길게 누르면 언제든 바꿀 수 있어요.')}
+      </Text>
     </Sheet>
   );
 }

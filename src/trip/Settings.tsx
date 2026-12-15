@@ -103,7 +103,21 @@ export function SettingsScreen({
   onNote,
   tripType,
   setTripType,
+  loc,
+  locEx,
+  locArr,
+  setLocEx,
+  setLocArr,
+  onLocOn,
+  onLocOff,
 }: {
+  loc: boolean;
+  locEx: boolean;
+  locArr: boolean;
+  setLocEx: (v: boolean) => void;
+  setLocArr: (v: boolean) => void;
+  onLocOn: () => void;
+  onLocOff: () => void;
   tripType: TripType;
   setTripType: (t: TripType) => void;
   user: Provider | null;
@@ -117,7 +131,7 @@ export function SettingsScreen({
   onNote: (ja: string, ko: string) => void;
 }) {
   const { tx } = useI18n();
-  const [sub, setSub] = useState<'notif' | 'lang' | 'tt' | null>(null);
+  const [sub, setSub] = useState<'notif' | 'lang' | 'tt' | 'loc' | null>(null);
   const { pick } = useI18n();
   const ttName = (t: TripType) =>
     pick({ ja: TRIP_TYPES.find((x) => x.id === t)!.ja[0], ko: TRIP_TYPES.find((x) => x.id === t)!.ko[0] });
@@ -191,8 +205,8 @@ export function SettingsScreen({
           <Row
             icon="location-outline"
             label={tx('位置情報', '위치 정보')}
-            value={tx('旅行中のみ', '여행 중에만')}
-            onPress={soon}
+            value={loc ? tx('共有中・付近のみ', '공유 중 · 근처만') : tx('旅行中のみ', '여행 중에만')}
+            onPress={() => setSub('loc')}
             last
           />
         </Group>
@@ -242,6 +256,83 @@ export function SettingsScreen({
         </Page>
       ) : null}
 
+      {sub === 'loc' ? (
+        <Page title={tx('位置情報', '위치 정보')} onBack={() => setSub(null)}>
+          {loc ? (
+            <View style={st.locOn}>
+              <View style={st.locDot} />
+              <Text style={st.locOnText}>
+                <Text style={{ fontWeight: '900' }}>{tx('いまミキと位置を共有中', '지금 미키와 위치 공유 중')}</Text>
+                {'\n'}
+                {tx('12.22(月) 23:59に自動でオフになります', '12.22(월) 23:59에 자동으로 꺼져요')}
+              </Text>
+            </View>
+          ) : null}
+          <Head text={tx('共有', '공유')} />
+          <Group>
+            <Row
+              label={tx('旅行中にお互いの位置を見る', '여행 중 서로 위치 보기')}
+              right={
+                <Toggle
+                  testID="loc-toggle"
+                  on={loc}
+                  fn={(v) => {
+                    if (v) return onLocOn();
+                    onLocOff();
+                    onNote('位置共有をオフにしました', '위치 공유를 껐어요');
+                  }}
+                />
+              }
+            />
+            <Row
+              label={tx('見せる正確さ', '보여주는 정확도')}
+              value={locEx ? tx('正確に', '정확히') : tx('付近だけ', '근처만')}
+              onPress={() => {
+                setLocEx(!locEx);
+                onNote(
+                  locEx ? '「付近」だけ見せます' : '正確な位置で見せます',
+                  locEx ? "'근처'로만 보여줘요" : '정확한 위치로 보여줘요',
+                );
+              }}
+            />
+            <Row label={tx('見える人', '보이는 사람')} value={tx('ミキ', '미키')} right={<View />} />
+            <Row
+              label={tx('共有する期間', '공유 기간')}
+              value={tx('旅行の日だけ', '여행 날짜만')}
+              right={<View />}
+              last
+            />
+          </Group>
+          <Note
+            text={tx(
+              '一緒に行く人だけに、旅行の日だけ見えます。終わったら自動でオフになります。',
+              '함께 가는 사람에게만, 여행 날짜에만 보여요. 끝나면 자동으로 꺼져요.',
+            )}
+          />
+          <Head text={tx('この端末', '내 기기')} />
+          <Group>
+            <Row label={tx('到着の自動確認', '도착 자동 확인')} right={<Toggle on={locArr} fn={setLocArr} />} last />
+          </Group>
+          <Note text={tx('GPSで到着を確認してスタンプを押します。', 'GPS로 도착을 확인해 도장을 찍어요.')} />
+          {loc ? (
+            <Group top>
+              <Pressable
+                style={st.logout}
+                onPress={() => {
+                  onLocOff();
+                  onNote(
+                    '位置共有をすぐオフにしました・ミキにも見えません',
+                    '위치 공유를 바로 껐어요 · 미키에게도 안 보여요',
+                  );
+                }}
+              >
+                <Text style={st.logoutText}>{tx('いますぐ位置共有をオフ', '지금 바로 위치 공유 끄기')}</Text>
+              </Pressable>
+            </Group>
+          ) : null}
+        </Page>
+      ) : null}
+
       {sub === 'tt' ? (
         <Page title={tx('旅行の形式', '여행 형식')} onBack={() => setSub(null)}>
           <Head text={tx('どんなふうに回る旅?', '어떻게 다니는 여행이에요?')} />
@@ -283,6 +374,10 @@ export function SettingsScreen({
       ) : null}
     </>
   );
+}
+
+function Toggle({ on, fn, testID }: { on: boolean; fn: (v: boolean) => void; testID?: string }) {
+  return <Switch testID={testID} value={on} onValueChange={fn} trackColor={{ true: IOS_GREEN, false: '#e9e9eb' }} />;
 }
 
 function NotifScreen({
@@ -415,5 +510,24 @@ const st = StyleSheet.create({
   pSub: { fontSize: 12.5, color: '#8a8a8e' },
   logout: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   logoutText: { fontSize: 16, color: '#ff3b30' },
+  locOn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    margin: 12,
+    marginBottom: 0,
+    backgroundColor: '#eaf2fb',
+    borderRadius: 14,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+  },
+  locDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#2fd36b',
+    boxShadow: '0 0 0 5px rgba(47,211,107,0.2)',
+  },
+  locOnText: { flex: 1, fontSize: 12.5, lineHeight: 18, color: '#1d4f7a' },
   version: { textAlign: 'center', fontSize: 12, color: '#8a8a8e', marginTop: 18 },
 });

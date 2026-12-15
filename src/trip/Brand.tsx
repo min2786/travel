@@ -124,3 +124,14 @@ export function LoginLogo({ p }: { p: string }) {
   const h = Number(/height="([\d.]+)"/.exec(svg)?.[1] ?? 22);
   return <SvgXml xml={svg} width={w} height={h} />;
 }
+
+/** 타이틀바 들르기 아이콘 (시안 F: 선 두께 2.8, 2026-12-15) */
+export function YoriIcon({ color, size = 22 }: { color: string; size?: number }) {
+  return (
+    <SvgXml
+      width={size}
+      height={size}
+      xml={`<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V3" stroke-dasharray="2 3"/><path d="M7 21v-6c0-4 3-7 7-7h1"/><circle cx="18" cy="8" r="2.7"/></svg>`}
+    />
+  );
+}

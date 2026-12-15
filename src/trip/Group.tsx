@@ -280,4 +280,174 @@ const st = StyleSheet.create({
     marginTop: 6,
   },
   busText: { color: '#fff', fontSize: 11, fontWeight: '900' },
+  frloc: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    backgroundColor: '#eaf2fb',
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#d6e4f3',
+  },
+  frlocFace: { borderRadius: 15, borderWidth: 2, borderColor: '#2f6f9f' },
+  frlocT: { fontSize: 12, fontWeight: '900', color: '#1d4f7a' },
+  frlocS: { fontSize: 11, color: '#1d4f7a', opacity: 0.8 },
+  frlocBtn: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
+  frlocBtnText: { color: '#2f6f9f', fontSize: 11.5, fontWeight: '900' },
+  lpw: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 120,
+  },
+  lpa: { width: 270, backgroundColor: 'rgba(242,242,247,0.97)', borderRadius: 14, overflow: 'hidden' },
+  lpaT: { fontSize: 14, fontWeight: '700', textAlign: 'center', lineHeight: 19, color: '#000' },
+  lpaP: { fontSize: 11.5, color: '#333', textAlign: 'center', marginTop: 6, marginBottom: 8, lineHeight: 16 },
+  lpaMap: { height: 72, borderRadius: 10, backgroundColor: '#dfe7d6', alignItems: 'center', justifyContent: 'center' },
+  lpaDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#0a84ff',
+    boxShadow: '0 0 0 10px rgba(10,132,255,0.2)',
+  },
+  lpaBtn: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#d1d1d6', paddingVertical: 11 },
+  lpaBtnText: { fontSize: 15, color: '#0a84ff', textAlign: 'center' },
+  asfr: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#2f6f9f',
+    borderRadius: 12,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    marginBottom: 8,
+  },
+  asfrT: { flex: 1, color: '#fff', fontSize: 12.5, fontWeight: '800' },
+  asfrBtn: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 },
+  asfrBtnText: { color: '#2f6f9f', fontSize: 12, fontWeight: '900' },
+  pvh: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#eceef1',
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginTop: 8,
+  },
+  pvhTime: { fontSize: 14, fontWeight: '900', color: '#7a8590', fontVariant: ['tabular-nums'] },
+  pvhText: { fontSize: 13, fontWeight: '800', color: '#6b7580' },
 });
+
+// ===== 위치 공유 (★ 확정 2026-12-15: 켜는 순간 → 메인 한 줄 → 지도 핀 → 설정) =====
+
+/** 메인 상단 친구 위치 한 줄 */
+export function FriendLocLine({ where, exact, onMap }: { where: string; exact: boolean; onMap: () => void }) {
+  const { tx, pick } = useI18n();
+  return (
+    <View style={st.frloc}>
+      <View style={st.frlocFace}>
+        <Face i={1} size={26} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={st.frlocT} numberOfLines={1}>
+          {pick(FRIEND)} · {where}
+          {exact ? '' : tx(' 付近', ' 근처')}
+        </Text>
+        <Text style={st.frlocS}>{tx('ここから徒歩12分・2分前', '여기서 도보 12분 · 2분 전')}</Text>
+      </View>
+      <Pressable onPress={onMap} style={st.frlocBtn} testID="fr-map">
+        <Text style={st.frlocBtnText}>{tx('地図', '지도')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** iOS 위치 권한 창 흉내 (실제 앱에서는 expo-location 이 진짜 창을 띄움) */
+export function IosLocAlert({ onPick }: { onPick: (l: 0 | 1 | 2) => void }) {
+  const { tx } = useI18n();
+  return (
+    <View style={st.lpw}>
+      <View style={st.lpa}>
+        <View style={{ padding: 16, paddingBottom: 12 }}>
+          <Text style={st.lpaT}>
+            {tx(
+              '“ミチクサ韓国”に位置情報の使用を許可しますか?',
+              "'ミチクサ韓国'이(가) 사용자의 위치를 사용하도록 허용하겠습니까?",
+            )}
+          </Text>
+          <Text style={st.lpaP}>
+            {tx(
+              '旅行中の到着確認と、一緒に行く友だちに位置を見せるために使います。',
+              '여행 중 도착 확인과 함께 가는 친구에게 위치를 보여주는 데 사용해요.',
+            )}
+          </Text>
+          <View style={st.lpaMap}>
+            <View style={st.lpaDot} />
+          </View>
+        </View>
+        {(
+          [
+            [1, tx('1度だけ許可', '한 번 허용')],
+            [2, tx('Appの使用中は許可', '앱을 사용하는 동안 허용')],
+            [0, tx('許可しない', '허용 안 함')],
+          ] as const
+        ).map(([k, l]) => (
+          <Pressable key={k} style={st.lpaBtn} onPress={() => onPick(k)} testID={`lp-${k}`}>
+            <Text style={st.lpaBtnText}>{l}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** 친구 화면으로 보는 중 바 */
+export function AsFriendBar({ onExit }: { onExit: () => void }) {
+  const { tx, pick } = useI18n();
+  return (
+    <View style={st.asfr}>
+      <Text style={st.asfrT}>
+        👀{' '}
+        {tx(
+          `${pick(FRIEND)}の画面で表示中・🔒自分だけの予定はグレーで見えます`,
+          `${pick(FRIEND)} 화면으로 보는 중 · 🔒 나만 일정은 회색으로 보여요`,
+        )}
+      </Text>
+      <Pressable onPress={onExit} style={st.asfrBtn} testID="asfr-exit">
+        <Text style={st.asfrBtnText}>{tx('自分の画面', '내 화면')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** 친구에게 보이는 "개인 시간" 회색 카드 */
+export function PrivateBlock({ time, min }: { time: string; min: number }) {
+  const { tx } = useI18n();
+  return (
+    <View style={st.pvh}>
+      <Text style={st.pvhTime}>{time}</Text>
+      <View style={{ opacity: 0.7 }}>
+        <Face i={0} size={22} />
+      </View>
+      <Text style={st.pvhText}>{tx(`ユイの自由時間・${min}分`, `유이 개인 시간 · ${min}분`)}</Text>
+    </View>
+  );
+}
+
+/** 🔒 나만 태그 */
+export function PvTag() {
+  const { tx } = useI18n();
+  return (
+    <View style={[st.mine, { backgroundColor: '#efe9fc' }]}>
+      <Text style={[st.mineText, { color: '#6d4fc4', fontWeight: '900' }]}>🔒 {tx('自分だけ', '나만')}</Text>
+    </View>
+  );
+}
