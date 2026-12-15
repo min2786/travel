@@ -37,7 +37,7 @@ import { FxLayer } from './Feedback';
 import { AiBox, AlertBox, Reviews, type ReviewState } from './Inline';
 import { MapOverlay } from './MapOverlay';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
-import { LegSheet, NearSheet, SearchSheet, ShareSheet, type ShareRow } from './Sheets';
+import { JoinSheet, LegSheet, NearSheet, SearchSheet, ShareSheet, type ShareRow } from './Sheets';
 import { useTrip } from './useTrip';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 
@@ -75,6 +75,7 @@ type SheetState =
   | { type: 'place'; id: string }
   | { type: 'nearPlace'; p: NearPlace }
   | { type: 'd3'; pos: number }
+  | { type: 'join' }
   | null;
 
 const FALLBACK: PlaceDetail = {
@@ -743,6 +744,24 @@ export function TripScreen() {
           onClose={() => setSheet(null)}
         />
       ) : null}
+      {sheet?.type === 'join' ? (
+        <JoinSheet
+          onStart={(p) => {
+            setSheet(null);
+            note(
+              `友だちの旅程に参加しました・一緒に編集中${p.loc ? '・位置共有オン' : ''}`,
+              `친구 일정에 합류했어요 · 함께 편집 중${p.loc ? ' · 위치 공유 켜짐' : ''}`,
+            );
+          }}
+          onLater={() => {
+            setSheet(null);
+            note(
+              'あとでアカウントメニュー → 自分の旅からオンにできます',
+              '나중에 계정 메뉴 → 내 여행에서 켤 수 있어요',
+            );
+          }}
+        />
+      ) : null}
       {sheet?.type === 'share' ? (
         <ShareSheet
           rows={shareRows}
@@ -788,8 +807,7 @@ export function TripScreen() {
           }}
           onJoin={() => {
             setSheet(null);
-            afterLogin.current = () =>
-              note('友だちの旅程に参加しました・一緒に編集中', '친구 일정에 합류했어요 · 함께 편집 중');
+            afterLogin.current = () => setTimeout(() => setSheet({ type: 'join' }), 350);
             setTimeout(
               () =>
                 setLogin(
