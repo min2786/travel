@@ -483,7 +483,7 @@ const o = StyleSheet.create({
   askBody: { padding: 18, gap: 8 },
   askQ: { fontSize: 22, fontWeight: '900', color: colors.navy },
   askD: { fontSize: 13.5, color: colors.sub, lineHeight: 20 },
-  askBtns: { paddingHorizontal: 18, paddingBottom: 22, gap: 12 },
+  askBtns: { paddingHorizontal: 18, paddingBottom: 22, gap: 14 },
   askBtn: { borderRadius: 999, paddingVertical: 14, alignItems: 'center', backgroundColor: colors.bg },
   askBtnPri: { backgroundColor: colors.coral },
   askBtnSec: { backgroundColor: '#fff', borderWidth: 2, borderColor: colors.navy },
