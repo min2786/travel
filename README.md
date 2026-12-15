@@ -50,7 +50,12 @@ npx expo start
 
 - 처음엔 `Ok to proceed? (y)` 라고 물으면 `y` 후 Enter. Windows 방화벽 창이 뜨면 **허용**.
 - 화면에 QR 코드가 나오면, 아이폰 **기본 카메라 앱**으로 QR 을 찍고 뜨는 알림을 눌러요. Expo Go 에서 앱이 열려요.
-- 컴퓨터와 아이폰이 **같은 와이파이**여야 해요. 안 열리면 `Ctrl + C` 로 끄고 `npx expo start --tunnel` 로 다시 실행해요.
+- 컴퓨터와 아이폰이 **같은 와이파이**여야 해요. 안 열리면 `Ctrl + C` 로 끄고 아래처럼 `--tunnel` 로 다시 실행해요. `--tunnel` 은 Expo 로그인이 먼저 필요해요 (처음 한 번, Expo Go 와 같은 계정).
+
+```powershell
+npx expo login
+npx expo start --tunnel
+```
 - 끄려면 PowerShell 에서 `Ctrl + C`.
 
 ### 최신 코드로 바꾸기
