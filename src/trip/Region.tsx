@@ -1,5 +1,5 @@
 /**
- * 첫 실행 온보딩 (지역·날짜·항공편·숙소·뼈대). 1단계: 여행 지역 고르기 (민 2026-12-15, 처음엔 대구·경주·부산).
+ * 첫 실행 온보딩 (지역·날짜·항공편·숙소·스택). 1단계: 여행 지역 고르기 (민 2026-12-15, 처음엔 대구·경주·부산).
  * 여러 곳을 고르면 누른 순서대로 번호가 붙고, 그 순서로 이어서 일정을 짜요.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -16,6 +16,7 @@ import {
   View,
   type ScrollViewInstance,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { ClipPath, Defs, Ellipse, Image as SvgImage } from 'react-native-svg';
 
@@ -145,6 +146,93 @@ function Drop({ i, children }: { i: number; children: React.ReactNode }) {
   );
 }
 
+/* eslint-disable @typescript-eslint/no-require-imports */
+const OB_ART = {
+  air: require('../../assets/ob-air.jpg'),
+  hotel: require('../../assets/ob-hotel.jpg'),
+  ticket: require('../../assets/ob-ticket.jpg'),
+  pk: require('../../assets/ob-package.jpg'),
+};
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+/** 흰 카드: 위에 머리 줄(오른쪽에 연한 그림이 왼쪽으로 사라짐) + 내용 */
+function FCard({
+  head,
+  art,
+  artAr,
+  tall,
+  fade = [0.4, 0.75],
+  children,
+}: {
+  head: React.ReactNode;
+  art: number;
+  artAr: number;
+  tall?: boolean;
+  fade?: [number, number];
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={r.fc}>
+      <View style={[r.fh, { height: tall ? 54 : 46 }]}>
+        <View style={[r.fhArt, { aspectRatio: artAr }]} pointerEvents="none">
+          <Image source={art} style={{ width: '100%', height: '100%' }} />
+        </View>
+        <LinearGradient
+          colors={['#fff', '#fff', 'rgba(255,255,255,0)']}
+          locations={[0, fade[0], fade[1]]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
+        {head}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Field({
+  icon,
+  ph,
+  value,
+  onFind,
+  label,
+}: {
+  icon: React.ReactNode;
+  ph: string;
+  value: string;
+  onFind: () => void;
+  label: string;
+}) {
+  const [t, setT] = useState(value);
+  useEffect(() => setT(value), [value]);
+  return (
+    <View style={r.in2}>
+      <View style={r.in2L}>
+        {icon}
+        <TextInput style={r.in2I} placeholder={ph} placeholderTextColor="#9aa3ad" value={t} onChangeText={setT} />
+      </View>
+      <Pressable style={r.in2B} onPress={onFind}>
+        <Text style={r.in2BT}>{label}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function Chip({ icon, label, fit, keep }: { icon?: React.ReactNode; label: string; fit?: boolean; keep?: boolean }) {
+  return (
+    <Pressable
+      style={[r.chip2, fit ? { flexGrow: 0 } : { flexGrow: 1 }, keep && { flexShrink: 0, paddingHorizontal: 12 }]}
+    >
+      {icon}
+      <Text style={r.chip2T} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 function Pill({ label, onPress }: { label: string; onPress?: () => void }) {
   return (
     <Pressable style={r.pill} onPress={onPress}>
@@ -187,28 +275,28 @@ const HEAD: Record<number, [Localized, Localized]> = {
   3: [
     L('飛行機を教えてください', '비행기를 알려 주세요'),
     L(
-      '便名を入れるだけで時間が埋まります。未定ならスキップでOK。',
-      '편명만 넣으면 시간이 채워져요. 아직이면 건너뛰어도 돼요.',
+      '搭乗する便を入れると、より正確な旅程をご案内できます。',
+      '탑승한 항공편 정보를 입력하면, 더 정확한 일정 안내가 가능해요.',
     ),
   ],
   4: [
-    L('宿と決まった予定', '숙소와 정해진 일정'),
+    L('宿と外せない予定', '숙소와 꼭 지킬 일정'),
     L(
-      '宿と、時間が決まった公演・予約があれば入れてください。',
-      '숙소, 그리고 시간이 정해진 공연·예약이 있으면 넣어 주세요.',
+      '宿と、時間に合わせて予約した公演・レストランがあれば教えてください。',
+      '숙소와, 시간에 맞춰 예약한 공연·식당이 있다면 알려 주세요.',
     ),
   ],
   5: [
-    L('旅の骨組みができました', '여행 뼈대가 생겼어요'),
+    L('旅のスタックができました', '여행 스택이 생겼어요'),
     L(
-      '決まった予定だけ先に置きました。空き時間はAIが埋めます。',
-      '정해진 것만 먼저 놓았어요. 빈 시간은 AI가 채워 드릴게요.',
+      '外せない予定だけ先に置きました。空き時間はAIが埋めます。',
+      '꼭 지킬 일정만 먼저 놓았어요. 빈 시간은 AI가 채워 드릴게요.',
     ),
   ],
 };
 
 /**
- * 첫 실행 온보딩 (민 확정 2026-12-15): 1 지역 → 2 날짜 → 3 항공편 → 4 숙소·고정 일정 → 5 뼈대 확인.
+ * 첫 실행 온보딩 (민 확정 2026-12-15): 1 지역 → 2 날짜 → 3 항공편 → 4 숙소·꼭 지킬 일정 → 5 스택 확인.
  * 모든 단계는 건너뛸 수 있어요. 시간·편명은 샘플.
  */
 export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
@@ -378,67 +466,122 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
     summary = '';
     goLabel = tx('次へ ›', '다음 ›');
   } else if (step === 3) {
-    const alts = (
-      <View style={r.alt}>
-        <Pill label={tx('📩 航空券メール・スクショ', '📩 항공권 메일·스크린샷')} />
-        <Pill label={tx('✏️ 時間を直接入力', '✏️ 시간 직접 입력')} />
-        <Pill label="まだ未定" />
+    // 3단계 v2 (민 샘플 2026-12-15): 도착·출국 카드 2장, 필드 + 찾기, 칩 3개, 요약 알약
+    const W = ja ? '日月火水木金土' : '일월화수목금토';
+    const wd = (d: number) => W[(d + 1) % 7];
+    const chips = (
+      <View style={r.ch}>
+        <Chip
+          icon={<Ionicons name="airplane" size={14} color="#FC573F" />}
+          label={tx('便の確認', '항공편 확인·스케줄')}
+        />
+        <Chip icon={<Ionicons name="pencil" size={14} color="#FC573F" />} label={tx('写真で入力', '사진 직접 입력')} />
+        <Chip icon={<Ionicons name="scan-outline" size={15} color="#2f6fd0" />} label={tx('eチケット', 'e티켓 스캔')} />
       </View>
     );
-    body = [
-      <View key="in" style={r.blk}>
-        <Text style={r.lb}>{tx(`🛬 入国・12.${ob.d0}`, `🛬 입국 · 12.${ob.d0}`)}</Text>
-        <Find
-          ph={tx('便名 (例: TW 241)', '편명 (예: TW 241)')}
-          value={ob.fin ? 'TW 2xx' : ''}
-          onFind={() => up({ fin: true })}
+    const flight = (k: 'fin' | 'fout', up1: boolean, d: number, res: React.ReactNode) => (
+      <FCard
+        key={k}
+        art={OB_ART.air}
+        artAr={372 / 88}
+        head={
+          <>
+            <Ionicons
+              name="airplane"
+              size={20}
+              color="#2f6fd0"
+              style={{ transform: [{ rotate: up1 ? '-30deg' : '30deg' }] }}
+            />
+            <Text style={r.fhT}>
+              {up1 ? tx('韓国到着', '한국 도착') : tx('韓国出国', '한국 출국')}
+              <Text style={r.fhS}>{` · 12.${d} (${wd(d)})`}</Text>
+            </Text>
+          </>
+        }
+      >
+        <Field
+          icon={
+            <Ionicons name="airplane-outline" size={18} color="#7a8794" style={{ transform: [{ rotate: '45deg' }] }} />
+          }
+          ph={tx('便名 (例: TW241)', '항공편 (예: TW241)')}
+          value={ob[k] ? (k === 'fin' ? 'TW241' : 'TW242') : ''}
+          onFind={() => up({ [k]: true })}
           label={tx('検索', '찾기')}
         />
-        {ob.fin ? (
+        {res}
+        {chips}
+      </FCard>
+    );
+    body = [
+      flight(
+        'fin',
+        true,
+        ob.d0,
+        ob.fin ? (
           <Res
-            title={tx('✈ TW 2xx・成田 08:40 → 大邱 11:05', '✈ TW 2xx · 나리타 08:40 → 대구 11:05')}
+            title={tx('✈ TW241・成田 08:40 → 大邱 11:05', '✈ TW241 · 나리타 08:40 → 대구 11:05')}
             sub={tx(
               '入国審査・荷物受け取り 約1時間 → 12:00 空港出発にしました',
               '입국 심사·짐 찾기 약 1시간 → 12:00 공항 출발로 잡았어요',
             )}
           />
-        ) : null}
-        {alts}
-      </View>,
-      <View key="out" style={r.blk}>
-        <Text style={r.lb}>{tx(`🛫 出国・12.${ob.d1}`, `🛫 출국 · 12.${ob.d1}`)}</Text>
-        <Find
-          ph={tx('便名', '편명')}
-          value={ob.fout ? 'TW 2xx' : ''}
-          onFind={() => up({ fout: true })}
-          label={tx('検索', '찾기')}
-        />
-        {ob.fout ? (
+        ) : null,
+      ),
+      flight(
+        'fout',
+        false,
+        ob.d1,
+        ob.fout ? (
           <Res
-            title={tx('✈ TW 2xx・大邱 18:30 → 成田 20:40', '✈ TW 2xx · 대구 18:30 → 나리타 20:40')}
+            title={tx('✈ TW242・大邱 18:30 → 成田 20:40', '✈ TW242 · 대구 18:30 → 나리타 20:40')}
             sub={tx(
               '2時間前の16:30までに空港へ・最終日はここから逆算',
               '2시간 전 16:30까지 공항 도착 · 마지막 날은 여기서 거꾸로 계산',
             )}
           />
-        ) : null}
-        {alts}
+        ) : null,
+      ),
+      <View key="n" style={r.note3}>
+        <Ionicons name="information-circle-outline" size={20} color="#7a8794" />
+        <Text style={r.note3Text} numberOfLines={1} adjustsFontSizeToFit>
+          {tx(
+            '便名は予約確認書・eチケット・搭乗券で確認できます。',
+            '항공편은 예약 확인서, e티켓, 탑승권 등에서 확인할 수 있어요.',
+          )}
+        </Text>
       </View>,
-      <Text key="n" style={r.note}>
-        {tx(
-          '便名・時間はサンプルです。まずはメール・スクショの読み取りと直接入力から始め、便名の自動検索はあとで付けます。',
-          '편명·시간은 샘플이에요. 처음엔 메일·스크린샷 읽기와 직접 입력으로 시작하고, 편명 자동 조회는 나중에 붙여요.',
-        )}
-      </Text>,
+      <View key="sum" style={[r.sumPill, r.sumFl]}>
+        <Ionicons name="airplane" size={18} color="#FC573F" style={{ transform: [{ rotate: '45deg' }] }} />
+        <Text style={[r.sumFlT, ob.fin && r.ok]}>{tx('韓国到着', '한국 도착') + (ob.fin ? ' ✓' : '')}</Text>
+        <Text style={r.sumFlT}>→</Text>
+        <Text style={[r.sumFlT, ob.fout && r.ok]}>{tx('韓国出国', '한국 출국') + (ob.fout ? ' ✓' : '')}</Text>
+      </View>,
     ];
-    summary = `${ob.fin ? tx('入国 ✓', '입국 ✓') : tx('入国 未定', '입국 미정')} · ${ob.fout ? tx('出国 ✓', '출국 ✓') : tx('出国 未定', '출국 미정')}`;
-    goLabel = ob.fin && ob.fout ? tx('次へ', '다음') : tx('いったんスキップして次へ', '일단 건너뛰고 다음');
+    summary = '';
+    goLabel =
+      ob.fin && ob.fout
+        ? tx('入力を終えて次へ ›', '입력 완료하고 다음 ›')
+        : tx('いったんスキップして次へ ›', '일단 건너뛰고 다음 ›');
   } else if (step === 4) {
+    // 4단계 v2: 숙소 카드 + 꼭 지킬 일정 카드 + 패키지 안내
     body = [
-      <View key="ht" style={r.blk}>
-        <Text style={r.lb}>{tx('🏨 宿', '🏨 숙소')}</Text>
-        <Find
-          ph={tx('宿の名前で検索', '숙소 이름으로 검색')}
+      <FCard
+        key="ht"
+        art={OB_ART.hotel}
+        artAr={412 / 88}
+        tall
+        head={
+          <>
+            <View style={r.obIc}>
+              <Ionicons name="bed-outline" size={19} color="#FC573F" />
+            </View>
+            <Text style={r.fhT}>{tx('宿', '숙소')}</Text>
+          </>
+        }
+      >
+        <Field
+          icon={<Ionicons name="search" size={18} color="#7a8794" />}
+          ph={tx('宿の名前 (例: 大邱グランドホテル)', '숙소 이름 (예: 대구 그랜드호텔)')}
           value={ob.ht ? tx('東城路ホテル', '동성로 호텔') : ''}
           onFind={() => up({ ht: true })}
           label={tx('検索', '찾기')}
@@ -452,21 +595,47 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
             )}
           />
         ) : null}
-        <View style={r.alt}>
-          <Pill label={tx('📩 楽天トラベル・Booking・Agodaの予約メール', '📩 楽天トラベル·Booking·Agoda 예약 메일')} />
-          <Pill label="あとで" />
+        <View style={r.ch}>
+          <Chip
+            fit
+            icon={<Ionicons name="bed-outline" size={14} color="#bf0000" />}
+            label={tx('楽天トラベル', '楽天トラベル 메일')}
+          />
+          <Chip
+            fit
+            icon={
+              <View style={r.bk}>
+                <Text style={r.bkT}>B</Text>
+              </View>
+            }
+            label={tx('Booking.com', 'Booking.com 메일')}
+          />
+          <Chip fit keep label="あとで" />
         </View>
-      </View>,
-      <View key="fx" style={r.blk}>
-        <Text style={r.lb}>
-          {tx('🔒 時間が決まった予定', '🔒 시간이 정해진 일정')}{' '}
-          <Text style={r.lbSub}>{tx('公演・レストラン予約・ツアー', '공연 · 식당 예약 · 투어')}</Text>
-        </Text>
+      </FCard>,
+      <FCard
+        key="fx"
+        art={OB_ART.ticket}
+        artAr={232 / 96}
+        tall
+        fade={[0.55, 0.85]}
+        head={
+          <>
+            <View style={r.obIc}>
+              <Ionicons name="calendar-outline" size={19} color="#FC573F" />
+            </View>
+            <Text style={r.fhT}>
+              {tx('外せない予定', '꼭 지킬 일정')}
+              <Text style={r.fhSmall}>{`  ${tx('公演・レストラン予約・ツアー', '공연 · 식당 예약 · 투어')}`}</Text>
+            </Text>
+          </>
+        }
+      >
         {ob.fx.map((x, i) => (
           <Res key={i} fixed title={`🔒 ${ja ? x.ja : x.ko}`} sub={ja ? x.subJa : x.subKo} />
         ))}
         <Pressable
-          style={r.add}
+          style={r.add2}
           onPress={() =>
             ob.fx.length < 1 &&
             up({
@@ -481,18 +650,28 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
             })
           }
         >
-          <Text style={r.addText}>{tx('+ 決まった予定を追加', '+ 고정 일정 추가')}</Text>
+          <Text style={r.add2Text}>{tx('＋ 外せない予定を追加', '＋ 꼭 지킬 일정 추가')}</Text>
         </Pressable>
+      </FCard>,
+      <View key="pk" style={r.pk}>
+        <Ionicons name="information-circle-outline" size={20} color="#7a8794" />
+        <Text style={r.pkText}>
+          {tx(
+            'パッケージ旅行なら日程表の写真1枚で\n飛行機・宿・予定をまとめて読み込めます。',
+            '패키지 여행이면 일정표 사진 한 장으로\n비행기와 숙소, 일정을 함께 불러올 수 있어요.',
+          )}
+        </Text>
+        <Image source={OB_ART.pk} style={r.pkImg} />
       </View>,
-      <Text key="n" style={r.note}>
-        {tx(
-          'パッケージツアーなら、日程表の写真1枚で飛行機と宿をまとめて読み取ります。',
-          '패키지 여행이면 일정표 사진 한 장으로 비행기와 숙소를 같이 읽어 와요.',
-        )}
-      </Text>,
+      <View key="sum" style={[r.sumPill, r.sumFl]}>
+        <Ionicons name="bed-outline" size={18} color="#FC573F" />
+        <Text style={[r.sumFlT, ob.ht && r.ok]}>{ob.ht ? tx('宿 ✓', '숙소 ✓') : tx('宿 未定', '숙소 미정')}</Text>
+        <Text style={r.sumFlT}>·</Text>
+        <Text style={r.sumFlT}>{tx(`外せない予定 ${ob.fx.length}件`, `꼭 지킬 일정 ${ob.fx.length}개`)}</Text>
+      </View>,
     ];
-    summary = `${ob.ht ? tx('宿 ✓', '숙소 ✓') : tx('宿 未定', '숙소 미정')} · ${tx(`決まった予定 ${ob.fx.length}件`, `고정 일정 ${ob.fx.length}개`)}`;
-    goLabel = tx('骨組みを作る', '뼈대 만들기');
+    summary = '';
+    goLabel = tx('旅程を作る ›', '여행 일정 만들기 ›');
   } else {
     const n = nights + 1;
     body = Array.from({ length: n }, (_, k) => {
@@ -503,7 +682,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
         rows.push([
           '12:00',
           ob.fin
-            ? tx('大邱空港 到着 (TW 2xx 11:05着)', '대구공항 도착 (TW 2xx 11:05 착)')
+            ? tx('大邱空港 到着 (TW241 11:05着)', '대구공항 도착 (TW241 11:05 착)')
             : tx('大邱空港 到着・時間未定', '대구공항 도착 · 시간 미정'),
           '#102F5A',
         ]);
@@ -538,8 +717,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[]) => void }) {
     body.push(
       <Text key="n" style={r.note}>
         {tx(
-          `${route}・決まったブロックだけ先に置きました。あとでいつでも変えられます。`,
-          `${route} · 고정 블록만 먼저 놓았어요. 나중에 언제든 바꿀 수 있어요.`,
+          `${route}・外せない予定だけ先に置きました。あとでいつでも変えられます。`,
+          `${route} · 꼭 지킬 일정만 먼저 놓았어요. 나중에 언제든 바꿀 수 있어요.`,
         )}
       </Text>,
     );
@@ -741,6 +920,87 @@ const r = StyleSheet.create({
     paddingHorizontal: 11,
     overflow: 'hidden',
   },
+  fc: {
+    backgroundColor: '#fff',
+    borderRadius: 22,
+    boxShadow: '0 2px 12px rgba(16,47,90,0.07)',
+    paddingBottom: 14,
+    overflow: 'hidden',
+    gap: 10,
+  },
+  fh: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, overflow: 'hidden' },
+  fhArt: { position: 'absolute', right: 0, top: 0, bottom: 0 },
+  fhT: { fontSize: 16, fontWeight: '900', color: NAVY },
+  fhS: { fontWeight: '800' },
+  fhSmall: { fontSize: 11.5, fontWeight: '700', color: '#5b6876' },
+  obIc: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#fdeee9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  in2: { flexDirection: 'row', gap: 8, paddingHorizontal: 12 },
+  in2L: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 44,
+    borderWidth: 1.5,
+    borderColor: '#e2e6ea',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+  },
+  in2I: { flex: 1, minWidth: 0, fontSize: 14.5, color: NAVY, outlineStyle: 'none' } as object,
+  in2B: { height: 44, borderRadius: 14, backgroundColor: NAVY, paddingHorizontal: 16, justifyContent: 'center' },
+  in2BT: { color: '#fff', fontWeight: '900', fontSize: 15 },
+  ch: { flexDirection: 'row', gap: 6, paddingHorizontal: 10 },
+  chip2: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    height: 34,
+    borderWidth: 1.5,
+    borderColor: '#eef0f3',
+    backgroundColor: '#fff',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    boxShadow: '0 1px 3px rgba(16,47,90,0.06)',
+  },
+  chip2T: { fontSize: 11, fontWeight: '800', color: NAVY, flexShrink: 1 },
+  bk: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#1f5fd0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bkT: { color: '#fff', fontSize: 10, fontWeight: '900' },
+  note3: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 6, marginTop: 4 },
+  note3Text: { flex: 1, fontSize: 11.5, color: '#5b6876', letterSpacing: -0.2 },
+  sumFl: { alignSelf: 'center', paddingVertical: 11, paddingHorizontal: 22, gap: 10, marginTop: 6 },
+  sumFlT: { fontSize: 15, fontWeight: '900', color: NAVY },
+  ok: { color: '#0b8a4f' },
+  add2: {
+    marginHorizontal: 12,
+    height: 50,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#f6b4a8',
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  add2Text: { fontSize: 15, fontWeight: '900', color: NAVY },
+  pk: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 4, marginTop: 2 },
+  pkText: { flex: 1, fontSize: 11.5, lineHeight: 17, color: '#5b6876' },
+  pkImg: { width: 88, height: 56, resizeMode: 'contain' },
   toast: {
     position: 'absolute',
     left: 24,
@@ -785,7 +1045,14 @@ const r = StyleSheet.create({
     paddingVertical: 5,
   },
   pillText: { fontSize: 11.5, fontWeight: '800', color: '#33476a' },
-  res: { backgroundColor: '#eef8f2', borderRadius: 12, paddingHorizontal: 11, paddingVertical: 9, gap: 2 },
+  res: {
+    backgroundColor: '#eef8f2',
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    gap: 2,
+    marginHorizontal: 12,
+  },
   resFx: { backgroundColor: '#f1ecfb' },
   resT: { fontSize: 13, fontWeight: '900', color: NAVY },
   resS: { fontSize: 11.5, color: '#3d6b52' },
