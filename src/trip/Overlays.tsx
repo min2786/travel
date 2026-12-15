@@ -23,6 +23,7 @@ import type { Ask } from '../data/scenario';
 import { fmt, type StopKind } from '../engine';
 import { useI18n } from '../i18n';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
+import { StampArt, stampKindOf } from '../ui/StampArt';
 import { LoginLogo } from './Brand';
 import { colors } from '../ui/theme';
 import { GpsBadge, Stamp } from './Feedback';
@@ -172,6 +173,7 @@ export function LoginOverlay({
 }
 
 export interface PassStamp {
+  id: string;
   day: number;
   time: number;
   kind: StopKind;
@@ -231,35 +233,26 @@ function PassportStamp({ s, i, hit }: { s: PassStamp; i: number; hit: boolean })
       }).start();
   }, [hit, v]);
   const name = pick(s.content.name).replace(/^(ランチ・|夕食・|점심 · |저녁 · )/, '');
-  const shape = (i * 7 + name.length) % 3; // 0 원 / 1 사각 / 2 타원
   const r = ((name.length * 37 + i * 53) % 30) - 15;
-  const c = s.content.stampColor;
   return (
     <View style={o.ppCell}>
       <Animated.View
-        style={[
-          o.ppStamp,
-          shape === 1 && { borderRadius: 10 },
-          shape === 2 && { width: 96, height: 70, borderRadius: 40 },
-          {
-            borderColor: c,
-            opacity: v,
-            transform: [
-              { rotate: `${r}deg` },
-              { scale: v.interpolate({ inputRange: [0, 1], outputRange: [2.4 * 0.76, 0.76] }) },
-            ],
-          },
-        ]}
+        style={{
+          opacity: v,
+          transform: [{ rotate: `${r}deg` }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [2.4, 1] }) }],
+        }}
       >
-        <Text style={[o.ppDay, { color: c }]} numberOfLines={1}>
-          {tx(`${s.day + 1}日目`, `${s.day + 1}일차`)} · {fmt(s.time)}
-        </Text>
-        <Text style={[o.ppText, { color: c }]} numberOfLines={1} adjustsFontSizeToFit>
-          {pick(s.content.stamp)}
-        </Text>
-        <Text style={[o.ppName, { color: c }]} numberOfLines={1}>
-          {name}
-        </Text>
+        <StampArt
+          kind={stampKindOf(
+            s.id,
+            s.kind,
+            s.content.name.ja + s.content.name.ko + s.content.stamp.ja + s.content.stamp.ko,
+          )}
+          sub={`${tx(`${s.day + 1}日目`, `${s.day + 1}일차`)} · ${fmt(s.time)}`}
+          text={pick(s.content.stamp)}
+          date={name}
+          size={90}
+        />
       </Animated.View>
     </View>
   );
@@ -330,7 +323,7 @@ export function Passport({
       ),
     );
     return () => ts.forEach(clearTimeout);
-  }, [stamps, shake]);
+  }, [stamps.length, shake]); // eslint-disable-line react-hooks/exhaustive-deps
   const cnt = (k: StopKind[]) => stamps.filter((x) => k.includes(x.kind)).length;
   const n = stamps.length;
   return (
@@ -363,10 +356,8 @@ export function Passport({
               source={require('../../assets/visa-page.jpg')}
               style={o.ppBook}
               imageStyle={{ borderRadius: 10 }}
+              resizeMode="stretch"
             >
-              <Text style={o.ppVisa}>
-                {dates[0]} – {dates[dates.length - 1]}
-              </Text>
               <View style={o.ppGrid}>
                 {stamps.map((s, i) => (
                   <PassportStamp key={`${s.day}-${i}`} s={s} i={i} hit={hit > i} />
@@ -516,7 +507,7 @@ const o = StyleSheet.create({
     transformOrigin: 'left center',
   },
   ppGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  ppCell: { width: '25%', height: 78, alignItems: 'center', justifyContent: 'center' },
+  ppCell: { width: '33.33%', height: 88, alignItems: 'center', justifyContent: 'center' },
   ppStamp: {
     width: 84,
     height: 84,

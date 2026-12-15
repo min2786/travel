@@ -314,6 +314,7 @@ export function TripScreen() {
         ? []
         : [
             {
+              id: s.stop.id,
               day: d,
               time: s.start,
               kind: s.stop.kind,

@@ -5,6 +5,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-nativ
 import type { StopContent } from '../data/daegu';
 import { fmt, type TimelineStop } from '../engine';
 import { useI18n } from '../i18n';
+import { StampArt, stampKindOf } from './StampArt';
 import { colors, feasibilityColors, kindColors, kindIcons, mediaMarks, modeEmoji } from './theme';
 
 /** 이동 줄 (이 블록 → 다음 블록). 누르면 "이동 방법 고르기" 시트. */
@@ -233,7 +234,6 @@ export function StopCard({
               style={[
                 styles.stamp,
                 {
-                  borderColor: content.stampColor,
                   opacity: pop,
                   transform: [
                     { rotate: `${rot}deg` },
@@ -242,22 +242,16 @@ export function StopCard({
                 },
               ]}
             >
-              <View style={[styles.stampInner, { borderColor: content.stampColor }]}>
-                <Text
-                  style={[
-                    styles.stampText,
-                    {
-                      color: content.stampColor,
-                      fontSize: pick(content.stamp).length > 4 ? 9.5 : pick(content.stamp).length > 3 ? 11.5 : 13,
-                    },
-                  ]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  {pick(content.stamp)}
-                </Text>
-                <Text style={[styles.stampDate, { color: content.stampColor }]}>{date}</Text>
-              </View>
+              <StampArt
+                kind={stampKindOf(
+                  item.stop.id,
+                  item.stop.kind,
+                  content.name.ja + content.name.ko + content.stamp.ja + content.stamp.ko,
+                )}
+                text={pick(content.stamp)}
+                date={date}
+                size={70}
+              />
             </Animated.View>
           ) : null}
         </View>
@@ -349,13 +343,8 @@ const styles = StyleSheet.create({
   skipText: { fontSize: 12, fontWeight: '700', color: colors.sub, textDecorationLine: 'underline' },
   stamp: {
     position: 'absolute',
-    right: 10,
-    top: 6,
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2.5,
-    padding: 3,
+    right: 8,
+    top: 4,
   },
   cardFlash: { borderColor: colors.coral },
   flashTag: { fontSize: 10, fontWeight: '900', color: '#fff', backgroundColor: colors.coral },

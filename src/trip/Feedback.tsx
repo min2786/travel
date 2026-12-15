@@ -8,6 +8,7 @@ import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { StopContent } from '../data/daegu';
+import { StampArt, type StampKind } from '../ui/StampArt';
 import { useI18n } from '../i18n';
 import { colors } from '../ui/theme';
 import type { FxEvent } from './useTrip';
@@ -55,7 +56,7 @@ export function Stamp({
 }
 
 /** 완료 버튼을 누르면 화면 가운데에 크게 찍히는 도장 (scale 3 → 1, 페이드) */
-function StampToast({ content, date, k }: { content: StopContent; date: string; k: number }) {
+function StampToast({ content, date, k, sk }: { content: StopContent; date: string; k: number; sk: StampKind }) {
   const { pick } = useI18n();
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -71,7 +72,7 @@ function StampToast({ content, date, k }: { content: StopContent; date: string; 
   return (
     <View style={st.toastWrap} pointerEvents="none">
       <Animated.View style={{ opacity, transform: [{ scale }] }}>
-        <Stamp text={pick(content.stamp)} date={date} color={content.stampColor} size={150} rotate={-8} />
+        <StampArt kind={sk} text={pick(content.stamp)} date={date} size={170} rotate={-8} />
       </Animated.View>
     </View>
   );
@@ -188,7 +189,7 @@ export function FxLayer({
   return (
     <>
       {toast && toast.fx.type === 'toast' ? (
-        <StampToast k={toast.key} content={toast.fx.content} date={toast.fx.date} />
+        <StampToast k={toast.key} content={toast.fx.content} date={toast.fx.date} sk={toast.fx.sk} />
       ) : null}
       {pill && pill.ev.fx.type === 'pill' ? (
         <Pill

@@ -10,6 +10,7 @@
  * 실제 앱에서는 expo-location 의 지오펜스 이벤트가 arrive() 를 부르게 바꾸면 돼요.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { stampKindOf, type StampKind } from '../ui/StampArt';
 
 import { CONTENT, PLANS, type StopContent } from '../data/daegu';
 import { ASK, CTX, NEAR_KIND, type NearPlace, type NewBlock, type Suggestion } from '../data/scenario';
@@ -88,7 +89,7 @@ export type Fx =
   | { type: 'snack'; text: Localized }
   | { type: 'push'; title: Localized; msg: Localized; target?: 'ai' | 'recv' }
   | { type: 'pill'; text: Localized; tone?: 'check' }
-  | { type: 'toast'; content: StopContent; date: string };
+  | { type: 'toast'; content: StopContent; date: string; sk: StampKind };
 
 export interface FxEvent {
   key: number;
@@ -211,7 +212,15 @@ export function useTrip(dates: string[]) {
       return;
     }
     if (!cur) return;
-    emit({ type: 'toast', content: contentOf(cur.id), date: dates[s.d] });
+    {
+      const c = contentOf(cur.id);
+      emit({
+        type: 'toast',
+        content: c,
+        date: dates[s.d],
+        sk: stampKindOf(cur.id, cur.kind, c.name.ja + c.name.ko + c.stamp.ja + c.stamp.ko),
+      });
+    }
     const leftAt = s.now;
     const lastOfDay = s.i >= plan.stops.length - 1;
     const lastDay = s.d >= plans.length - 1;
