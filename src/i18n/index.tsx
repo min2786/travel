@@ -1,11 +1,14 @@
 /**
  * 아주 작은 다국어 모듈. 일본어가 기본, 한국어는 개발·검수용, 영어는 다른 나라 여행자용 (민 2026-12-15).
- * 기본은 항상 일본어. 사람 아이콘 메뉴 → 설정 → 언어에서 바꿀 수 있어요.
+ * 첫 언어는 접속 지역 언어 (일본 → 일본어, 한국 → 한국어, 그 밖 → 영어, firstLang.ts).
+ * 사람 아이콘 메뉴 → 설정 → 언어에서 바꾸면 저장돼서 다음에도 그 언어예요.
  * 영어는 코드마다 따로 쓰지 않고, 일본어 문장을 열쇠로 en.ts 사전에서 찾아요 (없으면 일본어).
  */
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { EN } from './en';
+import { firstLang } from './firstLang';
 
 export type Lang = 'ja' | 'ko' | 'en';
 export interface Localized {
@@ -152,7 +155,17 @@ interface I18n {
 const Ctx = createContext<I18n | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>('ja');
+  const [lang, setLangState] = useState<Lang>(firstLang);
+  // 예전에 직접 고른 언어가 있으면 그걸로
+  useEffect(() => {
+    AsyncStorage.getItem('lang').then((v) => {
+      if (v === 'ja' || v === 'ko' || v === 'en') setLangState(v);
+    });
+  }, []);
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l);
+    AsyncStorage.setItem('lang', l);
+  }, []);
   const value = useMemo<I18n>(
     () => ({
       lang,
@@ -161,7 +174,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       pick: (text) => (lang === 'en' ? (text.en ?? toEn(text.ja)) : text[lang]),
       tx: (ja, ko, en) => (lang === 'ja' ? ja : lang === 'ko' ? ko : (en ?? toEn(ja))),
     }),
-    [lang],
+    [lang, setLang],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
