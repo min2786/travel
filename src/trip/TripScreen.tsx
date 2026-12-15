@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CONTENT, PLANS, TRIP_DATES } from '../data/daegu';
@@ -178,9 +178,12 @@ function Header({
   const { t } = useI18n();
   return (
     <View style={styles.bar}>
-      <Text style={styles.brand} numberOfLines={1}>
-        ミチクサ韓国
-      </Text>
+      <Image
+        source={require('../../assets/brand/wordmark.png')}
+        style={styles.brand}
+        resizeMode="contain"
+        accessibilityLabel="ミチクサ韓国"
+      />
       <Pressable style={styles.dateCap} onPress={() => onToggle('days')}>
         <Text style={styles.dateCapText} numberOfLines={1}>
           {dayLabel}
@@ -297,7 +300,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   headerWrap: { backgroundColor: '#fff', zIndex: 2 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 14, paddingVertical: 8 },
-  brand: { fontSize: 16, fontWeight: '900', color: colors.navy, marginRight: 6, flexShrink: 0 },
+  brand: { width: 116, height: 22, marginRight: 6, flexShrink: 0 },
   dateCap: {
     flexDirection: 'row',
     alignItems: 'center',
