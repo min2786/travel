@@ -21,6 +21,7 @@ import type { StopContent } from '../data/daegu';
 import type { Ask } from '../data/scenario';
 import { fmt, type StopKind } from '../engine';
 import { useI18n } from '../i18n';
+import { LoginLogo } from './Brand';
 import { colors } from '../ui/theme';
 import { GpsBadge, Stamp } from './Feedback';
 
@@ -100,23 +101,17 @@ export function LoginOverlay({
   const { tx } = useI18n();
   const insets = useSafeAreaInsets();
   const v = useFadeIn();
-  const btn = (
-    p: Provider,
-    label: string,
-    icon: React.ComponentProps<typeof Ionicons>['name'] | null,
-    mark?: string,
-  ) => (
+  const light = (p: Provider) => p === 'Google' || p === 'mail' || p === 'Yahoo! JAPAN';
+  const btn = (p: Provider, label: string) => (
     <Pressable
       key={p}
-      style={[o.lgBtn, p === 'Google' || p === 'mail' ? o.lgBtnLight : { backgroundColor: providerColor[p] }]}
+      style={[o.lgBtn, light(p) ? (p === 'mail' ? o.lgBtnMail : o.lgBtnLight) : { backgroundColor: providerColor[p] }]}
       onPress={() => onLogin(p)}
     >
-      {icon ? (
-        <Ionicons name={icon} size={18} color={p === 'Google' || p === 'mail' ? colors.navy : '#fff'} />
-      ) : (
-        <Text style={[o.lgMark, p === 'Google' && { color: '#4285f4' }]}>{mark}</Text>
-      )}
-      <Text style={[o.lgText, (p === 'Google' || p === 'mail') && { color: colors.navy }]}>{label}</Text>
+      <View style={{ width: 26, alignItems: 'center' }}>
+        <LoginLogo p={p} />
+      </View>
+      <Text style={[o.lgText, light(p) && { color: colors.navy }]}>{label}</Text>
     </Pressable>
   );
   return (
@@ -142,11 +137,11 @@ export function LoginOverlay({
                 )}
             </Text>
           </View>
-          {btn('LINE', tx('LINEでログイン', 'LINE으로 로그인'), null, 'LINE')}
-          {btn('Apple', tx('Appleでサインイン', 'Apple로 로그인'), 'logo-apple')}
-          {btn('Google', tx('Googleでログイン', 'Google로 로그인'), 'logo-google')}
-          {btn('Yahoo! JAPAN', tx('Yahoo! JAPAN IDでログイン', 'Yahoo! JAPAN으로 로그인'), null, 'Y!')}
-          {btn('mail', tx('メールアドレスで続ける', '메일로 계속하기'), 'mail-outline')}
+          {btn('LINE', tx('LINEでログイン', 'LINE으로 로그인'))}
+          {btn('Apple', tx('Appleでサインイン', 'Apple로 로그인'))}
+          {btn('Google', tx('Googleでログイン', 'Google로 로그인'))}
+          {btn('Yahoo! JAPAN', tx('Yahoo! JAPAN IDでログイン', 'Yahoo! JAPAN으로 로그인'))}
+          {btn('mail', tx('メールアドレスで続ける', '메일로 계속하기'))}
           <Pressable onPress={onSkip} style={{ alignSelf: 'center', padding: 12 }}>
             <Text style={o.lgSkip}>{tx('ログインせずに見てみる', '로그인 없이 둘러보기')}</Text>
           </Pressable>
@@ -421,6 +416,7 @@ const o = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 14,
   },
+  lgBtnMail: { backgroundColor: '#f4f5f7' },
   lgBtnLight: { backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#d5dae0' },
   lgMark: { color: '#fff', fontWeight: '900', fontSize: 13 },
   lgText: { color: '#fff', fontSize: 15, fontWeight: '900' },
