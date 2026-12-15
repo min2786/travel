@@ -486,7 +486,7 @@ const o = StyleSheet.create({
   askBtns: { paddingHorizontal: 18, paddingBottom: 22, gap: 14 },
   askBtn: { borderRadius: 999, paddingVertical: 14, alignItems: 'center', backgroundColor: colors.bg },
   askBtnPri: { backgroundColor: colors.coral },
-  askBtnSec: { backgroundColor: '#fff', borderWidth: 2, borderColor: colors.navy },
+  askBtnSec: { backgroundColor: '#fff', borderWidth: 2, borderColor: '#aab4c0' },
   askBtnText: { fontSize: 15, fontWeight: '900', color: colors.navy },
   lg: { backgroundColor: '#fff', zIndex: 90 },
   lgHero: { alignItems: 'center', paddingBottom: 30, paddingHorizontal: 20 },
