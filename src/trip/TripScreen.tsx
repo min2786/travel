@@ -759,7 +759,7 @@ export function TripScreen() {
             )}
           />
         ) : null}
-        {live && trip.here && !trip.finished ? (
+        {live && trip.here && !trip.finished && !trip.askPending ? (
           <NowPanel trip={trip} collapsed={nowFolded} onToggle={toggleNow} />
         ) : null}
         {live && trip.finished ? (

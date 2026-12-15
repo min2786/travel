@@ -156,6 +156,8 @@ export function useTrip(dates: string[]) {
   const [s, setS] = useState<State>(initial);
   const [fx, setFx] = useState<FxEvent | null>(null);
   const [ask, setAsk] = useState<string | null>(null);
+  // 도착 팝업에 답한 장소 `${d}${id}` · 답하기 전엔 머문 시간 상자를 숨겨요 (민 2026-12-15)
+  const [answered, setAnswered] = useState<Record<string, true>>({});
   const [user, setUser] = useState<string | null>(null);
   const [passport, setPassport] = useState(false);
   const fxKey = useRef(0);
@@ -314,6 +316,7 @@ export function useTrip(dates: string[]) {
       const id = ask;
       setAsk(null);
       if (!id) return;
+      setAnswered((m) => ({ ...m, [`${s.d}${id}`]: true }));
       const a = ASK[id];
       if (k === 'n') {
         emit({ type: 'snack', text: a.no[1] });
@@ -326,8 +329,9 @@ export function useTrip(dates: string[]) {
       setS((x) => ({ ...x, stampOv: { ...x.stampOv, [id]: stamp } }));
       later(() => doneRef.current(), 250);
     },
-    [ask, emit, later],
+    [ask, s.d, emit, later],
   );
+  const askPending = !!(s.here && curId && ASK[curId] && !answered[`${s.d}${curId}`]);
   const doneRef = useRef(done);
   doneRef.current = done;
 
@@ -444,6 +448,7 @@ export function useTrip(dates: string[]) {
     pushed.current = '';
     latePushed.current = '';
     setAsk(null);
+    setAnswered({});
     setPassport(false);
     setS(initial());
   }, []);
@@ -485,6 +490,7 @@ export function useTrip(dates: string[]) {
     reset,
     clearFlash,
     speed,
+    askPending,
     nextSpeed: () => setSpeed((v) => SPEEDS[(SPEEDS.indexOf(v) + 1) % SPEEDS.length]),
   };
 }
