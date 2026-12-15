@@ -12,7 +12,10 @@ import { StatusBar } from 'expo-status-bar';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppState,
+  AccessibilityInfo,
   Animated,
+  Easing,
+  LayoutAnimation,
   Dimensions,
   Image,
   PanResponder,
@@ -1400,15 +1403,110 @@ function NowPanel({
 }) {
   const { t, pick, lang } = useI18n();
   const cur = trip.cur!;
-  const v = useRef(new Animated.Value(0)).current;
+  // 접기·펴기 모션 (민 2026-12-15): 그림과 글자가 따로 움직여요.
+  // out 200ms: 글자줄은 왼쪽 28px로 빠지며 사라지고(30ms 간격), 그림은 오른쪽 18%·1.06배·35%로.
+  // 높이 420ms 바뀐 뒤 in: 그림은 왼쪽 22%·1.12배·0.2에서 620ms, 줄마다 오른쪽 42px에서 460ms(80/140/200/260/300ms),
+  // 진행 막대는 200ms 뒤 700ms 동안 scaleX 0→1. 움직이는 동안 탭 무시, 동작 줄이기 설정 존중.
+  const out = useRef(new Animated.Value(0)).current;
+  const inn = useRef(new Animated.Value(1)).current;
+  const busy = useRef(false);
+  const reduce = useRef(false);
+  const [boxW, setBoxW] = useState(Dimensions.get('window').width);
   useEffect(() => {
-    v.setValue(0);
-    Animated.timing(v, {
-      toValue: 1,
-      duration: 450,
-      useNativeDriver: true,
-    }).start();
-  }, [cur.id, v]);
+    AccessibilityInfo.isReduceMotionEnabled().then((r) => (reduce.current = r));
+  }, []);
+  const runIn = () => {
+    if (reduce.current) {
+      inn.setValue(1);
+      out.setValue(0);
+      busy.current = false;
+      return;
+    }
+    out.setValue(0);
+    inn.setValue(0);
+    Animated.timing(inn, { toValue: 1, duration: IN_MS, easing: Easing.linear, useNativeDriver: true }).start(() => {
+      busy.current = false;
+    });
+  };
+  const firstShow = useRef(true);
+  useEffect(() => {
+    if (firstShow.current) {
+      firstShow.current = false;
+      return;
+    }
+    runIn();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cur.id]);
+  const animToggle = () => {
+    if (busy.current) return;
+    busy.current = true;
+    if (reduce.current) {
+      onToggle();
+      busy.current = false;
+      return;
+    }
+    Animated.timing(out, { toValue: 1, duration: OUT_MS, easing: Easing.linear, useNativeDriver: true }).start(() => {
+      LayoutAnimation.configureNext(LayoutAnimation.create(420, 'easeInEaseOut', 'scaleY'));
+      onToggle();
+    });
+  };
+  const easeOut = Easing.bezier(0.2, 0.9, 0.3, 1);
+  /** 줄 i: 나갈 때 30ms 간격, 들어올 때 delay ms 뒤 460ms */
+  const rowAnim = (i: number, delay: number) => {
+    const o0 = (i * 30) / OUT_MS;
+    const o1 = Math.min(1, (i * 30 + 200) / OUT_MS);
+    const a = delay / IN_MS;
+    const b = (delay + 460) / IN_MS;
+    return {
+      opacity: Animated.multiply(
+        out.interpolate({ inputRange: [0, o0, Math.max(o0 + 0.01, o1)], outputRange: [1, 1, 0], extrapolate: 'clamp' }),
+        inn.interpolate({ inputRange: [0, a, b, 1], outputRange: [0, 0, 1, 1], easing: easeOut, extrapolate: 'clamp' }),
+      ),
+      transform: [
+        {
+          translateX: Animated.add(
+            out.interpolate({
+              inputRange: [0, o0, Math.max(o0 + 0.01, o1)],
+              outputRange: [0, 0, -28],
+              extrapolate: 'clamp',
+            }),
+            inn.interpolate({
+              inputRange: [0, a, b, 1],
+              outputRange: [42, 42, 0, 0],
+              easing: easeOut,
+              extrapolate: 'clamp',
+            }),
+          ),
+        },
+      ],
+    };
+  };
+  const imgIn = 620 / IN_MS;
+  const imgAnim = {
+    opacity: Animated.multiply(
+      out.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] }),
+      inn.interpolate({ inputRange: [0, imgIn, 1], outputRange: [0.2, 1, 1], easing: easeOut }),
+    ),
+    transform: [
+      {
+        translateX: Animated.add(
+          out.interpolate({ inputRange: [0, 1], outputRange: [0, boxW * 0.18] }),
+          inn.interpolate({ inputRange: [0, imgIn, 1], outputRange: [-boxW * 0.22, 0, 0], easing: easeOut }),
+        ),
+      },
+      {
+        scale: Animated.multiply(
+          out.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }),
+          inn.interpolate({ inputRange: [0, imgIn, 1], outputRange: [1.12, 1, 1], easing: easeOut }),
+        ),
+      },
+    ],
+  };
+  const fillAnim = {
+    transform: [
+      { scaleX: inn.interpolate({ inputRange: [0, 200 / IN_MS, 1], outputRange: [0, 0, 1], easing: easeOut }) },
+    ],
+  };
   const dur = (m: number) =>
     m < 60
       ? t('min', { n: m })
@@ -1445,6 +1543,16 @@ function NowPanel({
   useEffect(() => {
     if (!collapsed) setPeek(false);
   }, [collapsed]);
+  const shownFolded = collapsed && !peek;
+  const firstFold = useRef(true);
+  useEffect(() => {
+    if (firstFold.current) {
+      firstFold.current = false;
+      return;
+    }
+    runIn();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownFolded]);
   const name = pick(trip.contentOf(cur.id).name);
   const bg = STAY_BG[stayBgOf(cur.kind, name + cur.id)];
   // 시안: 힌트 한 줄 (늦으면 "+N 초과 · 다시 계산" 주황, 아니면 출발 시각 안내, 없으면 예정 대비 상태)
@@ -1452,8 +1560,14 @@ function NowPanel({
   const units = durParts(trip.stayed, lang);
   if (collapsed && !peek) {
     return (
-      <Pressable onPress={onToggle} accessibilityRole="button" style={styles.artMini} testID="now-expand">
-        <Image source={bg} style={styles.artImg} resizeMode="cover" />
+      <Pressable
+        onPress={animToggle}
+        accessibilityRole="button"
+        style={styles.artMini}
+        testID="now-expand"
+        onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}
+      >
+        <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
         <LinearGradient
           colors={['rgba(255,250,246,0.82)', 'rgba(255,250,246,0.6)', 'rgba(255,250,246,0.1)']}
           locations={[0, 0.55, 0.85]}
@@ -1462,40 +1576,34 @@ function NowPanel({
           style={StyleSheet.absoluteFill}
         />
         <View style={styles.nowMiniRow}>
-          <View style={styles.artDotRing}>
+          <Animated.View style={[styles.artDotRing, rowAnim(0, 80)]}>
             <View style={styles.artDot} />
-          </View>
-          <Text style={styles.artMiniName} numberOfLines={1}>
+          </Animated.View>
+          <Animated.Text style={[styles.artMiniName, rowAnim(1, 140)]} numberOfLines={1}>
             {name}
-          </Text>
-          <Text style={styles.artMiniStay} numberOfLines={1}>
+          </Animated.Text>
+          <Animated.Text style={[styles.artMiniStay, rowAnim(2, 200)]} numberOfLines={1}>
             {dur(trip.stayed)}
-          </Text>
-          {late ? <Text style={styles.artMiniLate}>+{dur(trip.stayed - avg)}</Text> : null}
-          <View style={styles.artChev}>
+          </Animated.Text>
+          {late ? (
+            <Animated.Text style={[styles.artMiniLate, rowAnim(3, 260)]}>+{dur(trip.stayed - avg)}</Animated.Text>
+          ) : null}
+          <Animated.View style={[styles.artChev, rowAnim(4, 300)]}>
             <Ionicons name="chevron-down" size={14} color={ART_NAVY} />
-          </View>
+          </Animated.View>
         </View>
         {avg > 0 ? (
           <View style={[styles.artTrack, { width: '100%', height: 4 }]}>
-            <View style={[styles.artFill, late && styles.artFillLate, { width: `${pct}%` }]} />
+            <Animated.View style={[styles.artFill, late && styles.artFillLate, { width: `${pct}%` }, fillAnim]} />
           </View>
         ) : null}
       </Pressable>
     );
   }
   return (
-    <Animated.View
-      style={[
-        styles.art,
-        {
-          opacity: v,
-          transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }],
-        },
-      ]}
-    >
+    <View style={styles.art} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
       {/* 머문 시간 박스 일러스트 배경 (민 2026-12-15): 장소 종류별 그림, 오른쪽 기준 cover + 왼쪽 크림 워시 */}
-      <Image source={bg} style={styles.artImg} resizeMode="cover" />
+      <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
       <LinearGradient
         colors={['rgba(255,250,246,0.6)', 'rgba(255,250,246,0.35)', 'rgba(255,250,246,0)']}
         locations={[0, 0.48, 0.72]}
@@ -1503,17 +1611,25 @@ function NowPanel({
         end={{ x: 1, y: 0 }}
         style={StyleSheet.absoluteFill}
       />
-      <View style={styles.artR1}>
+      <Animated.View style={[styles.artR1, rowAnim(0, 80)]}>
         <Ionicons name="locate" size={16} color={colors.coral} />
         <Text style={styles.artR1Text} numberOfLines={1}>
           {t('nowAt', { name })}
         </Text>
-      </View>
-      <Pressable onPress={onToggle} hitSlop={10} style={styles.artFold} accessibilityRole="button" testID="now-fold">
-        <Text style={styles.artFoldText}>{t('fold')}</Text>
-        <Ionicons name="chevron-up" size={13} color={ART_NAVY} />
-      </Pressable>
-      <View style={styles.artStay}>
+      </Animated.View>
+      <Animated.View style={[styles.artFold, rowAnim(1, 140)]}>
+        <Pressable
+          onPress={animToggle}
+          hitSlop={10}
+          style={styles.artFoldIn}
+          accessibilityRole="button"
+          testID="now-fold"
+        >
+          <Text style={styles.artFoldText}>{t('fold')}</Text>
+          <Ionicons name="chevron-up" size={13} color={ART_NAVY} />
+        </Pressable>
+      </Animated.View>
+      <Animated.View style={[styles.artStay, rowAnim(2, 200)]}>
         <Text style={styles.artStayLabel}>{t('stayLabel')}</Text>
         {units.map(([n, u]) => (
           <Fragment key={u}>
@@ -1521,20 +1637,23 @@ function NowPanel({
             <Text style={styles.artUnit}>{u}</Text>
           </Fragment>
         ))}
-      </View>
+      </Animated.View>
       {avg > 0 ? (
-        <View style={styles.artTrack}>
-          <View style={[styles.artFill, late && styles.artFillLate, { width: `${pct}%` }]} />
-        </View>
+        <Animated.View style={[styles.artTrack, rowAnim(3, 260)]}>
+          <Animated.View style={[styles.artFill, late && styles.artFillLate, { width: `${pct}%` }, fillAnim]} />
+        </Animated.View>
       ) : null}
       {hintLine ? (
-        <Text style={[styles.artHint, late && { color: '#a35400' }]} numberOfLines={2}>
+        <Animated.Text style={[styles.artHint, late && { color: '#a35400' }, rowAnim(4, 300)]} numberOfLines={2}>
           {hintLine}
-        </Text>
+        </Animated.Text>
       ) : null}
-    </Animated.View>
+    </View>
   );
 }
+
+const OUT_MS = 320;
+const IN_MS = 900;
 
 const ART_NAVY = '#102F5A';
 const STAY_BG = {
@@ -1801,17 +1920,12 @@ const styles = StyleSheet.create({
   foldText: { fontSize: 12, fontWeight: '900', color: '#fff' },
   nowHint: { fontSize: 14.5, color: 'rgba(255,255,255,0.95)' },
   art: {
-    marginTop: 8,
-    marginHorizontal: 10,
-    marginBottom: 2,
-    borderRadius: 22,
     paddingTop: 14,
     paddingHorizontal: 16,
     paddingBottom: 15,
     gap: 7,
     overflow: 'hidden',
     backgroundColor: '#fdf1ea',
-    boxShadow: '0 1px 0 rgba(16,47,90,0.06)',
   },
   artImg: {
     position: 'absolute',
@@ -1824,10 +1938,8 @@ const styles = StyleSheet.create({
   },
   artR1: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 70 },
   artR1Text: { fontSize: 14, fontWeight: '800', color: ART_NAVY, flexShrink: 1 },
-  artFold: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
+  artFold: { position: 'absolute', top: 12, right: 12 },
+  artFoldIn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
@@ -1842,7 +1954,7 @@ const styles = StyleSheet.create({
   artNum: { fontSize: 48, lineHeight: 50, fontWeight: '900', letterSpacing: -1.6, color: ART_NAVY },
   artUnit: { fontSize: 19, fontWeight: '800', color: ART_NAVY, marginLeft: 2, marginRight: 6 },
   artTrack: { width: '60%', height: 7, borderRadius: 99, backgroundColor: 'rgba(252,87,63,0.18)', overflow: 'hidden' },
-  artFill: { height: '100%', borderRadius: 99, backgroundColor: '#FC573F' },
+  artFill: { height: '100%', borderRadius: 99, backgroundColor: '#FC573F', transformOrigin: 'left' },
   artFillLate: { backgroundColor: '#e58a00' },
   artHint: {
     maxWidth: '62%',
@@ -1854,10 +1966,6 @@ const styles = StyleSheet.create({
     textShadowRadius: 6,
   },
   artMini: {
-    marginTop: 8,
-    marginHorizontal: 10,
-    marginBottom: 2,
-    borderRadius: 16,
     paddingTop: 10,
     paddingHorizontal: 14,
     paddingBottom: 9,
