@@ -10,11 +10,11 @@
  * 실제 앱에서는 expo-location 의 지오펜스 이벤트가 arrive() 를 부르게 바꾸면 돼요.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { addStamp } from '../lib/sync';
+import { addStamp, forgetServerTrip, loadMyTrip, saveMyTrip, type ItemInput } from '../lib/sync';
 import { stampKindOf, type StampKind } from '../ui/StampArt';
 
-import { CONTENT, PLANS, type StopContent } from '../data/daegu';
-import { ASK, CTX, NEAR_KIND, type NearPlace, type NewBlock, type Suggestion } from '../data/scenario';
+import { CONTENT, PLANS, TRIP_DATES, TRIP_TITLE, type StopContent } from '../data/daegu';
+import { ASK, CTX, NEAR, NEAR_KIND, type NearPlace, type NewBlock, type Suggestion } from '../data/scenario';
 import {
   computeTimeline,
   insertAfter,
@@ -152,6 +152,27 @@ function nextDayAt(p: DayPlan) {
   return { now: dayStartNow(p), arriveAt: startsAtHotel(p) ? null : p.startAt };
 }
 
+/** 서버 places 에 들어 있는 장소 id (seed_daegu_places) */
+const KNOWN_PLACES = new Set([...Object.keys(CONTENT), ...Object.values(NEAR).flatMap((xs) => xs.map((p) => p.id))]);
+
+/** 서버에 저장·복원하는 진행 상태 (화면 효과용 popped/flash 는 빼요) */
+const SAVE_KEYS = [
+  'd',
+  'i',
+  'here',
+  'now',
+  'arriveAt',
+  'actuals',
+  'sel',
+  'extra',
+  'stampOv',
+  'legOv',
+  'finished',
+  'skipped',
+  'd3',
+] as const;
+const isoDate = (md: string) => `2026-${md.replace('.', '-')}`;
+
 export function useTrip(dates: string[]) {
   const [s, setS] = useState<State>(initial);
   const [fx, setFx] = useState<FxEvent | null>(null);
@@ -248,6 +269,7 @@ export function useTrip(dates: string[]) {
       // 로그인 + 서버 연결돼 있으면 도장 기록을 저장 (아니면 아무 일 없음)
       addStamp({
         kind: stampKindOf(cur.id, cur.kind, c.name.ja + c.name.ko + c.stamp.ja + c.stamp.ko),
+        place_id: KNOWN_PLACES.has(cur.id) ? cur.id : null,
         gps_verified: s.here,
       });
     }
@@ -437,6 +459,72 @@ export function useTrip(dates: string[]) {
     },
     [emit],
   );
+
+  // ── 서버 저장 · 불러오기 (민 2026-12-16): 로그인하면 내 최근 여행을 불러오고, 바뀔 때마다 2초 뒤 저장 ──
+  const [synced, setSynced] = useState(false);
+  useEffect(() => {
+    if (!user) {
+      forgetServerTrip();
+      setSynced(false);
+      return;
+    }
+    let alive = true;
+    loadMyTrip()
+      .then((t) => {
+        if (!alive || !t?.app_state) return;
+        const saved = t.app_state as Partial<State>;
+        setS((x) => ({ ...x, ...saved, popped: null, flash: null }));
+        emit({ type: 'snack', text: L('保存した旅程を読み込みました', '저장된 일정을 불러왔어요') });
+      })
+      .catch(() => {})
+      .finally(() => alive && setSynced(true));
+    return () => {
+      alive = false;
+    };
+  }, [user, emit]);
+  const saveState = useMemo(() => Object.fromEntries(SAVE_KEYS.map((k) => [k, s[k]])), [s]);
+  // 시계(now)만 바뀐 건 저장 이유가 아니에요: now 를 뺀 내용이 바뀌었을 때만
+  const saveKey = useMemo(() => JSON.stringify({ ...saveState, now: 0 }), [saveState]);
+  const latest = useRef({ saveState, plans, timelines, contentOf });
+  latest.current = { saveState, plans, timelines, contentOf };
+  useEffect(() => {
+    if (!synced) return;
+    const t = setTimeout(() => {
+      const { saveState: st, plans: ps, timelines: tls, contentOf: cOf } = latest.current;
+      const items: ItemInput[] = ps.flatMap((p, d) =>
+        (tls[d]?.stops ?? []).map((ts, k) => {
+          const c = cOf(ts.stop.id);
+          return {
+            day: d + 1,
+            position: k,
+            start_min: ts.start,
+            stay_min: ts.stop.stayMin,
+            fixed: ts.stop.fixedStart !== undefined || ts.stop.arriveBy !== undefined,
+            status: (st.skipped as State['skipped'])[`${d}-${ts.stop.id}`] ? 'skipped' : ts.status,
+            leg: ts.legIn ? { ...ts.legIn.leg } : null,
+            app_key: ts.stop.id,
+            detail: {
+              kind: ts.stop.kind,
+              place_id: KNOWN_PLACES.has(ts.stop.id) ? ts.stop.id : null,
+              name: { ...c.name },
+              note: c.note?.ko ?? null,
+            },
+          };
+        }),
+      );
+      saveMyTrip(
+        {
+          title: TRIP_TITLE.ja,
+          regions: ['daegu'],
+          start_date: isoDate(TRIP_DATES[0]),
+          end_date: isoDate(TRIP_DATES[TRIP_DATES.length - 1]),
+        },
+        st as Record<string, unknown>,
+        items,
+      );
+    }, 2000);
+    return () => clearTimeout(t);
+  }, [saveKey, synced]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setD3 = useCallback((fn: (d: D3State) => D3State) => setS((x) => ({ ...x, d3: fn(x.d3) })), []);
 

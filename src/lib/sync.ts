@@ -76,7 +76,71 @@ export interface ItemInput {
   team?: string | null;
   status?: 'upcoming' | 'current' | 'done' | 'skipped';
   leg?: Json | null;
+  app_key?: string | null;
   detail: { kind: string; place_id?: string | null; name: Json; sub?: Json | null; note?: string | null };
+}
+
+/* ── 내 여행 통째로 저장 · 불러오기 (민 2026-12-16) ──
+ * app_state = 앱이 그대로 복원하는 진행 상태, items = 친구 공유·함께 편집용 정리본.
+ * 로그인 전·서버 없음이면 아무 일도 안 해요. 저장은 차례대로 하나씩 (겹치지 않게). */
+let serverTrip: string | null = null;
+let chain: Promise<void> = Promise.resolve();
+
+export function forgetServerTrip() {
+  serverTrip = null;
+}
+
+/** 내가 만든 가장 최근 여행 (없으면 null) */
+export async function loadMyTrip(): Promise<{ id: string; app_state: Json | null } | null> {
+  const db = await ready();
+  if (!db) return null;
+  const uid = await currentUserId();
+  const { data, error } = await db
+    .from('trips')
+    .select('id, app_state')
+    .eq('owner_id', uid!)
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) console.warn('[sync] load trip:', error.message);
+  if (data) serverTrip = data.id;
+  return data ?? null;
+}
+
+export function saveMyTrip(meta: TripInput, appState: Json, items: ItemInput[]) {
+  chain = chain.then(() => doSave(meta, appState, items)).catch((e) => console.warn('[sync] save trip:', e));
+  return chain;
+}
+
+async function doSave(meta: TripInput, appState: Json, items: ItemInput[]) {
+  const db = await ready();
+  if (!db) return;
+  if (!serverTrip) {
+    const { data, error } = await db
+      .from('trips')
+      .insert({ ...meta, app_state: appState })
+      .select('id')
+      .single();
+    if (error || !data) return void console.warn('[sync] new trip:', error?.message);
+    serverTrip = data.id;
+  } else {
+    const { error } = await db.from('trips').update({ app_state: appState }).eq('id', serverTrip);
+    if (error) return void console.warn('[sync] trip state:', error.message);
+  }
+  const tripId = serverTrip!;
+  // 일정 정리본은 통째로 바꿔요 (나만 일정은 친구 것까지 지우지 않게 RLS 가 막아 줘요)
+  await db.from('items').delete().eq('trip_id', tripId);
+  if (!items.length) return;
+  const { data: rows, error } = await db
+    .from('items')
+    .insert(items.map(({ detail, ...row }) => ({ ...row, trip_id: tripId })))
+    .select('id, day, app_key');
+  if (error || !rows) return void console.warn('[sync] items:', error?.message);
+  const idOf = new Map(rows.map((r) => [`${r.day}-${r.app_key}`, r.id as string]));
+  const details = items
+    .map((it) => ({ ...it.detail, item_id: idOf.get(`${it.day}-${it.app_key}`) }))
+    .filter((d) => d.item_id);
+  quiet(db.from('item_details').insert(details), 'item details');
 }
 
 /** 새 여행을 통째로 올려요. 돌려주는 값 = 서버 trip id (없으면 null) */
@@ -179,7 +243,7 @@ export async function addStamp(s: {
 }) {
   const db = await ready();
   if (!db) return;
-  quiet(db.from('stamps').insert(s), 'stamp');
+  quiet(db.from('stamps').insert({ trip_id: serverTrip, ...s }), 'stamp');
 }
 
 /** 도장을 찍었거나 지금 머무는 장소에만 쓸 수 있어요 (서버 규칙 can_review). 같은 장소는 고치기(upsert) */
