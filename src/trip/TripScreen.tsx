@@ -86,6 +86,7 @@ import { useTaste } from './tasteStore';
 import { LangSheet } from './LangSheet';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 import { openNaverRoute } from '../lib/route';
+import { transitKind, transitLines, useTransit } from '../lib/transit';
 
 // 차례가 된 카드 위 여백: 도착 = 상자 바로 아래 12px, 이동 중 = 위 이동 줄(길찾기)까지 보이게
 const CARD_GAP_HERE = 12;
@@ -584,6 +585,22 @@ export function TripScreen() {
     (trip.cur?.id === id && trip.here) ||
     trip.timelines.some((tl, d) => tl.stops.some((x, k) => x.stop.id === id && statusOf(d, k) === 'done'));
 
+  // 지금 타야 하는 구간 (머무는 중이면 다음으로 가는 구간, 이동 중이면 지금 가는 구간)이
+  // 버스·지하철이면 공공데이터 실시간 안내를 이동 줄 자리에 보여 줘요 (민 2026-12-16)
+  const actFrom = (() => {
+    if (trip.finished) return undefined;
+    const stops = trip.timelines[trip.d]?.stops ?? [];
+    const k = trip.here ? trip.i : trip.i - 1;
+    return k >= 0 && k < stops.length - 1 ? { from: stops[k], to: stops[k + 1] } : undefined;
+  })();
+  const actKind = transitKind(actFrom?.to.legIn?.leg.mode);
+  const actTransit = useTransit(
+    actKind,
+    actFrom ? routePoint(actFrom.from.stop.id, trip.contentOf(actFrom.from.stop.id).name.ko) : undefined,
+    actFrom ? routePoint(actFrom.to.stop.id, trip.contentOf(actFrom.to.stop.id).name.ko) : undefined,
+  );
+  const actLines = actTransit ? transitLines(actTransit, tx) : null;
+
   // ---- 그리기 ----
   const renderDay = (d: number) => {
     const timeline = trip.timelines[d];
@@ -691,6 +708,7 @@ export function TripScreen() {
               })()}
               onPress={() => setSheet({ type: 'leg', id })}
               nav={nav?.id === id ? nav.k : null}
+              transit={d === trip.d && actFrom?.from.stop.id === id ? actLines : null}
               toName={pick(trip.contentOf(next.stop.id).name).replace(/^(ランチ|夕食|점심|저녁)\s*[・·]\s*/, '')}
               // 길찾기 = 지도 앱으로 넘기기 (민 2026-12-16). 줄 안 미니 내비(startNav)는 남겨 두지만 여기선 안 불러요
               onNav={() => {
@@ -1385,6 +1403,9 @@ export function TripScreen() {
                 note('ログインできませんでした・もう一度お試しください', '로그인하지 못했어요 · 다시 시도해 주세요');
               return;
             }
+            // 웹 소셜 로그인: 곧 로그인 사이트로 넘어가요. 여기서 화면을 바꾸면 넘어가기 전 잠깐
+            // 지역 고르기·메인 화면이 비쳐 보였어요 (민 2026-12-16). 돌아오면 부팅 때 로그인을 이어 받아요
+            if (r.redirecting) return;
             if (!r.demo) {
               registerPush();
               // 계정 언어가 있으면 그걸로, 처음 가입이면 지금 언어를 계정에 저장

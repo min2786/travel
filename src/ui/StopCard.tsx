@@ -20,6 +20,7 @@ export function LegRow({
   toName,
   onNav,
   onNavEnd,
+  transit,
 }: {
   item: TimelineStop;
   done: boolean;
@@ -29,12 +30,15 @@ export function LegRow({
   toName?: string;
   onNav?: () => void;
   onNavEnd?: () => void;
+  /** 버스·지하철 구간이면 공공데이터 실시간 안내 (민 2026-12-16: 미니 내비 자리를 대중교통 안내로) */
+  transit?: { title: string; sub: string; live: boolean } | null;
 }) {
   const { t } = useI18n();
   if (!item.legIn) return null;
   const c = feasibilityColors[item.legIn.feasibility];
   const { leg } = item.legIn;
   if (nav != null && !done) return <NavBar leg={leg} k={nav} toName={toName ?? ''} onEnd={onNavEnd} />;
+  if (transit && !done) return <TransitBar leg={leg} info={transit} onPress={onPress} onNav={onNav ?? onPress} />;
   return (
     <View style={styles.legRow}>
       {/* 일정 사이 연결선 B안 (민 확정 2026-12-15): 아이콘 가운데를 지나는 노선도 색 줄. 좋음 = 초록 실선, 빠듯 = 노랑 점선 */}
@@ -180,6 +184,48 @@ function NavBar({ leg, k, toName, onEnd }: { leg: Leg; k: number; toName: string
           <Text style={styles.navXT}>{tx('終了 ✕', '종료 ✕')}</Text>
         </Pressable>
       </Animated.View>
+    </View>
+  );
+}
+
+/** 이동 줄 자리의 대중교통 안내 (초록 박스): "503번 버스 3분 후 · 바로 가요" / "약령시앞 정류장까지 걸어서 3분" */
+function TransitBar({
+  leg,
+  info,
+  onPress,
+  onNav,
+}: {
+  leg: Leg;
+  info: { title: string; sub: string; live: boolean };
+  onPress: () => void;
+  onNav: () => void;
+}) {
+  const { t, tx } = useI18n();
+  return (
+    <View style={styles.navWrap}>
+      <LegLine tone="ok" tall />
+      <Pressable style={styles.navb} onPress={onPress} testID="transit-bar">
+        <Image source={moveArt(leg.mode, leg.art)} style={styles.trArt} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.navT} numberOfLines={1}>
+            {info.title}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <View style={[styles.trTag, !info.live && styles.trTagEst]}>
+              {info.live ? <View style={styles.trDot} /> : null}
+              <Text style={[styles.trTagT, !info.live && { color: '#6b7682' }]}>
+                {info.live ? tx('リアルタイム', '실시간') : tx('時刻表の目安', '시간표 기준')}
+              </Text>
+            </View>
+            <Text style={styles.navS} numberOfLines={1}>
+              {info.sub}
+            </Text>
+          </View>
+        </View>
+        <Pressable style={styles.routeBtn} onPress={onNav} hitSlop={6} testID="transit-route">
+          <Text style={styles.routeText}>{t('route')}</Text>
+        </Pressable>
+      </Pressable>
     </View>
   );
 }
@@ -617,6 +663,21 @@ const styles = StyleSheet.create({
     backgroundColor: '#e9f7ee',
   },
   navArr: { backgroundColor: '#fff1ed', borderColor: '#f6c3b8' },
+  trArt: { width: 30, height: 30, borderRadius: 8 },
+  trTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#fff',
+    borderRadius: 999,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderWidth: 1,
+    borderColor: '#bfe6cc',
+  },
+  trTagEst: { borderColor: '#d5dae0' },
+  trDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#e5533d' },
+  trTagT: { fontSize: 10, fontWeight: '900', color: '#1f9d55' },
   navT: { fontSize: 14.5, fontWeight: '900', color: colors.navy },
   navS: { fontSize: 11.5, fontWeight: '800', color: '#1f9d55' },
   navX: {

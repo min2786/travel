@@ -61,7 +61,9 @@ export const providerReady = async (p: AuthProvider) => {
   return KEY_OF[p].some((k) => e[k]);
 };
 
-export type SignInResult = { ok: true; demo?: boolean } | { ok: false; error?: string; cancelled?: boolean };
+export type SignInResult =
+  | { ok: true; demo?: boolean; redirecting?: boolean }
+  | { ok: false; error?: string; cancelled?: boolean };
 
 /** 앱으로 돌아온 주소(…/auth?code=…)에서 세션을 만들어요. 딥링크 핸들러에서도 불러요. */
 export async function finishFromUrl(url: string): Promise<boolean> {
@@ -110,7 +112,8 @@ export async function signIn(p: AuthProvider, email?: string): Promise<SignInRes
     options: { redirectTo: redirectTo(), skipBrowserRedirect: Platform.OS !== 'web' },
   });
   if (error || !data?.url) return { ok: false, error: error?.message };
-  if (Platform.OS === 'web') return { ok: true }; // 웹은 페이지가 넘어가요
+  // 웹은 페이지가 로그인 사이트로 넘어가요. 돌아와야 로그인이 끝나니 그 사이 화면은 그대로 둬요
+  if (Platform.OS === 'web') return { ok: true, redirecting: true };
   const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo());
   if (res.type !== 'success') return { ok: false, cancelled: true };
   return (await finishFromUrl(res.url)) ? { ok: true } : { ok: false, error: 'exchange' };

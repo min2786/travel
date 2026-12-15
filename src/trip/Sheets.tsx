@@ -9,6 +9,7 @@ import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
 import { NEAR, NEAR_KIND, mapLinks, modeOptions, type NearCat, type NearPlace, type Tone } from '../data/scenario';
 import { fmt, type Leg } from '../engine';
 import { openNaverRoute, type RoutePoint } from '../lib/route';
+import { transitKind, useTransit, walkMin, type TransitInfo } from '../lib/transit';
 import { useI18n, type Localized } from '../i18n';
 import { Evidence } from '../ui/StopCard';
 import { moveArt } from '../ui/move';
@@ -171,6 +172,84 @@ export function SearchSheet({ onAdd, onClose }: { onAdd: (p: NearPlace) => void;
 }
 
 /** 이동 방법 고르기 + 지도 앱으로 길찾기 */
+/** 이동 방법 시트 안 실시간 버스·지하철 (공공데이터). 버스·지하철을 골랐을 때만 */
+function LiveTransit({ kind, from, to }: { kind: 'bus' | 'subway' | null; from: RoutePoint; to: RoutePoint }) {
+  const { tx } = useI18n();
+  const x = useTransit(kind, from, to);
+  if (!kind) return null;
+  return (
+    <View style={s.live} testID="live-transit">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Ionicons name={kind === 'bus' ? 'bus' : 'subway'} size={15} color="#1f9d55" />
+        <Text style={s.liveH}>{tx('バス・地下鉄 いまの情報', '버스·지하철 지금 정보')}</Text>
+      </View>
+      {!x ? <Text style={s.liveS}>{tx('情報を読み込み中…', '정보를 불러오는 중…')}</Text> : <LiveBody x={x} />}
+    </View>
+  );
+}
+
+function LiveBody({ x }: { x: TransitInfo }) {
+  const { tx } = useI18n();
+  if (x.kind === 'bus') {
+    if (!x.stop) return <Text style={s.liveS}>{tx('今は運行中のバスがありません', '지금은 오는 버스가 없어요')}</Text>;
+    return (
+      <>
+        <Text style={s.liveS}>
+          {tx('乗り場', '타는 곳')}: {tx(`${x.stop.name}停留所`, `${x.stop.name} 정류장`)} ·{' '}
+          {tx(`徒歩${walkMin(x.stop.dist_m)}分`, `걸어서 ${walkMin(x.stop.dist_m)}분`)}
+          {x.to_stop
+            ? `\n${tx('降り場', '내리는 곳')}: ${tx(`${x.to_stop.name}停留所`, `${x.to_stop.name} 정류장`)}`
+            : ''}
+        </Text>
+        {x.buses.length ? (
+          x.buses.slice(0, 4).map((b) => (
+            <View key={b.route_id} style={s.liveRow}>
+              <Text style={[s.liveNo, b.direct && s.liveNoD]}>{b.no}</Text>
+              <Text style={s.liveT}>
+                {b.arr_min <= 1 ? tx('まもなく到着', '곧 도착') : tx(`${b.arr_min}分後`, `${b.arr_min}분 후`)}
+                {b.direct && b.ride_stops ? ` · ${tx(`${b.ride_stops}停留所目`, `${b.ride_stops}정거장`)}` : ''}
+              </Text>
+            </View>
+          ))
+        ) : (
+          <Text style={s.liveS}>{tx('今は運行中のバスがありません', '지금은 오는 버스가 없어요')}</Text>
+        )}
+        <Text style={s.liveF}>
+          {tx('公共データ(国土交通部TAGO)のリアルタイム情報です。', '공공데이터(국토교통부 TAGO) 실시간 정보예요.')}
+        </Text>
+      </>
+    );
+  }
+  if (!x.station) return <Text style={s.liveS}>{tx('近くに駅がありません', '가까운 역이 없어요')}</Text>;
+  return (
+    <>
+      <Text style={s.liveS}>
+        {tx(`${x.station.name}駅`, `${x.station.name}역`)} ·{' '}
+        {tx(`徒歩${walkMin(x.station.dist_m)}分`, `걸어서 ${walkMin(x.station.dist_m)}분`)}
+      </Text>
+      {x.realtime ? (
+        x.trains.slice(0, 4).map((t, i) => (
+          <View key={i} style={s.liveRow}>
+            <Text style={s.liveNo}>{tx(`${t.dest}行き`, `${t.dest}행`)}</Text>
+            <Text style={s.liveT}>
+              {t.min <= 1 ? tx('まもなく到着', '곧 도착') : tx(`${t.min}分後`, `${t.min}분 후`)}
+            </Text>
+          </View>
+        ))
+      ) : x.headway ? (
+        <Text style={s.liveT}>
+          {x.headway.running
+            ? tx(
+                `近くの駅から約${x.headway.every_min}分おきに出ます(時刻表の目安)。`,
+                `가까운 역에서 약 ${x.headway.every_min}분마다 출발해요 (시간표 기준).`,
+              )
+            : tx(`運行時間外・始発 ${x.headway.first}ごろ`, `운행 시간 아님 · 첫차 ${x.headway.first}쯤`)}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
 export function LegSheet({
   fromName,
   toName,
@@ -235,6 +314,7 @@ export function LegSheet({
           </Pressable>
         );
       })}
+      <LiveTransit kind={transitKind(mode)} from={from} to={to} />
       <Text style={sheetStyles.section}>{tx('地図アプリで道案内', '지도 앱으로 길찾기')}</Text>
       <Text style={[sheetStyles.sub, { marginTop: 3 }]}>
         {tx(
@@ -555,6 +635,31 @@ const s = StyleSheet.create({
     marginTop: 8,
   },
   modeOn: { borderColor: colors.navy, backgroundColor: '#f2f5f8' },
+  live: {
+    marginTop: 10,
+    padding: 12,
+    gap: 5,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#bfe6cc',
+    backgroundColor: '#f1faf4',
+  },
+  liveH: { fontSize: 13, fontWeight: '900', color: colors.navy },
+  liveS: { fontSize: 12, color: colors.sub, lineHeight: 17 },
+  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  liveNo: {
+    fontSize: 12.5,
+    fontWeight: '900',
+    color: '#1f6fd1',
+    backgroundColor: '#e8f0fb',
+    borderRadius: 7,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    overflow: 'hidden',
+  },
+  liveNoD: { color: '#fff', backgroundColor: '#2fb36a' },
+  liveT: { fontSize: 12.5, fontWeight: '800', color: colors.navy },
+  liveF: { fontSize: 10.5, color: '#8a939d', marginTop: 2 },
   modeIc: { width: 34, height: 34, borderRadius: 9 },
   modeName: { fontSize: 14, fontWeight: '900', color: colors.navy },
   modeDesc: { fontSize: 12, color: colors.sub, marginTop: 2 },
