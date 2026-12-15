@@ -1,0 +1,411 @@
+/**
+ * 여행 모드 상태. 아이폰 시뮬레이터(시안)와 같은 흐름이에요.
+ *
+ *  지금 여기(머문 시간 카운트) → 완료 버튼: 도장 쾅 → 이동 중 → 5초 뒤 GPS 자동 도착 → …
+ *  → 1일차 끝 → 2일차 → 마지막 "出国!" → 여권 페이지
+ *
+ * 시간 계산은 모두 엔진(computeTimeline)이 해요. AI 제안·들르기·이동 수단 바꾸기는
+ * 계획(DayPlan)을 고친 뒤 엔진이 뒤 일정을 다시 계산하는 방식이에요.
+ * 데모라서 시계는 3초에 1분씩 흘러가고, GPS 도착은 5초 뒤 자동으로 일어나요.
+ * 실제 앱에서는 expo-location 의 지오펜스 이벤트가 arrive() 를 부르게 바꾸면 돼요.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { CONTENT, PLANS, type StopContent } from '../data/daegu';
+import { ASK, CTX, NEAR_KIND, type NearPlace, type NewBlock, type Suggestion } from '../data/scenario';
+import {
+  computeTimeline,
+  insertAfter,
+  replaceStop,
+  type Actuals,
+  type DayPlan,
+  type Leg,
+  type Minutes,
+  type Timeline,
+} from '../engine';
+import type { Localized } from '../i18n';
+
+const TICK_MS = 3000; // 머문 시간: 3초에 1분
+const TRAVEL_MS = 5000; // 이동 중 → GPS 자동 도착
+const ASK_DELAY_MS = 1800; // "GPS로 위치 확인 중…" 표시 시간
+const PUSH_DELAY_MS = 1400;
+
+export interface Extra {
+  day: number;
+  after: string;
+  block: NewBlock;
+}
+
+export interface D3Item {
+  key: string;
+  place: NearPlace;
+}
+
+export interface D3State {
+  items: D3Item[];
+  arrival?: string;
+  departure?: string;
+  locked: boolean;
+  editingAgain: boolean;
+}
+
+interface State {
+  d: number;
+  i: number;
+  here: boolean;
+  now: Minutes;
+  actuals: Actuals[];
+  sel: Record<string, string | null>;
+  extra: Extra[];
+  stampOv: Record<string, Localized>;
+  legOv: Record<string, Leg>;
+  finished: boolean;
+  popped: string | null;
+  flash: string | null;
+  d3: D3State;
+}
+
+const initial = (): State => ({
+  d: 0,
+  i: 0,
+  here: true,
+  now: PLANS[0].startAt,
+  actuals: [{ ap: { arrivedAt: PLANS[0].startAt } }, {}],
+  sel: {},
+  extra: [],
+  stampOv: {},
+  legOv: {},
+  finished: false,
+  popped: null,
+  flash: null,
+  d3: { items: [], locked: false, editingAgain: false },
+});
+
+export type Fx =
+  | { type: 'snack'; text: Localized }
+  | { type: 'push'; title: Localized; msg: Localized; target?: 'ai' | 'recv' }
+  | { type: 'pill'; text: Localized; tone?: 'check' }
+  | { type: 'toast'; content: StopContent; date: string };
+
+export interface FxEvent {
+  key: number;
+  fx: Fx;
+}
+
+const L = (ja: string, ko: string): Localized => ({ ja, ko });
+
+export function optionOf(ctxId: string, v: string): Suggestion | undefined {
+  const [gi, oi] = v.split('-').map(Number);
+  return CTX[ctxId]?.ai?.groups[gi]?.options[oi];
+}
+
+/** 기본 계획 + AI 선택 + 들르기 + 이동 수단 바꾸기 → 실제 일정 */
+function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv'>) {
+  const content: Record<string, StopContent> = { ...CONTENT };
+  const plans: DayPlan[] = PLANS.map((p) => ({ ...p, stops: [...p.stops] }));
+  for (const [ctxId, v] of Object.entries(s.sel)) {
+    if (!v) continue;
+    const a = optionOf(ctxId, v)?.action;
+    if (!a || a.kind === 'none') continue;
+    plans.forEach((p, d) => {
+      if (a.kind === 'insert' && p.stops.some((x) => x.id === ctxId)) {
+        plans[d] = insertAfter(p, ctxId, { ...a.block.stop, id: a.block.id }, a.block.legIn);
+        content[a.block.id] = a.block.content;
+      }
+      if (a.kind === 'replace' && p.stops.some((x) => x.id === a.target)) {
+        if (a.stop) plans[d] = replaceStop(p, a.target, a.stop);
+        content[a.target] = { ...content[a.target], ...a.content };
+      }
+    });
+  }
+  for (const x of s.extra) {
+    if (plans[x.day].stops.some((y) => y.id === x.after)) {
+      plans[x.day] = insertAfter(plans[x.day], x.after, { ...x.block.stop, id: x.block.id }, x.block.legIn);
+      content[x.block.id] = x.block.content;
+    }
+  }
+  for (const [id, leg] of Object.entries(s.legOv)) {
+    plans.forEach((p, d) => {
+      if (p.stops.some((x) => x.id === id)) plans[d] = replaceStop(p, id, { legToNext: leg });
+    });
+  }
+  return { plans, content };
+}
+
+export function useTrip(dates: string[]) {
+  const [s, setS] = useState<State>(initial);
+  const [fx, setFx] = useState<FxEvent | null>(null);
+  const [ask, setAsk] = useState<string | null>(null);
+  const [user, setUser] = useState<string | null>(null);
+  const [passport, setPassport] = useState(false);
+  const fxKey = useRef(0);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const travelT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const asked = useRef('');
+  const pushed = useRef('');
+  const latePushed = useRef('');
+
+  const emit = useCallback((f: Fx) => setFx({ key: ++fxKey.current, fx: f }), []);
+  const later = useCallback((fn: () => void, ms: number) => {
+    const t = setTimeout(fn, ms);
+    timers.current.push(t);
+    return t;
+  }, []);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  const { plans, content } = useMemo(() => buildPlans(s), [s.sel, s.extra, s.legOv]); // eslint-disable-line react-hooks/exhaustive-deps
+  const contentOf = useCallback(
+    (id: string): StopContent => {
+      const c = content[id] ?? CONTENT[id];
+      return s.stampOv[id] ? { ...c, stamp: s.stampOv[id] } : c;
+    },
+    [content, s.stampOv],
+  );
+
+  const timelines: Timeline[] = useMemo(
+    () => plans.map((p, d) => computeTimeline(p, s.actuals[d], d === s.d ? { now: s.now } : {})),
+    [plans, s.actuals, s.d, s.now],
+  );
+
+  const plan = plans[s.d];
+  const cur = s.finished ? undefined : plan.stops[s.i];
+  const curId = cur?.id;
+  const stayed = cur && s.here ? Math.max(0, s.now - (s.actuals[s.d][cur.id]?.arrivedAt ?? s.now)) : 0;
+
+  // 머문 시간 시계 (도착해 있을 때만)
+  useEffect(() => {
+    if (!s.here || s.finished) return;
+    const id = setInterval(() => setS((x) => ({ ...x, now: x.now + 1 })), TICK_MS);
+    return () => clearInterval(id);
+  }, [s.here, s.finished]);
+
+  /** GPS(또는 버튼)로 도착 확인 */
+  const arrive = useCallback(
+    (manual: boolean) => {
+      if (travelT.current) clearTimeout(travelT.current);
+      setS((x) => {
+        if (x.here || x.finished) return x;
+        const p = buildPlans(x).plans[x.d];
+        const stop = p.stops[x.i];
+        const prev = p.stops[x.i - 1];
+        const now = x.i === 0 ? Math.max(x.now, p.startAt) : x.now + (prev?.legToNext?.minutes ?? 0);
+        const actuals = x.actuals.map((a, d) => (d === x.d ? { ...a, [stop.id]: { arrivedAt: now } } : a));
+        return { ...x, here: true, now, actuals };
+      });
+      emit({ type: 'pill', text: manual ? L('到着を確認', '도착 확인') : L('GPS確認済み', 'GPS 확인됨') });
+    },
+    [emit],
+  );
+
+  /** 완료 버튼: 도장 쾅 → 다음 장소로 이동 시작 */
+  const done = useCallback(() => {
+    if (s.finished) {
+      setPassport(true);
+      return;
+    }
+    if (!s.here) {
+      arrive(true);
+      return;
+    }
+    if (!cur) return;
+    emit({ type: 'toast', content: contentOf(cur.id), date: dates[s.d] });
+    const leftAt = s.now;
+    const lastOfDay = s.i >= plan.stops.length - 1;
+    const lastDay = s.d >= plans.length - 1;
+    setS((x) => {
+      const actuals = x.actuals.map((a, d) =>
+        d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a,
+      );
+      const base = { ...x, actuals, popped: `${x.d}-${cur.id}`, flash: null };
+      if (!lastOfDay) return { ...base, i: x.i + 1, here: false };
+      if (!lastDay) return { ...base, d: x.d + 1, i: 0, here: false, now: plans[x.d + 1].startAt - 20 };
+      return { ...base, finished: true };
+    });
+    if (lastOfDay && lastDay) {
+      later(() => setPassport(true), 1400);
+    } else {
+      if (travelT.current) clearTimeout(travelT.current);
+      travelT.current = setTimeout(() => arrive(false), TRAVEL_MS);
+    }
+  }, [s, cur, plan, plans, dates, contentOf, emit, arrive, later]);
+
+  // GPS 도착 확인 창 (입국·체크인·숙소·출국)
+  const askOk = useRef(false);
+  const askFor = useCallback(
+    (live: boolean, busy: boolean) => {
+      askOk.current = live && !busy;
+      if (!curId || !s.here || !live || busy || !ASK[curId]) return;
+      const key = `${s.d}${curId}`;
+      if (asked.current === key) return;
+      asked.current = key;
+      emit({ type: 'pill', text: L('GPSで位置を確認中…', 'GPS로 위치 확인 중…'), tone: 'check' });
+      later(() => {
+        // 그사이 시트를 열었거나 다른 날을 보고 있으면, 닫힌 뒤 다시 물어봐요.
+        if (askOk.current) setAsk((a) => a ?? curId);
+        else asked.current = '';
+      }, ASK_DELAY_MS);
+    },
+    [curId, s.here, s.d, emit, later],
+  );
+
+  const answerAsk = useCallback(
+    (k: 'y' | 'a' | 'n') => {
+      const id = ask;
+      setAsk(null);
+      if (!id) return;
+      const a = ASK[id];
+      if (k === 'n') {
+        emit({ type: 'snack', text: a.no[1] });
+        later(() => {
+          asked.current = '';
+        }, 15000);
+        return;
+      }
+      const stamp = k === 'a' && a.alt ? a.alt[1] : a.yes[1];
+      setS((x) => ({ ...x, stampOv: { ...x.stampOv, [id]: stamp } }));
+      later(() => doneRef.current(), 250);
+    },
+    [ask, emit, later],
+  );
+  const doneRef = useRef(done);
+  doneRef.current = done;
+
+  // AI가 먼저 말 걸기 (도착 1.4초 뒤 푸시)
+  useEffect(() => {
+    if (!s.here || !curId) return;
+    const ctx = CTX[curId];
+    const key = `${s.d}${curId}`;
+    if (!ctx || pushed.current === key) return;
+    if (!ctx.ai && !ctx.alert) return;
+    pushed.current = key;
+    const t = setTimeout(() => {
+      if (ctx.ai) emit({ type: 'push', title: L('AIが次を準備しました', 'AI가 다음을 준비했어요'), msg: ctx.ai.msg, target: 'ai' });
+      else if (ctx.alert) emit({ type: 'push', title: L('お知らせ', '알림'), msg: ctx.alert.text, target: 'ai' });
+    }, PUSH_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [s.here, s.d, curId, emit]);
+
+  // 늦어질 때 푸시
+  useEffect(() => {
+    if (!s.here || !cur || cur.stayMin <= 0) return;
+    const key = `${s.d}${cur.id}`;
+    if (stayed > cur.stayMin && latePushed.current !== key) {
+      latePushed.current = key;
+      const name = contentOf(cur.id).name;
+      emit({
+        type: 'push',
+        title: L('少し遅れ気味です', '조금 늦어지고 있어요'),
+        msg: L(
+          `${name.ja}で予定より長く滞在しています。この後の予定を再計算しました。`,
+          `${name.ko}에서 예정보다 오래 머물고 있어요. 다음 일정을 다시 계산했어요.`,
+        ),
+      });
+    }
+  }, [stayed, cur, s.here, s.d, contentOf, emit]);
+
+  /** AI 제안 누르기 (다시 누르면 취소) */
+  const choose = useCallback(
+    (ctxId: string, v: string) => {
+      const on = s.sel[ctxId] === v;
+      const a = optionOf(ctxId, v)?.action;
+      const flash = on || !a ? null : a.kind === 'insert' ? a.block.id : a.kind === 'replace' ? a.target : null;
+      setS((x) => ({ ...x, sel: { ...x.sel, [ctxId]: on ? null : v }, flash }));
+      if (on) emit({ type: 'snack', text: L('提案を取り消しました', '제안을 취소했어요') });
+      else if (a?.kind === 'insert')
+        emit({
+          type: 'snack',
+          text: L(`タイムラインに「${a.block.content.name.ja}」を入れました`, `타임라인에 '${a.block.content.name.ko}' 넣었어요`),
+        });
+      else if (a?.kind === 'replace') {
+        const n = a.content.name ?? L('', '');
+        const strip = (t: string) => t.replace(/^(夕食・|저녁 · )/, '');
+        emit({
+          type: 'snack',
+          text: L(`夕食を「${strip(n.ja)}」に変えました`, `저녁을 '${strip(n.ko)}'(으)로 바꿨어요`),
+        });
+      } else emit({ type: 'snack', text: L('今の予定のまま行きます', '지금 일정 그대로 갈게요') });
+      return flash;
+    },
+    [s.sel, emit],
+  );
+
+  /** 내 주변 · 직접 찾기에서 고른 곳을 지금 장소 바로 다음에 넣기 */
+  const addNear = useCallback(
+    (p: NearPlace) => {
+      if (!curId) return null;
+      const id = `near-${Date.now()}`;
+      const block: NewBlock = {
+        id,
+        stop: { kind: NEAR_KIND[p.cat], stayMin: 30, hours: p.close ? { close: p.close } : undefined },
+        content: {
+          name: p.name,
+          note: L(`${p.dist.ja}・${p.hours.ja}`, `${p.dist.ko} · ${p.hours.ko}`),
+          stamp: L('寄った!', '들렀다!'),
+          stampColor: '#0b6e69',
+          evidence: p.curators ? { curators: p.curators, editorPick: false, media: ['blog'] } : undefined,
+        },
+        legIn: p.leg,
+      };
+      setS((x) => ({ ...x, extra: [...x.extra, { day: x.d, after: curId, block }], flash: id }));
+      emit({ type: 'snack', text: L(`「${p.name.ja}」を寄り道に入れました`, `'${p.name.ko}' 들르기로 넣었어요`) });
+      return id;
+    },
+    [curId, emit],
+  );
+
+  const setLeg = useCallback((id: string, leg: Leg, name: Localized) => {
+    setS((x) => ({ ...x, legOv: { ...x.legOv, [id]: leg } }));
+    emit({ type: 'snack', text: L(`${name.ja}に変えました・この後を再計算`, `${name.ko}(으)로 바꿨어요 · 뒤 일정 다시 계산`) });
+  }, [emit]);
+
+  const setD3 = useCallback((fn: (d: D3State) => D3State) => setS((x) => ({ ...x, d3: fn(x.d3) })), []);
+
+  const reset = useCallback(() => {
+    if (travelT.current) clearTimeout(travelT.current);
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    asked.current = '';
+    pushed.current = '';
+    latePushed.current = '';
+    setAsk(null);
+    setPassport(false);
+    setS(initial());
+  }, []);
+
+  const clearFlash = useCallback(() => setS((x) => (x.flash ? { ...x, flash: null } : x)), []);
+
+  const stampCount = plans.reduce(
+    (n, p, d) => n + p.stops.filter((_, k) => s.finished || d < s.d || (d === s.d && k < s.i)).length,
+    0,
+  );
+
+  return {
+    ...s,
+    plans,
+    timelines,
+    contentOf,
+    cur,
+    stayed,
+    stampCount,
+    fx,
+    emit,
+    ask,
+    askFor,
+    answerAsk,
+    user,
+    setUser,
+    passport,
+    setPassport,
+    done,
+    arrive,
+    choose,
+    addNear,
+    setLeg,
+    setD3,
+    reset,
+    clearFlash,
+    fastForward: (m: number) => setS((x) => ({ ...x, now: x.now + m })),
+  };
+}
+
+export type Trip = ReturnType<typeof useTrip>;

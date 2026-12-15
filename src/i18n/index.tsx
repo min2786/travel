@@ -1,8 +1,7 @@
 /**
  * 아주 작은 다국어 모듈. 일본어가 기본, 한국어는 개발·검수용.
- * 기기 언어가 한국어면 한국어로 시작하고, 그 외에는 일본어로 시작해요.
+ * 기본은 항상 일본어. 사람 아이콘 메뉴의 언어 설정에서 한국어로 바꿀 수 있어요 (민 2026-12-15).
  */
-import { getLocales } from 'expo-localization';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
 export type Lang = 'ja' | 'ko';
@@ -94,32 +93,27 @@ export function translate(lang: Lang, key: StringKey, vars: Record<string, strin
   return STRINGS[key][lang].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
 }
 
-function deviceLang(): Lang {
-  try {
-    return getLocales()[0]?.languageCode === 'ko' ? 'ko' : 'ja';
-  } catch {
-    return 'ja';
-  }
-}
-
 interface I18n {
   lang: Lang;
   setLang: (l: Lang) => void;
   t: (key: StringKey, vars?: Record<string, string | number>) => string;
   /** 데이터에 들어 있는 다국어 문구 고르기 */
   pick: (text: Localized) => string;
+  /** 화면 안 짧은 문구: tx('日本語', '한국어') */
+  tx: (ja: string, ko: string) => string;
 }
 
 const Ctx = createContext<I18n | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(deviceLang);
+  const [lang, setLang] = useState<Lang>('ja');
   const value = useMemo<I18n>(
     () => ({
       lang,
       setLang,
       t: (key, vars) => translate(lang, key, vars),
       pick: (text) => text[lang],
+      tx: (ja, ko) => (lang === 'ja' ? ja : ko),
     }),
     [lang],
   );

@@ -1,0 +1,413 @@
+/**
+ * 화면 전체를 덮는 창: GPS 도착 확인, 로그인, 여권 도장 페이지.
+ */
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { StopContent } from '../data/daegu';
+import type { Ask } from '../data/scenario';
+import { fmt, type StopKind } from '../engine';
+import { useI18n } from '../i18n';
+import { colors } from '../ui/theme';
+import { GpsBadge, Stamp } from './Feedback';
+
+function useFadeIn() {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 240, useNativeDriver: true }).start();
+  }, [v]);
+  return v;
+}
+
+/** GPS 도착 확인 창 (입국하셨나요? / 체크인하셨나요? …) */
+export function AskDialog({
+  a,
+  color,
+  date,
+  onAnswer,
+}: {
+  a: Ask;
+  color: string;
+  date: string;
+  onAnswer: (k: 'y' | 'a' | 'n') => void;
+}) {
+  const { pick, tx } = useI18n();
+  const v = useFadeIn();
+  const scale = v.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] });
+  const btns: ['y' | 'a' | 'n', string, boolean][] = [
+    ['y', pick(a.yes[0]), true],
+    ...(a.alt ? ([['a', pick(a.alt[0]), false]] as ['a', string, boolean][]) : []),
+    ['n', pick(a.no[0]), false],
+  ];
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, o.dim, { opacity: v }]}>
+      <Animated.View style={[o.ask, { transform: [{ scale }] }]}>
+        <LinearGradient colors={['#2f6f9f', colors.navy]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={o.askImg}>
+          <Ionicons name={a.icon} size={42} color="#fff" />
+          <View style={o.askStamp}>
+            <Stamp text={pick(a.yes[1])} date={date} color={color} size={74} rotate={-12} />
+          </View>
+        </LinearGradient>
+        <View style={o.askBody}>
+          <GpsBadge text={`${tx('GPS確認済み', 'GPS 확인됨')} · ${pick(a.where)}`} />
+          <Text style={o.askQ}>{pick(a.q)}</Text>
+          <Text style={o.askD}>{pick(a.d)}</Text>
+        </View>
+        <View style={o.askBtns}>
+          {btns.map(([k, label, pri]) => (
+            <Pressable key={k} style={[o.askBtn, pri && o.askBtnPri]} onPress={() => onAnswer(k)}>
+              <Text style={[o.askBtnText, pri && { color: '#fff' }]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+export type Provider = 'LINE' | 'Apple' | 'Google' | 'Yahoo! JAPAN' | 'mail';
+export const providerColor: Record<Provider, string> = {
+  LINE: '#06c755',
+  Apple: '#111111',
+  Google: '#4285f4',
+  'Yahoo! JAPAN': '#ff0033',
+  mail: '#5b6876',
+};
+
+/** 로그인 (일본 사용자 순서: LINE > Apple > Google > Yahoo! JAPAN > 메일) */
+export function LoginOverlay({
+  reason,
+  onLogin,
+  onSkip,
+}: {
+  reason?: string;
+  onLogin: (p: Provider) => void;
+  onSkip: () => void;
+}) {
+  const { tx } = useI18n();
+  const insets = useSafeAreaInsets();
+  const v = useFadeIn();
+  const btn = (p: Provider, label: string, icon: React.ComponentProps<typeof Ionicons>['name'] | null, mark?: string) => (
+    <Pressable
+      key={p}
+      style={[o.lgBtn, p === 'Google' || p === 'mail' ? o.lgBtnLight : { backgroundColor: providerColor[p] }]}
+      onPress={() => onLogin(p)}
+    >
+      {icon ? (
+        <Ionicons name={icon} size={18} color={p === 'Google' || p === 'mail' ? colors.navy : '#fff'} />
+      ) : (
+        <Text style={[o.lgMark, p === 'Google' && { color: '#4285f4' }]}>{mark}</Text>
+      )}
+      <Text style={[o.lgText, (p === 'Google' || p === 'mail') && { color: colors.navy }]}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, o.lg, { opacity: v }]}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+        <LinearGradient colors={['#fc573f', '#cc3a1f']} style={[o.lgHero, { paddingTop: insets.top + 30 }]}>
+          <Image source={require('../../assets/splash-icon.png')} style={o.lgLogo} resizeMode="contain" />
+          <Text style={o.lgName}>ミチクサ韓国</Text>
+          <Text style={o.lgTag}>{tx('一緒に旅しよう', '함께 여행해요')}</Text>
+          <Text style={o.lgCopy}>道草しながら、韓国のリアルを。</Text>
+          <View style={o.lgStamp}>
+            <Stamp text="ようこそ" color="#fff" size={78} rotate={12} />
+          </View>
+        </LinearGradient>
+        <View style={o.lgBody}>
+          <View style={o.lgWhy}>
+            <Ionicons name="information-circle-outline" size={18} color={colors.teal} />
+            <Text style={o.lgWhyText}>
+              {reason ??
+                tx(
+                  'ログインすると旅程が保存され、機種変更しても続きから見られます。友だちと一緒に編集、パスポートのスタンプ記録、口コミもログイン後に使えます。',
+                  '로그인하면 일정이 저장되고, 휴대폰을 바꿔도 이어서 볼 수 있어요. 친구와 함께 편집, 여권 도장 기록, 후기 쓰기도 로그인 후에 쓸 수 있어요.',
+                )}
+            </Text>
+          </View>
+          {btn('LINE', tx('LINEでログイン', 'LINE으로 로그인'), null, 'LINE')}
+          {btn('Apple', tx('Appleでサインイン', 'Apple로 로그인'), 'logo-apple')}
+          {btn('Google', tx('Googleでログイン', 'Google로 로그인'), null, 'G')}
+          {btn('Yahoo! JAPAN', tx('Yahoo! JAPAN IDでログイン', 'Yahoo! JAPAN으로 로그인'), null, 'Y!')}
+          {btn('mail', tx('メールアドレスで続ける', '메일로 계속하기'), 'mail-outline')}
+          <Pressable onPress={onSkip} style={{ alignSelf: 'center', padding: 12 }}>
+            <Text style={o.lgSkip}>{tx('ログインせずに見てみる', '로그인 없이 둘러보기')}</Text>
+          </Pressable>
+          <Text style={o.lgTos}>
+            {tx('続けると利用規約とプライバシーポリシーに同意したことになります。', '계속하면 이용약관과 개인정보 처리방침에 동의하게 돼요.')}
+          </Text>
+        </View>
+      </ScrollView>
+    </Animated.View>
+  );
+}
+
+export interface PassStamp {
+  day: number;
+  time: number;
+  kind: StopKind;
+  content: StopContent;
+}
+
+const CONF = ['#cc3a1f', '#0b6e69', '#f2b632', '#7a1f3d', '#2f6f9f', '#9fd19a'];
+
+function Confetti() {
+  const pieces = useRef(Array.from({ length: 46 }, () => new Animated.Value(0))).current;
+  useEffect(() => {
+    pieces.forEach((p, i) =>
+      Animated.timing(p, {
+        toValue: 1,
+        duration: 1800 + (i % 5) * 350,
+        delay: (i % 9) * 80,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }).start(),
+    );
+  }, [pieces]);
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {pieces.map((p, i) => (
+        <Animated.View
+          key={i}
+          style={{
+            position: 'absolute',
+            top: -20,
+            left: `${(i * 37) % 100}%`,
+            width: 8,
+            height: 12,
+            borderRadius: 2,
+            backgroundColor: CONF[i % 6],
+            opacity: p.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 1, 0] }),
+            transform: [
+              { translateY: p.interpolate({ inputRange: [0, 1], outputRange: [0, 900] }) },
+              { rotate: p.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${360 + i * 40}deg`] }) },
+            ],
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+function PassportStamp({ s, i, hit }: { s: PassStamp; i: number; hit: boolean }) {
+  const { pick, tx } = useI18n();
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (hit) Animated.timing(v, { toValue: 1, duration: 380, easing: Easing.out(Easing.back(1.6)), useNativeDriver: true }).start();
+  }, [hit, v]);
+  const name = pick(s.content.name).replace(/^(ランチ・|夕食・|점심 · |저녁 · )/, '');
+  const shape = (i * 7 + name.length) % 3; // 0 원 / 1 사각 / 2 타원
+  const r = ((name.length * 37 + i * 53) % 30) - 15;
+  const c = s.content.stampColor;
+  return (
+    <View style={o.ppCell}>
+      <Animated.View
+        style={[
+          o.ppStamp,
+          shape === 1 && { borderRadius: 10 },
+          shape === 2 && { width: 96, height: 70, borderRadius: 40 },
+          {
+            borderColor: c,
+            opacity: v,
+            transform: [{ rotate: `${r}deg` }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [2.4, 1] }) }],
+          },
+        ]}
+      >
+        <Text style={[o.ppDay, { color: c }]} numberOfLines={1}>
+          {tx(`${s.day + 1}日目`, `${s.day + 1}일차`)} · {fmt(s.time)}
+        </Text>
+        <Text style={[o.ppText, { color: c }]} numberOfLines={1} adjustsFontSizeToFit>
+          {pick(s.content.stamp)}
+        </Text>
+        <Text style={[o.ppName, { color: c }]} numberOfLines={1}>
+          {name}
+        </Text>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** 여행 완료 → 여권에 모든 도장이 하나씩 쾅 */
+export function Passport({
+  stamps,
+  dates,
+  onClose,
+  onShare,
+  onNote,
+}: {
+  stamps: PassStamp[];
+  dates: string[];
+  onClose: () => void;
+  onShare: () => void;
+  onNote: (ja: string, ko: string) => void;
+}) {
+  const { tx } = useI18n();
+  const insets = useSafeAreaInsets();
+  const [hit, setHit] = useState(0);
+  const [sum, setSum] = useState(false);
+  const shake = useRef(new Animated.Value(0)).current;
+  const scroll = useRef<ScrollViewInstance>(null);
+  const sumY = useRef(0);
+  useEffect(() => {
+    const ts: ReturnType<typeof setTimeout>[] = [];
+    stamps.forEach((_, i) =>
+      ts.push(
+        setTimeout(() => {
+          setHit(i + 1);
+          shake.setValue(0);
+          Animated.sequence([
+            Animated.timing(shake, { toValue: 1, duration: 60, useNativeDriver: true }),
+            Animated.timing(shake, { toValue: -1, duration: 60, useNativeDriver: true }),
+            Animated.timing(shake, { toValue: 0, duration: 60, useNativeDriver: true }),
+          ]).start();
+          if (i % 3 === 0 && i > 5) scroll.current?.scrollTo({ y: 120 + Math.floor(i / 3) * 96 - 200, animated: true });
+        }, 700 + i * 330),
+      ),
+    );
+    ts.push(
+      setTimeout(() => {
+        setSum(true);
+        setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, sumY.current - 80), animated: true }), 100);
+      }, 700 + stamps.length * 330 + 400),
+    );
+    return () => ts.forEach(clearTimeout);
+  }, [stamps, shake]);
+  const cnt = (k: StopKind[]) => stamps.filter((x) => k.includes(x.kind)).length;
+  const n = stamps.length;
+  return (
+    <View style={[StyleSheet.absoluteFill, o.pp]}>
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 40, paddingHorizontal: 18 }}>
+        <View style={o.ppTop}>
+          <Text style={o.ppHead}>PASSPORT · 旅券</Text>
+          <Pressable onPress={onClose} style={o.ppX} hitSlop={8}>
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{tx('閉じる', '닫기')}</Text>
+          </Pressable>
+        </View>
+        <Text style={o.ppSub}>
+          {dates[0]} – {dates[1]} · {tx('大邱', '대구')}
+        </Text>
+        <Animated.View
+          style={[o.ppBook, { transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-4, 4] }) }] }]}
+        >
+          <Text style={o.ppVisa}>VISA · 査証 · 사증</Text>
+          <View style={o.ppGrid}>
+            {stamps.map((s, i) => (
+              <PassportStamp key={`${s.day}-${i}`} s={s} i={i} hit={hit > i} />
+            ))}
+          </View>
+        </Animated.View>
+        {sum ? (
+          <View style={o.ppSum} onLayout={(e) => (sumY.current = e.nativeEvent.layout.y)}>
+            <Text style={o.ppTitle}>🏅 {tx('称号ゲット・大邱ミチクサマスター', '칭호 획득 · 대구 미치쿠사 마스터')}</Text>
+            <Text style={o.ppH3}>{tx(`スタンプ${n}個をぜんぶ集めました!`, `도장 ${n}개를 모두 모았어요!`)}</Text>
+            <Text style={o.ppP}>
+              {tx(
+                '1泊2日で寄った場所がぜんぶパスポートに残りました。\n口コミを書いた場所は友だちにも見えます。',
+                '1박 2일 동안 들른 곳이 전부 여권에 남았어요.\n후기를 남긴 곳은 친구에게도 보여요.',
+              )}
+            </Text>
+            <View style={o.ppStats}>
+              {[
+                [n, tx('スタンプ', '도장')],
+                [cnt(['must']), tx('名所', '명소')],
+                [cnt(['eat', 'cafe']), tx('グルメ', '맛집')],
+                [cnt(['shop']), tx('買い物', '쇼핑')],
+              ].map(([v, l]) => (
+                <View key={String(l)} style={o.ppStat}>
+                  <Text style={o.ppStatN}>{v}</Text>
+                  <Text style={o.ppStatL}>{l}</Text>
+                </View>
+              ))}
+            </View>
+            <Pressable style={[o.ppBtn, { backgroundColor: '#06c755' }]} onPress={onShare}>
+              <Text style={o.ppBtnText}>{tx('LINEでパスポートを自慢', 'LINE으로 여권 자랑하기')}</Text>
+            </Pressable>
+            <Pressable
+              style={[o.ppBtn, { backgroundColor: '#fff' }]}
+              onPress={() => onNote('パスポート画像を写真に保存しました(試作)', '여권 이미지를 사진첩에 저장했어요 (시안)')}
+            >
+              <Text style={[o.ppBtnText, { color: colors.navy }]}>{tx('パスポート画像を保存', '여권 이미지 저장')}</Text>
+            </Pressable>
+            <Pressable
+              style={[o.ppBtn, { backgroundColor: colors.coral }]}
+              onPress={() => onNote('次の旅:釜山の旅程づくりへ(試作)', '다음 여행: 부산 일정 만들기로 이동해요 (시안)')}
+            >
+              <Text style={o.ppBtnText}>{tx('次の旅を計画する・釜山', '다음 여행 계획하기 · 부산')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </ScrollView>
+      {sum ? <Confetti /> : null}
+    </View>
+  );
+}
+
+const o = StyleSheet.create({
+  dim: { backgroundColor: 'rgba(15,22,30,0.55)', alignItems: 'center', justifyContent: 'center', padding: 22 },
+  ask: { width: '100%', maxWidth: 360, backgroundColor: '#fff', borderRadius: 26, overflow: 'hidden' },
+  askImg: { height: 130, alignItems: 'center', justifyContent: 'center' },
+  askStamp: { position: 'absolute', right: 16, bottom: 10, opacity: 0.45 },
+  askBody: { padding: 18, gap: 8 },
+  askQ: { fontSize: 22, fontWeight: '900', color: colors.navy },
+  askD: { fontSize: 13.5, color: colors.sub, lineHeight: 20 },
+  askBtns: { paddingHorizontal: 18, paddingBottom: 18, gap: 8 },
+  askBtn: { borderRadius: 999, paddingVertical: 14, alignItems: 'center', backgroundColor: colors.bg },
+  askBtnPri: { backgroundColor: colors.coral },
+  askBtnText: { fontSize: 15, fontWeight: '900', color: colors.navy },
+  lg: { backgroundColor: '#fff', zIndex: 90 },
+  lgHero: { alignItems: 'center', paddingBottom: 30, paddingHorizontal: 20 },
+  lgLogo: { width: 84, height: 84 },
+  lgName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 8 },
+  lgTag: { color: '#fff', fontSize: 15, fontWeight: '800', marginTop: 2 },
+  lgCopy: { color: 'rgba(255,255,255,0.9)', fontSize: 13, marginTop: 8 },
+  lgStamp: { position: 'absolute', right: 18, bottom: 14, opacity: 0.55 },
+  lgBody: { padding: 20, gap: 10 },
+  lgWhy: { flexDirection: 'row', gap: 8, backgroundColor: colors.tealSoft, borderRadius: 14, padding: 12 },
+  lgWhyText: { flex: 1, fontSize: 13, color: colors.navy, lineHeight: 19 },
+  lgBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 14,
+    paddingVertical: 14,
+  },
+  lgBtnLight: { backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#d5dae0' },
+  lgMark: { color: '#fff', fontWeight: '900', fontSize: 13 },
+  lgText: { color: '#fff', fontSize: 15, fontWeight: '900' },
+  lgSkip: { fontSize: 13, fontWeight: '800', color: colors.sub, textDecorationLine: 'underline' },
+  lgTos: { fontSize: 11, color: colors.sub, textAlign: 'center' },
+  pp: { backgroundColor: '#1b2430', zIndex: 95 },
+  ppTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  ppHead: { color: '#f2d38a', fontSize: 18, fontWeight: '900', letterSpacing: 2 },
+  ppX: { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  ppSub: { color: 'rgba(255,255,255,0.7)', fontSize: 12.5, marginTop: 4, marginBottom: 12 },
+  ppBook: { backgroundColor: '#f7f0df', borderRadius: 14, padding: 12, borderWidth: 2, borderColor: '#d9c9a3' },
+  ppVisa: { textAlign: 'center', fontSize: 11, fontWeight: '900', color: '#a89463', letterSpacing: 2, marginBottom: 6 },
+  ppGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  ppCell: { width: '33.33%', height: 96, alignItems: 'center', justifyContent: 'center' },
+  ppStamp: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    borderWidth: 2.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  ppDay: { fontSize: 8, fontWeight: '800' },
+  ppText: { fontSize: 15, fontWeight: '900' },
+  ppName: { fontSize: 8.5, fontWeight: '700', maxWidth: 76 },
+  ppSum: { backgroundColor: '#fff', borderRadius: 20, padding: 18, marginTop: 16, gap: 8 },
+  ppTitle: { alignSelf: 'flex-start', backgroundColor: '#fbecb6', color: '#7a5400', fontWeight: '900', fontSize: 12, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden' },
+  ppH3: { fontSize: 20, fontWeight: '900', color: colors.navy },
+  ppP: { fontSize: 13, color: colors.sub, lineHeight: 19 },
+  ppStats: { flexDirection: 'row', gap: 6, marginVertical: 6 },
+  ppStat: { flex: 1, backgroundColor: colors.bg, borderRadius: 12, alignItems: 'center', paddingVertical: 10 },
+  ppStatN: { fontSize: 22, fontWeight: '900', color: colors.coral },
+  ppStatL: { fontSize: 11, color: colors.sub, fontWeight: '700' },
+  ppBtn: { borderRadius: 999, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: '#e3e6ea' },
+  ppBtnText: { color: '#fff', fontSize: 14.5, fontWeight: '900' },
+});

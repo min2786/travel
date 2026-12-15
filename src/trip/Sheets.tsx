@@ -1,0 +1,570 @@
+/**
+ * 시트들: 내 주변 · 직접 찾기 · 이동 방법 고르기 · 친구에게 공유(+PDF, 받은 친구 화면).
+ */
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+
+import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
+import {
+  NEAR,
+  NEAR_KIND,
+  mapLinks,
+  modeOptions,
+  type NearCat,
+  type NearPlace,
+  type Tone,
+} from '../data/scenario';
+import { fmt, type Leg } from '../engine';
+import { useI18n, type Localized } from '../i18n';
+import { Evidence } from '../ui/StopCard';
+import { colors, kindColors, kindIcons } from '../ui/theme';
+import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
+
+export const toneColors: Record<Tone, { bg: string; fg: string }> = {
+  g: { bg: '#e3f4ea', fg: '#17673a' },
+  y: { bg: '#fdf1d6', fg: '#7a5400' },
+  r: { bg: '#fbe4e1', fg: '#a12a1e' },
+};
+
+export function useCats(): [NearCat | 'all', string][] {
+  const { tx } = useI18n();
+  return [
+    ['all', tx('すべて', '전체')],
+    ['eat', tx('食べる', '먹기')],
+    ['cafe', tx('カフェ', '카페')],
+    ['see', tx('見どころ', '볼거리')],
+    ['shop', tx('買い物', '쇼핑')],
+  ];
+}
+
+export function NearRow({
+  p,
+  onAdd,
+  addLabel,
+  showDist = true,
+  extra,
+  onOpen,
+}: {
+  p: NearPlace;
+  onAdd: () => void;
+  addLabel: string;
+  showDist?: boolean;
+  extra?: React.ReactNode;
+  onOpen?: () => void;
+}) {
+  const { pick } = useI18n();
+  const k = NEAR_KIND[p.cat];
+  const tc = toneColors[p.tone];
+  return (
+    <View style={s.row}>
+      <View style={[s.ic, { backgroundColor: kindColors[k] }]}>
+        <Ionicons name={kindIcons[k]} size={17} color="#fff" />
+      </View>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={s.rowName} onPress={onOpen} suppressHighlighting>
+          {pick(p.name)}
+        </Text>
+        <Text style={s.rowSub}>
+          {showDist ? `${pick(p.dist)} · ` : ''}
+          <Text style={{ color: tc.fg, fontWeight: '800' }}>{pick(p.hours)}</Text>
+        </Text>
+        {p.curators && !extra ? <Evidence ev={{ curators: p.curators, editorPick: false, media: ['blog'] }} /> : null}
+        {extra}
+      </View>
+      <Pressable style={sheetStyles.addBtn} onPress={onAdd}>
+        <Text style={sheetStyles.addText}>{addLabel}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** 내 주변 둘러보기: 지금 영업 중인 곳만 */
+export function NearSheet({
+  area,
+  hereName,
+  onAdd,
+  onClose,
+  onOpen,
+}: {
+  area: keyof typeof NEAR;
+  hereName: string;
+  onAdd: (p: NearPlace) => void;
+  onClose: () => void;
+  onOpen: (p: NearPlace) => void;
+}) {
+  const { tx } = useI18n();
+  const cats = useCats();
+  const [f, setF] = useState<NearCat | 'all'>('all');
+  const list = NEAR[area].filter((x) => f === 'all' || x.cat === f);
+  return (
+    <Sheet
+      onClose={onClose}
+      head={
+        <SheetHead
+          icon="locate-outline"
+          title={tx(`いま ${hereName} の周辺`, `지금 ${hereName} 주변`)}
+          sub={tx(
+            'AIのおすすめも迷ったら、近い所から見てみましょう。いま営業中の所だけ表示します。',
+            'AI 추천도 애매하면, 가까운 곳부터 둘러보세요. 지금 영업 중인 곳만 보여요.',
+          )}
+          onClose={onClose}
+        >
+          <Chips items={cats} value={f} onChange={setF} />
+        </SheetHead>
+      }
+    >
+      {list.map((p) => (
+        <NearRow key={p.id} p={p} onAdd={() => onAdd(p)} addLabel={tx('予定に入れる', '일정에 넣기')} onOpen={() => onOpen(p)} />
+      ))}
+    </Sheet>
+  );
+}
+
+/** 장소 직접 찾기 */
+export function SearchSheet({ onAdd, onClose }: { onAdd: (p: NearPlace) => void; onClose: () => void }) {
+  const { tx } = useI18n();
+  const [q, setQ] = useState('');
+  const all = [...NEAR.air, ...NEAR.apsan, ...NEAR.town];
+  const list = all.filter((x) => !q || x.name.ja.includes(q) || x.name.ko.includes(q));
+  return (
+    <Sheet
+      onClose={onClose}
+      head={
+        <SheetHead icon="sparkles-outline" title={tx('場所を直接さがす', '장소 직접 찾기')} onClose={onClose}>
+          <TextInput
+            style={sheetStyles.input}
+            value={q}
+            onChangeText={setQ}
+            placeholder={tx('例:パン、夜景、カフェ', '예: 빵, 야경, 카페')}
+            placeholderTextColor="#9aa3ad"
+          />
+        </SheetHead>
+      }
+    >
+      {list.length ? (
+        list.map((p) => <NearRow key={p.id} p={p} onAdd={() => onAdd(p)} addLabel={tx('予定に入れる', '일정에 넣기')} />)
+      ) : (
+        <Text style={[sheetStyles.sub, { paddingVertical: 12 }]}>
+          {tx('見つかりませんでした。周辺を見てみませんか?', `검색 결과가 없어요. 내 주변을 둘러보는 건 어때요?`)}
+        </Text>
+      )}
+    </Sheet>
+  );
+}
+
+/** 이동 방법 고르기 + 지도 앱으로 길찾기 */
+export function LegSheet({
+  fromName,
+  toName,
+  toKo,
+  leg,
+  chosen,
+  toAirport,
+  onPick,
+  onClose,
+}: {
+  fromName: string;
+  toName: string;
+  toKo: string;
+  leg: Leg;
+  chosen: number;
+  toAirport: boolean;
+  onPick: (i: number, leg: Leg, name: Localized) => void;
+  onClose: () => void;
+}) {
+  const { tx, pick } = useI18n();
+  const opts = modeOptions(leg, toAirport);
+  const [sel, setSel] = useState(chosen);
+  const mode = opts[sel]?.leg.mode ?? leg.mode;
+  const verdict = (t: Tone) => (t === 'g' ? tx('よい', '좋아요') : t === 'y' ? tx('ギリギリ', '빠듯해요') : tx('難しい', '어려워요'));
+  return (
+    <Sheet
+      onClose={onClose}
+      head={
+        <SheetHead
+          icon="navigate-outline"
+          title={tx('移動手段をえらぶ', '이동 방법 고르기')}
+          sub={tx(
+            `${fromName} → ${toName} ・変えるとこの後の時間を再計算します`,
+            `${fromName} → ${toName} · 바꾸면 뒤 일정 시간이 다시 계산돼요`,
+          )}
+          onClose={onClose}
+        />
+      }
+    >
+      {opts.map((m, i) => {
+        const tc = toneColors[m.tone];
+        return (
+          <Pressable
+            key={i}
+            style={[s.mode, sel === i && s.modeOn]}
+            onPress={() => {
+              setSel(i);
+              onPick(i, m.leg, m.name);
+            }}
+          >
+            <Text style={s.modeIc}>{m.emoji}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={s.modeName}>{pick(m.name)}</Text>
+              <Text style={s.modeDesc}>{pick(m.desc)}</Text>
+            </View>
+            <View style={[s.tag, { backgroundColor: tc.bg }]}>
+              <Text style={[s.tagText, { color: tc.fg }]}>{verdict(m.tone)}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
+      <Text style={sheetStyles.section}>{tx('地図アプリで道案内', '지도 앱으로 길찾기')}</Text>
+      <Text style={[sheetStyles.sub, { marginTop: 3 }]}>
+        {tx('目的地と移動手段を入れた状態で開きます。アプリがなければWebで開きます。', '도착지와 이동 방법을 넣은 채로 열려요. 앱이 없으면 웹으로 열려요.')}
+      </Text>
+      <View style={s.navs}>
+        {mapLinks(toKo, mode)
+          .filter((x) => !x.taxiOnly || mode === 'taxi')
+          .map((x) => (
+            <Pressable key={x.name} style={s.nav} onPress={() => Linking.openURL(x.url).catch(() => {})}>
+              <View style={[s.navMark, { backgroundColor: x.color }]}>
+                <Text style={[s.navMarkText, { color: x.fg ?? '#fff' }]}>{x.mark}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.navName}>{x.name}</Text>
+                <Text style={s.navDesc}>{pick(x.desc)}</Text>
+              </View>
+            </Pressable>
+          ))}
+      </View>
+      <Text style={[sheetStyles.sub, { fontSize: 10.5, marginTop: 8 }]}>
+        {tx(
+          '※ Googleマップは韓国では徒歩・車の案内が制限され、公共交通中心の表示になります。所要時間・料金はサンプルです。',
+          '※ 구글 지도는 한국에서 도보·자동차 길안내가 제한돼 대중교통 위주로 보여요. 소요 시간·요금은 시안용 샘플이에요.',
+        )}
+      </Text>
+    </Sheet>
+  );
+}
+
+export interface ShareRow {
+  day: number;
+  time: number;
+  name: Localized;
+  note: Localized;
+}
+
+const APPS: { mark: string; color: string; fg?: string; ja: string; ko: string }[] = [
+  { mark: 'LINE', color: '#06c755', ja: 'LINE', ko: 'LINE' },
+  { mark: 'SMS', color: '#34c759', ja: 'メッセージ', ko: '메시지' },
+  { mark: '@', color: '#2f7cf6', ja: 'メール', ko: '메일' },
+  { mark: 'TALK', color: '#fee500', fg: '#3c1e1e', ja: 'カカオトーク', ko: '카카오톡' },
+  { mark: '⧉', color: '#5b6876', ja: 'リンクをコピー', ko: '링크 복사' },
+];
+
+/** 친구에게 일정 공유하기 → PDF 미리보기 / 받은 친구 화면 */
+export function ShareSheet({
+  rows,
+  view: initialView = 'share',
+  coEdit,
+  setCoEdit,
+  onSend,
+  onJoin,
+  onClose,
+}: {
+  rows: ShareRow[];
+  view?: 'share' | 'pdf' | 'recv';
+  coEdit: boolean;
+  setCoEdit: (on: boolean) => void;
+  onSend: (ch: Localized | null, pdf: boolean) => void;
+  onJoin: () => void;
+  onClose: () => void;
+}) {
+  const { tx, pick } = useI18n();
+  const [view, setView] = useState(initialView);
+  const [pdf, setPdf] = useState(true);
+  const title = pick(TRIP_TITLE);
+  const pdfName = tx('大邱_1泊2日_旅程表.pdf', '대구_1박2일_일정표.pdf');
+  const d1 = rows.filter((r) => r.day === 0);
+  const d2 = rows.filter((r) => r.day === 1);
+  const card = (small?: boolean) => (
+    <View style={s.card}>
+      <View style={[s.cardHero, small && { height: 64 }]}>
+        <Text style={s.cardBrand}>ミチクサ韓国</Text>
+        <Text style={s.cardTitle}>
+          {title}
+          {small ? '' : ` · ${TRIP_DATES[0]}~${TRIP_DATES[1].split('.')[1]}`}
+        </Text>
+      </View>
+      <View style={s.cardBody}>
+        {!small ? (
+          <>
+            <Text style={s.cardLine} numberOfLines={1}>
+              {tx('1日目', '1일차')} {d1.slice(0, 4).map((r) => pick(r.name)).join(' → ')}
+            </Text>
+            <Text style={s.cardLine} numberOfLines={1}>
+              {tx('2日目', '2일차')} {d2.slice(0, 4).map((r) => pick(r.name)).join(' → ')}
+            </Text>
+          </>
+        ) : null}
+        <Text style={s.cardMeta}>
+          {tx(`${rows.length}か所・地元の人152人がおすすめ`, `장소 ${rows.length}곳 · 현지인 추천 152명`)}
+          {small ? '' : tx('・カードを押すとWebで開きます', ' · 카드를 누르면 웹으로 열려요')}
+        </Text>
+      </View>
+    </View>
+  );
+  const pdfRow = (press?: () => void) => (
+    <Pressable style={s.pdfRow} onPress={press} disabled={!press}>
+      <View style={s.pdfIcon}>
+        <Text style={s.pdfIconText}>PDF</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.optTitle}>{pdfName}</Text>
+        <Text style={s.optSub}>{tx('A4 2ページ', 'A4 2쪽')}{press ? tx('・押してプレビュー', ' · 눌러서 미리보기') : ''}</Text>
+      </View>
+    </Pressable>
+  );
+
+  if (view === 'pdf') {
+    const table = (list: ShareRow[]) =>
+      list.map((r, i) => (
+        <View key={i} style={s.tr}>
+          <Text style={s.td1}>{fmt(r.time)}</Text>
+          <Text style={s.td2}>
+            {pick(r.name)} <Text style={{ color: colors.sub }}>· {pick(r.note)}</Text>
+          </Text>
+        </View>
+      ));
+    return (
+      <Sheet
+        onClose={onClose}
+        head={
+          <SheetHead
+            icon="document-text-outline"
+            title={tx('PDFプレビュー', 'PDF 미리보기')}
+            sub={`${pdfName} · ${tx('A4 2ページ', 'A4 2쪽')}`}
+            closeLabel={tx('戻る', '뒤로')}
+            onClose={() => setView('share')}
+          />
+        }
+      >
+        <View style={s.a4}>
+          <Text style={s.a4Title}>
+            {title} · {TRIP_DATES[0]}~{TRIP_DATES[1].split('.')[1]}
+          </Text>
+          <Text style={s.a4Sub}>
+            {tx('ミチクサ韓国・営業時間と移動時間は作成時点のものです', 'ミチクサ韓国 · 영업시간과 이동 시간은 만든 시점 기준이에요')}
+          </Text>
+          <Text style={s.a4Day}>{tx('1日目', '1일차')} {TRIP_DATES[0]}</Text>
+          {table(d1)}
+          <Text style={s.a4Day}>{tx('2日目', '2일차')} {TRIP_DATES[1]}</Text>
+          {table(d2)}
+          <Text style={s.a4Foot}>
+            {tx('地図・予約・リアルタイム案内はアプリで続きが見られます・QR', '지도·예약·실시간 안내는 앱에서 이어서 볼 수 있어요 · QR')}
+          </Text>
+        </View>
+      </Sheet>
+    );
+  }
+
+  if (view === 'recv') {
+    const locks: [string, boolean][] = [
+      [tx('旅程を見る', '일정 보기'), true],
+      [tx('PDF保存', 'PDF 저장'), true],
+      [tx('一緒に編集', '함께 편집'), false],
+      [tx('GPSスタンプ', 'GPS 도장'), false],
+      [tx('AIおすすめ・寄り道', 'AI 추천·들르기'), false],
+      [tx('口コミを書く', '후기 쓰기'), false],
+    ];
+    return (
+      <Sheet
+        onClose={onClose}
+        head={
+          <SheetHead
+            icon="chatbubble-ellipses-outline"
+            title={tx('受け取った友だちの画面', '받은 친구 화면 미리보기')}
+            sub={tx('友だちはLINEでカードとPDFを受け取ります。見るのはすぐ、使うならアプリで。', '친구는 LINE에서 카드와 PDF를 받아요. 보기는 바로, 쓰려면 앱으로.')}
+            onClose={onClose}
+          />
+        }
+      >
+        <View style={s.lchat}>
+          <Text style={s.lchatTag}>LINE</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={s.lav}>
+              <Text style={{ color: '#fff', fontWeight: '900' }}>{tx('ミ', '민')}</Text>
+            </View>
+            <View style={{ flex: 1, gap: 6 }}>
+              <View style={s.lbub}>
+                <Text style={{ fontSize: 13.5, color: colors.navy }}>{tx('今回の大邱の旅程だよ!見てみて', '이번 대구 일정이야! 한번 봐줘')}</Text>
+              </View>
+              {card(true)}
+              {pdf ? pdfRow() : null}
+            </View>
+          </View>
+        </View>
+        <Text style={[sheetStyles.sub, { marginTop: 12, fontSize: 11 }]}>
+          michikusa.app/t/daegu-2d · {tx('Webプレビュー(閲覧のみ)', '웹 미리보기 (보기 전용)')}
+        </Text>
+        <View style={s.locks}>
+          {locks.map(([l, ok]) => (
+            <View key={l} style={[s.lock, ok && s.lockOk]}>
+              <Text style={[s.lockText, ok && { color: '#17673a' }]}>
+                {l} {ok ? '✓' : '🔒'}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <Pressable style={s.getApp} onPress={onJoin}>
+          <Text style={s.getAppText}>{tx('アプリで開いてこの旅程を自分のものに', '앱에서 열고 이 일정 내 것으로 가져오기')}</Text>
+        </Pressable>
+        <Text style={[sheetStyles.sub, { textAlign: 'center', marginTop: 6 }]}>
+          {tx('App Store・Google Play・登録すると友だちの旅程にすぐ参加', 'App Store · Google Play · 가입하면 친구 일정에 바로 합류')}
+        </Text>
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet
+      onClose={onClose}
+      head={
+        <SheetHead
+          icon="share-social-outline"
+          title={tx('友だちに旅程をシェア', '친구에게 일정 공유하기')}
+          sub={tx('受け取る人はアプリがなくてもカードとPDFで見られます。', '받는 사람은 앱이 없어도 카드와 PDF로 볼 수 있어요.')}
+          onClose={onClose}
+        />
+      }
+    >
+      {card()}
+      <View style={s.opt}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.optTitle}>{tx('旅程表PDFも一緒に送る', '일정표 PDF 같이 보내기')}</Text>
+          <Text style={s.optSub}>{tx('日別の時間表・地図・営業時間をPDFに', '날짜별 시간표·지도·영업시간을 PDF로 정리')}</Text>
+        </View>
+        <Switch value={pdf} onValueChange={setPdf} trackColor={{ true: colors.teal, false: '#d5dae0' }} />
+      </View>
+      {pdf ? pdfRow(() => setView('pdf')) : null}
+      <View style={s.opt}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.optTitle}>{tx('友だちも一緒に編集', '친구도 함께 편집')}</Text>
+          <Text style={s.optSub}>
+            {tx('友だちがアプリを入れて招待を受けると一緒に直せます', '친구가 앱을 설치하고 초대를 수락하면 같이 고쳐요')}
+          </Text>
+        </View>
+        <Switch value={coEdit} onValueChange={setCoEdit} trackColor={{ true: colors.teal, false: '#d5dae0' }} />
+      </View>
+      <View style={s.apps}>
+        {APPS.map((a, i) => (
+          <Pressable key={a.mark} style={s.app} onPress={() => onSend(i === 4 ? null : { ja: a.ja, ko: a.ko }, pdf)}>
+            <View style={[s.appIc, { backgroundColor: a.color }]}>
+              <Text style={[s.appMark, { color: a.fg ?? '#fff' }]}>{a.mark}</Text>
+            </View>
+            <Text style={s.appName} numberOfLines={1}>
+              {pick({ ja: a.ja, ko: a.ko })}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </Sheet>
+  );
+}
+
+const s = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  ic: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  rowName: { fontSize: 14.5, fontWeight: '900', color: colors.navy },
+  rowSub: { fontSize: 12, color: colors.sub },
+  mode: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 8,
+  },
+  modeOn: { borderColor: colors.navy, backgroundColor: '#f2f5f8' },
+  modeIc: { fontSize: 22 },
+  modeName: { fontSize: 14, fontWeight: '900', color: colors.navy },
+  modeDesc: { fontSize: 12, color: colors.sub, marginTop: 2 },
+  tag: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+  tagText: { fontSize: 11.5, fontWeight: '900' },
+  navs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  nav: {
+    width: '48%',
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 12,
+    padding: 10,
+  },
+  navMark: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  navMarkText: { fontSize: 13, fontWeight: '900' },
+  navName: { fontSize: 13, fontWeight: '900', color: colors.navy },
+  navDesc: { fontSize: 10.5, color: colors.sub },
+  card: { borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff' },
+  cardHero: { height: 86, backgroundColor: colors.coral, padding: 12, justifyContent: 'flex-end' },
+  cardBrand: { color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '800' },
+  cardTitle: { color: '#fff', fontSize: 16, fontWeight: '900' },
+  cardBody: { padding: 12, gap: 4 },
+  cardLine: { fontSize: 12.5, color: colors.navy },
+  cardMeta: { fontSize: 11, color: colors.sub, marginTop: 2 },
+  opt: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: colors.bg,
+  },
+  optTitle: { fontSize: 13.5, fontWeight: '900', color: colors.navy },
+  optSub: { fontSize: 11.5, color: colors.sub, marginTop: 2 },
+  pdfRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 8,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: '#fff',
+  },
+  pdfIcon: { width: 36, height: 44, borderRadius: 6, backgroundColor: '#d9342b', alignItems: 'center', justifyContent: 'center' },
+  pdfIconText: { color: '#fff', fontSize: 10, fontWeight: '900' },
+  apps: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
+  app: { alignItems: 'center', gap: 5, width: '19%' },
+  appIc: { width: 50, height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  appMark: { fontSize: 12, fontWeight: '900' },
+  appName: { fontSize: 10.5, color: colors.navy, fontWeight: '700' },
+  a4: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: 16, gap: 4 },
+  a4Title: { fontSize: 16, fontWeight: '900', color: colors.navy },
+  a4Sub: { fontSize: 10.5, color: colors.sub },
+  a4Day: { fontSize: 12, fontWeight: '900', color: colors.coral, marginTop: 10 },
+  tr: { flexDirection: 'row', gap: 8, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: '#eef0f2' },
+  td1: { width: 44, fontSize: 11.5, fontWeight: '800', color: colors.navy, fontVariant: ['tabular-nums'] },
+  td2: { flex: 1, fontSize: 11.5, color: colors.navy },
+  a4Foot: { marginTop: 10, padding: 8, backgroundColor: colors.bg, borderRadius: 6, fontSize: 11, color: colors.navy },
+  lchat: { backgroundColor: '#8cabd9', borderRadius: 16, padding: 12, gap: 8 },
+  lchatTag: { alignSelf: 'center', fontSize: 10.5, fontWeight: '800', color: '#fff' },
+  lav: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.coral, alignItems: 'center', justifyContent: 'center' },
+  lbub: { alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  locks: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  lock: { borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 10, paddingVertical: 5 },
+  lockOk: { backgroundColor: '#e3f4ea' },
+  lockText: { fontSize: 11.5, fontWeight: '800', color: colors.sub },
+  getApp: { marginTop: 14, backgroundColor: colors.coral, borderRadius: 999, paddingVertical: 15, alignItems: 'center' },
+  getAppText: { color: '#fff', fontSize: 14, fontWeight: '900' },
+});

@@ -1,35 +1,39 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { StopContent } from '../data/daegu';
 import { fmt, type TimelineStop } from '../engine';
 import { useI18n } from '../i18n';
 import { colors, feasibilityColors, kindColors, kindIcons, mediaMarks, modeEmoji } from './theme';
 
-/** 네이버 지도에서 장소 검색 (지도·길찾기는 앱 안에서 만들지 않고 넘겨요) */
-function openMap(name: string) {
-  Linking.openURL(`https://map.naver.com/p/search/${encodeURIComponent(name)}`).catch(() => {});
-}
-
-/** 이동 줄 (이전 블록 → 이 블록). 신호등 색 + 길찾기. */
-export function LegRow({ item, content }: { item: TimelineStop; content: StopContent }) {
+/** 이동 줄 (이 블록 → 다음 블록). 누르면 "이동 방법 고르기" 시트. */
+export function LegRow({
+  item,
+  done,
+  onPress,
+}: {
+  item: TimelineStop;
+  done: boolean;
+  onPress: () => void;
+}) {
   const { t } = useI18n();
-  if (!item.legIn || item.status === 'skipped') return null;
+  if (!item.legIn) return null;
   const c = feasibilityColors[item.legIn.feasibility];
   const { leg } = item.legIn;
   return (
     <View style={styles.legRow}>
       <View style={styles.legBar} />
-      <View style={[styles.legChip, { backgroundColor: c.bg }]}>
+      <Pressable style={[styles.legChip, { backgroundColor: c.bg }]} onPress={onPress} hitSlop={4}>
         <Text style={[styles.legText, { color: c.fg }]} numberOfLines={1}>
           {modeEmoji[leg.mode]} {t('legAbout', { mode: t(leg.mode), n: leg.minutes })}
         </Text>
-      </View>
-      {item.status === 'upcoming' ? (
-        <Pressable style={styles.routeBtn} onPress={() => openMap(content.name.ko)} hitSlop={6}>
-          <Text style={styles.routeText}>{t('route')}</Text>
-        </Pressable>
-      ) : null}
+        {!done ? (
+          <View style={styles.routeBtn}>
+            <Text style={styles.routeText}>{t('route')}</Text>
+          </View>
+        ) : null}
+      </Pressable>
     </View>
   );
 }
@@ -38,8 +42,15 @@ interface Props {
   item: TimelineStop;
   content: StopContent;
   date: string;
-  isNext: boolean;
-  onToggleSkip: () => void;
+  status: 'done' | 'current' | 'upcoming';
+  /** 이동 중 (도착하면 자동 확인) */
+  moving?: boolean;
+  /** 방금 도장이 찍힌 카드 */
+  popped?: boolean;
+  /** 방금 추가된 카드 */
+  flash?: boolean;
+  /** 들르기로 끼워 넣은 카드 (들여쓰기 + 점선) */
+  branch?: boolean;
   /** 장소 이름을 누르면 세부창 */
   onOpen: () => void;
 }
@@ -76,105 +87,134 @@ export function Evidence({ ev }: { ev: NonNullable<StopContent['evidence']> }) {
   );
 }
 
-export function StopCard({ item, content, date, isNext, onToggleSkip, onOpen }: Props) {
-  const { t, pick } = useI18n();
-  const { stop, status } = item;
+export function StopCard({ item, content, date, status, moving, popped, flash, branch, onOpen }: Props) {
+  const { t, pick, tx } = useI18n();
+  const { stop } = item;
   const done = status === 'done';
-  const skipped = status === 'skipped';
   const current = status === 'current';
-  const past = done || skipped;
+  const past = done;
   const fc = feasibilityColors[item.feasibility];
   const ev = content.evidence;
 
+  // 도장 쾅 (scale 2.6 → 1) + 카드 흔들림
+  const pop = useRef(new Animated.Value(popped ? 0 : 1)).current;
+  const shake = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!popped) return;
+    pop.setValue(0);
+    Animated.timing(pop, { toValue: 1, duration: 450, easing: Easing.bezier(0.2, 1.6, 0.4, 1), useNativeDriver: true }).start();
+    Animated.sequence([
+      Animated.delay(300),
+      Animated.timing(shake, { toValue: 1, duration: 60, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: -1, duration: 60, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: 0, duration: 60, useNativeDriver: true }),
+    ]).start();
+  }, [popped, pop, shake]);
+  // 방금 추가: 코랄 테두리가 퍼졌다 사라짐
+  const fl = useRef(new Animated.Value(flash ? 0 : 1)).current;
+  useEffect(() => {
+    if (!flash) return;
+    fl.setValue(0);
+    Animated.timing(fl, { toValue: 1, duration: 1600, useNativeDriver: true }).start();
+  }, [flash, fl]);
+  const rot = ((pick(content.name).length * 37) % 24) - 12;
+
   return (
-    <View style={[styles.card, current && styles.cardCurrent]}>
-      <View style={[styles.main, past && styles.mainPast]}>
-        <View style={[styles.icon, { backgroundColor: past ? '#8b9096' : kindColors[stop.kind] }]}>
-          <Ionicons name={kindIcons[stop.kind]} size={22} color="#fff" />
-        </View>
+    <View style={branch ? styles.branchWrap : undefined}>
+      {branch ? <View style={styles.branchLine} /> : null}
+      <Animated.View
+        style={[
+          styles.card,
+          current && styles.cardCurrent,
+          flash && styles.cardFlash,
+          {
+            transform: [
+              { translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-3, 3] }) },
+              { scale: fl.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0.96, 1.01, 1] }) },
+            ],
+          },
+        ]}
+      >
+        <View style={[styles.main, past && styles.mainPast]}>
+          <View style={[styles.icon, { backgroundColor: past ? '#8b9096' : kindColors[stop.kind] }]}>
+            <Ionicons name={kindIcons[stop.kind]} size={22} color="#fff" />
+          </View>
 
-        <View style={styles.timeCol}>
-          <Text style={[styles.time, past && styles.textPast]} numberOfLines={1}>
-            {fmt(item.start)}
-          </Text>
-          {item.deltaVsPlan !== 0 && !past ? (
-            <Text
-              numberOfLines={1}
-              style={[styles.delta, { color: item.deltaVsPlan > 0 ? '#a12a1e' : '#17673a' }]}
-            >
-              {item.deltaVsPlan > 0 ? '+' : '−'}
-              {t('min', { n: Math.abs(item.deltaVsPlan) })}
+          <View style={styles.timeCol}>
+            <Text style={[styles.time, past && styles.textPast]} numberOfLines={1}>
+              {fmt(item.start)}
             </Text>
-          ) : null}
-        </View>
-
-        <View style={[styles.body, done && styles.bodyWithStamp]}>
-          {current ? (
-            <View style={styles.herePill}>
-              <Text style={styles.herePillText}>{t('nowHere')}</Text>
-            </View>
-          ) : null}
-          <Text
-            style={[styles.name, past && styles.namePast]}
-            numberOfLines={past ? 1 : 2}
-            onPress={onOpen}
-            suppressHighlighting
-          >
-            {pick(content.name)}
-          </Text>
-          <Text style={[styles.note, past && styles.textPast]} numberOfLines={past ? 1 : 2}>
-            {pick(content.note)}
-            {content.rating && !past ? (
-              <Text>
-                {'  ·  '}
-                <Text style={styles.star}>★ </Text>
-                <Text style={styles.score}>{content.rating.score.toFixed(1)}</Text>
-                <Text style={styles.count}> ({content.rating.count})</Text>
+            {branch ? <Text style={styles.branchTag}>{tx('寄り道', '들르기')}</Text> : null}
+            {item.deltaVsPlan !== 0 && !past ? (
+              <Text numberOfLines={1} style={[styles.delta, { color: item.deltaVsPlan > 0 ? '#a12a1e' : '#17673a' }]}>
+                {item.deltaVsPlan > 0 ? '+' : '−'}
+                {t('min', { n: Math.abs(item.deltaVsPlan) })}
               </Text>
             ) : null}
-          </Text>
-
-          {ev && !past ? <Evidence ev={ev} /> : null}
-
-          {!past && item.issues.length > 0 ? (
-            <View style={[styles.issue, { backgroundColor: fc.bg }]}>
-              {item.issues.map((i) => (
-                <Text key={i.code} style={[styles.issueText, { color: fc.fg }]}>
-                  {t(i.code, { n: i.minutes })}
-                </Text>
-              ))}
-            </View>
-          ) : null}
-
-          {isNext || skipped ? (
-            <Pressable onPress={onToggleSkip} hitSlop={8} style={styles.skipBtn}>
-              <Text style={styles.skipText}>{skipped ? t('undoSkip') : t('skip')}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-
-        {done ? (
-          <View style={[styles.stamp, { borderColor: content.stampColor }]}>
-            <View style={[styles.stampInner, { borderColor: content.stampColor }]}>
-              <Text
-                style={[styles.stampText, { color: content.stampColor, fontSize: pick(content.stamp).length > 4 ? 10 : 13 }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {pick(content.stamp)}
-              </Text>
-              <Text style={[styles.stampDate, { color: content.stampColor }]}>{date}</Text>
-            </View>
           </View>
-        ) : null}
-      </View>
 
-      {done ? (
-        <View style={styles.reviewRow}>
-          <Text style={styles.reviewCount}>{t('reviews', { n: 0 })}</Text>
-          <Text style={styles.reviewLink}>{t('reviewWrite')}</Text>
+          <View style={[styles.body, done && styles.bodyWithStamp]}>
+            {current ? (
+              <View style={[styles.herePill, moving && styles.movingPill]}>
+                <Text style={[styles.herePillText, moving && { color: '#7a5400' }]}>
+                  {moving ? tx('移動中・着いたら自動で確認', '이동 중 · 도착하면 자동 확인') : t('nowHere')}
+                </Text>
+              </View>
+            ) : null}
+            <Text style={[styles.name, past && styles.namePast]} numberOfLines={past ? 1 : 2} onPress={onOpen} suppressHighlighting>
+              {pick(content.name)}
+              {flash ? <Text style={styles.flashTag}> {tx(' いま追加 ', ' 방금 추가 ')} </Text> : null}
+            </Text>
+            <Text style={[styles.note, past && styles.textPast]} numberOfLines={past ? 1 : 2}>
+              {pick(content.note)}
+              {content.rating && !past ? (
+                <Text>
+                  {'  ·  '}
+                  <Text style={styles.star}>★ </Text>
+                  <Text style={styles.score}>{content.rating.score.toFixed(1)}</Text>
+                  <Text style={styles.count}> ({content.rating.count})</Text>
+                </Text>
+              ) : null}
+            </Text>
+
+            {ev && !past ? <Evidence ev={ev} /> : null}
+
+            {!past && item.issues.length > 0 ? (
+              <View style={[styles.issue, { backgroundColor: fc.bg }]}>
+                {item.issues.map((i) => (
+                  <Text key={i.code} style={[styles.issueText, { color: fc.fg }]}>
+                    {t(i.code, { n: i.minutes })}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+          </View>
+
+          {done ? (
+            <Animated.View
+              style={[
+                styles.stamp,
+                {
+                  borderColor: content.stampColor,
+                  opacity: pop,
+                  transform: [{ rotate: `${rot}deg` }, { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [2.6, 1] }) }],
+                },
+              ]}
+            >
+              <View style={[styles.stampInner, { borderColor: content.stampColor }]}>
+                <Text
+                  style={[styles.stampText, { color: content.stampColor, fontSize: pick(content.stamp).length > 4 ? 9.5 : pick(content.stamp).length > 3 ? 11.5 : 13 }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {pick(content.stamp)}
+                </Text>
+                <Text style={[styles.stampDate, { color: content.stampColor }]}>{date}</Text>
+              </View>
+            </Animated.View>
+          ) : null}
         </View>
-      ) : null}
+      </Animated.View>
     </View>
   );
 }
@@ -257,8 +297,24 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     borderWidth: 2.5,
     padding: 3,
-    transform: [{ rotate: '-10deg' }],
   },
+  cardFlash: { borderColor: colors.coral },
+  flashTag: { fontSize: 10, fontWeight: '900', color: '#fff', backgroundColor: colors.coral },
+  movingPill: { backgroundColor: '#fdf1d6' },
+  branchWrap: { paddingLeft: 22 },
+  branchLine: {
+    position: 'absolute',
+    left: 8,
+    top: -12,
+    width: 14,
+    height: 40,
+    borderLeftWidth: 2,
+    borderBottomWidth: 2,
+    borderColor: colors.coral,
+    borderStyle: 'dashed',
+    borderBottomLeftRadius: 10,
+  },
+  branchTag: { fontSize: 9, fontWeight: '900', color: colors.coral, marginTop: 1 },
   stampInner: {
     flex: 1,
     borderRadius: 30,
@@ -280,9 +336,9 @@ const styles = StyleSheet.create({
   },
   reviewCount: { fontSize: 12, fontWeight: '700', color: colors.sub },
   reviewLink: { fontSize: 12, fontWeight: '800', color: colors.teal },
-  legRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 50, height: 40 },
+  legRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 30, height: 42 },
   legBar: { width: 2, height: 18, borderRadius: 1, backgroundColor: '#c9ced4', marginRight: 4 },
-  legChip: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  legChip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, paddingLeft: 10, paddingRight: 4, paddingVertical: 4 },
   legText: { fontSize: 12, fontWeight: '800' },
   routeBtn: { backgroundColor: colors.naver, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4 },
   routeText: { fontSize: 12, fontWeight: '800', color: '#fff' },
