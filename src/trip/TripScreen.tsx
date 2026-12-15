@@ -95,6 +95,7 @@ export function TripScreen() {
   const [legPick, setLegPick] = useState<Record<string, number>>({});
   const [rv, setRv] = useState<ReviewState>({ open: {}, votes: {}, mine: {} });
   const [mapOpen, setMapOpen] = useState(false);
+  const [headerH, setHeaderH] = useState(100);
 
   const note = useCallback((ja: string, ko: string) => trip.emit({ type: 'snack', text: { ja, ko } }), [trip]);
 
@@ -341,7 +342,7 @@ export function TripScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
-      <SafeAreaView edges={['top']} style={styles.headerWrap}>
+      <SafeAreaView edges={['top']} style={styles.headerWrap} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
         <View style={styles.bar}>
           <Image source={require('../../assets/brand/wordmark.png')} style={styles.brand} resizeMode="contain" accessibilityLabel="ミチクサ韓国" />
           <Pressable style={styles.dateCap} onPress={() => setMenu((m) => (m === 'days' ? null : 'days'))}>
@@ -461,24 +462,6 @@ export function TripScreen() {
           </Pressable>
         ) : null}
 
-        {mapOpen ? (
-          <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: mapX }] }]}>
-            <MapOverlay
-              stops={shownDay < 2 ? trip.plans[shownDay].stops : []}
-              contentOf={trip.contentOf}
-              curIndex={shownDay === trip.d ? (trip.finished ? trip.plans[trip.d].stops.length : trip.i) : shownDay < trip.d ? 999 : -1}
-              moving={live && !trip.here}
-              isToday={live && !trip.finished}
-              onClose={closeMap}
-              onRoute={() => {
-                const st = trip.plans[trip.d].stops;
-                const from = !trip.here ? st[trip.i - 1] : st[trip.i];
-                if (from?.legToNext) setSheet({ type: 'leg', id: from.id });
-                else note('地図アプリで道案内を開きます', '지도 앱으로 길찾기를 열어요');
-              }}
-            />
-          </Animated.View>
-        ) : null}
       </View>
 
       <SafeAreaView edges={['bottom']} style={styles.foot}>
@@ -513,6 +496,26 @@ export function TripScreen() {
           </Pressable>
         </View>
       </SafeAreaView>
+
+      {/* 지도: 아래 버튼까지 덮어서 지도에서는 메인 버튼이 안 눌려요 */}
+        {mapOpen ? (
+          <Animated.View style={[styles.mapLayer, { top: headerH, transform: [{ translateX: mapX }] }]}>
+            <MapOverlay
+              stops={shownDay < 2 ? trip.plans[shownDay].stops : []}
+              contentOf={trip.contentOf}
+              curIndex={shownDay === trip.d ? (trip.finished ? trip.plans[trip.d].stops.length : trip.i) : shownDay < trip.d ? 999 : -1}
+              moving={live && !trip.here}
+              isToday={live && !trip.finished}
+              onClose={closeMap}
+              onRoute={() => {
+                const st = trip.plans[trip.d].stops;
+                const from = !trip.here ? st[trip.i - 1] : st[trip.i];
+                if (from?.legToNext) setSheet({ type: 'leg', id: from.id });
+                else note('地図アプリで道案内を開きます', '지도 앱으로 길찾기를 열어요');
+              }}
+            />
+          </Animated.View>
+        ) : null}
 
       {/* 메뉴 */}
       {menu === 'br' || menu === 'acc' ? <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenu(null)} /> : null}
@@ -951,6 +954,7 @@ const styles = StyleSheet.create({
   stampPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#fde7e2', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
   stampPillText: { fontSize: 12, fontWeight: '800', color: colors.coral },
   sample: { fontSize: 11, color: colors.sub, marginTop: 18, lineHeight: 16 },
+  mapLayer: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 5 },
   edgeHint: {
     position: 'absolute',
     right: 0,

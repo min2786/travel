@@ -5,6 +5,7 @@
  * 실제 앱에서는 Mapbox/MapLibre 파스텔 스타일 + 명소 일러스트로 바꿀 예정이에요.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Animated, PanResponder, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Line, Path, Pattern, Rect, Text as SvgText } from 'react-native-svg';
 
@@ -174,6 +175,7 @@ export function MapOverlay({
   onRoute: () => void;
 }) {
   const { pick, tx, lang } = useI18n();
+  const insets = useSafeAreaInsets();
   const [size, setSize] = useState({ w: 393, h: 600 });
   const [mv, setMv] = useState(0);
   const tX = useRef(new Animated.Value(0)).current;
@@ -431,7 +433,7 @@ export function MapOverlay({
       </View>
 
       {cur ? (
-        <View style={m.card}>
+        <View style={[m.card, { bottom: insets.bottom + 14 }]}>
           <View style={m.cardRow}>
             <View style={[m.k, moving && { backgroundColor: '#f2b632' }]}>
               <Text style={m.kText}>{moving ? tx('移動中', '이동 중') : tx('いまここ', '지금 여기')}</Text>
