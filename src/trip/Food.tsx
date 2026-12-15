@@ -159,7 +159,7 @@ export function FoodCard({ st, onOpen }: { st: FoodState; onOpen: () => void }) 
           <Text style={f.pillLabel}>{tx('次のコース', '다음 코스')}</Text>
         </View>
         <View style={f.pillDiv} />
-        <Text style={f.pillText} numberOfLines={2}>
+        <Text style={f.pillText} numberOfLines={1} ellipsizeMode="tail">
           {st.next ? (
             <>
               <Text style={{ fontWeight: '900' }}>{pick(FOODS[st.next.i].short)}</Text>
@@ -306,19 +306,33 @@ const f = StyleSheet.create({
   fill: { height: '100%', backgroundColor: '#FC573F', borderRadius: 4 },
   more: { color: '#fff', fontSize: 11.5, fontWeight: '800' },
   dishes: { gap: 8, paddingTop: 8, paddingBottom: 4, paddingRight: 4, paddingLeft: 2 },
-  dish: { width: 58, height: 72, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  dish: {
+    width: 58,
+    height: 60,
+    borderRadius: 13,
+    paddingTop: 4,
+    paddingHorizontal: 2,
+    paddingBottom: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
   dEat: { backgroundColor: '#fff' },
   dNext: {
     backgroundColor: '#fff4f1',
     borderWidth: 2.5,
     borderColor: '#FC573F',
+    // 테두리 두께만큼 안쪽 여백을 줄여 다른 카드와 그림·글씨 위치를 맞춰요
+    paddingTop: 1.5,
+    paddingBottom: 1.5,
+    paddingHorizontal: 0,
     boxShadow: '0 0 10px rgba(252,87,63,0.65)',
   },
   dLock: { backgroundColor: 'rgba(255,255,255,0.14)' },
-  dImg: { width: 46, height: 46, borderRadius: 10 },
+  dImg: { width: 38, height: 38, borderRadius: 9 },
   off: { opacity: 0.35, filter: 'grayscale(1)' },
   lock: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  dName: { fontSize: 10, fontWeight: '900', color: '#102F5A' },
+  dName: { fontSize: 9.5, lineHeight: 12, fontWeight: '900', color: '#102F5A' },
   check: {
     position: 'absolute',
     top: -5,
@@ -336,9 +350,9 @@ const f = StyleSheet.create({
   sparkBar: { width: 2, height: 5, borderRadius: 1, backgroundColor: '#FC573F' },
   pill: {
     backgroundColor: '#fff',
-    borderRadius: 16,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
+    borderRadius: 12,
+    paddingVertical: 6,
+    paddingHorizontal: 11,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
@@ -346,7 +360,7 @@ const f = StyleSheet.create({
   pillL: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   pillLabel: { color: colors.coral, fontWeight: '900', fontSize: 12 },
   pillDiv: { width: 1, height: 26, backgroundColor: '#e3e6ea' },
-  pillText: { flex: 1, fontSize: 11.5, lineHeight: 16, color: colors.navy },
+  pillText: { flex: 1, minWidth: 0, fontSize: 11.5, lineHeight: 15, color: colors.navy },
   pillCh: { color: '#9aa4ae', fontSize: 16 },
   sg: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, paddingTop: 6, paddingBottom: 10 },
   sc: { width: '33.33%', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
