@@ -362,13 +362,20 @@ export function TripScreen() {
             <Ionicons name="git-branch-outline" size={21} color={menu === 'br' ? '#fff' : colors.coral} />
           </Pressable>
           <Pressable
-            style={[styles.accBtn, trip.user && { borderStyle: 'solid', borderColor: providerColor[trip.user as Provider], backgroundColor: providerColor[trip.user as Provider] }]}
+            style={[styles.accBtn, trip.user && { borderWidth: 0, backgroundColor: '#e8784f' }]}
             onPress={() => {
               setMenu((m) => (m === 'acc' ? null : 'acc'));
             }}
             accessibilityLabel={t('account')}
           >
-            {trip.user ? <Text style={styles.accIn}>{tx('ユ', '유')}</Text> : <Ionicons name="person-outline" size={18} color={colors.navy} />}
+            {trip.user ? (
+              <>
+                <Text style={styles.accIn}>{tx('ユ', '유')}</Text>
+                <View style={[styles.acDot, { width: 11, height: 11, right: -2, bottom: -2, backgroundColor: providerColor[trip.user as Provider] }]} />
+              </>
+            ) : (
+              <Ionicons name="person-outline" size={18} color={colors.navy} />
+            )}
           </Pressable>
         </View>
         {menu === 'days' ? (
@@ -549,63 +556,34 @@ export function TripScreen() {
       ) : null}
       {menu === 'acc' ? (
         <SafeAreaView edges={['top']} style={styles.menuWrap} pointerEvents="box-none">
-          <View style={styles.menu}>
-            {trip.user ? (
-              <Text style={styles.menuHead}>{tx(`${trip.user}でログイン中`, `${trip.user}(으)로 로그인 중`)}</Text>
-            ) : (
-              <Pressable
-                style={[styles.brItem, styles.loginItem]}
-                onPress={() => {
-                  setMenu(null);
-                  setLogin(tx('ログインすると友だちへの旅程シェア、パスポートのスタンプ、旅程の保存が使えます。', '로그인하면 친구에게 일정 공유, 여권 도장, 일정 저장을 쓸 수 있어요.'));
-                }}
-              >
-                <Ionicons name="log-in-outline" size={18} color="#fff" />
-                <Text style={[styles.menuItemText, { flex: 1, color: '#fff' }]}>{tx('ログイン・新規登録', '로그인 · 가입')}</Text>
-              </Pressable>
-            )}
-            <Pressable
-              style={styles.brItem}
-              onPress={() => {
-                setMenu(null);
-                needLogin(tx('旅程をシェアするにはログインが必要です。', '일정을 공유하려면 로그인이 필요해요.'), () => setSheet({ type: 'share' }));
-              }}
-            >
-              <Ionicons name="share-social-outline" size={18} color={colors.navy} />
-              <Text style={[styles.menuItemText, { flex: 1 }]}>{t('shareTrip')}</Text>
-            </Pressable>
-            <Pressable
-              style={styles.brItem}
-              onPress={() => {
-                setMenu(null);
-                needLogin(tx('パスポートのスタンプを残すにはログインが必要です。', '여권 도장을 남기려면 로그인이 필요해요.'), () => trip.setPassport(true));
-              }}
-            >
-              <Ionicons name="ribbon-outline" size={18} color={colors.navy} />
-              <Text style={[styles.menuItemText, { flex: 1 }]}>{tx('わたしのパスポート', '내 여권 도장')}</Text>
-            </Pressable>
-            <Text style={styles.menuHead}>{t('language')}</Text>
-            <View style={styles.langRow}>
-              {(['ja', 'ko'] as const).map((l) => (
-                <Pressable key={l} style={[styles.langBtn, lang === l && styles.langOn]} onPress={() => { setLang(l); setMenu(null); }}>
-                  <Text style={[styles.langText, lang === l && styles.langTextOn]}>{l === 'ja' ? '日本語' : '한국어'}</Text>
-                </Pressable>
-              ))}
-            </View>
-            {trip.user ? (
-              <Pressable
-                style={[styles.brItem, { borderBottomWidth: 0 }]}
-                onPress={() => {
-                  setMenu(null);
-                  trip.setUser(null);
-                  note('ログアウトしました', '로그아웃했어요');
-                }}
-              >
-                <Ionicons name="log-out-outline" size={18} color={colors.sub} />
-                <Text style={[styles.menuItemText, { flex: 1, color: colors.sub }]}>{tx('ログアウト', '로그아웃')}</Text>
-              </Pressable>
-            ) : null}
-          </View>
+          <AccountMenu
+            user={trip.user as Provider | null}
+            stamps={trip.stampCount}
+            total={trip.plans.reduce((n, p) => n + p.stops.length, 0)}
+            lang={lang}
+            setLang={setLang}
+            onLogin={() => {
+              setMenu(null);
+              setLogin(tx('ログインすると友だちへの旅程シェア、パスポートのスタンプ、旅程の保存が使えます。', '로그인하면 친구에게 일정 공유, 여권 도장, 일정 저장을 쓸 수 있어요.'));
+            }}
+            onPassport={() => {
+              setMenu(null);
+              needLogin(tx('パスポートのスタンプを残すにはログインが必要です。', '여권 도장을 남기려면 로그인이 필요해요.'), () => trip.setPassport(true));
+            }}
+            onShare={() => {
+              setMenu(null);
+              needLogin(tx('旅程をシェアするにはログインが必要です。', '일정을 공유하려면 로그인이 필요해요.'), () => setSheet({ type: 'share' }));
+            }}
+            onSettings={() => {
+              setMenu(null);
+              note('設定画面は次のステップで作ります(キャンバスの「詳細設定」案)', '설정 화면은 다음 단계에서 만들어요 (캔버스 "세부 설정" 시안)');
+            }}
+            onLogout={() => {
+              setMenu(null);
+              trip.setUser(null);
+              note('ログアウトしました', '로그아웃했어요');
+            }}
+          />
         </SafeAreaView>
       ) : null}
 
@@ -752,6 +730,103 @@ export function TripScreen() {
   );
 }
 
+/** 사람 아이콘 메뉴 (B안 프로필 카드, 민 2026-12-15 확정) */
+function AccountMenu({
+  user,
+  stamps,
+  total,
+  lang,
+  setLang,
+  onLogin,
+  onPassport,
+  onShare,
+  onSettings,
+  onLogout,
+}: {
+  user: Provider | null;
+  stamps: number;
+  total: number;
+  lang: 'ja' | 'ko';
+  setLang: (l: 'ja' | 'ko') => void;
+  onLogin: () => void;
+  onPassport: () => void;
+  onShare: () => void;
+  onSettings: () => void;
+  onLogout: () => void;
+}) {
+  const { tx } = useI18n();
+  const [langOpen, setLangOpen] = useState(false);
+  const left = total - stamps;
+  return (
+    <View style={[styles.menu, { width: 272, padding: 12, gap: 10 }]}>
+      <View style={styles.acP}>
+        <View style={styles.acAv}>
+          <Text style={styles.acAvText}>{user ? tx('ユ', '유') : '?'}</Text>
+          {user ? <View style={[styles.acDot, { backgroundColor: providerColor[user] }]} /> : null}
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.acName}>{user ? tx('ユイさん', '유이 님') : tx('ゲスト', '게스트')}</Text>
+          {user ? (
+            <Text style={styles.acBy}>
+              <Text style={{ color: providerColor[user], fontWeight: '900' }}>{user === 'mail' ? tx('メール', '메일') : user}</Text>
+              {tx('でログイン', '(으)로 로그인')}
+            </Text>
+          ) : (
+            <Pressable onPress={onLogin} hitSlop={6}>
+              <Text style={[styles.acBy, { color: colors.coral, fontWeight: '900' }]}>{tx('ログイン・新規登録 ›', '로그인 · 가입 ›')}</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+      <Pressable style={styles.acPass} onPress={onPassport}>
+        <View style={styles.acPt}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Ionicons name="checkmark-circle-outline" size={15} color="#fff" />
+            <Text style={styles.acPtText}>
+              {tx('パスポートのスタンプ', '여권 도장')} {stamps} / {total}
+            </Text>
+          </View>
+          <Text style={styles.acPtMore}>{tx('見る ›', '보기 ›')}</Text>
+        </View>
+        <View style={styles.acBar}>
+          <View style={[styles.acBarFill, { width: `${total ? Math.round((stamps / total) * 100) : 0}%` }]} />
+        </View>
+        <Text style={styles.acNx}>
+          {left <= 0 ? tx('スタンプをぜんぶ集めました!', '모든 도장을 모았어요!') : tx(`あと${left}個で称号「大邱マスター」`, `${left}개 더 모으면 칭호 「대구 마스터」`)}
+        </Text>
+      </Pressable>
+      <View style={styles.acG}>
+        {(
+          [
+            ['share', 'share-social-outline', tx('旅程シェア', '일정 공유'), onShare],
+            ['lang', 'globe-outline', tx('言語', '언어'), () => setLangOpen((o) => !o)],
+            ['set', 'settings-outline', tx('設定', '설정'), onSettings],
+          ] as const
+        ).map(([k, icon, label, fn]) => (
+          <Pressable key={k} style={[styles.acGb, k === 'lang' && langOpen && { backgroundColor: '#e6ebf0' }]} onPress={fn}>
+            <Ionicons name={icon} size={20} color={k === 'share' ? colors.coral : colors.navy} />
+            <Text style={styles.acGt}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {langOpen ? (
+        <View style={styles.langRow}>
+          {(['ja', 'ko'] as const).map((l) => (
+            <Pressable key={l} style={[styles.langBtn, lang === l && styles.langOn]} onPress={() => setLang(l)}>
+              <Text style={[styles.langText, lang === l && styles.langTextOn]}>{l === 'ja' ? '日本語' : '한국어'}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {user ? (
+        <Pressable onPress={onLogout} style={{ alignSelf: 'center', padding: 4 }}>
+          <Text style={styles.acOut}>{tx('ログアウト', '로그아웃')}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 function NowPanel({ trip }: { trip: ReturnType<typeof useTrip> }) {
   const { t, pick } = useI18n();
   const cur = trip.cur!;
@@ -835,7 +910,23 @@ const styles = StyleSheet.create({
   menuWrap: { position: 'absolute', top: 48, right: 12, left: 12, zIndex: 10, alignItems: 'flex-end' },
   menu: { width: 240, backgroundColor: '#fff', borderRadius: 18, padding: 10, gap: 6, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
   brItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line, minHeight: 48 },
-  loginItem: { backgroundColor: colors.coral, borderRadius: 12, borderBottomWidth: 0 },
+  acP: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4, paddingVertical: 2 },
+  acAv: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#ffe3d8', alignItems: 'center', justifyContent: 'center' },
+  acAvText: { color: colors.coral, fontWeight: '900', fontSize: 18 },
+  acDot: { position: 'absolute', right: -1, bottom: -1, width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: '#fff' },
+  acName: { fontSize: 16, fontWeight: '900', color: colors.navy },
+  acBy: { fontSize: 11, color: colors.sub },
+  acPass: { backgroundColor: colors.navy, borderRadius: 16, padding: 12, gap: 6 },
+  acPt: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  acPtText: { color: '#fff', fontSize: 13, fontWeight: '900' },
+  acPtMore: { color: 'rgba(255,255,255,0.8)', fontSize: 11 },
+  acBar: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
+  acBarFill: { height: '100%', backgroundColor: '#ffb4a3', borderRadius: 3 },
+  acNx: { color: 'rgba(255,255,255,0.85)', fontSize: 10.5 },
+  acG: { flexDirection: 'row', gap: 6 },
+  acGb: { flex: 1, alignItems: 'center', gap: 5, paddingVertical: 10, borderRadius: 14, backgroundColor: '#f2f4f6' },
+  acGt: { fontSize: 11.5, fontWeight: '900', color: colors.navy },
+  acOut: { fontSize: 12, color: colors.sub },
   menuItemText: { fontSize: 14, fontWeight: '800', color: colors.navy },
   menuItemSub: { fontSize: 11, color: colors.sub },
   menuHead: { fontSize: 12, fontWeight: '800', color: colors.sub, paddingHorizontal: 8, paddingTop: 4 },
