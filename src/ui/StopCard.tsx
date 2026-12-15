@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { StopContent } from '../data/daegu';
@@ -53,6 +53,8 @@ interface Props {
   branch?: boolean;
   /** 장소 이름을 누르면 세부창 */
   onOpen: () => void;
+  /** 카드 테두리 안 아래쪽에 붙는 내용 (여행자 후기) */
+  footer?: ReactNode;
 }
 
 /** 에디터 픽 + 현지인 추천 아바타 + 언급 매체 */
@@ -87,7 +89,7 @@ export function Evidence({ ev }: { ev: NonNullable<StopContent['evidence']> }) {
   );
 }
 
-export function StopCard({ item, content, date, status, moving, popped, flash, branch, onOpen }: Props) {
+export function StopCard({ item, content, date, status, moving, popped, flash, branch, onOpen, footer }: Props) {
   const { t, pick, tx } = useI18n();
   const { stop } = item;
   const done = status === 'done';
@@ -214,6 +216,7 @@ export function StopCard({ item, content, date, status, moving, popped, flash, b
             </Animated.View>
           ) : null}
         </View>
+        {footer}
       </Animated.View>
     </View>
   );

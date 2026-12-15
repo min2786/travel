@@ -275,7 +275,7 @@ const i = StyleSheet.create({
   tagText: { color: '#fff', fontSize: 11, fontWeight: '900' },
   chk: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
   chkOn: { backgroundColor: colors.coral, borderColor: colors.coral },
-  cm: { backgroundColor: '#fff', borderBottomLeftRadius: 18, borderBottomRightRadius: 18, marginTop: -10, paddingTop: 18, paddingHorizontal: 14, paddingBottom: 12, gap: 10 },
+  cm: { backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, paddingHorizontal: 14, paddingBottom: 12, gap: 10 },
   cmh: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 2 },
   avg: { fontSize: 13, fontWeight: '900', color: colors.navy, marginLeft: 4 },
   cmhText: { fontSize: 12.5, fontWeight: '700', color: colors.sub },
