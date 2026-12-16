@@ -3,5 +3,7 @@
 {
   "name": "travel-admin",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public" }
+  "assets": { "directory": "./public" },
+  // PR/브랜치 미리보기 빌드(npx wrangler preview)에 필요해요 (비어 있어도 돼요)
+  "previews": {}
 }
