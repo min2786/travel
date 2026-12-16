@@ -50,3 +50,4 @@ revoke all on public.admin_request_comments from anon, authenticated;
 -- 판정: 종료율 50%↑(views≥10, login 제외) / 3초 안 이탈 50%↑ / 평균 3분↑ 머묾 / 한 세션 3번↑ 되돌아옴(3세션↑) / 오류 3건↑. 반복 = 조건이 3일 이상(되돌아옴·오류는 2일 이상).
 
 -- admin_stats 에 유지관리 탭용 값 추가: mau(30일), photo_bytes, backup_bytes/files, events_rows, errors_rows ("admin_stats_usage" 로 적용됨)
+-- admin_stats 에 snaps(최근 60일 usage_snapshots: day, db, st, users, events) 추가 ("admin_stats_snaps" 로 적용됨)

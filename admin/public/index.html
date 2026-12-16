@@ -196,6 +196,17 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .chip.s-진행중{background:#fff3c4;color:#7a5b00}.chip.s-완료{background:#e6f5ef;color:var(--good)}.chip.s-대기{background:#eceef1;color:#5b6370}.chip.s-접수{background:#e8eaf2;color:#17203a}
 .btn.sb[aria-pressed=true]{color:#fff;border-color:transparent}
 .btn.sb.t-진행중[aria-pressed=true]{background:#f5c518;color:#3b2c00}.btn.sb.t-완료[aria-pressed=true]{background:#12805c}.btn.sb.t-대기[aria-pressed=true]{background:#8a919c}.btn.sb.t-접수[aria-pressed=true]{background:#17203a}
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:12px}
+.gc{border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;background:#fff}
+.gc .gh{display:flex;justify-content:space-between;align-items:center;gap:8px}.gc .gh b{font-size:14px}
+.gc svg{display:block;width:100%;max-width:240px;margin:6px auto 0}
+.gv{font-size:34px;font-weight:800;fill:var(--ink)}.gu{font-size:16px;font-weight:700;fill:var(--ink-3)}.gt{font-size:10px;fill:var(--ink-3)}
+.gc .gf{text-align:center;margin-top:2px}.gc .gf b{font-size:16px}.gc .gf span{color:var(--ink-3);font-size:13px;margin-left:6px}
+.gc .gn{text-align:center;color:var(--ink-2);font-size:12.5px;margin-top:4px;min-height:18px}
+.trend{width:100%;height:auto;display:block;margin-top:10px}.trend .ax{font-size:11px;fill:var(--ink-3)}
+.mts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:10px}
+.mt{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:#fbfcfe}
+.mt .ml{font-size:12.5px;color:var(--ink-3)}.mt .mv{font-size:24px;font-weight:800;margin-top:2px}.mt .ms{font-size:12px;color:var(--ink-2)}.mt .msp{margin-top:6px;min-height:32px}
 .rqg{display:flex;gap:14px;align-items:stretch}
 .rqi svg{display:block}.rqi{flex:none;align-self:center;width:52px;height:52px;border-radius:14px;background:#e7f0ff;color:#2b6fe0;display:grid;place-items:center}
 .rq[data-s=완료] .rqi{background:#e6f5ef;color:#12805c}.rq[data-s=진행중] .rqi{background:#fff3c4;color:#8a6a00}.rq[data-s=대기] .rqi{background:#eceef1;color:#5b6370}.rq[data-s=반려] .rqi{background:#fde8e5;color:#c62d1f}
@@ -551,16 +562,56 @@ async function reqTab(){
 }
 
 /* ── 비용 ── */
+/* ── 유지관리: 반원 게이지 · 추이 그래프 · 스파크라인 ── */
+function gaugeCard(label,cur,limit,F,note,eta){
+  const pct=Math.min(100,cur/limit*100),col=pct>=90?'var(--bad)':pct>=70?'var(--warn)':'var(--good)';
+  const arc='M 20 100 A 80 80 0 0 1 180 100';
+  return `<div class="gc"><div class="gh"><b>${label}</b>${eta||''}</div>
+  <svg viewBox="0 0 200 118" role="img" aria-label="${label} ${pct.toFixed(1)}%">
+    <path d="${arc}" pathLength="100" fill="none" stroke="#e8ecf3" stroke-width="14" stroke-linecap="round"/>
+    <path d="${arc}" pathLength="100" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${Math.max(0.6,pct)} 100" data-tip="${label} · ${F(cur)} / ${F(limit)}"/>
+    <text x="100" y="92" text-anchor="middle" class="gv">${pct<10?pct.toFixed(1):Math.round(pct)}<tspan class="gu">%</tspan></text>
+    <text x="20" y="116" text-anchor="middle" class="gt">0</text><text x="180" y="116" text-anchor="middle" class="gt">100%</text>
+  </svg>
+  <div class="gf"><b class="num">${F(cur)}</b><span>/ ${F(limit)}</span></div><div class="gn">${note||''}</div></div>`;
+}
+function spark(vals,col){
+  if(vals.length<2)return '<span class="mut" style="font-size:12px">추이는 이틀 이상 쌓이면 보여요</span>';
+  const w=120,h=32,mx=Math.max(...vals),mn=Math.min(...vals),r=(mx-mn)||1;
+  const pts=vals.map((v,i)=>[i/(vals.length-1)*w,h-3-(v-mn)/r*(h-8)]);
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts.map(x=>x.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="3" fill="${col}"/></svg>`;
+}
+function trendChart(snaps,lim){
+  const W=680,H=230,L=44,R=14,T=14,B=28;
+  const d=snaps.map(x=>({day:x.day,db:x.db/lim.db*100,st:x.st/lim.st*100}));
+  if(!d.length)return '<div class="empty">아직 기록이 없어요. 매일 한 번씩 쌓여요.</div>';
+  const mx0=Math.max(...d.flatMap(x=>[x.db,x.st])),top=Math.max(2,Math.ceil(mx0*1.4)),n=d.length;
+  const X=i=>n===1?(L+W-R)/2:L+i/(n-1)*(W-L-R),Y=v=>T+(1-v/top)*(H-T-B);
+  const grid=[0,.25,.5,.75,1].map(t=>{const v=top*t;return `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e8ecf3"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" class="ax">${v<10?v.toFixed(1):Math.round(v)}%</text>`}).join('');
+  const line=(k,c)=>`<polyline points="${d.map((x,i)=>X(i)+','+Y(x[k])).join(' ')}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const area=(k,c)=>n<2?'':`<polygon points="${X(0)},${Y(0)} ${d.map((x,i)=>X(i)+','+Y(x[k])).join(' ')} ${X(n-1)},${Y(0)}" fill="${c}" opacity=".10"/>`;
+  const dots=['db','st'].map((k,j)=>d.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x[k])}" r="3.5" fill="#fff" stroke="${j?'var(--s2)':'var(--s1)'}" stroke-width="2"/>`).join('')).join('');
+  const hits=d.map((x,i)=>`<rect x="${X(i)-(W-L-R)/Math.max(1,n-1)/2}" y="${T}" width="${(W-L-R)/Math.max(1,n-1)}" height="${H-T-B}" fill="transparent" data-tip="${x.day.slice(5).replace('-','/')} · DB ${x.db.toFixed(2)}% · 파일 ${x.st.toFixed(2)}%"/>`).join('');
+  const lab=[0,Math.floor((n-1)/2),n-1].filter((v,i,a)=>a.indexOf(v)===i).map(i=>`<text x="${X(i)}" y="${H-8}" text-anchor="${n>1&&i===n-1?'end':n>1&&i===0?'start':'middle'}" class="ax">${d[i].day.slice(5).replace('-','/')}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="trend" role="img" aria-label="한도 대비 사용 비율 추이">${grid}${area('db','var(--s1)')}${area('st','var(--s2)')}${line('db','var(--s1)')}${line('st','var(--s2)')}${dots}${lab}${hits}</svg>
+  <div class="lg" style="margin:8px 0 0"><span style="--c:var(--s1)">데이터베이스</span><span style="--c:var(--s2)">파일 저장소</span></div>
+  ${n<2?'<p class="mut" style="margin:8px 0 0;font-size:13px">기록이 하루치라 점만 보여요. 이틀 이상 쌓이면 선으로 이어져요.</p>':''}`;
+}
+function maintHTML(S,f){
+  const sn=S.snaps||[];const lim={db:f.db.limit,st:f.storage.limit};
+  const etaOf=x=>x.daysLeft===null?'<span class="eta">여유로워요</span>':`<span class="eta ${x.daysLeft<30?'b':x.daysLeft<120?'w':''}">약 ${x.daysLeft}일 뒤 도착</span>`;
+  const gr=x=>x.perDay>0?`하루 +${fmtB(x.perDay)}`:'늘어나는 속도 계산 중';
+  const tile=(l,v,sub,sp)=>`<div class="mt"><div class="ml">${l}</div><div class="mv num">${v}</div><div class="ms">${sub}</div><div class="msp">${sp}</div></div>`;
+  return `<div class="pan"><h2>서버 용량</h2><p class="sub">${esc(f.advice)}</p>
+  <div class="gauges">${gaugeCard('데이터베이스',f.db.cur,f.db.limit,fmtB,gr(f.db),etaOf(f.db))}${gaugeCard('파일 저장소',f.storage.cur,f.storage.limit,fmtB,`사진 ${fmtB(S.photo_bytes)} · 백업 ${fmtB(S.backup_bytes)}`,etaOf(f.storage))}${gaugeCard('월 활성 사용자',S.mau,50000,v=>Math.round(v).toLocaleString()+'명','최근 30일에 로그인한 사람','')}</div></div>
+  <div class="pan"><h2>사용 추이</h2><p class="sub">무료 한도 대비 몇 %를 쓰고 있는지 날마다 기록해요</p>${trendChart(sn,lim)}</div>
+  <div class="pan"><h2>기록량</h2><div class="mts">${tile('가입자',S.users.toLocaleString()+'명','이번 주 +'+S.users_7d,spark(sn.map(x=>x.users),'var(--s1)'))}${tile('앱 이용 기록',S.events_rows.toLocaleString()+'건','90일 지나면 자동 정리',spark(sn.map(x=>x.events),'var(--s3)'))}${tile('오류 기록',S.errors_rows.toLocaleString()+'건','90일 지나면 자동 정리','')}${tile('백업',S.backup_files+'개',fmtB(S.backup_bytes)+' · 최근 14개 보관','')}</div>
+  <p class="mut" style="margin:14px 0 0;font-size:13px">Claude·Cloudflare·공공데이터 같은 외부 서비스 호출량은 읽기 전용 키를 연결해야 가져올 수 있어요. 연결하면 이 자리에 같은 게이지로 붙여요. 그전에는 아래 바로가기에서 확인해 주세요.</p></div>`;
+}
 async function cost(){
   const [CR,S,f]=await Promise.all([api('list',{table:'admin_costs'}),api('stats'),api('forecast')]);const r=CR.rows;const byM={};r.forEach(x=>{const m=x.month.slice(0,7);byM[m]=(byM[m]||0)+x.amount_krw});
   const links=[['Supabase 사용량','https://supabase.com/dashboard/project/pmxvusgfgrkopwblrrpo/settings/billing/usage'],['Cloudflare','https://dash.cloudflare.com/'],['Claude API','https://console.anthropic.com/settings/usage'],['공공데이터포털','https://www.data.go.kr/'],['Kakao Developers','https://developers.kakao.com/console/app'],['Google Cloud','https://console.cloud.google.com/'],['Apple Developer','https://developer.apple.com/account']];
-  const cap=`<div class="pan"><h2>서버 용량</h2><p class="sub">${esc(f.advice)}</p>
-    ${route('데이터베이스',f.db.cur,f.db.limit,f.db.perDay,f.db.daysLeft)}${route('파일 저장소 (사진 + 백업)',f.storage.cur,f.storage.limit,f.storage.perDay,f.storage.daysLeft)}
-    <div class="stat" style="margin-top:6px"><span class="chip">후기 사진 ${fmtB(S.photo_bytes)}</span><span class="chip">백업 ${fmtB(S.backup_bytes)} · ${S.backup_files}개</span></div></div>
-  <div class="pan"><h2>그 밖의 사용량</h2><p class="sub">같은 방식으로 한도 대비 얼마나 썼는지 보여줘요</p>
-    ${route('월 활성 사용자 (30일)',S.mau,50000,0,null,'n')}
-    <div class="stat" style="margin-top:6px"><span class="chip">앱 이용 기록 ${S.events_rows.toLocaleString()}건</span><span class="chip">오류 기록 ${S.errors_rows.toLocaleString()}건</span><span class="chip">가입자 ${S.users.toLocaleString()}명</span></div>
-    <p class="mut" style="margin:14px 0 0;font-size:13px">Claude·Cloudflare·공공데이터 같은 외부 서비스 호출량은 읽기 전용 키를 연결해야 가져올 수 있어요. 연결하면 이 자리에 같은 게이지로 붙여요. 그전에는 아래 바로가기에서 확인해 주세요.</p></div>`;
+  const cap=maintHTML(S,f);
   put('cost','서버 용량과 사용량을 보고, 요금은 월별로 적어 두어요',`${cap}<div class="pan"><h2>사용량 바로가기</h2><p class="sub">새 탭에서 열려요</p><div class="links">${links.map(([l,u])=>`<a class="btn g s" href="${u}" target="_blank" rel="noopener">${l}</a>`).join('')}</div></div>
   <div class="pan"><h2>비용 기록</h2><p class="sub">월, 서비스, 금액을 적어요</p><div class="row"><input id="cm" type="month" aria-label="월"><input id="cs" placeholder="서비스 (예: Claude API)"><input id="ca" type="number" placeholder="금액 (원)"><input id="cn" placeholder="메모"></div><button class="btn p" id="cadd">기록하기</button></div>
   <div class="pan"><h2>월별 합계</h2><div class="stat" style="margin-top:10px">${Object.entries(byM).map(([m,v])=>`<span class="chip">${m} · ${v.toLocaleString()}원</span>`).join('')||'<span class="mut">아직 기록이 없어요</span>'}</div>
