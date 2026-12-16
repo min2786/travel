@@ -196,8 +196,8 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .chip.s-진행중{background:#fff3c4;color:#7a5b00}.chip.s-완료{background:#e6f5ef;color:var(--good)}.chip.s-대기{background:#eceef1;color:#5b6370}.chip.s-접수{background:#e8eaf2;color:#17203a}
 .btn.sb[aria-pressed=true]{color:#fff;border-color:transparent}
 .btn.sb.t-진행중[aria-pressed=true]{background:#f5c518;color:#3b2c00}.btn.sb.t-완료[aria-pressed=true]{background:#12805c}.btn.sb.t-대기[aria-pressed=true]{background:#8a919c}.btn.sb.t-접수[aria-pressed=true]{background:#17203a}
-.rqg{display:flex;gap:14px;align-items:flex-start}
-.rqi svg{display:block}.rqi{flex:none;width:52px;height:52px;border-radius:14px;background:#e7f0ff;color:#2b6fe0;display:grid;place-items:center}
+.rqg{display:flex;gap:14px;align-items:stretch}
+.rqi svg{display:block}.rqi{flex:none;align-self:center;width:52px;height:52px;border-radius:14px;background:#e7f0ff;color:#2b6fe0;display:grid;place-items:center}
 .rq[data-s=완료] .rqi{background:#e6f5ef;color:#12805c}.rq[data-s=진행중] .rqi{background:#fff3c4;color:#8a6a00}.rq[data-s=대기] .rqi{background:#eceef1;color:#5b6370}.rq[data-s=반려] .rqi{background:#fde8e5;color:#c62d1f}
 .rqc{flex:1;min-width:0;border-left:1.5px solid var(--line);padding-left:14px}
 .rqh h3{flex:1 1 200px;margin:0}.rqh h3.tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.rqh h3.tt.full{white-space:normal;overflow:visible;word-break:break-word}.rqh .rqm{margin:0 0 0 auto;white-space:nowrap;font-size:13px}
@@ -245,7 +245,7 @@ const IC={
   todo:'<path d="M5 6h2M5 12h2M5 18h2M10 6h9M10 12h9M10 18h9"/>',
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
-const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','비용·API'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['alert','알림'],['backup','백업'],['acct','관리자']];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
 /* 말풍선 (막대·칸에 마우스를 올리면) */
@@ -325,12 +325,13 @@ const put=(k,sub,html)=>{$('main').innerHTML=head(TABS.find(x=>x[0]===k)[1],sub)
 
 /* ── 현황 ── */
 function route(label,cur,limit,perDay,daysLeft,unit){
+  const F=unit==='n'?(v=>Math.round(v).toLocaleString()+'명'):fmtB;
   const pct=Math.min(100,cur/limit*100);
   let eta='<span class="eta">여유로워요</span>';
   if(daysLeft!==null)eta=daysLeft<30?`<span class="eta b">약 ${daysLeft}일 뒤 도착</span>`:daysLeft<120?`<span class="eta w">약 ${daysLeft}일 뒤 도착</span>`:`<span class="eta">약 ${daysLeft}일 뒤 도착</span>`;
   return `<div class="route"><div class="hd"><b>${label}</b>${eta}</div>
   <div class="track" role="img" aria-label="${label} 사용 ${pct.toFixed(1)}%"><div class="done" data-w="${pct}"></div><div class="pin" data-l="${pct}"></div><div class="flag"></div></div>
-  <div class="ft"><span><b class="num">${fmtB(cur)}</b> 사용 · ${pct.toFixed(1)}%</span><span>무료 한도 ${fmtB(limit)}${perDay>0?` · 하루 +${fmtB(perDay)}`:''}</span></div></div>`;
+  <div class="ft"><span><b class="num">${F(cur)}</b> 사용 · ${pct.toFixed(1)}%</span><span>무료 한도 ${F(limit)}${perDay>0?` · 하루 +${F(perDay)}`:''}</span></div></div>`;
 }
 function stackSeg(obj,names){
   const ent=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const top=ent.slice(0,4),rest=ent.slice(4).reduce((a,x)=>a+x[1],0);
@@ -551,12 +552,23 @@ async function reqTab(){
 
 /* ── 비용 ── */
 async function cost(){
-  const r=(await api('list',{table:'admin_costs'})).rows;const byM={};r.forEach(x=>{const m=x.month.slice(0,7);byM[m]=(byM[m]||0)+x.amount_krw});
+  const [CR,S,f]=await Promise.all([api('list',{table:'admin_costs'}),api('stats'),api('forecast')]);const r=CR.rows;const byM={};r.forEach(x=>{const m=x.month.slice(0,7);byM[m]=(byM[m]||0)+x.amount_krw});
   const links=[['Supabase 사용량','https://supabase.com/dashboard/project/pmxvusgfgrkopwblrrpo/settings/billing/usage'],['Cloudflare','https://dash.cloudflare.com/'],['Claude API','https://console.anthropic.com/settings/usage'],['공공데이터포털','https://www.data.go.kr/'],['Kakao Developers','https://developers.kakao.com/console/app'],['Google Cloud','https://console.cloud.google.com/'],['Apple Developer','https://developer.apple.com/account']];
-  put('cost','요금은 각 서비스에서 확인하고, 여기에는 월별로 적어 두어요',`<div class="pan"><h2>사용량 바로가기</h2><p class="sub">새 탭에서 열려요</p><div class="links">${links.map(([l,u])=>`<a class="btn g s" href="${u}" target="_blank" rel="noopener">${l}</a>`).join('')}</div></div>
+  const cap=`<div class="pan"><h2>서버 용량</h2><p class="sub">${esc(f.advice)}</p>
+    ${route('데이터베이스',f.db.cur,f.db.limit,f.db.perDay,f.db.daysLeft)}${route('파일 저장소 (사진 + 백업)',f.storage.cur,f.storage.limit,f.storage.perDay,f.storage.daysLeft)}
+    <div class="stat" style="margin-top:6px"><span class="chip">후기 사진 ${fmtB(S.photo_bytes)}</span><span class="chip">백업 ${fmtB(S.backup_bytes)} · ${S.backup_files}개</span></div></div>
+  <div class="pan"><h2>그 밖의 사용량</h2><p class="sub">같은 방식으로 한도 대비 얼마나 썼는지 보여줘요</p>
+    ${route('월 활성 사용자 (30일)',S.mau,50000,0,null,'n')}
+    <div class="stat" style="margin-top:6px"><span class="chip">앱 이용 기록 ${S.events_rows.toLocaleString()}건</span><span class="chip">오류 기록 ${S.errors_rows.toLocaleString()}건</span><span class="chip">가입자 ${S.users.toLocaleString()}명</span></div>
+    <p class="mut" style="margin:14px 0 0;font-size:13px">Claude·Cloudflare·공공데이터 같은 외부 서비스 호출량은 읽기 전용 키를 연결해야 가져올 수 있어요. 연결하면 이 자리에 같은 게이지로 붙여요. 그전에는 아래 바로가기에서 확인해 주세요.</p></div>`;
+  put('cost','서버 용량과 사용량을 보고, 요금은 월별로 적어 두어요',`${cap}<div class="pan"><h2>사용량 바로가기</h2><p class="sub">새 탭에서 열려요</p><div class="links">${links.map(([l,u])=>`<a class="btn g s" href="${u}" target="_blank" rel="noopener">${l}</a>`).join('')}</div></div>
   <div class="pan"><h2>비용 기록</h2><p class="sub">월, 서비스, 금액을 적어요</p><div class="row"><input id="cm" type="month" aria-label="월"><input id="cs" placeholder="서비스 (예: Claude API)"><input id="ca" type="number" placeholder="금액 (원)"><input id="cn" placeholder="메모"></div><button class="btn p" id="cadd">기록하기</button></div>
   <div class="pan"><h2>월별 합계</h2><div class="stat" style="margin-top:10px">${Object.entries(byM).map(([m,v])=>`<span class="chip">${m} · ${v.toLocaleString()}원</span>`).join('')||'<span class="mut">아직 기록이 없어요</span>'}</div>
   <div class="tw"><table><tbody>${r.map(x=>`<tr><td>${x.month.slice(0,7)}</td><td>${esc(x.service)}</td><td class="num">${x.amount_krw.toLocaleString()}원</td><td>${esc(x.note||'')}</td><td><button class="btn d s" data-del="${x.id}">삭제</button></td></tr>`).join('')}</tbody></table></div></div>`);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll('.track .done').forEach(e=>e.style.width=Math.max(1,e.dataset.w)+'%');
+    document.querySelectorAll('.track .pin').forEach(e=>e.style.left=Math.max(1,e.dataset.l)+'%');
+  }));
   $('cadd').onclick=async()=>{if(!$('cm').value||!$('cs').value)return alert('월과 서비스를 입력해 주세요');await api('insert',{table:'admin_costs',row:{month:$('cm').value+'-01',service:$('cs').value,amount_krw:+$('ca').value||0,note:$('cn').value||null}});cost()};
   $('main').onclick=async e=>{const d=e.target.dataset.del;if(d&&confirm('삭제할까요?')){await api('delete',{table:'admin_costs',id:d});cost()}};
 }
