@@ -270,8 +270,9 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 @media (max-width:1180px){.am-grid{grid-template-columns:1fr}}
 .am-main{display:flex;gap:14px;align-items:flex-start}
 .am-card{display:flex;flex-direction:column;gap:12px;background:var(--paper);border-radius:var(--r-l);padding:16px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(23,32,58,.18);scroll-margin-top:16px}
-.am-ph-wrap{flex:none;width:140px;height:268px;display:flex;justify-content:center;align-items:flex-start;background:var(--sea);border-radius:var(--r-m);padding-top:6px;overflow:hidden}
-.am-ph-wrap .am-phone{transform:scale(.76);transform-origin:top center}
+.am-ph-wrap{flex:none;display:flex;justify-content:center;align-items:flex-start;background:var(--sea);border-radius:var(--r-m);padding:10px;overflow:hidden}
+.am-ph-in{width:145px;height:289px}
+.am-ph-in .am-phone{transform:scale(.8631);transform-origin:0 0}
 .am-phone{width:168px;height:336px;border-radius:26px;background:#17203a;padding:7px;position:relative;box-shadow:0 10px 24px -12px rgba(23,32,58,.5)}
 .am-notch{position:absolute;top:10px;left:50%;width:52px;height:12px;margin-left:-26px;border-radius:8px;background:#17203a;z-index:2}
 .am-scr{height:100%;border-radius:20px;background:#fffaf6;overflow:hidden;padding:26px 11px 10px;display:flex;flex-direction:column;gap:6px;font-size:9px;line-height:1.35;color:#102F5A}
@@ -315,10 +316,50 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
   .am-card{padding:16px}
   .am-bar{margin:-16px -16px 0}
   .am-main{flex-direction:column;align-items:stretch}
-  .am-ph-wrap{width:auto;height:300px}
-  .am-ph-wrap .am-phone{transform:scale(.82)}
+  .am-ph-wrap{align-self:center}
   .am-ft{flex-direction:column-reverse;align-items:stretch}.am-ft .btn{min-height:44px}
 }
+/* 앱 관리 편집 */
+.am-vt{max-width:300px;margin:0 0 14px}
+.am-jumpw{display:flex;align-items:flex-start;gap:12px}.am-jumpw .am-jump{flex:1;min-width:0}
+.am-lang{flex:none;margin:0;width:170px}.am-lang button{padding:6px}
+.am-ljs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.am-lj{display:flex;align-items:center;gap:6px;min-width:0}.am-lj i{flex:none;font-style:normal;font-size:11px;font-weight:700;color:var(--ink-3);min-width:16px}.am-lj em{font-style:normal;font-size:12px;color:var(--ink-3)}
+textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
+.am-sm{width:auto;max-width:150px}.am-code{width:64px;text-transform:uppercase}
+.am-f{display:flex;flex-direction:column;gap:4px}.am-f>span{font-size:12px;color:var(--ink-2);font-weight:600}.am-f+.am-f{margin-top:6px}
+.am-rows{display:flex;flex-direction:column;gap:6px}
+.am-opt{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:var(--r-s);padding:6px 8px}.am-opt.off{background:#f7f8fb}.am-opt.off .am-oc{opacity:.55}
+.am-oc{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.am-oa{display:flex;align-items:center;gap:4px}
+.am-mv{display:flex;flex-direction:column;gap:2px}
+.am-ib{border:1px solid var(--line-2);background:#fff;border-radius:6px;width:24px;height:20px;line-height:1;cursor:pointer;color:var(--ink-2);font-size:12px}.am-ib:disabled{opacity:.3;cursor:default}
+.am-tag{display:inline-flex;align-items:center;gap:4px}
+.am-x{border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:15px;line-height:1;padding:0 2px}.am-x:hover{color:var(--bad)}
+.am-addw{display:inline-flex;gap:6px;align-items:center}
+.am-city{display:block}.am-city>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}.am-city>summary::-webkit-details-marker{display:none}.am-city>summary>div{flex:1;min-width:0}
+.am-city[open]>summary{padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:8px}.am-city.off>summary{opacity:.6}
+.am-cbody{display:flex;flex-direction:column;gap:8px}
+.am-up input{display:none}.am-up span{cursor:pointer;padding:6px 11px}
+.am-items li.chg{position:relative}.am-dot{display:none;font-style:normal;margin-left:6px;font-size:11px;font-weight:700;color:var(--coral-d);background:var(--coral-wash);border-radius:99px;padding:1px 7px;vertical-align:1px}.am-items li.chg .am-dot{display:inline-block}
+.am-items li.ro .chip{font-size:11px;margin-left:4px}
+.am-dock{position:fixed;right:24px;bottom:24px;z-index:40;display:flex;flex-direction:column;gap:8px;align-items:flex-end;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:18px;padding:10px 12px 12px;box-shadow:0 18px 40px -16px rgba(23,32,58,.45)}
+.am-st{font-size:12.5px;color:var(--ink-2);padding:0 4px}.am-st .bad{color:var(--bad)}
+.am-dbtn{display:flex;gap:8px}.am-dbtn .btn{padding:13px 20px;font-size:15px;border-radius:12px;min-height:48px}.am-dbtn .btn:disabled{opacity:.45;cursor:not-allowed}
+.am-dbtn .btn.p:not(:disabled){box-shadow:0 8px 18px -8px rgba(255,90,69,.7)}
+.main.wide{padding-bottom:120px}
+.am-toast{position:fixed;left:50%;bottom:110px;transform:translate(-50%,20px);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw}.am-toast.on{opacity:1;transform:translate(-50%,0)}
+.am-modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px}.am-modal .dim{position:absolute;inset:0;border:0;background:rgba(23,32,58,.45);cursor:default}
+.am-modal .box{position:relative;background:var(--paper);border-radius:var(--r-l);padding:22px 24px;width:min(640px,100%);max-height:86vh;overflow:auto;box-shadow:0 30px 60px -20px rgba(23,32,58,.5)}.am-modal h2{margin:0 0 6px;font-size:19px}
+.am-diff{list-style:none;padding:0;margin:8px 0 14px;display:flex;flex-direction:column;gap:6px}.am-diff li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;border:1px solid var(--line);border-radius:var(--r-s);padding:8px 10px;font-size:13px}.am-diff b{flex-basis:100%}
+.b4{color:var(--ink-3);text-decoration:line-through;text-decoration-color:#c9ced9}.am-diff .ar{color:var(--ink-3)}.af{color:var(--ink);font-weight:600}
+.am-mbtn{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.am-kv{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;margin:10px 0 0;font-size:14px}.am-kv dt{color:var(--ink-3)}.am-kv dd{margin:0}
+.am-cl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.am-notebtn{border:0;background:none;padding:0;text-align:left;color:var(--ink);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;font:inherit}
+.am-lg{max-width:420px}
+.grid2+.pan{margin-top:18px}
+@media (max-width:920px){.main.wide{padding-bottom:230px}.am-dock{right:12px;left:12px;bottom:calc(76px + env(safe-area-inset-bottom));align-items:stretch}.am-dbtn .btn{flex:1}.am-toast{bottom:190px}}
+@media (max-width:720px){.am-ljs{grid-template-columns:1fr}.am-jumpw{flex-direction:column}.am-lang{width:100%}.am-kv{grid-template-columns:1fr}.am-kv dt{margin-top:6px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -454,97 +495,298 @@ function labelTables(){
 const mob=()=>`<div class="mobtop"><div class="brand"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
 const head=(t,s)=>`${mob()}<div class="top"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div></div>`;
 async function show(k){
+  if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
+  $('amdock')?.remove();closeAmModal?.();
   $('main').classList.toggle('wide',k==='apps');$('main').innerHTML=head(TABS.find(x=>x[0]===k)[1])+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
   try{await({dash,apps,users,reviews,screens,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(TABS.find(x=>x[0]===k)[1],sub)+html};
 
 /* ── 앱 관리: 앱 화면별 미리보기 + 고칠 수 있는 항목 ──
-   지금은 모두 '준비 중'(보기만). 앱이 서버에서 받아 오게 연결한 항목부터 저장을 켜요. */
+   고친 값은 1.5초 뒤 임시본으로 자동 저장 → [저장하기] → [업데이트 게시]로 게시본이 돼요.
+   앱은 아직 게시본을 읽지 않아요. 앱과 연결한 화면만 LIVE 에 넣어 '앱 연결 전' 표시를 풀어요. */
+const LIVE=new Set();
+const J=(ja,ko)=>({ja,ko});
 const PV={
-  t:(s)=>`<div class="pv-t">${s}</div>`, s:(s)=>`<div class="pv-s">${s}</div>`,
-  btn:(s,o)=>`<div class="pv-btn${o?' o':''}">${s}</div>`,
-  chips:(a,on)=>`<div class="pv-chips">${a.map((x,i)=>`<span class="${i===on?'on':''}">${x}</span>`).join('')}</div>`,
+  t:(s)=>`<div class="pv-t">${esc(s)}</div>`, s:(s)=>`<div class="pv-s">${esc(s)}</div>`,
+  btn:(s,o)=>`<div class="pv-btn${o?' o':''}">${esc(s)}</div>`,
+  chips:(a,on)=>`<div class="pv-chips">${a.map((x,i)=>`<span class="${i===on?'on':''}">${esc(x)}</span>`).join('')}</div>`,
 };
+let PVL='ko';
+const T=v=>v==null?'':typeof v==='string'?v:(v[PVL]||v.ko||v.ja||'');
+const vis=a=>(a||[]).filter(x=>!x.hide);
+const HEAD=(ja,ko,sja,sko)=>({k:'head',l:'제목·설명 문구',d:'화면 위 제목과 그 아래 설명이에요.',t:'txt',f:[['title','제목'],['sub','설명']],def:{title:J(ja,ko),sub:J(sja,sko)}});
+const OPT=(a,sub)=>a.map(([id,ja,ko,sja,sko])=>sub?{id,ja,ko,sub:J(sja,sko),hide:false}:{id,ja,ko,hide:false});
+const EMPTY_K=[['noplan','일정이 없을 때'],['offline','인터넷이 끊겼을 때'],['nosearch','검색 결과가 없을 때'],['locoff','위치가 꺼져 있을 때'],['error','오류가 났을 때'],['tripdone','여행이 끝났을 때']];
+const E4=(t,b,m,s)=>({title:J(...t),body:J(...b),main:J(...m),sub:J(...s)});
 const AM=[
- {id:'login',name:'첫 화면 · 로그인',where:'앱을 처음 열 때',pv:`<div class="pv-logo">ミチクサ<i>韓国</i></div>${PV.s('로그인하고 일정 저장부터 공유까지 모두 써 보세요.')}<div class="pv-gap"></div>${PV.btn('LINE으로 계속하기')}${PV.btn('Google로 계속하기',1)}${PV.btn('메일로 계속하기',1)}<div class="pv-link">로그인 없이 둘러보기</div>`,
-  items:[
-   {l:'로그인 안내 문구',d:'로고 아래에 나오는 한 줄이에요. 일본어·한국어·영어를 따로 써요.',t:'text',v:'로그인하고 일정 저장부터 공유까지 모두 써 보세요.'},
-   {l:'첫 화면 공지',d:'점검·이벤트 같은 알림을 로그인 버튼 위에 띄워요. 켜고 끌 수 있어요.',t:'notice'},
-   {l:'로그인 방법 숨기기',d:'LINE·Google·메일 버튼 가운데 잠시 막을 것을 골라요.',t:'toggles',v:['LINE','Google','Apple','메일']},
-  ]},
- {id:'region',name:'도시 고르기',where:'1단계 · 어디로 여행 가세요?',pv:`${PV.t('어디로 여행 가세요?')}${PV.s('여러 곳을 고르면 고른 순서대로 이어서 일정을 짜요.')}${['서울','대구','경주','부산'].map(x=>`<div class="pv-city"><b>${x}</b><i></i></div>`).join('')}<div class="pv-city soon"><b>대전</b><em>곧 추가돼요</em></div>`,
-  items:[
-   {l:'도시 카드',d:'도시를 추가하거나 숨기고, 순서·설명·대표 사진·"곧 추가" 표시를 바꿔요.',t:'cities',v:[['서울','경복궁 · 명동 · 성수동'],['대구','동성로 · 서문시장 · 김광석길'],['경주','불국사 · 첨성대 · 황리단길'],['부산','해운대 · 감천마을 · 자갈치'],['대전','성심당 · 엑스포 · 유성온천','곧 추가']]},
-   {l:'제목·설명 문구',d:'화면 위 제목과 설명이에요.',t:'text',v:'어디로 여행 가세요?'},
-  ]},
- {id:'dates',name:'날짜 고르기',where:'2단계 · 언제 가세요?',pv:`${PV.t('언제 가세요?')}${PV.s('도착하는 날과 떠나는 날을 눌러 주세요.')}<div class="pv-cal">${Array.from({length:28},(_,i)=>`<i class="${i===10||i===12?'on':i===11?'mid':''}"></i>`).join('')}</div>`,
-  items:[
-   {l:'제목·설명 문구',d:'화면 위 제목과 설명이에요.',t:'text',v:'언제 가세요?'},
-  ]},
- {id:'flight',name:'비행기',where:'3단계 · 비행기를 알려 주세요',pv:`${PV.t('비행기를 알려 주세요')}<div class="pv-card">📷 사진·e티켓으로 채우기</div><div class="pv-card"><b>도착</b> 대구(TAE) 10:40</div><div class="pv-card"><b>출국</b> 대구(TAE) 18:20</div>`,
-  items:[
-   {l:'한국 공항 목록',d:'도착·출국 공항으로 고를 수 있는 곳이에요.',t:'list',v:['대구','인천','김해','김포']},
-   {l:'일본 출발 도시',d:'출발지로 고를 수 있는 일본 도시예요.',t:'list',v:['도쿄','오사카','후쿠오카','나고야','…']},
-   {l:'공항 시간 여유',d:'도착 후 시내까지, 출국 전 공항 도착까지 잡아 두는 시간이에요.',t:'nums',v:[['도착 후','105분'],['출국 전','120분']]},
-  ]},
- {id:'stay',name:'숙소와 꼭 지킬 일정',where:'4단계',pv:`${PV.t('숙소와 꼭 지킬 일정')}<div class="pv-card">🏨 숙소 이름</div>${PV.chips(['14:00','15:00','16:00','직접'],1)}${PV.chips(['10:00','11:00','12:00','직접'],1)}<div class="pv-card">＋ 꼭 지킬 일정</div>`,
-  items:[
-   {l:'체크인 시간 후보',d:'체크인 버튼으로 보여 줄 시간이에요.',t:'list',v:['14:00','15:00','16:00']},
-   {l:'체크아웃 시간 후보',d:'체크아웃 버튼으로 보여 줄 시간이에요.',t:'list',v:['10:00','11:00','12:00']},
-   {l:'머무는 시간 버튼',d:'꼭 지킬 일정에서 시간을 늘리는 버튼이에요.',t:'list',v:['+10분','+30분','+1시간']},
-  ]},
- {id:'taste',name:'취향 고르기',where:'여행 스타일 묻기',pv:`${PV.t('여행에 가장 기대되는 것')}${PV.chips(['관광 명소','먹거리','쇼핑','현지 분위기'],1)}${PV.t('못 먹는 음식')}<div class="pv-sq">${['해산물','회·날것','곱창·내장','고기'].map(x=>`<span>${x}</span>`).join('')}<span class="w">특별히 없음</span></div>`,
-  items:[
-   {l:'기대되는 것',d:'이름·순서·숨기기만 바꿀 수 있어요. 새 항목은 일정 계산과 연결이 필요해요.',t:'list',v:['관광 명소','먹거리','쇼핑','현지 분위기']},
-   {l:'못 먹는 음식',d:'이름·순서·숨기기를 바꿔요.',t:'list',v:['해산물','회·날것','곱창·내장','고기','특별히 없음']},
-   {l:'좋아하는 것',d:'이름·순서·숨기기를 바꿔요.',t:'list',v:['맛집·먹방','카페','볼거리·역사','K-POP·드라마','…']},
-   {l:'여행 속도',d:'하루에 들를 곳 수 안내 문구예요.',t:'list',v:['느긋하게 · 하루 3~4곳','보통 · 하루 5~6곳','알차게 · 하루 7곳 이상']},
-   {l:'동행 · 예산',d:'혼자·친구·연인·가족, 아끼면서·보통·여기선 써요.',t:'list',v:['혼자','친구','연인','가족','예산 3단계']},
-  ]},
- {id:'result',name:'일정 결과',where:'여행 스택이 생겼어요',pv:`${PV.t('여행 스택이 생겼어요')}<div class="pv-stack"><i></i><i></i><i></i></div>${PV.btn('일정 보기')}`,
-  items:[
-   {l:'추천 장소·맛집',d:'도시별로 직접 고른 장소를 위에 띄워요. 장소 표가 서버에 있어서 다음 순서로 좋아요.',t:'places'},
-   {l:'음식 소개 카드',d:'따로국밥 같은 음식 카드의 이름·사진·설명이에요.',t:'images'},
-  ]},
- {id:'empty',name:'빈 화면 안내',where:'일정이 아직 없을 때',pv:`<div class="pv-empty">🗺️</div>${PV.t('아직 일정이 없어요')}${PV.s('가고 싶은 곳을 하나만 골라도 하루 일정을 바로 짜 드려요.')}${PV.btn('일정 만들기')}`,
-  items:[
-   {l:'빈 화면 문구',d:'제목·설명·버튼 글자를 바꿔요.',t:'text',v:'아직 일정이 없어요'},
-  ]},
- {id:'global',name:'앱 전체',where:'모든 화면에 공통',pv:`<div class="pv-banner">🔧 12/20 02:00~04:00 점검</div>${PV.t('새 버전이 있어요')}${PV.s('더 편해진 새 버전을 받아 주세요.')}${PV.btn('업데이트')}<div class="pv-link">나중에</div>`,
-  items:[
-   {l:'공지·이벤트 배너',d:'앱 위쪽에 띄울 배너예요. 기간을 정해 두면 그때만 보여요.',t:'notice'},
-   {l:'점검 안내',d:'켜 두면 앱을 열 때 점검 중 안내가 나와요.',t:'toggle'},
-   {l:'새 버전 안내 · 최소 버전',d:'새 버전이 나오면 알리고, 꼭 필요할 때는 업데이트를 요구해요.',t:'version'},
-  ]},
+ {id:'login',name:'첫 화면 · 로그인',where:'앱을 처음 열 때',items:[
+   {k:'intro',l:'로그인 안내 문구',d:'로고 아래에 나오는 한 줄이에요.',t:'txt',def:J('ログインして、旅程の保存から共有までぜんぶ使ってみてください。','로그인하고 일정 저장부터 공유까지 모두 써 보세요.')},
+   {k:'notice',l:'첫 화면 공지',d:'점검·이벤트 같은 알림을 로그인 버튼 위에 띄워요.',t:'notice',def:{on:false,ja:'',ko:''}},
+   {k:'hide',l:'로그인 방법 숨기기',d:'체크한 방법은 로그인 화면에서 잠시 감춰요.',t:'flags',o:[['google','Google'],['apple','Apple'],['line','LINE'],['kakao','카카오'],['mail','메일']],def:{}},
+  ],pv:g=>{const h=g('hide')||{},n=g('notice');return `<div class="pv-logo">ミチクサ<i>韓国</i></div>${PV.s(T(g('intro')))}<div class="pv-gap"></div>${n.on&&T(n)?`<div class="pv-banner">📢 ${esc(T(n))}</div>`:''}${[['google','Google'],['apple','Apple'],['line','LINE'],['kakao','카카오'],['mail','메일']].filter(([k])=>!h[k]).slice(0,4).map(([k,l],i)=>PV.btn(PVL==='ja'?`${l==='메일'?'メール':l==='카카오'?'カカオ':l}で続ける`:`${l}로 계속하기`,i>0)).join('')}<div class="pv-link">${PVL==='ja'?'ログインせずに見る':'로그인 없이 둘러보기'}</div>`}},
+ {id:'region',name:'도시 고르기',where:'1단계',items:[
+   HEAD('どこへ旅行しますか？','어디로 여행 가세요?','いくつか選ぶと、選んだ順につないで旅程を作ります。','여러 곳을 고르면 고른 순서대로 이어서 일정을 짜요.'),
+   {k:'cities',l:'도시 카드',d:'도시를 추가·숨기기, 순서·설명·대표 사진·"곧 추가" 표시를 바꿔요.',t:'cities',def:[
+     {id:'seoul',ja:'ソウル',ko:'서울',d1:J('景福宮・明洞・聖水洞','경복궁 · 명동 · 성수동'),d2:J('',''),chip:J('✈ 仁川・金浦空港へ直行便','✈ 인천·김포공항 직항'),soon:false,hide:false,img:''},
+     {id:'daegu',ja:'大邱',ko:'대구',d1:J('近代路地・西門市場・83タワー','근대골목 · 서문시장 · 83타워'),d2:J('マクチャン・ナプチャクマンドゥ','막창 · 납작만두'),chip:J('✈ 大邱空港へ直行便','✈ 대구공항 직항'),soon:false,hide:false,img:''},
+     {id:'gyeongju',ja:'慶州',ko:'경주',d1:J('仏国寺・瞻星台・皇理団ギル','불국사 · 첨성대 · 황리단길'),d2:J('韓屋ステイ・慶州パン','한옥 숙소 · 경주빵'),chip:J('🚗 釜山・大邱から約1時間','🚗 부산·대구에서 약 1시간'),soon:false,hide:false,img:''},
+     {id:'busan',ja:'釜山',ko:'부산',d1:J('海雲台・甘川文化村・チャガルチ','해운대 · 감천마을 · 자갈치'),d2:J('テジクッパ・ミルミョン','돼지국밥 · 밀면'),chip:J('✈ 金海空港へ直行便','✈ 김해공항 직항'),soon:false,hide:false,img:''},
+     {id:'daejeon',ja:'大田',ko:'대전',d1:J('聖心堂・エキスポ・儒城温泉','성심당 · 엑스포 · 유성온천'),d2:J('',''),chip:J('🕒 まもなく追加','🕒 곧 추가돼요'),soon:true,hide:false,img:''},
+   ]},
+   {k:'soon_line',l:'목록 아래 안내',d:'도시 목록 맨 아래 "곧 추가" 한 줄이에요.',t:'txt',def:J('全州・済州もまもなく追加','전주 · 제주도 곧 추가돼요')},
+  ],pv:g=>`${PV.t(T(g('head').title))}${PV.s(T(g('head').sub))}${vis(g('cities')).slice(0,5).map(c=>`<div class="pv-city${c.soon?' soon':''}"><b>${esc(T(c))}</b>${c.soon?`<em>${PVL==='ja'?'まもなく':'곧 추가'}</em>`:c.img?`<i style="background:url('${esc(c.img)}') center/cover"></i>`:'<i></i>'}</div>`).join('')}${PV.s(T(g('soon_line')))}`},
+ {id:'dates',name:'날짜 고르기',where:'2단계',items:[
+   HEAD('いつ行きますか？','언제 가세요?','到着する日と帰る日をタップしてください。','도착하는 날과 떠나는 날을 눌러 주세요.'),
+  ],pv:g=>`${PV.t(T(g('head').title))}${PV.s(T(g('head').sub))}<div class="pv-cal">${Array.from({length:28},(_,i)=>`<i class="${i===10||i===12?'on':i===11?'mid':''}"></i>`).join('')}</div>`},
+ {id:'flight',name:'비행기',where:'3단계',items:[
+   HEAD('飛行機を教えてください','비행기를 알려 주세요','搭乗する便を入れると、より正確な旅程をご案内できます。','탑승한 항공편 정보를 입력하면, 더 정확한 일정 안내가 가능해요.'),
+   {k:'airports',l:'한국 공항',d:'도착·출국 공항으로 고를 수 있는 곳이에요. 코드는 IATA 3글자예요.',t:'airports',def:[{code:'TAE',ja:'大邱',ko:'대구',hide:false},{code:'ICN',ja:'仁川',ko:'인천',hide:false},{code:'PUS',ja:'金海(釜山)',ko:'김해',hide:false},{code:'GMP',ja:'金浦',ko:'김포',hide:false}]},
+   {k:'buffer',l:'공항 시간 여유',d:'도착 후 시내로 나가기까지, 출국 전 공항에 도착할 때까지 잡는 시간이에요.',t:'nums',f:[['arrive','도착 후'],['depart','출국 전']],def:{arrive:105,depart:120}},
+  ],pv:g=>{const a=vis(g('airports'));return `${PV.t(T(g('head').title))}<div class="pv-card">📷 ${PVL==='ja'?'写真・eチケットで入力':'사진·e티켓으로 채우기'}</div>${PV.chips(a.map(T),0)}<div class="pv-card"><b>${PVL==='ja'?'到着':'도착'}</b> ${esc(T(a[0]||{}))} 10:40 · +${+g('buffer').arrive||0}${PVL==='ja'?'分':'분'}</div><div class="pv-card"><b>${PVL==='ja'?'出国':'출국'}</b> ${esc(T(a[0]||{}))} 18:20 · -${+g('buffer').depart||0}${PVL==='ja'?'分':'분'}</div>`}},
+ {id:'stay',name:'숙소와 꼭 지킬 일정',where:'4단계',items:[
+   HEAD('宿と外せない予定','숙소와 꼭 지킬 일정','宿と、時間に合わせて予約した公演・レストランがあれば教えてください。','숙소와, 시간에 맞춰 예약한 공연·식당이 있다면 알려 주세요.'),
+   {k:'checkin',l:'체크인 시간 버튼',d:'오른쪽 끝 "직접"은 늘 붙어요.',t:'times',def:['14:00','15:00','16:00']},
+   {k:'checkout',l:'체크아웃 시간 버튼',d:'오른쪽 끝 "직접"은 늘 붙어요.',t:'times',def:['10:00','11:00','12:00']},
+   {k:'stay_add',l:'머무는 시간 버튼',d:'꼭 지킬 일정에서 시간을 늘리는 버튼(분)이에요.',t:'mins',def:[10,30,60]},
+  ],pv:g=>{const dl=PVL==='ja'?'手入力':'직접',m=x=>x%60?`+${x}${PVL==='ja'?'分':'분'}`:`+${x/60}${PVL==='ja'?'時間':'시간'}`;return `${PV.t(T(g('head').title))}${PV.s(T(g('head').sub))}<div class="pv-card">🏨 ${PVL==='ja'?'宿の名前':'숙소 이름'}</div>${PV.chips([...g('checkin'),dl],1)}${PV.chips([...g('checkout'),dl],1)}<div class="pv-card">＋ ${PVL==='ja'?'外せない予定':'꼭 지킬 일정'}</div>${PV.chips(g('stay_add').map(m))}`}},
+ {id:'taste',name:'취향 고르기',where:'5단계',items:[
+   HEAD('どんな旅が好き？','어떤 여행 좋아하세요?','いくつか選ぶだけで、空き時間を好みに合わせて埋めます。','몇 가지만 골라 주시면 빈 시간을 취향대로 채워 드릴게요.'),
+   {k:'who',l:'누구와',d:'이름·순서·숨기기만 바꿔요. 항목을 더하려면 일정 계산과 연결이 필요해요.',t:'opts',def:OPT([['solo','ひとり','혼자'],['friends','友だち','친구'],['couple','恋人','연인'],['family','家族','가족']])},
+   {k:'expect',l:'가장 기대되는 것',d:'이름·순서·숨기기만 바꿔요.',t:'opts',def:OPT([['sight','観光名所','관광 명소'],['food','食べもの','먹거리'],['shop','ショッピング','쇼핑'],['local','ローカルの雰囲気','현지 분위기']])},
+   {k:'likes',l:'좋아하는 것',d:'이름·순서·숨기기만 바꿔요.',t:'opts',def:OPT([['food','グルメ・食べ歩き','맛집·먹방'],['cafe','カフェ','카페'],['shop','ショッピング・オリヤン','쇼핑·올리브영'],['sight','名所・歴史','볼거리·역사'],['kpop','K-POP・ドラマ','K-POP·드라마'],['night','夜景','야경'],['nature','自然・散歩','자연·산책'],['market','市場・屋台グルメ','시장·길거리 음식']])},
+   {k:'pace',l:'여행 스타일',d:'이름과 아래 작은 설명을 바꿔요. 순서는 느긋→알차게로 고정이에요.',t:'opts',fixed:1,sub:1,def:OPT([['0','のんびり','느긋하게','1日3〜4か所','하루 3~4곳'],['1','ふつう','보통','1日5〜6か所','하루 5~6곳'],['2','ぎっしり','알차게','1日7か所以上','하루 7곳 이상']],1)},
+   {k:'avoid',l:'못 먹는 음식',d:'이름·순서·숨기기만 바꿔요.',t:'opts',def:OPT([['sea','海鮮','해산물'],['raw','刺身・生もの','회·날것'],['offal','ホルモン・内臓','곱창·내장'],['meat','肉','고기'],['none','特になし','특별히 없음']])},
+   {k:'budget',l:'예산 느낌',d:'이름만 바꿔요. 순서는 아끼면서→여기선 써요로 고정이에요.',t:'opts',fixed:1,def:OPT([['0','節約派','아끼면서'],['1','ふつう','보통'],['2','使うときは使う','여기선 써요']])},
+  ],pv:g=>`${PV.t(T(g('head').title))}${PV.chips(vis(g('who')).map(T))}${PV.s(PVL==='ja'?'いちばん楽しみなこと':'가장 기대되는 것')}${PV.chips(vis(g('expect')).map(T),1)}${PV.chips(vis(g('likes')).slice(0,6).map(T),0)}${PV.s(PVL==='ja'?'苦手な食べもの':'못 먹는 음식')}<div class="pv-sq">${vis(g('avoid')).map(x=>`<span class="${x.id==='none'?'w':''}">${esc(T(x))}</span>`).join('')}</div>`},
+ {id:'result',name:'일정 결과',where:'6단계',items:[
+   HEAD('旅のブロックができました','여행 스택이 생겼어요','外せない予定だけ先に置きました。空き時間は好みに合わせてAIが埋めます。','꼭 지킬 일정만 먼저 놓았어요. 빈 시간은 취향대로 AI가 채워 드릴게요.'),
+   {k:'places',l:'추천 장소·맛집',d:'도시별로 직접 고른 장소를 위에 띄워요. 장소 표가 서버에 있어서 4단계에서 연결해요.',t:'ro'},
+   {k:'food',l:'음식 소개 카드',d:'따로국밥 같은 음식 카드의 이름·사진·설명이에요. 장소와 함께 연결해요.',t:'ro'},
+  ],pv:g=>`${PV.t(T(g('head').title))}${PV.s(T(g('head').sub))}<div class="pv-stack"><i></i><i></i><i></i></div>${PV.btn(PVL==='ja'?'旅程を見る':'일정 보기')}`},
+ {id:'empty',name:'빈 화면 안내',where:'일정이 없거나 문제가 있을 때',items:[
+   {k:'copy',l:'상황별 문구',d:'상황마다 제목·설명·큰 버튼·작은 버튼 글자를 바꿔요.',t:'empty',def:{
+     noplan:E4(['まだ予定がありません','아직 일정이 없어요'],['行きたい場所をひとつ選ぶだけで\n1日の旅程をすぐに作ります。','가고 싶은 곳을 하나만 골라도\n하루 일정을 바로 짜 드려요.'],['旅程を作る','일정 만들기'],['あとで','나중에 할게요']),
+     offline:E4(['ネットにつながっていません','인터넷이 연결되지 않았어요'],['保存した旅程と地図はそのまま見られます。\nつながったら自動で合わせ直します。','저장한 일정과 지도는 그대로 볼 수 있어요.\n연결되면 자동으로 다시 맞춰요.'],['もう一度試す','다시 시도'],['保存した旅程を見る','저장된 일정 보기']),
+     nosearch:E4(['見つかりませんでした','찾는 곳이 없어요'],['韓国語か日本語でもう一度検索してみてください。\n例: ナプチャクマンドゥ · 납작만두','한국어나 일본어로 다시 검색해 보세요.\n예: 납작만두 · ナプチャクマンドゥ'],['AIのおすすめを見る','AI 추천 받기'],['検索ワードを消す','검색어 지우기']),
+     locoff:E4(['位置情報がオフになっています','위치 정보가 꺼져 있어요'],['位置情報をオンにすると、着いたときに\n自動でスタンプを押します。','위치를 켜면 도착했을 때\n자동으로 도장을 찍어 드려요.'],['設定でオンにする','설정에서 켜기'],['位置情報なしで使う','위치 없이 쓰기']),
+     error:E4(['あれ、問題が起きました','앗, 문제가 생겼어요'],['しばらくしてからもう一度お試しください。\n旅程はちゃんと保存されています。','잠시 후 다시 시도해 주세요.\n일정은 안전하게 저장되어 있어요.'],['もう一度試す','다시 시도'],['お問い合わせ','문의하기']),
+     tripdone:E4(['旅が終わりました','여행이 끝났어요'],['大邱の旅は楽しかったですか？\nパスポートのスタンプと写真をふり返りましょう。','즐거운 대구 여행이었나요?\n여권 도장과 사진을 돌아봐요.'],['旅をふり返る','여행 돌아보기'],['次の旅を計画する','다음 여행 계획하기']),
+   }},
+  ],pv:g=>{const c=g('copy').noplan;return `<div class="pv-empty">🗺️</div>${PV.t(T(c.title))}${PV.s(T(c.body))}<div class="pv-gap"></div>${PV.btn(T(c.main))}<div class="pv-link">${esc(T(c.sub))}</div>`}},
+ {id:'global',name:'앱 전체',where:'모든 화면에 공통',items:[
+   {k:'banner',l:'공지·이벤트 배너',d:'앱 위쪽에 띄울 배너예요. 기간을 정하면 그때만 보여요.',t:'notice',period:1,def:{on:false,ja:'',ko:'',from:'',to:''}},
+   {k:'maint',l:'점검 안내',d:'켜 두면 앱을 열 때 점검 중 안내가 나와요.',t:'notice',def:{on:false,ja:'',ko:''}},
+   {k:'version',l:'새 버전 안내 · 최소 버전',d:'최신 버전보다 낮으면 알리고, 최소 버전보다 낮으면 업데이트해야 쓸 수 있어요.',t:'version',def:{latest:'1.0.0',min:'1.0.0',msg:J('','')}},
+  ],pv:g=>{const b=g('banner'),m=g('maint'),v=g('version');return `${b.on&&T(b)?`<div class="pv-banner">📢 ${esc(T(b))}</div>`:''}${m.on?`${PV.t(PVL==='ja'?'メンテナンス中':'점검 중이에요')}${PV.s(T(m))}`:`${PV.t(PVL==='ja'?'新しいバージョンがあります':'새 버전이 있어요')}${PV.s(T(v.msg)||(PVL==='ja'?'もっと便利になった新しいバージョンをどうぞ。':'더 편해진 새 버전을 받아 주세요.'))}<div class="pv-s">v${esc(v.latest||'')} · ${PVL==='ja'?'最低':'최소'} v${esc(v.min||'')}</div>${PV.btn(PVL==='ja'?'アップデート':'업데이트')}<div class="pv-link">${PVL==='ja'?'あとで':'나중에'}</div>`}`}},
 ];
-function amCtl(it){
-  const dis='disabled';
+const AMI={};AM.forEach(s=>s.items.forEach(it=>{if(it.t!=='ro')AMI[s.id+'.'+it.k]={s,it}}));
+const AMS={pub:{},draft:{},local:{},dirty:new Set(),saving:false,last:null,savedAt:null,err:''};
+const clone=v=>v==null?v:JSON.parse(JSON.stringify(v));
+const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+function amVal(key){const m=AMS;return key in m.local?m.local[key]:key in m.draft?m.draft[key]:key in m.pub?m.pub[key]:clone(AMI[key]?.it.def)}
+const amPend=()=>Object.keys(AMI).filter(k=>(k in AMS.local||k in AMS.draft)&&!same(amVal(k),k in AMS.pub?AMS.pub[k]:undefined)&&!(!(k in AMS.pub)&&same(amVal(k),AMI[k].it.def)&&!(k in AMS.draft)));
+function amBackup(){const o={};AMS.dirty.forEach(k=>o[k]=AMS.local[k]);if(AMS.dirty.size)localStorage.setItem('am-unsaved',JSON.stringify({at:Date.now(),v:o}));else localStorage.removeItem('am-unsaved')}
+let amTimer=0;
+function amTouch(key,v){AMS.local[key]=v;AMS.dirty.add(key);amBackup();clearTimeout(amTimer);amTimer=setTimeout(()=>amFlush(false),1500);amDock()}
+async function amFlush(manual){
+  clearTimeout(amTimer);
+  if(AMS.saving){amTimer=setTimeout(()=>amFlush(manual),400);return}
+  const keys=[...AMS.dirty];
+  if(!keys.length&&!manual)return;
+  AMS.saving=true;AMS.err='';amDock();
+  try{
+    const items=keys.map(k=>{const [screen,item]=k.split('.');return {screen,item,value:AMS.local[k]}});
+    for(let i=0;i<Math.max(1,items.length);i+=80)await api(manual&&i+80>=items.length?'app_cfg_save':'app_cfg_draft',{items:items.slice(i,i+80)});
+    items.forEach(x=>{const k=x.screen+'.'+x.item;AMS.draft[k]=x.value;if(same(AMS.local[k],x.value))AMS.dirty.delete(k)});
+    AMS.savedAt=new Date();amBackup();
+    if(manual)toastAm('저장했어요. 이제 업데이트 게시를 누르면 게시본이 돼요.');
+  }catch(e){AMS.err=e.message}
+  AMS.saving=false;amDock();
+}
+const hhmm=d=>d?d.toTimeString().slice(0,5):'';
+function amDock(){
+  const d=$('amdock');if(!d)return;
+  const n=amPend().length,u=AMS.dirty.size;
+  const st=AMS.err?`<span class="bad">저장 못 함 · ${esc(AMS.err)}</span>`:AMS.saving?'저장 중…':u?`저장 안 된 변경 ${u}곳`:AMS.savedAt?`자동 저장됨 ${hhmm(AMS.savedAt)}`:n?`게시 전 변경 ${n}곳`:'바뀐 곳 없음';
+  d.innerHTML=`<div class="am-st" role="status">${st}</div><div class="am-dbtn"><button class="btn g" id="amSave" ${AMS.saving?'disabled':''}>저장하기${u?` · ${u}곳`:''}</button><button class="btn p" id="amPub" ${n&&!u&&!AMS.saving?'':'disabled'}>업데이트 게시${n?` · ${n}곳`:''}</button></div>`;
+  $('amSave').onclick=()=>amFlush(true);$('amPub').onclick=amPublishDlg;
+}
+function toastAm(m){let t=$('amtoast');if(!t){t=document.createElement('div');t.id='amtoast';t.className='am-toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),3200)}
+addEventListener('beforeunload',e=>{if(AMS.dirty.size){amBackup();e.preventDefault();e.returnValue=''}});
+
+/* 칸 그리기 */
+const LJ=(p,v,multi)=>{v=v||{};const q=p?p+'.':'';const f=(l,k)=>multi?`<label class="am-lj"><i>${l}</i><textarea class="am-in" rows="2" data-p="${q}${k}">${esc(v[k]||'')}</textarea></label>`:`<label class="am-lj"><i>${l}</i><input class="am-in" data-p="${q}${k}" value="${esc(v[k]||'')}"></label>`;return `<div class="am-ljs">${f('日','ja')}${f('한','ko')}</div>`};
+const MV=(i,n)=>`<span class="am-mv"><button type="button" class="am-ib" data-act="up" data-i="${i}" ${i?'':'disabled'} aria-label="위로">↑</button><button type="button" class="am-ib" data-act="dn" data-i="${i}" ${i<n-1?'':'disabled'} aria-label="아래로">↓</button></span>`;
+const CK=(p,on,l)=>`<label class="am-sw"><input type="checkbox" data-p="${p}" ${on?'checked':''}><span>${l}</span></label>`;
+function amCtl(key){
+  const {it}=AMI[key]||{};if(!it)return '';const v=amVal(key);
   switch(it.t){
-    case 'text':return `<input class="am-in" value="${esc(it.v||'')}" ${dis}>`;
-    case 'notice':return `<div class="am-row"><input class="am-in" placeholder="공지 내용" ${dis}><label class="am-sw"><input type="checkbox" ${dis}><span>표시</span></label></div>`;
-    case 'toggle':return `<label class="am-sw"><input type="checkbox" ${dis}><span>켜기</span></label>`;
-    case 'toggles':return `<div class="am-tags">${it.v.map(x=>`<label class="am-sw"><input type="checkbox" ${dis}><span>${esc(x)}</span></label>`).join('')}</div>`;
-    case 'list':return `<div class="am-tags">${it.v.map(x=>`<span class="am-tag">${esc(x)}</span>`).join('')}<span class="am-tag add">＋</span></div>`;
-    case 'nums':return `<div class="am-tags">${it.v.map(([a,b])=>`<span class="am-tag">${esc(a)} <b>${esc(b)}</b></span>`).join('')}</div>`;
-    case 'cities':return `<div class="am-cities">${it.v.map(([n,d,s])=>`<div class="am-city"><span class="am-ph">사진</span><div><b>${esc(n)}</b>${s?` <span class="chip pending">${esc(s)}</span>`:''}<small>${esc(d)}</small></div><label class="am-sw"><input type="checkbox" checked ${dis}><span>보이기</span></label></div>`).join('')}<button class="btn g s" ${dis}>＋ 도시 추가</button></div>`;
-    case 'images':return `<label class="am-up"><input type="file" accept="image/*" ${dis}><span>사진 올리기</span></label>`;
-    case 'places':return `<div class="am-tags"><span class="am-tag">도시 고르기</span><span class="am-tag">장소 찾기</span><span class="am-tag add">＋ 추천에 올리기</span></div>`;
-    case 'version':return `<div class="am-row"><input class="am-in" placeholder="최신 버전 예: 1.2.0" ${dis}><input class="am-in" placeholder="최소 버전 예: 1.0.0" ${dis}></div>`;
+    case 'txt':return it.f?it.f.map(([f,l])=>`<div class="am-f"><span>${l}</span>${LJ(f,v[f],f==='sub')}</div>`).join(''):LJ('',v,(v.ja||'').length>40);
+    case 'notice':return `<div class="am-row">${CK('on',v.on,'보이기')}</div>${LJ('',v,1)}${it.period?`<div class="am-row"><label class="am-lj"><i>시작</i><input class="am-in" type="datetime-local" data-p="from" value="${esc(v.from||'')}"></label><label class="am-lj"><i>끝</i><input class="am-in" type="datetime-local" data-p="to" value="${esc(v.to||'')}"></label></div>`:''}`;
+    case 'flags':return `<div class="am-tags">${it.o.map(([k,l])=>CK(k,v[k],l)).join('')}</div>`;
+    case 'opts':return `<div class="am-rows">${v.map((o,i)=>`<div class="am-opt${o.hide?' off':''}">${it.fixed?'':MV(i,v.length)}<div class="am-oc">${LJ(String(i),o)}${it.sub?LJ(i+'.sub',o.sub):''}</div>${it.fixed?'':CK(i+'.hide',o.hide,'숨기기')}</div>`).join('')}</div>`;
+    case 'times':return `<div class="am-tags">${v.map((x,i)=>`<span class="am-tag">${esc(x)}<button type="button" class="am-x" data-act="del" data-i="${i}" aria-label="${esc(x)} 빼기">×</button></span>`).join('')}<span class="am-addw"><input class="am-in am-sm" type="time" data-new aria-label="추가할 시각"><button type="button" class="btn g s" data-act="add">추가</button></span></div>`;
+    case 'mins':return `<div class="am-tags">${v.map((x,i)=>`<span class="am-tag">+${x}분<button type="button" class="am-x" data-act="del" data-i="${i}" aria-label="${x}분 빼기">×</button></span>`).join('')}<span class="am-addw"><input class="am-in am-sm" type="number" min="1" max="600" step="5" placeholder="분" data-new aria-label="추가할 분"><button type="button" class="btn g s" data-act="add">추가</button></span></div>`;
+    case 'nums':return `<div class="am-row">${it.f.map(([f,l])=>`<label class="am-lj"><i>${l}</i><input class="am-in am-sm" type="number" min="0" max="600" step="5" data-p="${f}" data-num value="${+v[f]||0}"><em>분</em></label>`).join('')}</div>`;
+    case 'airports':return `<div class="am-rows">${v.map((o,i)=>`<div class="am-opt${o.hide?' off':''}">${MV(i,v.length)}<div class="am-oc"><label class="am-lj"><i>코드</i><input class="am-in am-sm am-code" maxlength="3" data-p="${i}.code" data-up value="${esc(o.code||'')}"></label>${LJ(String(i),o)}</div><span class="am-oa">${CK(i+'.hide',o.hide,'숨기기')}<button type="button" class="am-x" data-act="del" data-i="${i}" aria-label="${esc(o.ko||o.code)} 빼기">×</button></span></div>`).join('')}<button type="button" class="btn g s" data-act="add">＋ 공항 추가</button></div>`;
+    case 'cities':return `<div class="am-cities">${v.map((c,i)=>`<details class="am-city${c.hide?' off':''}"><summary><span class="am-ph"${c.img?` style="background:url('${esc(c.img)}') center/cover;border-style:solid"`:''}>${c.img?'':'사진'}</span><div><b>${esc(c.ko||c.id)} · ${esc(c.ja||'')}</b>${c.soon?' <span class="chip pending">곧 추가</span>':''}${c.hide?' <span class="chip">숨김</span>':''}<small>${esc(T(c.d1)||'설명 없음')}</small></div>${MV(i,v.length)}</summary>
+      <div class="am-cbody"><div class="am-f"><span>이름</span>${LJ(String(i),c)}</div><div class="am-f"><span>명소</span>${LJ(i+'.d1',c.d1)}</div><div class="am-f"><span>먹거리</span>${LJ(i+'.d2',c.d2)}</div><div class="am-f"><span>카드 아래 한 줄</span>${LJ(i+'.chip',c.chip)}</div>
+      <div class="am-row">${CK(i+'.soon',c.soon,'곧 추가 (못 고름)')}${CK(i+'.hide',c.hide,'숨기기')}<label class="am-up"><input type="file" accept="image/jpeg,image/png,image/webp" data-upl="${i}.img"><span>${c.img?'사진 바꾸기':'대표 사진 올리기'}</span></label>${c.img?`<button type="button" class="btn g s" data-act="noimg" data-i="${i}">사진 빼기</button>`:''}</div>
+      <div class="am-row mut" style="font-size:12px">도시 코드 <b>${esc(c.id)}</b>${AMI[key].it.def.some(d=>d.id===c.id)?'':` · <button type="button" class="btn d s" data-act="del" data-i="${i}">이 도시 지우기</button>`}</div></div></details>`).join('')}
+      <div class="am-row"><input class="am-in am-sm" data-new placeholder="새 도시 코드 (영문, 예: jeonju)" aria-label="새 도시 코드"><button type="button" class="btn g s" data-act="add">＋ 도시 추가</button></div></div>`;
+    case 'empty':return `<div class="am-cities">${EMPTY_K.map(([k,l])=>`<details class="am-city"><summary><div><b>${l}</b><small>${esc(T(v[k]?.title))}</small></div></summary><div class="am-cbody">${[['title','제목'],['body','설명'],['main','큰 버튼'],['sub','작은 버튼']].map(([f,fl])=>`<div class="am-f"><span>${fl}</span>${LJ(k+'.'+f,v[k]?.[f],f==='body')}</div>`).join('')}</div></details>`).join('')}</div>`;
+    case 'version':return `<div class="am-row"><label class="am-lj"><i>최신</i><input class="am-in am-sm" data-p="latest" placeholder="1.2.0" value="${esc(v.latest||'')}"></label><label class="am-lj"><i>최소</i><input class="am-in am-sm" data-p="min" placeholder="1.0.0" value="${esc(v.min||'')}"></label></div><div class="am-f"><span>안내 문구 (비우면 기본 문구)</span>${LJ('msg',v.msg)}</div>`;
   }
   return '';
 }
-function apps(){
-  const card=(s,i)=>`<article class="am-card" id="am-${s.id}"><header class="am-bar"><span class="am-no" aria-label="${i+1}번째 화면">${i+1}</span><h2>${s.name}<small class="am-where">${s.where}</small></h2><span class="chip pending">준비 중</span></header>
-   <div class="am-main"><div class="am-ph-wrap"><div class="am-phone"><div class="am-notch"></div><div class="am-scr">${s.pv}</div></div></div>
-   <div class="am-body">
-   <ul class="am-items">${s.items.map(it=>`<li><div class="am-l"><b>${it.l}</b><small>${it.d}</small></div>${amCtl(it)}</li>`).join('')}</ul>
-   <div class="am-ft"><span class="mut">앱과 연결되면 여기서 바로 저장돼요</span><button class="btn p s" disabled>저장</button></div></div></div></article>`;
-  put('apps','앱 화면별로 바꿀 수 있는 것을 모았어요. 앱과 연결한 화면부터 하나씩 켜져요.',
-   `<div class="am-note">지금은 미리 보기만 돼요. 모든 화면이 '준비 중'이라 바꿔도 앱에 반영되지 않아요.</div>
-    <nav class="am-jump" aria-label="앱 화면으로 이동">${AM.map((s,i)=>`<a href="#am-${s.id}"><i>${i+1}</i>${s.name}</a>`).join('')}</nav>
+function setPath(o,p,val){const a=p.split('.');let c=o;for(let i=0;i<a.length-1;i++){const k=a[i];if(c[k]==null||typeof c[k]!=='object')c[k]={};c=c[k]}c[a[a.length-1]]=val;return o}
+function amRedraw(key,ctl){
+  const [sid]=key.split('.');const s=AM.find(x=>x.id===sid);
+  const scr=document.querySelector(`#am-${sid} .am-scr`);if(scr)scr.innerHTML=s.pv(k=>amVal(sid+'.'+k));
+  if(ctl){const box=document.querySelector(`[data-key="${key}"] .am-ctl`);if(box){const op=[...box.querySelectorAll('details[open]')].map(d=>[...box.querySelectorAll('details')].indexOf(d));box.innerHTML=amCtl(key);op.forEach(i=>box.querySelectorAll('details')[i]?.setAttribute('open',''))}}
+  const li=document.querySelector(`[data-key="${key}"]`);if(li)li.classList.toggle('chg',amPend().includes(key));
+  amDock();
+}
+function amInput(e){
+  const el=e.target,li=el.closest('[data-key]');if(!li||!el.dataset.p)return;
+  const key=li.dataset.key,v=clone(amVal(key));
+  let val=el.type==='checkbox'?el.checked:el.value;
+  if(el.dataset.num!==undefined)val=Math.max(0,Math.min(600,Math.round(+val||0)));
+  if(el.dataset.up!==undefined){val=String(val).toUpperCase().replace(/[^A-Z]/g,'');if(el.value!==val)el.value=val}
+  setPath(v,el.dataset.p,val);
+  amTouch(key,v);amRedraw(key,el.type==='checkbox');
+}
+async function amClick(e){
+  const b=e.target.closest('[data-act]');if(!b)return;const li=b.closest('[data-key]');if(!li)return;
+  e.preventDefault();
+  const key=li.dataset.key,{it}=AMI[key],v=clone(amVal(key)),i=+b.dataset.i,act=b.dataset.act;
+  if(act==='up'||act==='dn'){const j=act==='up'?i-1:i+1;if(j<0||j>=v.length)return;[v[i],v[j]]=[v[j],v[i]]}
+  else if(act==='del'){if(it.t==='cities'&&!confirm(`${v[i].ko||v[i].id} 도시를 지울까요? 게시하기 전까지는 앱에 영향이 없어요.`))return;v.splice(i,1)}
+  else if(act==='noimg'){v[i].img=''}
+  else if(act==='add'){
+    const inp=li.querySelector('[data-new]');
+    if(it.t==='times'){const x=inp.value;if(!/^\d{2}:\d{2}$/.test(x))return toastAm('시각을 골라 주세요');if(v.includes(x))return toastAm('이미 있는 시각이에요');v.push(x);v.sort()}
+    else if(it.t==='mins'){const x=Math.round(+inp.value);if(!(x>0&&x<=600))return toastAm('1~600분 사이로 넣어 주세요');if(v.includes(x))return toastAm('이미 있는 시간이에요');v.push(x);v.sort((a,b)=>a-b)}
+    else if(it.t==='airports'){v.push({code:'',ja:'',ko:'',hide:false})}
+    else if(it.t==='cities'){const id=String(inp.value||'').trim().toLowerCase();if(!/^[a-z][a-z0-9_]{1,23}$/.test(id))return toastAm('도시 코드는 영문 소문자로 넣어 주세요 (예: jeonju)');if(v.some(c=>c.id===id))return toastAm('이미 있는 도시 코드예요');v.push({id,ja:'',ko:'',d1:J('',''),d2:J('',''),chip:J('',''),soon:true,hide:false,img:''})}
+  }else return;
+  amTouch(key,v);amRedraw(key,true);
+  if(act==='add'&&it.t==='cities'){const ds=li.querySelectorAll('details');ds[ds.length-1]?.setAttribute('open','')}
+}
+async function amUpload(e){
+  const el=e.target;if(!el.dataset.upl||!el.files?.[0])return;
+  const f=el.files[0],li=el.closest('[data-key]'),key=li.dataset.key,[screen,item]=key.split('.');
+  if(!/^image\/(jpeg|png|webp)$/.test(f.type))return toastAm('jpg · png · webp 사진만 올릴 수 있어요');
+  if(f.size>5e6)return toastAm('5MB 이하 사진만 올릴 수 있어요');
+  toastAm('사진 올리는 중…');
+  try{
+    const u=await api('app_cfg_upload_url',{screen,item,type:f.type});
+    const r=await fetch(u.signedUrl,{method:'PUT',headers:{'content-type':f.type,'x-upsert':'false'},body:f});
+    if(!r.ok)throw new Error('사진을 올리지 못했어요 ('+r.status+')');
+    const v=clone(amVal(key));setPath(v,el.dataset.upl,u.url);amTouch(key,v);amRedraw(key,true);toastAm('사진을 올렸어요');
+  }catch(err){toastAm(err.message)}
+}
+const amLabel=(screen,item)=>{const x=AMI[screen+'.'+item];return x?`${x.s.name} · ${x.it.l}`:`${screen}.${item}`};
+function amShort(v){
+  if(v==null)return '앱 기본값';
+  if(typeof v!=='object')return String(v);
+  if(Array.isArray(v))return v.map(x=>typeof x==='object'?(x.hide?'(숨김)':'')+(x.ko||x.code||x.id||''):String(x)).join(', ')||'(비어 있음)';
+  if('ko' in v||'ja' in v){const t=(v.ko||v.ja||'');return ('on' in v?(v.on?'켬 · ':'끔 · '):'')+(t?t.slice(0,60):'(비어 있음)')}
+  if('latest' in v)return `최신 ${v.latest||'-'} · 최소 ${v.min||'-'}`;
+  if('title' in v)return T(v.title)||'';
+  return Object.entries(v).filter(([,x])=>x!==false&&x!=='').map(([k,x])=>x===true?k:`${k} ${typeof x==='object'?T(x.title||x):x}`).join(', ').slice(0,80)||'(없음)';
+}
+function amModal(html){
+  closeAmModal();const m=document.createElement('div');m.className='am-modal';m.id='ammodal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
+  m.innerHTML=`<button class="dim" aria-label="닫기"></button><div class="box">${html}</div>`;document.body.appendChild(m);
+  m.querySelector('.dim').onclick=closeAmModal;m.querySelector('[autofocus]')?.focus();return m;
+}
+function closeAmModal(){$('ammodal')?.remove()}
+addEventListener('keydown',e=>{if(e.key==='Escape')closeAmModal()});
+async function amPublishDlg(){
+  if(AMS.dirty.size)await amFlush(true);
+  let rows;try{rows=(await api('app_cfg_pending')).rows||[]}catch(e){return toastAm(e.message)}
+  if(!rows.length)return toastAm('게시할 변경이 없어요');
+  const m=amModal(`<h2>업데이트 게시</h2><p class="mut">아래 ${rows.length}곳이 게시본이 돼요. 게시본은 버전 번호가 하나 올라가고, 언제든 버전 기록에서 되돌릴 수 있어요.</p>
+   <div class="am-note" style="margin:10px 0">앱과 연결 전이라 게시해도 아직 앱에는 보이지 않아요.</div>
+   <ul class="am-diff">${rows.map(r=>`<li><b>${esc(amLabel(r.screen,r.item))}</b><span class="b4">${esc(amShort(r.before))}</span><span class="ar">→</span><span class="af">${esc(amShort(r.after))}</span></li>`).join('')}</ul>
+   <label class="fld"><span>바뀐 내용 메모 (버전 기록에 남아요)</span><input id="amNote" maxlength="500" placeholder="예: 대구 설명 고침, 연말 공지" autofocus></label>
+   <div class="am-mbtn"><button class="btn d s" id="amDiscard">게시 전 변경 모두 버리기</button><span style="flex:1"></span><button class="btn g" id="amCancel">취소</button><button class="btn p" id="amGo">게시하기</button></div><div class="msg err" id="amErr" role="alert"></div>`);
+  m.querySelector('#amCancel').onclick=closeAmModal;
+  m.querySelector('#amGo').onclick=async ev=>{ev.target.disabled=true;try{const j=await api('app_cfg_publish',{note:$('amNote').value});closeAmModal();toastAm(`버전 ${j.version}을 게시했어요`);apps()}catch(e){$('amErr').textContent=e.message;ev.target.disabled=false}};
+  m.querySelector('#amDiscard').onclick=async()=>{if(!confirm('게시하지 않은 변경을 모두 버리고 지금 게시본으로 돌릴까요?'))return;try{await api('app_cfg_discard');AMS.local={};AMS.dirty.clear();amBackup();closeAmModal();toastAm('게시 전 변경을 버렸어요');apps()}catch(e){$('amErr').textContent=e.message}};
+}
+async function amLoad(){
+  const j=await api('app_cfg_get');
+  AMS.pub={};AMS.draft={};
+  (j.published||[]).forEach(r=>AMS.pub[r.screen+'.'+r.item]=r.value);
+  (j.drafts||[]).forEach(r=>AMS.draft[r.screen+'.'+r.item]=r.value);
+  AMS.last=j.last;
+  Object.keys(AMS.local).forEach(k=>{if(!AMS.dirty.has(k))delete AMS.local[k]});
+  if(!AMS.restored){AMS.restored=1;try{const b=JSON.parse(localStorage.getItem('am-unsaved')||'null');if(b&&b.v){let n=0;for(const k in b.v)if(AMI[k]&&!same(b.v[k],amVal(k))){AMS.local[k]=b.v[k];AMS.dirty.add(k);n++}if(n){toastAm(`저장 안 된 변경 ${n}곳을 되살렸어요`);amTimer=setTimeout(()=>amFlush(false),1500)}else localStorage.removeItem('am-unsaved')}}catch{}}
+}
+async function apps(){
+  const view=window._amv==='ver'?'ver':'scr';
+  if(!$('amdock')){const d=document.createElement('div');d.id='amdock';d.className='am-dock';document.body.appendChild(d)}
+  await amLoad();
+  const tabs=`<div class="tabs2 am-vt" role="tablist"><button data-amv="scr" class="${view==='scr'?'on':''}">화면</button><button data-amv="ver" class="${view==='ver'?'on':''}">버전 기록</button></div>`;
+  if(view==='ver')return amVersions(tabs);
+  const pend=new Set(amPend());
+  const card=(s,i)=>`<article class="am-card" id="am-${s.id}"><header class="am-bar"><span class="am-no" aria-label="${i+1}번째 화면">${i+1}</span><h2>${s.name}<small class="am-where">${s.where}</small></h2><span class="chip ${LIVE.has(s.id)?'approved':'pending'}">${LIVE.has(s.id)?'앱 연결됨':'앱 연결 전'}</span></header>
+   <div class="am-main"><div class="am-ph-wrap"><div class="am-ph-in"><div class="am-phone"><div class="am-notch"></div><div class="am-scr">${s.pv(k=>amVal(s.id+'.'+k))}</div></div></div></div>
+   <div class="am-body"><ul class="am-items">${s.items.map(it=>{const key=s.id+'.'+it.k;return it.t==='ro'?`<li class="ro"><div class="am-l"><b>${it.l} <span class="chip">다음 순서</span></b><small>${it.d}</small></div></li>`:`<li data-key="${key}" class="${pend.has(key)?'chg':''}"><div class="am-l"><b>${it.l}<em class="am-dot" title="게시 전 변경">게시 전</em></b><small>${it.d}</small></div><div class="am-ctl">${amCtl(key)}</div></li>`}).join('')}</ul></div></div></article>`;
+  put('apps','앱 화면별로 바꿀 수 있는 것을 모았어요. 고치면 자동으로 저장되고, 업데이트 게시를 눌러야 게시본이 돼요.',
+   `${tabs}<div class="am-note">아직 앱과 연결 전이에요. 저장·게시는 되지만 앱은 게시본을 읽지 않아요. 연결한 화면부터 '앱 연결됨'으로 바뀌어요.${AMS.last?` 지금 게시본은 <b>버전 ${AMS.last.version}</b>이에요.`:' 아직 게시한 적이 없어요.'}</div>
+    <div class="am-jumpw"><nav class="am-jump" aria-label="앱 화면으로 이동">${AM.map((s,i)=>`<a href="#am-${s.id}"><i>${i+1}</i>${s.name}</a>`).join('')}</nav><div class="tabs2 am-lang" aria-label="미리보기 언어"><button data-pvl="ko" class="${PVL==='ko'?'on':''}">한국어</button><button data-pvl="ja" class="${PVL==='ja'?'on':''}">日本語</button></div></div>
     <div class="am-grid">${AM.map(card).join('')}</div>`);
-  $('main').onclick=e=>{const a=e.target.closest('.am-jump a');if(a){e.preventDefault();document.querySelector(a.getAttribute('href'))?.scrollIntoView({behavior:'smooth',block:'start'})}};
+  amDock();
+  const M=$('main');
+  M.onclick=e=>{
+    const v=e.target.closest('[data-amv]');if(v){window._amv=v.dataset.amv;return apps()}
+    const l=e.target.closest('[data-pvl]');if(l){PVL=l.dataset.pvl;M.querySelectorAll('[data-pvl]').forEach(b=>b.classList.toggle('on',b===l));AM.forEach(s=>{const sc=document.querySelector(`#am-${s.id} .am-scr`);if(sc)sc.innerHTML=s.pv(k=>amVal(s.id+'.'+k))});return}
+    const a=e.target.closest('.am-jump a');if(a){e.preventDefault();document.querySelector(a.getAttribute('href'))?.scrollIntoView({behavior:'smooth',block:'start'});return}
+    amClick(e);
+  };
+  M.oninput=e=>{if(e.target.type!=='checkbox'&&e.target.type!=='file'&&!('new' in e.target.dataset))amInput(e)};
+  M.onchange=e=>{if(e.target.type==='checkbox')amInput(e);else if(e.target.type==='file')amUpload(e)};
+  M.onkeydown=e=>{if(e.key==='Enter'&&'new' in e.target.dataset){e.preventDefault();e.target.closest('[data-key]')?.querySelector('[data-act="add"]')?.click()}};
+}
+const fmtAt=s=>{if(!s)return '';const d=new Date(s);return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${hhmm(d)}`};
+const ACT={autosave:['자동 저장',''],save:['저장','approved'],publish:['게시','approved'],rollback:['되돌리기','rejected'],discard:['버리기','rejected'],upload:['사진',''],note:['메모','']};
+async function amVersions(tabs){
+  const [h,dep]=await Promise.all([api('app_cfg_history'),api('app_cfg_deploys').catch(()=>({connected:false}))]);
+  const R=h.releases||[],L=h.log||[],ver=amVal('global.version');
+  const dp=n=>{const x=dep[n];return !dep.connected?'<span class="mut">Cloudflare 토큰을 유지관리 탭에 넣으면 보여요</span>':x?.at?`${fmtAt(x.at)}${x.message?` · ${esc(x.message)}`:''}`:`<span class="mut">확인 못 함${x?.error?` · ${esc(x.error)}`:''}</span>`};
+  put('apps','게시한 버전과 바뀐 기록을 모아 봐요. 예전 버전으로 되돌릴 수 있어요.',
+   `${tabs}<div class="grid2">
+    <div class="pan"><h2>지금 상태</h2><dl class="am-kv">
+     <dt>게시본</dt><dd>${R[0]?`<b>버전 ${R[0].version}</b> · ${fmtAt(R[0].published_at)} · ${esc(R[0].published_by.split('@')[0])}`:'아직 게시한 적이 없어요'}</dd>
+     <dt>앱 연결</dt><dd>${LIVE.size?`${LIVE.size}개 화면 연결됨`:'연결 전 (앱은 아직 게시본을 읽지 않아요)'}</dd>
+     <dt>앱 버전</dt><dd>1.0.0 <span class="mut">· 앱 파일(app.json) 기준, 스토어 빌드 번호는 EAS가 자동으로 올려요</span></dd>
+     <dt>새 버전 안내</dt><dd>최신 ${esc(ver.latest||'-')} · 최소 ${esc(ver.min||'-')} <button class="btn g s" data-amgo="global">바꾸기</button></dd>
+     <dt>웹 앱</dt><dd>${dp('travel')}</dd>
+     <dt>관리자 사이트</dt><dd>${dp('travel-admin')}</dd></dl></div>
+    <div class="pan"><h2>버전 메모</h2><p class="sub">게시할 때 쓴 메모가 바뀐 내용 기록(CHANGELOG)이 돼요. 눌러서 고칠 수 있어요.</p>
+     ${R.length?`<ul class="am-cl">${R.slice(0,8).map(r=>`<li><b>v${r.version}</b> <span class="mut">${fmtAt(r.published_at).slice(0,10)}</span> ${r.kind==='rollback'?`<span class="chip rejected">v${r.rollback_of}로 되돌림</span> `:''}<button class="am-notebtn" data-note="${r.version}">${esc(r.note||'메모 없음 · 눌러서 쓰기')}</button></li>`).join('')}</ul>`:'<div class="empty">게시하면 여기에 쌓여요</div>'}</div></div>
+   <div class="pan"><h2>게시 기록</h2><p class="sub">버전마다 바뀐 곳이 남아요. 되돌리면 그 버전의 값으로 새 버전을 만들어요.</p>
+    ${R.length?`<div class="tw"><table><thead><tr><th>버전</th><th>날짜</th><th>한 사람</th><th>바뀐 곳</th><th>메모</th><th></th></tr></thead><tbody>${R.map((r,i)=>`<tr><td><b>v${r.version}</b>${r.kind==='rollback'?` <span class="chip rejected">v${r.rollback_of}로 되돌림</span>`:''}${i===0?' <span class="chip approved">지금</span>':''}</td><td>${fmtAt(r.published_at)}</td><td>${esc(r.published_by.split('@')[0])}</td><td><button class="btn g s" data-det="${r.version}">${(r.changes||[]).length}곳 보기</button></td><td>${esc(r.note||'')}</td><td>${i===0?'':`<button class="btn d s" data-rb="${r.version}">이 버전으로 되돌리기</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 게시한 버전이 없어요</div>'}</div>
+   <div class="pan"><h2>변경 로그</h2><p class="sub">자동 저장·저장·게시·되돌리기·사진까지 최근 300개예요. 자동 저장은 같은 칸을 10분 안에 고치면 한 줄로 묶여요.</p>
+    ${L.length?`<div class="tw"><table><thead><tr><th>때</th><th>누가</th><th>무엇</th><th>어디</th><th>바뀐 내용</th></tr></thead><tbody>${L.map(x=>`<tr><td>${fmtAt(x.at)}</td><td>${esc(String(x.actor).split('@')[0])}</td><td><span class="chip ${ACT[x.action]?.[1]||''}">${ACT[x.action]?.[0]||x.action}</span>${x.version?` v${x.version}`:''}</td><td>${x.screen?esc(amLabel(x.screen,x.item)):'<span class="mut">전체</span>'}</td><td class="am-lg">${x.note?esc(x.note):x.screen||x.action==='note'?`<span class="b4">${esc(amShort(x.before))}</span> → ${esc(amShort(x.after))}`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 기록이 없어요</div>'}</div>`);
+  amDock();
+  $('main').onclick=async e=>{
+    const v=e.target.closest('[data-amv]');if(v){window._amv=v.dataset.amv;return apps()}
+    const g=e.target.closest('[data-amgo]');if(g){window._amv='scr';await apps();document.getElementById('am-'+g.dataset.amgo)?.scrollIntoView({block:'start'});return}
+    const d=e.target.closest('[data-det]');if(d){const r=R.find(x=>x.version==d.dataset.det);amModal(`<h2>v${r.version} 바뀐 곳</h2><p class="mut">${fmtAt(r.published_at)} · ${esc(r.published_by)}${r.note?` · ${esc(r.note)}`:''}</p><ul class="am-diff">${(r.changes||[]).map(c=>`<li><b>${esc(amLabel(c.screen,c.item))}</b><span class="b4">${esc(amShort(c.before))}</span><span class="ar">→</span><span class="af">${esc(amShort(c.after))}</span></li>`).join('')||'<li>바뀐 곳이 없어요</li>'}</ul><div class="am-mbtn"><span style="flex:1"></span><button class="btn g" onclick="closeAmModal()" autofocus>닫기</button></div>`);return}
+    const rb=e.target.closest('[data-rb]');if(rb){const to=+rb.dataset.rb;const pn=amPend().length+AMS.dirty.size;
+      const m=amModal(`<h2>v${to} 상태로 되돌릴까요?</h2><p>v${to}의 값으로 새 버전을 만들어 게시해요. 지금까지의 기록은 지워지지 않아요.</p>${pn?`<div class="am-note">게시하지 않은 변경 ${pn}곳은 버려지고, 임시본도 되돌린 값으로 바뀌어요.</div>`:''}<div class="am-mbtn"><span style="flex:1"></span><button class="btn g" id="amC" autofocus>취소</button><button class="btn d" id="amR">되돌리기</button></div><div class="msg err" id="amErr" role="alert"></div>`);
+      m.querySelector('#amC').onclick=closeAmModal;
+      m.querySelector('#amR').onclick=async ev=>{ev.target.disabled=true;try{const j=await api('app_cfg_rollback',{to});AMS.local={};AMS.dirty.clear();amBackup();closeAmModal();toastAm(`버전 ${to}의 값으로 버전 ${j.version}을 게시했어요`);apps()}catch(err){$('amErr').textContent=err.message;ev.target.disabled=false}};return}
+    const n=e.target.closest('[data-note]');if(n){const vv=+n.dataset.note,r=R.find(x=>x.version===vv);
+      const m=amModal(`<h2>v${vv} 메모</h2><label class="fld"><span>바뀐 내용 (500자까지)</span><textarea id="amNt" class="am-in" rows="4" maxlength="500" autofocus>${esc(r.note||'')}</textarea></label><div class="am-mbtn"><span style="flex:1"></span><button class="btn g" id="amC">취소</button><button class="btn p" id="amS">저장</button></div><div class="msg err" id="amErr" role="alert"></div>`);
+      m.querySelector('#amC').onclick=closeAmModal;
+      m.querySelector('#amS').onclick=async()=>{try{await api('app_cfg_note',{version:vv,note:$('amNt').value});closeAmModal();toastAm('메모를 저장했어요');apps()}catch(err){$('amErr').textContent=err.message}};}
+  };
 }
 
 /* ── 현황 ── */
