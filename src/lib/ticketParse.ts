@@ -159,8 +159,14 @@ export function parseFlights(raw: string): ParsedFlight[] {
 
 /** 한국으로 오는 편 / 한국에서 나가는 편 고르기 */
 export function pickInOut(list: ParsedFlight[]) {
-  const inb = list.find((f) => f.to && KOREA_AIRPORTS.has(f.to)) ?? list[0];
-  const out = list.find((f) => f !== inb && f.from && KOREA_AIRPORTS.has(f.from)) ?? list.find((f) => f !== inb);
+  // 한국에 내리는 편 = 도착, 한국에서 뜨는 편 = 출국 (민 2026-12-16: 오는 편만 찍으면 출국 칸으로)
+  let inb: ParsedFlight | undefined = list.find((f) => f.to && KOREA_AIRPORTS.has(f.to));
+  let out: ParsedFlight | undefined = list.find((f) => f !== inb && f.from && KOREA_AIRPORTS.has(f.from));
+  // 공항을 하나도 못 읽었을 때만 순서대로 (첫 편 = 도착, 둘째 편 = 출국)
+  if (!inb && !out) {
+    inb = list[0];
+    out = list[1];
+  }
   return { inb, out };
 }
 

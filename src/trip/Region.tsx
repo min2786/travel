@@ -487,6 +487,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   const [ob, setOb] = useState<OB>({ d0: 21, d1: 22, pick: 1, fx: [] });
   // 3단계: 사진·e티켓 인식 상태 ('' | 'read' 읽는 중 | 'done' 읽음, 확인 필요)
   const [ocr, setOcr] = useState<'' | 'read' | 'done' | 'hread' | 'hdone'>('');
+  /** 사진에서 읽은 항공편이 이미 채운 칸과 다를 때: 바로 덮어쓰지 않고 물어봐요 (민 2026-12-16) */
+  const [tAsk, setTAsk] = useState<Partial<OB> | null>(null);
   // 4단계: 숙소 검색 · 꼭 지킬 일정 추가 폼
   const [hHits, setHHits] = useState<FoundPlace[] | null>(null);
   const [hText, setHText] = useState('');
@@ -730,7 +732,19 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           setOcr('');
           return setToast(tx('読み取れませんでした・手入力してください', '읽지 못했어요 · 직접 입력해 주세요'));
         }
-        up(p);
+        // 빈 칸(또는 같은 내용)은 바로 채우고, 이미 다른 항공편이 들어 있는 칸은 물어봐요
+        const same = (a: SetupFlight, b: SetupFlight) => a.no === b.no && a.airport === b.airport && a.at === b.at;
+        const fresh: Partial<OB> = {};
+        const clash: Partial<OB> = {};
+        for (const k of ['fin', 'fout'] as const) {
+          const nv = p[k];
+          if (!nv) continue;
+          const cur = ob[k];
+          if (cur && !same(cur, nv)) clash[k] = nv;
+          else fresh[k] = nv;
+        }
+        if (fresh.fin || fresh.fout) up(fresh);
+        setTAsk(clash.fin || clash.fout ? clash : null);
         setOcr('done');
       } catch {
         setOcr('');
@@ -861,6 +875,44 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         </View>
         {ocr === 'read' ? null : <Ionicons name="chevron-forward" size={18} color="#aab4c0" />}
       </Pressable>,
+      tAsk ? (
+        <View key="ask" style={r.tAsk} testID="ticket-ask">
+          {(['fin', 'fout'] as const).map((k) => {
+            const nv = tAsk[k];
+            const cur = ob[k];
+            if (!nv || !cur) return null;
+            const show = (f: SetupFlight) => `${f.no ? `${f.no} · ` : ''}${fmtHM(f.at)}`;
+            return (
+              <Text key={k} style={r.tAskT}>
+                {k === 'fin'
+                  ? tx(
+                      `到着の便はもう入っています (${show(cur)})。写真の ${show(nv)} に変えますか？`,
+                      `도착 항공편이 이미 들어 있어요 (${show(cur)}). 사진의 ${show(nv)}로 바꿀까요?`,
+                    )
+                  : tx(
+                      `出国の便はもう入っています (${show(cur)})。写真の ${show(nv)} に変えますか？`,
+                      `출국 항공편이 이미 들어 있어요 (${show(cur)}). 사진의 ${show(nv)}로 바꿀까요?`,
+                    )}
+              </Text>
+            );
+          })}
+          <View style={r.tAskRow}>
+            <Pressable style={[r.tAskBtn, r.tAskKeep]} onPress={() => setTAsk(null)} testID="ticket-keep">
+              <Text style={r.tAskKeepT}>{tx('そのままにする', '그대로 두기')}</Text>
+            </Pressable>
+            <Pressable
+              style={[r.tAskBtn, r.tAskGo]}
+              onPress={() => {
+                up(tAsk);
+                setTAsk(null);
+              }}
+              testID="ticket-replace"
+            >
+              <Text style={r.tAskGoT}>{tx('変える', '바꾸기')}</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null,
       ocr === 'done' ? (
         <View key="ok" style={r.ocrOk} testID="ticket-done">
           <Ionicons name="alert-circle-outline" size={18} color="#a8730c" />
@@ -1832,6 +1884,21 @@ const r = StyleSheet.create({
     backgroundColor: '#fff4d6',
   },
   ocrOkT: { fontSize: 12.5, fontWeight: '800', color: '#7a5408', flex: 1 },
+  tAsk: {
+    gap: 10,
+    padding: 14,
+    borderRadius: 22,
+    backgroundColor: '#fff',
+    borderWidth: 1.5,
+    borderColor: '#fbd3c8',
+  },
+  tAskT: { fontSize: 13.5, fontWeight: '800', color: NAVY, lineHeight: 19 },
+  tAskRow: { flexDirection: 'row', gap: 8 },
+  tAskBtn: { flex: 1, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  tAskKeep: { borderWidth: 1.5, borderColor: '#dfe3e8', backgroundColor: '#fff' },
+  tAskKeepT: { fontSize: 14, fontWeight: '800', color: NAVY },
+  tAskGo: { backgroundColor: NAVY },
+  tAskGoT: { fontSize: 14, fontWeight: '800', color: '#fff' },
   tChipT: { fontSize: 12.5, fontWeight: '800', color: NAVY },
   tChipTOn: { color: '#fff' },
   step: {

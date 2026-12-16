@@ -618,6 +618,12 @@ export const EN: Record<string, string> = {
   '☀ 新しい一日が始まりました・{}日目 {}': '☀ A new day has begun · Day {0} {1}',
   GPS確認済み: 'GPS confirmed',
   一緒に旅しよう: "Let's travel together",
+  '到着の便はもう入っています ({})。写真の {} に変えますか？':
+    'An arrival flight is already filled in ({0}). Change it to {1} from the photo?',
+  '出国の便はもう入っています ({})。写真の {} に変えますか？':
+    'A departure flight is already filled in ({0}). Change it to {1} from the photo?',
+  そのままにする: 'Keep it',
+  変える: 'Change',
   'ログインして、旅程の保存から共有までぜんぶ使ってみてください。': 'Log in to use everything, from saving your trip to sharing it.',
   Googleでログイン: 'Continue with Google',
   Appleでサインイン: 'Continue with Apple',
