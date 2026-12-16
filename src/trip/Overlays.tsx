@@ -30,7 +30,7 @@ import { CORAL_DEPTH, depthStyle } from '../ui/depth';
 import { StampArt, stampKindOf } from '../ui/StampArt';
 import { LineBubble, LoginLogo } from './Brand';
 import { colors } from '../ui/theme';
-import { providerReadyNow } from '../lib/auth';
+import { sendEmailCode, verifyEmailCode } from '../lib/auth';
 import { GpsBadge, Stamp } from './Feedback';
 
 function useFadeIn(instant = false) {
@@ -160,13 +160,64 @@ export function LoginOverlay({
   /** 첫 실행: 페이드 없이 바로 (페이드 중에 뒤의 메인 화면이 비쳐 보였어요) */
   instant?: boolean;
   reason?: string;
-  onLogin: (p: Provider, email?: string) => void;
+  /** done = 이미 로그인 끝남 (메일 코드 확인) */
+  onLogin: (p: Provider, email?: string, done?: boolean) => void;
   onSkip: () => void;
 }) {
   const { tx } = useI18n();
-  // 서버가 연결돼 있으면 메일 버튼은 주소 입력칸을 열어요 (매직 링크)
+  // 메일로 계속하기 (민 2026-12-16): 주소 → 메일 보내기 → 6자리 코드 입력 (메일 속 링크를 눌러도 돼요)
   const [mailOpen, setMailOpen] = useState(false);
   const [email, setEmail] = useState('');
+  const [stage, setStage] = useState<'addr' | 'code'>('addr');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [wait, setWait] = useState(0);
+  const lgScroll = useRef<ScrollViewInstance>(null);
+  // 메일 칸이 열리거나 코드 단계로 바뀌면 화면 아래로 (칸이 가려지지 않게)
+  useEffect(() => {
+    if (!mailOpen) return;
+    const t = setTimeout(() => lgScroll.current?.scrollToEnd({ animated: true }), 80);
+    return () => clearTimeout(t);
+  }, [mailOpen, stage]);
+  useEffect(() => {
+    if (!wait) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+  const okMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const send = async () => {
+    if (!okMail || busy || wait) return;
+    setBusy(true);
+    setErr('');
+    const r = await sendEmailCode(email.trim());
+    setBusy(false);
+    if (r === 'demo') return onLogin('mail');
+    if (r !== 'sent')
+      return setErr(
+        /rate|limit|seconds/i.test(r)
+          ? tx('少し待ってからもう一度送ってください', '잠시 뒤에 다시 보내 주세요')
+          : tx('メールを送れませんでした・アドレスを確認してください', '메일을 보내지 못했어요 · 주소를 확인해 주세요'),
+      );
+    setStage('code');
+    setCode('');
+    setWait(60);
+  };
+  const check = async (c = code) => {
+    if (c.length < 6 || busy) return;
+    setBusy(true);
+    setErr('');
+    const r = await verifyEmailCode(email.trim(), c);
+    setBusy(false);
+    if (!r.ok)
+      return setErr(
+        tx(
+          'コードが違うか期限切れです・もう一度確認してください',
+          '코드가 틀렸거나 시간이 지났어요 · 다시 확인해 주세요',
+        ),
+      );
+    onLogin('mail', email.trim(), true);
+  };
   const insets = useSafeAreaInsets();
   const { width: winW, height: winH } = useWindowDimensions();
   const heroH = Math.round(winH * 0.5);
@@ -182,7 +233,8 @@ export function LoginOverlay({
         light(p) ? (p === 'mail' ? o.lgBtnMail : o.lgBtnLight) : { backgroundColor: providerColor[p] },
         pressed && { opacity: 0.85 },
       ]}
-      onPress={() => (p === 'mail' && providerReadyNow('mail') ? setMailOpen(true) : onLogin(p))}
+      onPress={() => (p === 'mail' ? setMailOpen((x) => !x) : onLogin(p))}
+      testID={`login-${p}`}
     >
       <View style={{ width: 26, alignItems: 'center' }}>
         <LoginLogo p={p} />
@@ -194,7 +246,7 @@ export function LoginOverlay({
   );
   return (
     <Animated.View style={[StyleSheet.absoluteFill, o.lg, { opacity: v }]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+      <ScrollView ref={lgScroll} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         {/* 첫 화면: 미니어처 대구 그림 (민 2026-12-15). cover, 세로 26% 기준, 아래는 크림색으로 페이드 */}
         <View style={[o.lgHero, { height: heroH, paddingTop: insets.top + 30 }]}>
           <Image
@@ -230,27 +282,94 @@ export function LoginOverlay({
           </View>
           {btn('Google', tx('Googleでログイン', 'Google로 로그인'))}
           {btn('Apple', tx('Appleでサインイン', 'Apple로 로그인'))}
-          {btn('LINE', tx('LINEでログイン', 'LINE으로 로그인'))}
+          {/* LINE 로그인은 잠시 숨김 (민 2026-12-16 · 채널 준비 전) */}
           {btn('Kakao', tx('カカオでログイン', '카카오로 계속하기'))}
           {btn('mail', tx('メールアドレスでログイン', '메일로 계속하기'))}
           {mailOpen ? (
-            <View style={o.lgMail}>
-              <TextInput
-                value={email}
-                onChangeText={setEmail}
-                placeholder="you@example.com"
-                autoCapitalize="none"
-                autoComplete="email"
-                keyboardType="email-address"
-                style={o.lgMailInput}
-              />
-              <Pressable
-                style={[o.lgMailGo, !/.+@.+\..+/.test(email) && { opacity: 0.4 }]}
-                disabled={!/.+@.+\..+/.test(email)}
-                onPress={() => onLogin('mail', email.trim())}
-              >
-                <Text style={o.lgMailGoText}>{tx('ログインリンクを送る', '로그인 링크 보내기')}</Text>
-              </Pressable>
+            <View style={o.lgMail} testID="mail-box">
+              {stage === 'addr' ? (
+                <>
+                  <TextInput
+                    value={email}
+                    onChangeText={(t) => {
+                      setEmail(t);
+                      setErr('');
+                    }}
+                    placeholder="you@example.com"
+                    autoCapitalize="none"
+                    autoComplete="email"
+                    keyboardType="email-address"
+                    onSubmitEditing={send}
+                    style={o.lgMailInput}
+                    testID="mail-addr"
+                  />
+                  <Pressable
+                    style={[o.lgMailGo, (!okMail || busy) && { opacity: 0.4 }]}
+                    disabled={!okMail || busy}
+                    onPress={send}
+                    testID="mail-send"
+                  >
+                    <Text style={o.lgMailGoText}>
+                      {busy ? tx('送信中…', '보내는 중…') : tx('メールでコードを受け取る', '메일로 코드 받기')}
+                    </Text>
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  <Text style={o.lgMailHead}>{tx('メールを送りました', '메일을 보냈어요')}</Text>
+                  <Text style={o.lgMailSub}>
+                    {tx(
+                      `${email.trim()} に届いた6桁のコードを入れてください。メールのリンクを開いてもログインできます。`,
+                      `${email.trim()}로 온 6자리 코드를 넣어 주세요. 메일 속 링크를 눌러도 로그인돼요.`,
+                    )}
+                  </Text>
+                  <TextInput
+                    value={code}
+                    onChangeText={(t) => {
+                      const c = t.replace(/\D/g, '').slice(0, 6);
+                      setCode(c);
+                      setErr('');
+                      if (c.length === 6) check(c);
+                    }}
+                    placeholder="000000"
+                    keyboardType="number-pad"
+                    autoComplete="one-time-code"
+                    textContentType="oneTimeCode"
+                    maxLength={6}
+                    style={[o.lgMailInput, o.lgCode]}
+                    testID="mail-code"
+                  />
+                  <Pressable
+                    style={[o.lgMailGo, (code.length < 6 || busy) && { opacity: 0.4 }]}
+                    disabled={code.length < 6 || busy}
+                    onPress={() => check()}
+                    testID="mail-verify"
+                  >
+                    <Text style={o.lgMailGoText}>{busy ? tx('確認中…', '확인 중…') : tx('ログイン', '로그인')}</Text>
+                  </Pressable>
+                  <View style={o.lgMailRow}>
+                    <Pressable onPress={send} disabled={!!wait || busy} hitSlop={6}>
+                      <Text style={[o.lgMailLink, !!wait && { color: '#9aa3ad' }]}>
+                        {wait ? tx(`再送信 (${wait}秒)`, `다시 보내기 (${wait}초)`) : tx('再送信', '다시 보내기')}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setStage('addr');
+                        setErr('');
+                      }}
+                      hitSlop={6}
+                    >
+                      <Text style={o.lgMailLink}>{tx('アドレスを変える', '다른 주소로')}</Text>
+                    </Pressable>
+                  </View>
+                </>
+              )}
+              {err ? (
+                <Text style={o.lgMailErr} testID="mail-err">
+                  {err}
+                </Text>
+              ) : null}
             </View>
           ) : null}
           <Pressable onPress={onSkip} style={{ alignSelf: 'center', padding: 12 }}>
@@ -590,6 +709,12 @@ const o = StyleSheet.create({
     justifyContent: 'center',
   },
   lgMailGoText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  lgMailHead: { fontSize: 16, fontWeight: '900', color: colors.navy },
+  lgMailSub: { fontSize: 12.5, color: '#5b6876', lineHeight: 18 },
+  lgCode: { fontSize: 24, fontWeight: '900', letterSpacing: 8, textAlign: 'center' },
+  lgMailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 2 },
+  lgMailLink: { fontSize: 13, fontWeight: '800', color: colors.teal },
+  lgMailErr: { fontSize: 12.5, fontWeight: '700', color: '#cc3a1f' },
   dim: { backgroundColor: 'rgba(15,22,30,0.55)', alignItems: 'center', justifyContent: 'center', padding: 22 },
   ask: { width: '100%', maxWidth: 360, backgroundColor: '#fff', borderRadius: 26, overflow: 'hidden' },
   askImg: { height: 130, alignItems: 'center', justifyContent: 'center' },

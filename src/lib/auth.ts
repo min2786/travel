@@ -93,6 +93,21 @@ async function appleNative(): Promise<SignInResult | null> {
   }
 }
 
+/** 메일로 온 6자리 코드로 로그인 (홈 화면 웹앱은 메일 링크가 사파리로 열려서 코드가 더 확실해요) */
+export async function verifyEmailCode(email: string, code: string): Promise<SignInResult> {
+  if (!supabase) return { ok: false, error: 'off' };
+  const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
+  if (error || !data?.session) return { ok: false, error: error?.message ?? 'code' };
+  return { ok: true };
+}
+
+/** 메일 보내기만 (로그인 화면의 코드 입력 단계에서 씀). 'sent' | 'demo' | 오류 문구 */
+export async function sendEmailCode(email: string): Promise<'sent' | 'demo' | string> {
+  const r = await signIn('mail', email);
+  if (r.ok) return 'demo';
+  return r.error ?? 'sent';
+}
+
 export async function signIn(p: AuthProvider, email?: string): Promise<SignInResult> {
   if (!isSupabaseConfigured || !supabase) return { ok: true, demo: true };
   // 서버에서 아직 안 켠 로그인 방법은 데모로 (체험판 유지)

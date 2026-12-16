@@ -1463,8 +1463,8 @@ export function TripScreen() {
         <LoginOverlay
           instant={firstRun.current}
           reason={login || undefined}
-          onLogin={async (p, email) => {
-            const r = await signIn(p, email);
+          onLogin={async (p, email, done) => {
+            const r = done ? { ok: true as const } : await signIn(p, email);
             if (!r.ok) {
               if (r.error === 'sent')
                 note(
