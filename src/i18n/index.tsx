@@ -9,6 +9,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { EN } from './en';
 import { firstLang } from './firstLang';
+import { PREVIEW } from '../lib/rcPreview';
 
 export type Lang = 'ja' | 'ko' | 'en';
 export interface Localized {
@@ -164,6 +165,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, []);
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
+    if (PREVIEW) return; // 관리자 "미리 실행" 창: 언어만 바꾸고 저장 · 계정 동기화는 안 해요
     AsyncStorage.setItem('lang', l);
     // 로그인 중이면 계정에도 저장 → 다른 기기에서도 같은 언어
     import('../lib/sync').then((m) => m.saveLang(l)).catch(() => {});

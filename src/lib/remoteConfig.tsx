@@ -10,6 +10,8 @@
  *    나쁜 버전은 다시 받지 않고, 관리자가 새로 게시하면(버전 번호가 바뀌면) 그때 다시 받아요.
  * 6. 결과(받음·검사 실패·받기 실패·되돌림)를 서버 기록 표(app_config_fetch_log)로 보내요. 개인 정보는 없어요.
  *
+ * 관리자 사이트 "미리 실행" 창 안에서는(rcPreview) 서버 게시본 대신 관리자 창이 건네준 게시 전 값을 써요. 저장 · 기록은 안 해요.
+ *
  * 앱에 연결한 화면: login(첫 화면 · 로그인), global(앱 전체: 배너 · 점검 · 버전).
  * 값이 없으면 앱에 원래 들어 있는 글자를 그대로 써요.
  */
@@ -28,6 +30,8 @@ import {
 } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { useI18n } from '../i18n';
+import { listenPreview, PREVIEW, tellAdmin } from './rcPreview';
 import { isObj, refresh, validate, withLog, type RcClient, type RcEvent, type Stored, type Values } from './rcCore';
 import { supabase } from './supabase';
 
@@ -99,9 +103,12 @@ export function RemoteConfigProvider({ children }: { children: ReactNode }) {
     save(s);
   }, []);
 
+  const { setLang } = useI18n();
+  const pv = useRef(0);
+
   const recheck = useCallback(async () => {
     const cur = ref.current;
-    if (!cur || busy.current) return;
+    if (PREVIEW || !cur || busy.current) return;
     busy.current = true;
     last.current = Date.now();
     try {
@@ -114,7 +121,29 @@ export function RemoteConfigProvider({ children }: { children: ReactNode }) {
     }
   }, [put]);
 
+  // 미리 실행: 관리자 창이 보낸 값을 검사해서 쓰고(저장 안 함), 언어도 바꿔요
   useEffect(() => {
+    if (!PREVIEW) return;
+    ref.current = { version: 0, values: {} };
+    setSt(ref.current);
+    return listenPreview((m) => {
+      if (m.lang === 'ja' || m.lang === 'ko' || m.lang === 'en') setLang(m.lang);
+      if (m.values === undefined) return;
+      const values = isObj(m.values) ? m.values : null;
+      const bad = values ? validate(values) : 'bad values';
+      if (!values || bad) {
+        tellAdmin({ ok: false, reason: bad });
+        return;
+      }
+      pv.current -= 1; // 버전이 바뀌면 화면 조각(RCBoundary)이 새로 그려져요
+      ref.current = { version: pv.current, values };
+      setSt(ref.current);
+      tellAdmin({ ok: true });
+    });
+  }, [setLang]);
+
+  useEffect(() => {
+    if (PREVIEW) return;
     let alive = true;
     load().then((s) => {
       if (!alive) return;
@@ -134,6 +163,10 @@ export function RemoteConfigProvider({ children }: { children: ReactNode }) {
   const revert = useCallback(
     (reason: string) => {
       const cur = ref.current;
+      if (PREVIEW) {
+        tellAdmin({ ok: false, reason: `화면 오류 · ${reason}`.slice(0, 200) });
+        return;
+      }
       if (!cur || !cur.version) return;
       const back = cur.prev ?? { version: 0, values: {} };
       put(
