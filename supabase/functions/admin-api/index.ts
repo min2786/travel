@@ -359,6 +359,127 @@ Deno.serve(async (req) => {
   if (a === 'reviews') { const { data, error } = await db.rpc('admin_reviews'); return error ? fail(error.message, 500) : json({ rows: data }); }
   if (a === 'review_delete') { await db.from('reviews').delete().eq('id', b.id); return json({ ok: true }); }
 
+  // ── 고객문의 (앱 설정 → 문의, support_tickets). 기존 inquiries 와는 따로예요 ──
+  if (a === 'sup_list') { const { data, error } = await db.rpc('admin_support_tickets'); return error ? fail(error.message, 500) : json({ rows: data }); }
+  if (a === 'sup_reply' || a === 'sup_status') {
+    const id = String(b.id ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(id)) return fail('bad id');
+    let row: Record<string, unknown>;
+    if (a === 'sup_reply') {
+      const ans = String(b.answer ?? '').trim();
+      if (!ans || ans.length > 4000) return fail('답변은 1~4000자로 써 주세요');
+      row = { answer: ans, status: 'answered', answered_by: String(me.email), answered_at: new Date().toISOString() };
+    } else {
+      const st = String(b.status ?? '');
+      if (!['received', 'checking', 'answered'].includes(st)) return fail('bad status');
+      row = { status: st };
+    }
+    const { error } = await db.from('support_tickets').update(row).eq('id', id);
+    return error ? fail(error.message, 500) : json({ ok: true });
+  }
+
+  // ── 앱 관리: 임시본(자동 저장) → 게시본, 게시 기록·되돌리기·변경 로그 (앱은 게시본만 읽어요) ──
+  if (a.startsWith('app_cfg_')) {
+    const actor = String(me.email);
+    const nice = (m: string) =>
+      /nothing to publish/.test(m) ? '게시할 변경이 없어요'
+      : /no such version/.test(m) ? '그 버전을 찾지 못했어요'
+      : /already same/.test(m) ? '지금 게시본과 같아서 되돌릴 게 없어요'
+      : /bad item/.test(m) ? '항목 이름이 올바르지 않아요'
+      : '처리하지 못했어요';
+    if (a === 'app_cfg_get') {
+      const [d, p, r] = await Promise.all([
+        db.from('app_config_drafts').select('screen,item,value,updated_by,updated_at'),
+        db.from('app_config').select('screen,item,value,version,updated_at'),
+        db.from('app_config_releases').select('version,kind,rollback_of,note,changes,published_by,published_at').order('version', { ascending: false }).limit(1),
+      ]);
+      if (d.error || p.error || r.error) return fail('불러오지 못했어요', 500);
+      return json({ drafts: d.data, published: p.data, last: r.data?.[0] ?? null });
+    }
+    if (a === 'app_cfg_draft' || a === 'app_cfg_save') {
+      const items = Array.isArray(b.items) ? b.items : [];
+      if (items.length > 80) return fail('한 번에 저장할 수 있는 항목이 너무 많아요');
+      for (const it of items) if (JSON.stringify(it?.value ?? null).length > 20000) return fail('내용이 너무 길어요');
+      const { data, error } = await db.rpc('admin_app_draft_save', { p_actor: actor, p_items: items, p_manual: a === 'app_cfg_save' });
+      if (error) return fail(nice(error.message));
+      let pending = 0;
+      if (a === 'app_cfg_save') {
+        const pr = await db.rpc('admin_app_pending');
+        pending = Array.isArray(pr.data) ? pr.data.length : 0;
+        await db.from('app_config_log').insert({ actor, action: 'save', note: `저장 · 게시 전 변경 ${pending}곳` });
+      }
+      return json({ ok: true, changed: data, pending });
+    }
+    if (a === 'app_cfg_pending') {
+      const { data, error } = await db.rpc('admin_app_pending');
+      return error ? fail(nice(error.message), 500) : json({ rows: data });
+    }
+    if (a === 'app_cfg_publish') {
+      const { data, error } = await db.rpc('admin_app_publish', { p_actor: actor, p_note: String(b.note ?? '').slice(0, 500) });
+      return error ? fail(nice(error.message)) : json({ ok: true, version: data });
+    }
+    if (a === 'app_cfg_discard') {
+      const { data, error } = await db.rpc('admin_app_discard', { p_actor: actor });
+      return error ? fail(nice(error.message)) : json({ ok: true, removed: data });
+    }
+    if (a === 'app_cfg_rollback') {
+      const to = Number(b.to);
+      if (!Number.isInteger(to) || to < 1) return fail('버전 번호를 확인해 주세요');
+      const { data, error } = await db.rpc('admin_app_rollback', { p_actor: actor, p_to: to });
+      return error ? fail(nice(error.message)) : json({ ok: true, version: data });
+    }
+    if (a === 'app_cfg_history') {
+      const [r, l] = await Promise.all([
+        db.from('app_config_releases').select('version,kind,rollback_of,note,changes,published_by,published_at').order('version', { ascending: false }).limit(50),
+        db.from('app_config_log').select('*').order('id', { ascending: false }).limit(300),
+      ]);
+      if (r.error || l.error) return fail('불러오지 못했어요', 500);
+      return json({ releases: r.data, log: l.data });
+    }
+    if (a === 'app_cfg_fetch_stats') {
+      // 앱이 게시본을 받은 결과 (버전별 받은 수 · 실패 수 · 되돌림 · OS), app_config_fetch_log
+      const { data, error } = await db.rpc('admin_config_fetch_stats');
+      return error ? fail('불러오지 못했어요', 500) : json({ rows: data ?? [] });
+    }
+    if (a === 'app_cfg_note') {
+      const v = Number(b.version);
+      const note = String(b.note ?? '').slice(0, 500);
+      const { data: old } = await db.from('app_config_releases').select('note').eq('version', v).maybeSingle();
+      if (!old) return fail('그 버전을 찾지 못했어요');
+      const { error } = await db.from('app_config_releases').update({ note }).eq('version', v);
+      if (error) return fail('저장하지 못했어요');
+      await db.from('app_config_log').insert({ actor, action: 'note', version: v, before: old.note ?? null, after: note });
+      return json({ ok: true });
+    }
+    if (a === 'app_cfg_upload_url') {
+      const s = String(b.screen ?? ''), i = String(b.item ?? '');
+      const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as Record<string, string>)[String(b.type ?? '')];
+      if (!/^[a-z0-9_]{1,40}$/.test(s) || !/^[a-z0-9_]{1,60}$/.test(i)) return fail('항목 이름이 올바르지 않아요');
+      if (!ext) return fail('jpg · png · webp 사진만 올릴 수 있어요');
+      const path = `${s}/${i}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      const { data, error } = await db.storage.from('app-assets').createSignedUploadUrl(path);
+      if (error) return fail('올릴 주소를 만들지 못했어요', 500);
+      const pub = db.storage.from('app-assets').getPublicUrl(path).data.publicUrl;
+      await db.from('app_config_log').insert({ actor, action: 'upload', screen: s, item: i, after: pub });
+      return json({ signedUrl: data.signedUrl, path, url: pub });
+    }
+    if (a === 'app_cfg_deploys') {
+      // 웹 앱·관리자 사이트가 마지막으로 언제 올라갔는지 (Cloudflare 토큰이 있을 때만, 읽기만)
+      const token = await secretGet('cf_token');
+      const acc = await secretGet('cf_account');
+      if (!token || !acc) return json({ connected: false });
+      const out: Record<string, unknown> = {};
+      for (const name of ['travel', 'travel-admin']) {
+        const j: any = await cfCall(`/accounts/${acc}/workers/scripts/${name}/deployments`, token);
+        const d = j?.result?.deployments?.[0];
+        out[name] = d ? { at: d.created_on, by: d.author_email ? String(d.author_email).replace(/(.).*@/, '$1…@') : null, message: d.annotations?.['workers/message'] ?? null }
+          : { error: String(j?.errors?.[0]?.message ?? '확인 못 함').slice(0, 120) };
+      }
+      return json({ connected: true, ...out });
+    }
+    return fail('unknown action');
+  }
+
   // 문의·공지·비용 공통 목록/추가/수정/삭제
   const t = String(b.table ?? '');
   if (a === 'list' && t in LIST_TABLES) {
