@@ -53,6 +53,66 @@ async function verify(tok: string): Promise<string | null> {
   return o.exp > Date.now() ? o.sub : null;
 }
 
+
+// ── 텔레그램 알람 · 용량 예측 ──
+async function secretGet(k: string) {
+  const { data } = await db.from('admin_secret').select('v').eq('k', k).maybeSingle();
+  return data?.v ?? '';
+}
+async function secretSet(k: string, v: string) {
+  await db.from('admin_secret').upsert({ k, v });
+}
+async function tg(text: string): Promise<string | null> {
+  const token = await secretGet('telegram_token');
+  const chat = await secretGet('telegram_chat');
+  if (!token || !chat) return '텔레그램이 아직 설정되지 않았어요';
+  const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ chat_id: chat, text }),
+  });
+  return r.ok ? null : `텔레그램 전송 실패 (${r.status})`;
+}
+// 같은 알람은 24시간에 한 번만
+async function alertOnce(key: string, text: string) {
+  const last = Number(await secretGet('alert:' + key)) || 0;
+  if (Date.now() - last < 24 * 3600e3) return false;
+  const err = await tg(text);
+  if (!err) await secretSet('alert:' + key, String(Date.now()));
+  return !err;
+}
+// Supabase 무료 한도 (DB 500MB, Storage 1GB) · Pro 는 8GB / 100GB 포함
+const LIMITS = { db: 500e6, storage: 1e9 };
+async function forecast() {
+  const { data: rows } = await db.from('usage_snapshots').select('*').order('day', { ascending: true }).limit(60);
+  const pts = rows ?? [];
+  const calc = (key: 'db_bytes' | 'storage_bytes', limit: number) => {
+    const cur = pts.length ? Number(pts[pts.length - 1][key]) : 0;
+    let perDay = 0, daysLeft: number | null = null;
+    if (pts.length >= 2) {
+      const first = pts[0], last = pts[pts.length - 1];
+      const span = Math.max(1, (new Date(last.day).getTime() - new Date(first.day).getTime()) / 86400e3);
+      perDay = (Number(last[key]) - Number(first[key])) / span;
+      if (perDay > 0) daysLeft = Math.max(0, Math.round((limit - cur) / perDay));
+    }
+    return { cur, limit, perDay: Math.round(perDay), daysLeft, pct: cur / limit };
+  };
+  const db_ = calc('db_bytes', LIMITS.db), st = calc('storage_bytes', LIMITS.storage);
+  const soon = [db_, st].some((x) => x.pct > 0.8 || (x.daysLeft !== null && x.daysLeft < 30));
+  return { points: pts.length, db: db_, storage: st,
+    advice: soon ? '무료 한도에 가까워지고 있어요. Supabase Pro($25/월) 전환을 검토하세요.' : '지금 추세면 무료 한도로 충분해요.' };
+}
+async function dailyCheck() {
+  await db.rpc('take_usage_snapshot');
+  const f = await forecast(), sent: string[] = [];
+  for (const [n, x] of [['DB', f.db], ['사진 저장소', f.storage]] as const) {
+    if (x.pct > 0.8 && await alertOnce('cap:' + n, `⚠️ ${n} 용량이 무료 한도의 ${(x.pct * 100).toFixed(0)}% 에요.`)) sent.push(n);
+    else if (x.daysLeft !== null && x.daysLeft < 30 && await alertOnce('soon:' + n, `⚠️ 지금 추세면 ${n} 가 약 ${x.daysLeft}일 뒤 무료 한도에 닿아요. 요금제 검토가 필요해요.`)) sent.push(n + ' 추세');
+  }
+  const { count } = await db.from('admin_accounts').select('*', { count: 'exact', head: true }).eq('status', 'pending');
+  if ((count ?? 0) > 0 && await alertOnce('pending', `🔔 승인 대기 중인 관리자 가입이 ${count}건 있어요.`)) sent.push('pending');
+  return { sent, forecast: f };
+}
+
 const LIST_TABLES: Record<string, string> = {
   inquiries: 'created_at', announcements: 'created_at', admin_costs: 'month',
 };
@@ -67,6 +127,10 @@ Deno.serve(async (req) => {
   if (!SECRET) return fail('server not ready', 500);
 
   // ── 공개: 가입 · 로그인 ──
+  if (a === 'daily_check') {
+    if (!b.key || b.key !== await secretGet('cron')) return fail('forbidden', 403);
+    return json(await dailyCheck());
+  }
   if (a === 'signup') {
     const email = String(b.email ?? '').trim().toLowerCase();
     const pw = String(b.password ?? '');
@@ -78,6 +142,7 @@ Deno.serve(async (req) => {
       status: 'pending', role: 'admin',
     });
     if (error) return fail(error.code === '23505' ? '이미 가입된 이메일이에요' : '가입에 실패했어요');
+    await alertOnce('signup:' + email, `🔔 관리자 가입 신청: ${email}. 관리자 사이트에서 승인해 주세요.`);
     return json({ ok: true, message: '가입 신청이 접수됐어요. 관리자 승인 후 로그인할 수 있어요.' });
   }
   if (a === 'login') {
@@ -124,6 +189,34 @@ Deno.serve(async (req) => {
     if (!['approved', 'rejected', 'pending'].includes(b.status)) return fail('bad status');
     await db.from('admin_accounts').update({ status: b.status }).eq('id', b.id);
     return json({ ok: true });
+  }
+  if (a === 'forecast') return json(await forecast());
+  if (a === 'screens') {
+    const { data, error } = await db.rpc('admin_screens', { days: Math.min(90, Math.max(1, Number(b.days) || 7)) });
+    return error ? fail(error.message, 500) : json({ rows: data });
+  }
+  if (a === 'tg_status') {
+    return json({ token: !!(await secretGet('telegram_token')), chat: !!(await secretGet('telegram_chat')) });
+  }
+  if (a === 'tg_save' || a === 'tg_find' || a === 'tg_test') {
+    if (me.role !== 'owner') return fail('대표만 바꿀 수 있어요', 403);
+    if (a === 'tg_save') {
+      if (b.token) await secretSet('telegram_token', String(b.token).trim());
+      if (b.chat) await secretSet('telegram_chat', String(b.chat).trim());
+      return json({ ok: true });
+    }
+    if (a === 'tg_find') {
+      const token = await secretGet('telegram_token');
+      if (!token) return fail('먼저 봇 토큰을 저장해 주세요');
+      const r = await fetch(`https://api.telegram.org/bot${token}/getUpdates`);
+      const j = await r.json().catch(() => ({}));
+      const c = (j.result ?? []).map((u: any) => u.message?.chat).filter(Boolean).pop();
+      if (!c) return fail('봇에게 먼저 아무 말이나 보내 주세요');
+      await secretSet('telegram_chat', String(c.id));
+      return json({ ok: true });
+    }
+    const err = await tg('✅ 관리자 알람 테스트예요. 잘 도착했어요!');
+    return err ? fail(err) : json({ ok: true });
   }
   if (a === 'stats') { const { data, error } = await db.rpc('admin_stats'); return error ? fail(error.message, 500) : json(data); }
   if (a === 'users') { const { data, error } = await db.rpc('admin_users'); return error ? fail(error.message, 500) : json({ rows: data }); }

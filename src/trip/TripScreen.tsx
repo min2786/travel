@@ -95,6 +95,7 @@ import {
 import { useTrip } from './useTrip';
 import { useTaste } from './tasteStore';
 import { LangSheet } from './LangSheet';
+import { trackScreen } from '../lib/analytics';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 import { openNaverRoute } from '../lib/route';
 import { transitKind, transitLines, useTransit } from '../lib/transit';
@@ -320,6 +321,9 @@ export function TripScreen() {
   const [headerH, setHeaderH] = useState(100);
   const [settings, setSettings] = useState(false);
   const [notif, setNotif] = useState<NotifPrefs>(defaultNotif);
+  // 익명 화면 기록 (민 2026-12-16): 지금 보이는 화면 이름만 보내요
+  const screenName = login !== null ? 'login' : region ? 'onboarding' : settings ? 'settings' : sheet ? sheet.type : mapOpen ? 'map' : 'trip';
+  useEffect(() => trackScreen(screenName, lang), [screenName, lang]);
 
   const note = useCallback((ja: string, ko: string) => trip.emit({ type: 'snack', text: { ja, ko } }), [trip]);
   // 공유 ④ A안: 친구가 들어와서 다음 일정에 장소를 넣음 → 이름 태그 + 되돌리기 토스트

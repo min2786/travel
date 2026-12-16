@@ -46,7 +46,7 @@ const fmtB=n=>n>1e9?(n/1e9).toFixed(2)+' GB':n>1e6?(n/1e6).toFixed(1)+' MB':Math
 const fmtD=s=>s?new Date(s).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}).slice(0,-3):'-';
 const app=$('app');
 let token=sessionStorage.getItem('at')||'',me=null,tab='dash',pend=0;
-const TABS=[['dash','대시보드'],['users','사용자'],['reviews','후기·리뷰'],['cost','비용·API'],['acct','관리자 계정']];
+const TABS=[['dash','대시보드'],['users','사용자'],['reviews','후기·리뷰'],['screens','화면 분석'],['cost','비용·API'],['alert','알림'],['acct','관리자 계정']];
 
 async function api(action,extra={}){
   const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})});
@@ -97,10 +97,10 @@ function drawNav(){
 }
 async function show(k){
   $('main').innerHTML='<p class="mut">불러오는 중…</p>';$('main').onclick=null;
-  try{await({dash,users,reviews,cost,acct}[k])()}catch(e){$('main').innerHTML=`<p class="err">오류: ${esc(e.message)}</p>`}
+  try{await({dash,users,reviews,screens,cost,alert:alertTab,acct}[k])()}catch(e){$('main').innerHTML=`<p class="err">오류: ${esc(e.message)}</p>`}
 }
 async function dash(){
-  const s=await api('stats');
+  const [s,f]=await Promise.all([api('stats'),api('forecast')]);
   const card=(n,l)=>`<div class="card"><div class="n">${n}</div><div class="l">${l}</div></div>`;
   const bar=(v,m)=>`<div class="bar"><i style="width:${Math.min(100,v/m*100).toFixed(1)}%"></i></div>`;
   const days=s.signups_by_day,mx=Math.max(1,...days.map(x=>x.n));
@@ -108,8 +108,38 @@ async function dash(){
   $('main').innerHTML=`<div class="cards">${card(s.users,'앱 사용자')}${card(s.users_7d,'최근 7일 가입')}${card(s.active_7d,'최근 7일 접속')}${card(s.trips,'여행')}${card(s.stamps,'도장')}${card(s.reviews,'후기')}</div>
   <div class="box"><h3>용량 (Supabase 무료 한도 기준)</h3><div>데이터베이스 ${fmtB(s.db_bytes)} / 500 MB${bar(s.db_bytes,500e6)}</div><br><div>사진 저장소 ${fmtB(s.storage_bytes)} (${s.storage_files}개) / 1 GB${bar(s.storage_bytes,1e9)}</div>
   <p class="mut" style="margin-bottom:0">유료 플랜이면 한도가 달라요. 정확한 요금·호출량은 비용·API 탭의 바로가기에서 봐요.</p></div>
+  <div class="box"><h3>추세와 요금제 판단</h3>${fc(f)}</div>
   <div class="box"><h3>최근 30일 가입</h3><div class="spark">${days.map(x=>`<i title="${x.d}: ${x.n}" style="height:${x.n/mx*100}%"></i>`).join('')||'<span class="mut">아직 없어요</span>'}</div></div>
   <div class="box"><h3>로그인 방식</h3>${kv(s.providers)}<h3 style="margin-top:14px">언어</h3>${kv(s.langs)}</div>`;
+}
+function fc(f){
+  if(f.points<2)return `<p class="mut" style="margin:0">용량을 매일 기록해요. 이틀 이상 쌓이면 증가 추세와 예상 시점을 계산해요. (지금 ${f.points}일치)</p>`;
+  const row=(n,x)=>`<tr><td>${n}</td><td>하루 +${fmtB(Math.max(0,x.perDay))}</td><td>${x.daysLeft===null?'늘지 않아요':'약 '+x.daysLeft+'일 뒤 무료 한도'}</td></tr>`;
+  return `<table><thead><tr><th></th><th>증가 속도</th><th>예상</th></tr></thead><tbody>${row('데이터베이스',f.db)}${row('사진 저장소',f.storage)}</tbody></table><p style="margin-bottom:0"><b>${esc(f.advice)}</b></p>`;
+}
+async function screens(){
+  const days=+(window._sd||7);
+  const r=(await api('screens',{days})).rows;
+  const NM={trip:'메인(여행)',login:'로그인',onboarding:'첫 설정',settings:'설정',map:'지도',near:'내 주변',search:'검색',leg:'이동 상세',share:'공유',place:'장소 상세',nearPlace:'주변 장소 상세',d3:'일정 칸',join:'참가',pv:'나만 일정',food:'맛 도감',loc:'위치 공유'};
+  const mx=Math.max(1,...r.map(x=>+x.views));
+  $('main').innerHTML=`<div class="box"><select id="sd" style="width:auto">${[1,7,30].map(d=>`<option value="${d}" ${d===days?'selected':''}>최근 ${d}일</option>`).join('')}</select></div>
+  <div class="box tw"><table><thead><tr><th>화면</th><th>방문 수</th><th>사람(세션)</th><th>평균 머문 시간</th><th>총 머문 시간</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(NM[x.screen]||x.screen)}</td><td>${x.views}</td><td>${x.sessions}</td><td>${Math.round(x.avg_ms/1000)}초</td><td>${Math.round(x.total_ms/60000)}분</td><td style="width:30%"><div class="bar"><i style="width:${x.views/mx*100}%"></i></div></td></tr>`).join('')||'<tr><td colspan=6 class=mut>아직 기록이 없어요. 앱 새 버전을 쓰기 시작하면 쌓여요.</td></tr>'}</tbody></table>
+  <p class="mut" style="margin-bottom:0">익명 기록이에요 (이름·위치·일정 내용 없음). 방문 수가 많고 머문 시간이 긴 화면이 많이 쓰이는 곳이에요.</p></div>`;
+  $('sd').onchange=e=>{window._sd=e.target.value;screens()};
+}
+async function alertTab(){
+  const st=await api('tg_status');const owner=me.role==='owner';
+  $('main').innerHTML=`<div class="box"><h3>텔레그램 알람</h3>
+  <p>봇 토큰: <span class="tag ${st.token?'approved':'pending'}">${st.token?'저장됨':'없음'}</span> · 채팅: <span class="tag ${st.chat?'approved':'pending'}">${st.chat?'연결됨':'없음'}</span></p>
+  ${owner?`<ol class="mut"><li>텔레그램에서 @BotFather → /newbot 으로 봇을 만들고 토큰을 받아요</li><li>아래에 토큰을 저장</li><li>만든 봇에게 텔레그램에서 아무 말이나 보내요</li><li>"채팅 찾기" → "테스트 보내기"</li></ol>
+  <input id="tk" type="password" placeholder="봇 토큰 (저장 후에는 다시 안 보여요)"><button class="b p" id="s1">토큰 저장</button> <button class="b" id="s2">채팅 찾기</button> <button class="b" id="s3">테스트 보내기</button><div id="am" class="mut" style="margin-top:8px"></div>`:'<p class="mut">대표 계정만 바꿀 수 있어요.</p>'}</div>
+  <div class="box"><h3>이런 때 알려줘요</h3><ul style="margin:0;padding-left:18px"><li>DB·사진 용량이 무료 한도의 80%에 닿을 때</li><li>지금 추세로 30일 안에 한도에 닿을 때</li><li>새 관리자 가입 신청이 들어올 때</li></ul><p class="mut" style="margin-bottom:0">같은 알람은 하루 한 번만 보내요. 확인은 매일 자동으로 해요.</p></div>`;
+  if(owner){
+    const m=t=>$('am').textContent=t;
+    $('s1').onclick=async()=>{try{await api('tg_save',{token:$('tk').value});$('tk').value='';alertTab()}catch(e){m(e.message)}};
+    $('s2').onclick=async()=>{try{await api('tg_find');alertTab()}catch(e){m(e.message)}};
+    $('s3').onclick=async()=>{try{await api('tg_test');m('보냈어요. 텔레그램을 확인해 보세요.')}catch(e){m(e.message)}};
+  }
 }
 async function users(){
   const u=(await api('users')).rows;
