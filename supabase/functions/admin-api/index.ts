@@ -167,6 +167,42 @@ async function makeBackup() {
   return { name, counts };
 }
 
+
+// ── Cloudflare 사용량 (읽기 전용 토큰, 대표가 관리자 사이트에서 입력 · admin_secret 에 보관) ──
+async function cfCall(path: string, token: string, body?: unknown) {
+  const r = await fetch('https://api.cloudflare.com/client/v4' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return await r.json().catch(() => ({}));
+}
+async function cfUsage() {
+  const token = await secretGet('cf_token');
+  if (!token) return { connected: false };
+  let acc = await secretGet('cf_account');
+  if (!acc) {
+    const j: any = await cfCall('/accounts', token);
+    acc = j?.result?.[0]?.id ?? '';
+    if (!acc) return { connected: true, error: '계정을 찾지 못했어요. 토큰 권한과 계정 리소스를 확인해 주세요.' };
+    await secretSet('cf_account', acc);
+  }
+  const now = new Date();
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+  const q = `query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){
+    workersInvocationsAdaptive(limit:100,filter:{datetime_geq:$s,datetime_leq:$e}){sum{requests errors} dimensions{scriptName}}}}}`;
+  const j: any = await cfCall('/graphql', token, { query: q, variables: { a: acc, s: start, e: now.toISOString() } });
+  if (j?.errors?.length) return { connected: true, error: String(j.errors[0].message).slice(0, 160) };
+  const rows = (j?.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive ?? []) as any[];
+  const by: Record<string, { requests: number; errors: number }> = {};
+  for (const r of rows) {
+    const n = r.dimensions?.scriptName ?? '?';
+    by[n] = { requests: (by[n]?.requests ?? 0) + r.sum.requests, errors: (by[n]?.errors ?? 0) + r.sum.errors };
+  }
+  const scripts = Object.entries(by).map(([name, v]) => ({ name, ...v })).sort((a, b) => b.requests - a.requests);
+  return { connected: true, since: start, total: scripts.reduce((a, x) => a + x.requests, 0), errors: scripts.reduce((a, x) => a + x.errors, 0), limit: 100000, scripts };
+}
+
 const LIST_TABLES: Record<string, string> = {
   inquiries: 'created_at', announcements: 'created_at', admin_costs: 'month', admin_requests: 'created_at', admin_request_comments: 'created_at',
 };
@@ -282,6 +318,18 @@ Deno.serve(async (req) => {
   if (a === 'screen_issues') {
     const { data, error } = await db.rpc('admin_screen_issues', { days: Math.min(30, Math.max(1, Number(b.days) || 7)) });
     return error ? fail(error.message, 500) : json({ rows: data });
+  }
+  if (a === 'cf_usage') return json(await cfUsage());
+  if (a === 'cf_save') {
+    if (me.role !== 'owner') return fail('대표만 바꿀 수 있어요', 403);
+    const t = String(b.token ?? '').trim();
+    if (!t) { await secretSet('cf_token', ''); await secretSet('cf_account', ''); return json({ ok: true }); }
+    const v: any = await cfCall('/user/tokens/verify', t);
+    let ok = !!v?.success;
+    if (!ok) { const al: any = await cfCall('/accounts', t); ok = !!al?.result?.length; }
+    if (!ok) return fail('토큰이 맞지 않아요. 다시 확인해 주세요');
+    await secretSet('cf_token', t); await secretSet('cf_account', '');
+    return json({ ok: true });
   }
   if (a === 'tg_status') {
     return json({ token: !!(await secretGet('telegram_token')), chat: !!(await secretGet('telegram_chat')) });
