@@ -321,6 +321,8 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 }
 /* 앱 관리 편집 */
 .am-vt{max-width:300px;margin:0 0 14px}
+.gbar{max-width:420px;margin:0 0 18px}
+.gbar button{flex:1}
 .am-jumpw{display:flex;align-items:flex-start;gap:12px}.am-jumpw .am-jump{flex:1;min-width:0}
 .am-lang{flex:none;margin:0;width:170px}.am-lang button{padding:6px}
 .am-ljs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -388,9 +390,20 @@ const IC={
   req:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   apps:'<rect x="3" y="4" width="8" height="16" rx="2"/><path d="M14 6h7M14 10h7M14 14h5M14 18h7"/>',
   todo:'<path d="M5 6h2M5 12h2M5 18h2M10 6h9M10 12h9M10 18h9"/>',
+  set:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>',
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
-const TABS=[['dash','현황'],['apps','앱 관리'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','현황'],['apps','앱 관리'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+/* 묶음 메뉴: 수정요청은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
+const PARENT={req:'apps',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
+const ENTRY={set:'alert'};
+const NAV=()=>TABS.filter(([k])=>!PARENT[k]);
+const top_=k=>PARENT[k]||k;
+const LBL=k=>TABS.find(x=>x[0]===k)[1];
+const SUBS={apps:[['apps:scr','화면 편집'],['apps:ver','버전'],['req','수정요청']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
+const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
+const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="tabs2 gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}</button>`).join('')}</div>`};
+function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
 /* 말풍선 (막대·칸에 마우스를 올리면) */
@@ -456,26 +469,29 @@ function start(){
   <nav class="mnav" id="mnav" aria-label="관리 메뉴"></nav>
   <div class="msheet" id="msheet" role="dialog" aria-modal="true" aria-label="전체 메뉴"><button class="dim" id="mdim" aria-label="닫기"></button><div class="box"><div class="grab"></div><h2>전체 메뉴</h2><div class="grid" id="mgrid"></div><button class="btn g out" id="mout">로그아웃</button></div></div>`;
   labelTables();
-  $('out').onclick=()=>logout();drawNav();show(tab);
+  $('out').onclick=()=>logout();
+  $('main').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;e.stopPropagation();e.preventDefault();if(b.dataset.g!==subKey(tab))goSub(b.dataset.g)},true);
+  drawNav();show(tab);
   api('accounts').then(j=>{pend=j.rows.filter(x=>x.status==='pending').length;drawNav()}).catch(()=>{});
 }
 function drawNav(){
-  $('nav').innerHTML=TABS.map(([k,l])=>`<button class="nv ${k===tab?'on':''}" data-k="${k}" ${k===tab?'aria-current="page"':''}>${ico(k)}<span>${l}</span>${k==='acct'&&pend?`<i class="bd">${pend}</i>`:''}</button>`).join('');
-  $('nav').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){tab=k;drawNav();show(k);scrollTo(0,0)}};
+  const T0=top_(tab);
+  $('nav').innerHTML=NAV().map(([k,l])=>`<button class="nv ${k===T0?'on':''}" data-k="${k}" ${k===T0?'aria-current="page"':''}>${ico(k)}<span>${l}</span>${k==='set'&&pend?`<i class="bd">${pend}</i>`:''}</button>`).join('');
+  $('nav').onclick=e=>{let k=e.target.closest('button')?.dataset.k;if(k){k=ENTRY[k]||k;tab=k;drawNav();show(k);scrollTo(0,0)}};
   drawMob();
 }
-/* 폰 탭바: 자주 쓰는 4개 + 전체(지금 탭이 4개 밖이면 그 이름으로) */
-const MAIN4=['dash','users','reviews','req'];
+/* 폰 탭바: 현황·앱 관리·앱 분석 + 전체(지금 탭이 이 3개 밖이면 그 이름으로) */
+const MAIN4=['dash','apps','screens'];
 const IC_ALL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>';
-const SHORT={req:'수정요청',errors:'오류'};
+const SHORT={errors:'오류'};
 function drawMob(){
   const m=$('mnav'),g=$('mgrid');if(!m)return;
-  const bd=k=>k==='acct'&&pend?`<i class="bd">${pend}</i>`:'';
-  const inMain=MAIN4.includes(tab),cur=TABS.find(x=>x[0]===tab);
-  m.innerHTML=MAIN4.map(k=>{const l=TABS.find(x=>x[0]===k)[1];return `<button data-k="${k}" class="${k===tab?'on':''}" ${k===tab?'aria-current="page"':''}>${ico(k)}<span>${SHORT[k]||l}</span></button>`}).join('')
-    +`<button data-all="1" class="${inMain?'':'on'}" aria-haspopup="dialog">${inMain?IC_ALL:ico(tab)}<span>${inMain?'전체':(SHORT[tab]||cur[1])}</span>${pend&&!MAIN4.includes('acct')?`<i class="bd">${pend}</i>`:''}</button>`;
-  g.innerHTML=TABS.map(([k,l])=>`<button data-k="${k}" class="${k===tab?'on':''}">${ico(k)}<span>${l}</span>${bd(k)}</button>`).join('');
-  const go=k=>{closeSheet();if(k===tab)return scrollTo(0,0);tab=k;drawNav();show(k);scrollTo(0,0)};
+  const bd=k=>k==='set'&&pend?`<i class="bd">${pend}</i>`:'';
+  const T0=top_(tab),inMain=MAIN4.includes(T0),cur=TABS.find(x=>x[0]===T0);
+  m.innerHTML=MAIN4.map(k=>{const l=TABS.find(x=>x[0]===k)[1];return `<button data-k="${k}" class="${k===T0?'on':''}" ${k===T0?'aria-current="page"':''}>${ico(k)}<span>${SHORT[k]||l}</span></button>`}).join('')
+    +`<button data-all="1" class="${inMain?'':'on'}" aria-haspopup="dialog">${inMain?IC_ALL:ico(T0)}<span>${inMain?'전체':(SHORT[T0]||cur[1])}</span>${pend&&!MAIN4.includes('set')?`<i class="bd">${pend}</i>`:''}</button>`;
+  g.innerHTML=NAV().map(([k,l])=>`<button data-k="${k}" class="${k===T0?'on':''}">${ico(k)}<span>${l}</span>${bd(k)}</button>`).join('');
+  const go=k=>{closeSheet();if(k===T0)return scrollTo(0,0);k=ENTRY[k]||k;tab=k;drawNav();show(k);scrollTo(0,0)};
   m.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.all)return openSheet();go(b.dataset.k)};
   g.onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.k)};
   $('mdim').onclick=closeSheet;$('mout').onclick=()=>logout();
@@ -497,10 +513,10 @@ const head=(t,s)=>`${mob()}<div class="top"><div><h1>${t}</h1>${s?`<p>${s}</p>`:
 async function show(k){
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();
-  $('main').classList.toggle('wide',k==='apps');$('main').innerHTML=head(TABS.find(x=>x[0]===k)[1])+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
+  $('main').classList.toggle('wide',k==='apps');$('main').innerHTML=head(LBL(top_(k)))+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
   try{await({dash,apps,users,reviews,screens,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
-const put=(k,sub,html)=>{$('main').innerHTML=head(TABS.find(x=>x[0]===k)[1],sub)+html};
+const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub)+gbar(k)+html};
 
 /* ── 앱 관리: 앱 화면별 미리보기 + 고칠 수 있는 항목 ──
    고친 값은 1.5초 뒤 임시본으로 자동 저장 → [저장하기] → [업데이트 게시]로 게시본이 돼요.
@@ -730,7 +746,7 @@ async function apps(){
   const view=window._amv==='ver'?'ver':'scr';
   if(!$('amdock')){const d=document.createElement('div');d.id='amdock';d.className='am-dock';document.body.appendChild(d)}
   await amLoad();
-  const tabs=`<div class="tabs2 am-vt" role="tablist"><button data-amv="scr" class="${view==='scr'?'on':''}">화면</button><button data-amv="ver" class="${view==='ver'?'on':''}">버전 기록</button></div>`;
+  const tabs='';
   if(view==='ver')return amVersions(tabs);
   const pend=new Set(amPend());
   const card=(s,i)=>`<article class="am-card" id="am-${s.id}"><header class="am-bar"><span class="am-no" aria-label="${i+1}번째 화면">${i+1}</span><h2>${s.name}<small class="am-where">${s.where}</small></h2><span class="chip ${LIVE.has(s.id)?'approved':'pending'}">${LIVE.has(s.id)?'앱 연결됨':'앱 연결 전'}</span></header>
@@ -889,7 +905,7 @@ function issuesHTML(rows,NM,days){
 }
 function subtabs(){
   const a=window._at==='screen'?'screen':'visit';
-  $('main').querySelector('.top').insertAdjacentHTML('afterend',`<div class="tabs2" style="max-width:320px;margin:0 0 16px"><button data-st="visit" class="${a==='visit'?'on':''}">방문 분석</button><button data-st="screen" class="${a==='screen'?'on':''}">화면 분석</button></div>`);
+  ($('main').querySelector('.gbar')||$('main').querySelector('.top')).insertAdjacentHTML('afterend',`<div class="tabs2" style="max-width:320px;margin:0 0 16px"><button data-st="visit" class="${a==='visit'?'on':''}">방문 분석</button><button data-st="screen" class="${a==='screen'?'on':''}">화면 분석</button></div>`);
 }
 function stClick(e){const st=e.target.dataset.st;if(st){window._at=st;screens();return true}return false}
 async function screens(){return window._at==='screen'?screenView():visitView()}
