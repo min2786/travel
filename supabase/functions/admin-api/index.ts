@@ -114,6 +114,21 @@ async function dailyCheck() {
   const { count: errs } = await db.from('app_errors').select('*', { count: 'exact', head: true })
     .gt('at', new Date(Date.now() - 24 * 3600e3).toISOString());
   if ((errs ?? 0) >= 5 && await alertOnce('errors', `🐞 최근 24시간 앱 오류가 ${errs}건 기록됐어요. 관리자 사이트의 오류 탭을 확인해 주세요.`)) sent.push('errors');
+  // 반복 오류: 24시간에 3번 이상 났거나 이틀 이상 이어진 같은 오류
+  const { data: er } = await db.rpc('admin_errors', { days: 7 });
+  for (const r of (er?.rows ?? []) as any[]) {
+    if ((r.c24 >= 3 || r.days_seen >= 2) && r.c >= 3 && await alertOnce('rep:' + String(r.msg).slice(0, 60), `🔁 반복 오류: ${String(r.msg).slice(0, 100)} (${r.c}번, ${r.days_seen}일째, ${r.screen ?? '화면 모름'})`)) sent.push('repeat error');
+  }
+  // 반복되는 화면 이상 (3일 이상 이어진 종료·이탈·오래 머묾 등)
+  const { data: si } = await db.rpc('admin_screen_issues', { days: 7 });
+  const SIT: Record<string, string> = { exit: '앱을 끄는 화면', quick: '바로 나가는 화면', long: '너무 오래 머무는 화면', loop: '계속 되돌아오는 화면', error: '오류가 나는 화면' };
+  for (const r of (si ?? []) as any[]) {
+    if (r.repeated && await alertOnce(`scr:${r.type}:${r.screen}`, `📉 반복되는 화면 이상: ${r.screen} · ${SIT[r.type] ?? r.type} (${r.repeat_days}일째). 앱 분석 > 화면 분석 > 문제점을 확인해 주세요.`)) sent.push('screen ' + r.screen);
+  }
+  // 새로 올라온 낮은 별점 후기 (2점 이하, 24시간 이내)
+  const { count: lows } = await db.from('reviews').select('*', { count: 'exact', head: true }).lte('stars', 2)
+    .gt('created_at', new Date(Date.now() - 24 * 3600e3).toISOString());
+  if ((lows ?? 0) > 0 && await alertOnce('lowstar', `⭐ 별점 2점 이하 후기가 최근 24시간에 ${lows}건 올라왔어요. 후기 탭의 집중 관리를 확인해 주세요.`)) sent.push('lowstar');
   const { count } = await db.from('admin_accounts').select('*', { count: 'exact', head: true }).eq('status', 'pending');
   if ((count ?? 0) > 0 && await alertOnce('pending', `🔔 승인 대기 중인 관리자 가입이 ${count}건 있어요.`)) sent.push('pending');
   return { sent, forecast: f };
@@ -150,28 +165,6 @@ async function makeBackup() {
   const old = (all ?? []).map((f) => f.name).filter((n) => n.startsWith('backup-')).slice(14);
   if (old.length) await db.storage.from('admin-backups').remove(old);
   return { name, counts };
-}
-
-// 고칠 후보 자동 정리: 반복 오류, 낮은 별점 후기, 한 화면만 보고 끄는 시작 화면
-async function todoList() {
-  const items: { kind: string; level: 'high' | 'mid' | 'low'; title: string; detail: string }[] = [];
-  const { data: er } = await db.rpc('admin_errors', { days: 14 });
-  for (const r of (er?.rows ?? []).slice(0, 8)) {
-    items.push({ kind: '오류', level: r.c >= 10 ? 'high' : r.c >= 3 ? 'mid' : 'low',
-      title: r.msg, detail: `${r.c}번 · ${r.sessions}명 · ${r.screen ?? '화면 모름'} · ${r.platform ?? ''} ${r.ver ?? ''}` });
-  }
-  const { data: rv } = await db.rpc('admin_reviews');
-  for (const r of ((rv ?? []) as any[]).filter((x) => x.stars <= 2).slice(0, 5)) {
-    items.push({ kind: '후기', level: 'mid', title: `${r.place_name?.ko ?? r.place_id} 별점 ${r.stars}`, detail: String(r.body ?? '').slice(0, 100) || '내용 없음' });
-  }
-  const { data: ps } = await db.rpc('admin_paths', { days: 14 });
-  if (ps?.sessions >= 20 && ps.bounce / ps.sessions > 0.5) {
-    items.push({ kind: '이용', level: 'mid', title: '절반 넘는 사람이 한 화면만 보고 앱을 꺼요',
-      detail: `세션 ${ps.sessions}개 중 ${Math.round(ps.bounce / ps.sessions * 100)}%. 첫 화면 안내를 살펴보세요.` });
-  }
-  const rank = { high: 0, mid: 1, low: 2 } as const;
-  items.sort((x, y) => rank[x.level] - rank[y.level]);
-  return { items };
 }
 
 const LIST_TABLES: Record<string, string> = {
@@ -286,7 +279,10 @@ Deno.serve(async (req) => {
     const { data, error } = await db.rpc('admin_retention');
     return error ? fail(error.message, 500) : json(data);
   }
-  if (a === 'todo') return json(await todoList());
+  if (a === 'screen_issues') {
+    const { data, error } = await db.rpc('admin_screen_issues', { days: Math.min(30, Math.max(1, Number(b.days) || 7)) });
+    return error ? fail(error.message, 500) : json({ rows: data });
+  }
   if (a === 'tg_status') {
     return json({ token: !!(await secretGet('telegram_token')), chat: !!(await secretGet('telegram_chat')) });
   }

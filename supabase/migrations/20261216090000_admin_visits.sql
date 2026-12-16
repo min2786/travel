@@ -45,3 +45,6 @@ create table public.admin_request_comments (
 create index admin_request_comments_req on public.admin_request_comments (request_id);
 alter table public.admin_request_comments enable row level security;
 revoke all on public.admin_request_comments from anon, authenticated;
+
+-- 오류 묶음에 days_seen/c24 추가, 화면 문제점·특이사항 분석 admin_screen_issues(days) (민 2026-12-16). "screen_issues_errors_days" 로 적용됨(DB 본이 원본).
+-- 판정: 종료율 50%↑(views≥10, login 제외) / 3초 안 이탈 50%↑ / 평균 3분↑ 머묾 / 한 세션 3번↑ 되돌아옴(3세션↑) / 오류 3건↑. 반복 = 조건이 3일 이상(되돌아옴·오류는 2일 이상).

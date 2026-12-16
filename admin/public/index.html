@@ -161,6 +161,17 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 
 /* 수정요청 */
 .sel{border:1.5px solid var(--line-2);border-radius:8px;padding:10px 12px;background:#fff}
+.reps{border:1.5px solid #e5392b;background:#fff8f7}
+.repcard{border-left:5px solid #e5392b;background:#fff;border-radius:10px;padding:10px 14px;margin-top:10px;box-shadow:0 1px 0 var(--line)}
+.repcard b{margin-left:8px;word-break:break-word}
+.focus{border:1.5px solid #f0b4ac;background:linear-gradient(#fff7f5,#fff)}
+.fc3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 14px}
+.fc3 div{border-radius:12px;padding:10px 12px;background:#fff;border:1.5px solid #f2c7c2;text-align:center}
+.fc3 .n{font-size:26px;font-weight:800}.fc3 .l{font-size:12px;color:var(--ink-3)}
+.fr{border-left:5px solid #e5392b;background:#fff;border-radius:10px;padding:10px 14px;margin-top:8px;box-shadow:0 1px 0 var(--line)}
+.fr .st{color:#e5392b;letter-spacing:1px}
+.iss{border-left:5px solid #e8a33d;background:#fff;border-radius:10px;padding:10px 14px;margin-top:8px;box-shadow:0 1px 0 var(--line)}
+.iss.rep{border-left-color:#e5392b;background:#fff8f7}
 .rq{position:relative;border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:14px;background:#fff}
 .rq.closed{background:#fafbfd}
 .rq.hot{border-color:#e5392b;background:#fff4f2;box-shadow:0 0 0 3px rgba(229,57,43,.12)}
@@ -178,6 +189,13 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .stepper li.done i,.stepper li.now i{border-color:var(--coral)}.stepper li.done i{background:var(--coral)}
 .stepper li.done::before,.stepper li.now::before{border-color:var(--coral)}
 .stepper li.now{color:var(--ink);font-weight:700}
+.rq[data-s=접수] .stepper li.done i,.rq[data-s=접수] .stepper li.now i{border-color:#17203a}
+.rq[data-s=진행중] .stepper li.done i,.rq[data-s=진행중] .stepper li.now i{border-color:#e0a800}.rq[data-s=진행중] .stepper li.done i{background:#f5c518}.rq[data-s=진행중] .stepper li.done::before,.rq[data-s=진행중] .stepper li.now::before{border-color:#e0a800}
+.rq[data-s=완료] .stepper li.done i,.rq[data-s=완료] .stepper li.now i{border-color:#12805c}.rq[data-s=완료] .stepper li.done i,.rq[data-s=완료] .stepper li.now i{background:#12805c}.rq[data-s=완료] .stepper li.done::before,.rq[data-s=완료] .stepper li.now::before{border-color:#12805c}
+.rq[data-s=대기] .stepper li i{border-color:#b6bcc6;background:#e3e6ea}.rq[data-s=대기] .stepper li::before{border-color:#d3d7dd}
+.chip.s-진행중{background:#fff3c4;color:#7a5b00}.chip.s-완료{background:#e6f5ef;color:var(--good)}.chip.s-대기{background:#eceef1;color:#5b6370}.chip.s-접수{background:#e8eaf2;color:#17203a}
+.btn.sb[aria-pressed=true]{color:#fff;border-color:transparent}
+.btn.sb.t-진행중[aria-pressed=true]{background:#f5c518;color:#3b2c00}.btn.sb.t-완료[aria-pressed=true]{background:#12805c}.btn.sb.t-대기[aria-pressed=true]{background:#8a919c}.btn.sb.t-접수[aria-pressed=true]{background:#17203a}
 .rqa{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.sp2{width:10px}
 .btn.urg{background:#fff;color:#c62d1f;border:1.5px solid #e5392b;font-weight:800}.btn.urg:hover{background:#fff1ef}
 .btn.urg.on{background:#e5392b;color:#fff}
@@ -216,7 +234,7 @@ const IC={
   todo:'<path d="M5 6h2M5 12h2M5 18h2M10 6h9M10 12h9M10 18h9"/>',
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
-const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류 발송건'],['todo','고칠 것'],['req','수정요청·건의'],['cost','비용·API'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','비용·API'],['alert','알림'],['backup','백업'],['acct','관리자']];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
 /* 말풍선 (막대·칸에 마우스를 올리면) */
@@ -290,7 +308,7 @@ const mob=()=>`<div class="mobtop"><div class="brand"><b>ミチクサ<i>韓国</
 const head=(t,s)=>`${mob()}<div class="top"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div></div>`;
 async function show(k){
   $('main').innerHTML=head(TABS.find(x=>x[0]===k)[1])+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;
-  try{await({dash,users,reviews,screens,errors,todo,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  try{await({dash,users,reviews,screens,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(TABS.find(x=>x[0]===k)[1],sub)+html};
 
@@ -357,24 +375,40 @@ function lightbox(u){
 }
 /* ── 후기 ── */
 async function reviews(){
-  const r=(await api('reviews')).rows;
+  const r=(await api('reviews')).rows;const low=r.filter(x=>x.stars<=2);const flt=window._rv||'all';
   const purl=f=>/^https?:/.test(f)?f:PUB+f;
   const photo=p=>(p||[]).map(f=>`<button class="th" data-big="${esc(purl(f))}" aria-label="사진 크게 보기"><img src="${esc(purl(f))}" alt="후기 사진" loading="lazy"></button>`).join('');
-  put('reviews',`${r.length}개`,`<div class="pan"><div class="tw"><table><thead><tr><th>장소</th><th>별점</th><th>내용</th><th>작성자</th><th>날짜</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.place_name?.ko||x.place_name?.ja||x.place_id)}</td><td class="num">${'★'.repeat(x.stars)}<span class="mut">${'★'.repeat(5-x.stars)}</span></td><td>${esc(x.body)||'<span class="mut">내용 없음</span>'}<div class="ph">${photo(x.photos)}</div></td><td>${esc(x.email||'')}</td><td>${fmtD(x.created_at)}</td><td><button class="btn d s" data-d="${x.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan=6 class="empty">아직 후기가 없어요</td></tr>'}</tbody></table></div></div>`);
-  $('main').onclick=async e=>{const bg=e.target.closest('[data-big]');if(bg)return lightbox(bg.dataset.big);const d=e.target.dataset.d;if(d&&confirm('후기를 완전히 삭제할까요? 되돌릴 수 없어요.')){await api('review_delete',{id:d});reviews()}};
+  const nm=x=>esc(x.place_name?.ko||x.place_name?.ja||x.place_id);
+  const star=x=>`${'★'.repeat(x.stars)}<span class="mut">${'★'.repeat(5-x.stars)}</span>`;
+  const cnt=n=>low.filter(x=>x.stars===n).length;
+  const shown=flt==='all'?r:low;
+  const week=Date.now()-7*864e5,newLow=low.filter(x=>new Date(x.created_at)>week).length;
+  put('reviews',`${r.length}개`,`<div class="pan focus"><h2>집중 관리 · 별점 2점 이하</h2><p class="sub">낮은 별점은 불만이 담겨 있어요. 먼저 읽고 고칠 곳을 찾아보세요${newLow?` · 최근 7일 ${newLow}건`:''}</p>
+  <div class="fc3">${[0,1,2].map(n=>`<div><div class="n" style="color:${cnt(n)?'#e5392b':'var(--ink-3)'}">${cnt(n)}</div><div class="l">${n===0?'0점':'★'.repeat(n)}</div></div>`).join('')}</div>
+  ${low.length?low.slice().sort((x,y)=>x.created_at<y.created_at?1:-1).slice(0,5).map(x=>`<div class="fr"><span class="st">${'★'.repeat(x.stars)||'0점'}</span> <b>${nm(x)}</b><div style="margin-top:4px">${esc(x.body)||'<span class="mut">내용 없음</span>'}</div><div class="ph">${photo(x.photos)}</div><div class="mut" style="font-size:12px;margin-top:4px">${esc(x.email||'')} · ${fmtD(x.created_at)}</div></div>`).join(''):'<div class="empty">낮은 별점 후기가 없어요</div>'}</div>
+  <div class="pan"><div class="tabs2" style="max-width:300px;margin-top:0"><button data-f="all" class="${flt==='all'?'on':''}">전체 ${r.length}</button><button data-f="low" class="${flt==='low'?'on':''}">2점 이하 ${low.length}</button></div>
+  <div class="tw"><table><thead><tr><th>장소</th><th>별점</th><th>내용</th><th>작성자</th><th>날짜</th><th></th></tr></thead><tbody>${shown.map(x=>`<tr${x.stars<=2?' style="background:#fff8f7"':''}><td>${nm(x)}</td><td class="num">${star(x)}</td><td>${esc(x.body)||'<span class="mut">내용 없음</span>'}<div class="ph">${photo(x.photos)}</div></td><td>${esc(x.email||'')}</td><td>${fmtD(x.created_at)}</td><td><button class="btn d s" data-d="${x.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan=6 class="empty">아직 후기가 없어요</td></tr>'}</tbody></table></div></div>`);
+  $('main').onclick=async e=>{const bg=e.target.closest('[data-big]');if(bg)return lightbox(bg.dataset.big);const f=e.target.dataset.f;if(f){window._rv=f;return reviews()}const d=e.target.dataset.d;if(d&&confirm('후기를 완전히 삭제할까요? 되돌릴 수 없어요.')){await api('review_delete',{id:d});reviews()}};
 }
 
 /* ── 화면 분석 ── */
 async function screenView(){
-  const days=+(window._sd||7);const [sr,P]=await Promise.all([api('screens',{days}),api('paths',{days})]);const r=sr.rows;
+  const days=+(window._sd||7);const [sr,P,SI]=await Promise.all([api('screens',{days}),api('paths',{days}),api('screen_issues',{days})]);const r=sr.rows;
   const NM={trip:'메인(여행)',login:'로그인',onboarding:'첫 설정',settings:'설정',map:'지도',near:'내 주변',search:'검색',leg:'이동 상세',share:'공유',place:'장소 상세',nearPlace:'주변 장소 상세',d3:'일정 칸',join:'참가',pv:'나만 일정',food:'맛 도감',loc:'위치 공유'};
   const mx=Math.max(1,...r.map(x=>+x.views));
   put('screens','',`<div class="pan"><div class="tabs2" style="max-width:300px;margin-top:0">${[1,7,30].map(d=>`<button data-d="${d}" class="${d===days?'on':''}">최근 ${d}일</button>`).join('')}</div>
   ${r.length?`<div class="hb">${r.map(x=>`<div class="nm">${esc(NM[x.screen]||x.screen)}</div><div class="tr" data-tip="${x.views}번 열림 · ${x.sessions}명 · 평균 ${Math.round(x.avg_ms/1000)}초 · 합계 ${Math.round(x.total_ms/60000)}분"><i style="width:${x.views/mx*100}%"></i></div><div class="vv"><b class="num">${x.views}</b>번 · 평균 ${Math.round(x.avg_ms/1000)}초</div>`).join('')}</div>`:'<div class="empty">아직 기록이 없어요. 앱의 새 버전을 쓰기 시작하면 쌓이기 시작해요.</div>'}
-  <p class="mut" style="margin:16px 0 0;font-size:13px">익명 기록이에요. 이름·위치·일정 내용은 모으지 않아요.</p></div>${pathsHTML(P,NM)}`);
+  <p class="mut" style="margin:16px 0 0;font-size:13px">익명 기록이에요. 이름·위치·일정 내용은 모으지 않아요.</p></div>${pathsHTML(P,NM)}${issuesHTML(SI.rows,NM,days)}`);
   subtabs();$('main').onclick=e=>{if(stClick(e))return;const d=e.target.dataset.d;if(d){window._sd=d;screenView()}};
 }
 
+function issuesHTML(rows,NM,days){
+  const T={exit:['앱을 끄는 화면','이 화면에서 앱을 끄는 사람이 많아요'],quick:['바로 나가는 화면','열자마자 3초 안에 떠나요'],long:['너무 오래 머무는 화면','평균 3분 넘게 머물러요 · 헷갈리거나 멈춘 걸 수 있어요'],loop:['계속 되돌아오는 화면','한 번 이용에 3번 넘게 다시 열어요 · 길을 못 찾는 신호예요'],error:['오류가 나는 화면','이 화면에서 오류가 반복돼요']};
+  const fmt=x=>x.type==='long'?`평균 ${Math.round(x.value/60)}분`:x.type==='loop'?`${x.value}번의 이용에서`:x.type==='error'?`오류 ${x.value}건`:`${Math.round(x.value)}%`;
+  const list=rows.slice().sort((a,b)=>(b.repeated?1:0)-(a.repeated?1:0));
+  return `<div class="pan"><h2>문제점·특이사항</h2><p class="sub">최근 ${days}일 · 3일 이상 이어지면 "반복"으로 표시하고 텔레그램으로도 알려요</p>
+  ${list.length?list.map(x=>`<div class="iss ${x.repeated?'rep':''}">${x.repeated?`<span class="chip rejected">반복 ${x.repeat_days}일째</span> `:''}<b>${esc(NM[x.screen]||x.screen)}</b> · ${(T[x.type]||[x.type])[0]} <span class="chip">${fmt(x)}</span><div class="mut" style="font-size:13px;margin-top:4px">${(T[x.type]||['',''])[1]} · ${x.views}번 열림</div></div>`).join(''):'<div class="empty">지금은 눈에 띄는 문제가 없어요</div>'}</div>`;
+}
 function subtabs(){
   const a=window._at==='screen'?'screen':'visit';
   $('main').querySelector('.top').insertAdjacentHTML('afterend',`<div class="tabs2" style="max-width:320px;margin:0 0 16px"><button data-st="visit" class="${a==='visit'?'on':''}">방문 분석</button><button data-st="screen" class="${a==='screen'?'on':''}">화면 분석</button></div>`);
@@ -426,22 +460,19 @@ function pathsHTML(P,NM){
   <div class="pan"><h2>어디서 끄나요</h2><p class="sub">세션의 마지막 화면</p><div class="hb">${list(P.exits,mx(P.exits))}</div></div></div>`;
 }
 
-/* ── 오류 ── */
+/* ── 오류 발송건 (반복 오류를 따로 크게 보여줘요) ── */
 async function errors(){
   const days=+(window._ed||7);const E=await api('errors',{days});
   const KN={crash:'앱 종료',error:'오류',promise:'처리 안 된 요청'};
+  const rep=E.rows.filter(x=>x.c>=3&&(x.c24>=3||x.days_seen>=2)),oth=E.rows.filter(x=>!rep.includes(x));
+  const row=x=>`<tr><td style="max-width:360px;word-break:break-word">${esc(x.msg)}</td><td><span class="chip">${esc(KN[x.kind]||x.kind)}</span></td><td class="num"><b>${x.c}</b></td><td class="num">${x.sessions}</td><td>${esc(x.screen||'-')}</td><td>${esc(x.platform||'')} ${esc(x.ver||'')}</td><td>${fmtD(x.last_at)}</td></tr>`;
+  const head='<thead><tr><th>내용</th><th>종류</th><th>횟수</th><th>이용</th><th>화면</th><th>기기</th><th>마지막</th></tr></thead>';
   put('errors','앱이 서버로 보낸 오류 발송건이에요. 같은 오류는 묶어서 보여요',`<div class="pan"><div class="tabs2" style="max-width:300px;margin-top:0">${[1,7,30].map(d=>`<button data-d="${d}" class="${d===days?'on':''}">최근 ${d}일</button>`).join('')}</div>
-  <div class="stat"><span class="chip ${E.total?'rejected':'approved'}">오류 발송 ${E.total}건</span><span class="chip">${E.sessions}번 이용에서</span></div>
-  ${E.rows.length?`<div class="tw"><table><thead><tr><th>내용</th><th>종류</th><th>횟수</th><th>이용</th><th>화면</th><th>기기</th><th>마지막</th></tr></thead><tbody>${E.rows.map(x=>`<tr><td style="max-width:360px;word-break:break-word">${esc(x.msg)}</td><td><span class="chip">${esc(KN[x.kind]||x.kind)}</span></td><td class="num"><b>${x.c}</b></td><td class="num">${x.sessions}</td><td>${esc(x.screen||'-')}</td><td>${esc(x.platform||'')} ${esc(x.ver||'')}</td><td>${fmtD(x.last_at)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">받은 오류 발송건이 없어요. 앱의 새 버전이 나가면 여기에 쌓여요.</div>'}
-  <p class="mut" style="margin:16px 0 0;font-size:13px">오류 메시지만 모아요. 이메일이나 긴 숫자는 가리고, 이름·위치는 보내지 않아요. 하루 5건 이상이면 텔레그램으로 알려요.</p></div>`);
+  <div class="stat"><span class="chip ${E.total?'rejected':'approved'}">오류 발송 ${E.total}건</span><span class="chip">${E.sessions}번 이용에서</span>${rep.length?`<span class="chip rejected">반복 ${rep.length}종</span>`:''}</div></div>
+  ${rep.length?`<div class="pan reps"><h2>반복되는 오류</h2><p class="sub">24시간에 3번 이상 났거나 이틀 넘게 이어진 같은 오류예요. 텔레그램으로도 알려요</p>${rep.map(x=>`<div class="repcard"><span class="chip rejected">반복</span><b>${esc(x.msg)}</b><div class="mut" style="font-size:13px;margin-top:4px">${x.c}번 · ${x.sessions}번의 이용 · ${x.days_seen}일째 · ${esc(x.screen||'화면 모름')} · ${esc(x.platform||'')} ${esc(x.ver||'')} · 마지막 ${fmtD(x.last_at)}</div></div>`).join('')}</div>`:''}
+  <div class="pan"><h2>전체 오류</h2>${E.rows.length?`<div class="tw"><table>${head}<tbody>${[...rep,...oth].map(row).join('')}</tbody></table></div>`:'<div class="empty">받은 오류 발송건이 없어요. 앱의 새 버전이 나가면 여기에 쌓여요.</div>'}
+  <p class="mut" style="margin:16px 0 0;font-size:13px">오류 메시지만 모아요. 이메일이나 긴 숫자는 가려요. 이름·위치는 보내지 않아요.</p></div>`);
   $('main').onclick=e=>{const d=e.target.dataset.d;if(d){window._ed=d;errors()}};
-}
-
-/* ── 고칠 것 ── */
-async function todo(){
-  const T=await api('todo');const LV={high:['급해요','rejected'],mid:['살펴봐요','pending'],low:['참고','']};
-  put('todo','오류, 낮은 별점 후기, 이용 기록에서 자동으로 모아요',`<div class="pan">${T.items.length?`<div class="tw"><table><tbody>${T.items.map(x=>`<tr><td style="white-space:nowrap"><span class="chip ${LV[x.level][1]}">${LV[x.level][0]}</span></td><td style="white-space:nowrap"><b>${esc(x.kind)}</b></td><td>${esc(x.title)}<div class="mut" style="font-size:13px">${esc(x.detail)}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">지금 고칠 것이 없어요. 오류나 낮은 별점 후기가 생기면 여기에 올라와요.</div>'}
-  <p class="mut" style="margin:16px 0 0;font-size:13px">새 버전 목록(GitHub 변경 내역)은 연결 키가 필요해서 아직 넣지 않았어요.</p></div>`);
 }
 
 /* ── 수정요청·건의 (관리자끼리): 접수 → 진행중 → 완료, 대기·반려, 긴급, 댓글·답글 ── */
@@ -460,19 +491,17 @@ async function reqTab(){
     const hot=x.urgent&&isOpen(x),cs=byReq[x.id]||[],top=cs.filter(c=>!c.parent_id);
     const idx=RS.indexOf(x.status);
     const step=RS.map((t,i)=>`<li class="${idx>=0&&i<idx?'done':''} ${i===idx?'now':''}"><i></i><span>${t}</span></li>`).join('');
-    const side=x.status==='대기'||x.status==='반려'?`<span class="chip ${x.status==='반려'?'rejected':'pending'}">${x.status}</span>`:'';
+    const side=`<span class="chip ${x.status==='반려'?'rejected':'s-'+x.status}">${x.status}</span>`;
     const cc=c=>`<div class="cm"><div class="cmh"><b>${esc((c.author||'').split('@')[0])}</b><span class="mut">${fmtD(c.created_at)}</span>${c.parent_id?'':`<button class="lnk" data-reply="${c.id}">답글</button>`}<button class="lnk" data-cdel="${c.id}">삭제</button></div><div class="cmb">${esc(c.body)}</div></div>`;
     const thread=top.map(c=>`<div class="cmt">${cc(c)}${cs.filter(y=>y.parent_id===c.id).map(y=>`<div class="rep">${cc(y)}</div>`).join('')}<div class="rbox" id="rb-${c.id}" hidden><input maxlength="1000" placeholder="답글 쓰기" aria-label="답글"><button class="btn p s" data-rsend="${c.id}" data-req="${x.id}">보내기</button></div></div>`).join('');
-    return `<article class="rq ${hot?'hot':''} ${isOpen(x)?'':'closed'}">
+    return `<article data-s="${x.status}" class="rq ${hot?'hot':''} ${isOpen(x)?'':'closed'}">
       ${hot?'<div class="alarm" role="status"><b>긴급</b> 바로 확인이 필요해요</div>':''}
-      <div class="rqh"><span class="chip">${esc(x.kind)}</span>${x.urgent&&!hot?'<span class="chip">긴급이었어요</span>':''}${side}<h3>${esc(x.title)}</h3></div>
-      ${x.body?`<p class="rqb">${esc(x.body)}</p>`:''}
-      <div class="mut rqm">${esc((x.author||'').split('@')[0])} · ${fmtD(x.created_at)}${x.updated_at&&x.updated_at!==x.created_at?` · 수정 ${fmtD(x.updated_at)}`:''}</div>
+      <div class="rqh"><span class="chip">${esc(x.kind)}</span>${x.urgent&&!hot?'<span class="chip">긴급이었어요</span>':''}${side}<h3>${esc(x.title)}</h3><span class="mut rqm" style="margin:0 0 0 auto;white-space:nowrap">${esc((x.author||'').split('@')[0])} · ${fmtD(x.created_at)}</span></div>
       <ol class="stepper" aria-label="진행 단계">${step}</ol>
       <div class="rqa">
-        ${RS.map(t=>`<button class="btn s ${t===x.status?'p':'g'}" data-set="${t}" data-id="${x.id}" ${t===x.status?'aria-pressed="true"':''}>${t}</button>`).join('')}
+        ${RS.map(t=>`<button class="btn s sb t-${t} ${t===x.status?'p':'g'}" data-set="${t}" data-id="${x.id}" ${t===x.status?'aria-pressed="true"':''}>${t}</button>`).join('')}
         <span class="sp2"></span>
-        <button class="btn s g" data-set="대기" data-id="${x.id}" ${x.status==='대기'?'aria-pressed="true" style="border-color:var(--warn);color:var(--warn)"':''}>대기</button>
+        <button class="btn s g sb t-대기" data-set="대기" data-id="${x.id}" ${x.status==='대기'?'aria-pressed="true"':''}>대기</button>
         <button class="btn s g" data-set="반려" data-id="${x.id}" ${x.status==='반려'?'aria-pressed="true" style="border-color:var(--bad);color:var(--bad)"':''}>반려</button>
         <button class="btn s ${x.urgent?'urg on':'urg'}" data-urg="${x.urgent?0:1}" data-id="${x.id}">${x.urgent?'긴급 해제':'긴급'}</button>
         <button class="btn s g" data-tg="${x.id}">댓글 ${cs.length}</button>
@@ -484,12 +513,11 @@ async function reqTab(){
   };
   put('req','수정을 요청하고, 접수부터 완료까지 함께 따라가요',`<div class="pan"><h2>새로 적기</h2>
   <div class="row"><select id="rk" aria-label="종류" class="sel"><option>수정요청</option><option>건의</option></select><input id="rt" maxlength="120" placeholder="한 줄 제목 (예: 지도 확대가 버벅여요)" aria-label="제목" style="grid-column:span 2"></div>
-  <label class="fld"><span>자세한 내용 (선택)</span><input id="rb" maxlength="2000" placeholder="어디서 어떻게 되는지, 원하는 모습"></label>
   <div class="links"><button class="btn p" id="radd">등록하기</button><button class="btn urg" id="radd2">긴급으로 등록</button></div><div id="rm" class="msg err"></div></div>
   ${urg?`<div class="alarm big" role="status"><b>긴급 ${urg}건</b> 아직 끝나지 않았어요</div>`:''}
   <div class="pan"><div class="tabs2" style="max-width:520px;margin-top:0;overflow-x:auto">${['열림','대기','완료','반려','전체'].map(f=>`<button data-f="${f}" class="${f===flt?'on':''}">${f} ${cnt[f]}</button>`).join('')}</div>
   ${shown.length?shown.map(cardOf).join(''):'<div class="empty">여기에 해당하는 요청이 없어요.</div>'}</div>`);
-  const add=async u=>{const t=$('rt').value.trim();if(!t)return $('rm').textContent='제목을 적어 주세요';try{await api('insert',{table:'admin_requests',row:{kind:$('rk').value,title:t,body:$('rb').value.trim()||null,urgent:u}});reqTab()}catch(e){$('rm').textContent=e.message}};
+  const add=async u=>{const t=$('rt').value.trim();if(!t)return $('rm').textContent='제목을 적어 주세요';try{await api('insert',{table:'admin_requests',row:{kind:$('rk').value,title:t,urgent:u}});reqTab()}catch(e){$('rm').textContent=e.message}};
   $('radd').onclick=()=>add(false);$('radd2').onclick=()=>add(true);
   $('main').onclick=async e=>{
     const el=e.target.closest('button');if(!el)return;const d=el.dataset;
