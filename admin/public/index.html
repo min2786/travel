@@ -480,7 +480,7 @@ const RS=['접수','진행중','완료'];
 async function reqTab(){
   const [R,C]=await Promise.all([api('list',{table:'admin_requests'}),api('list',{table:'admin_request_comments'})]);
   const r=R.rows,cm=C.rows.slice().sort((x,y)=>x.created_at<y.created_at?-1:1);
-  const flt=window._rf||'열림';const open=window._ro||(window._ro=new Set());
+  const flt=window._rf||'전체';const open=window._ro||(window._ro=new Set());
   const isOpen=x=>x.status==='접수'||x.status==='진행중';
   const cnt={열림:r.filter(isOpen).length,대기:r.filter(x=>x.status==='대기').length,완료:r.filter(x=>x.status==='완료').length,반려:r.filter(x=>x.status==='반려').length,전체:r.length};
   const urg=r.filter(x=>x.urgent&&isOpen(x)).length;
