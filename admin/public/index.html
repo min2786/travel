@@ -197,7 +197,7 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .btn.sb[aria-pressed=true]{color:#fff;border-color:transparent}
 .btn.sb.t-진행중[aria-pressed=true]{background:#f5c518;color:#3b2c00}.btn.sb.t-완료[aria-pressed=true]{background:#12805c}.btn.sb.t-대기[aria-pressed=true]{background:#8a919c}.btn.sb.t-접수[aria-pressed=true]{background:#17203a}
 .rqg{display:flex;gap:14px;align-items:flex-start}
-.rqi{flex:none;width:52px;height:52px;border-radius:14px;background:#e7f0ff;color:#2b6fe0;display:grid;place-items:center}
+.rqi svg{display:block}.rqi{flex:none;width:52px;height:52px;border-radius:14px;background:#e7f0ff;color:#2b6fe0;display:grid;place-items:center}
 .rq[data-s=완료] .rqi{background:#e6f5ef;color:#12805c}.rq[data-s=진행중] .rqi{background:#fff3c4;color:#8a6a00}.rq[data-s=대기] .rqi{background:#eceef1;color:#5b6370}.rq[data-s=반려] .rqi{background:#fde8e5;color:#c62d1f}
 .rqc{flex:1;min-width:0;border-left:1.5px solid var(--line);padding-left:14px}
 .rqh h3{flex:1 1 200px;margin:0}.rqh h3.tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.rqh h3.tt.full{white-space:normal;overflow:visible;word-break:break-word}.rqh .rqm{margin:0 0 0 auto;white-space:nowrap;font-size:13px}
@@ -507,7 +507,7 @@ async function reqTab(){
     const thread=top.map(c=>`<div class="cmt">${cc(c)}${cs.filter(y=>y.parent_id===c.id).map(y=>`<div class="rep">${cc(y)}</div>`).join('')}<div class="rbox" id="rb-${c.id}" hidden><input maxlength="1000" placeholder="답글 쓰기" aria-label="답글"><button class="btn p s" data-rsend="${c.id}" data-req="${x.id}">보내기</button></div></div>`).join('');
     return `<article data-s="${x.status}" class="rq ${hot?'hot':''} ${isOpen(x)?'':'closed'}">
       ${hot?'<div class="alarm" role="status"><b>긴급</b> 바로 확인이 필요해요</div>':''}
-      <div class="rqg"><div class="rqi" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9l4 4v4"/><path d="M5 4v16h7"/><path d="M8 9h5M8 13h3"/><path d="M14 20l1-3 6-6 2 2-6 6z" fill="currentColor" stroke="none" opacity=".9"/></svg></div>
+      <div class="rqg"><div class="rqi" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h8.5L19 7v13.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1z"/><path d="M14 2.5V7h5"/><path d="M8.5 12h7M8.5 15.5h7M8.5 19h4"/></svg></div>
       <div class="rqc">
         <div class="rqh"><span class="chip">${esc(x.kind)}</span><h3 class="tt" data-tt tabindex="0" role="button" aria-expanded="false" title="눌러서 전체 보기">${esc(x.title)}</h3><span class="mut rqm">${esc((x.author||'').split('@')[0])} · ${fmtD(x.created_at)}</span></div>
         <div class="rqr"><ol class="stepper" aria-label="진행 단계">${step}</ol><span class="vl"></span>
