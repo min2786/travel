@@ -843,7 +843,9 @@ async function amLoad(){
 }
 /* 화면 편집: 화면마다 접기·펼치기 (민 2026-12-16). 접으면 5번 화면(숙소와 꼭 지킬 일정) 카드 높이로 맞춰요.
    다만 미리보기 폰과 접기 버튼은 늘 보이게, 그보다 짧아지지는 않아요. 접은 화면은 이 브라우저에 기억해요. */
-const FOLD=new Set((()=>{try{return JSON.parse(localStorage.getItem('am-fold')||'[]')}catch{return []}})());
+// 기본은 접힌 상태. 펼친 섹션만 기억해요
+const OPEN=new Set((()=>{try{return JSON.parse(localStorage.getItem('am-open')||'[]')}catch{return []}})());
+const FOLD={has:id=>!OPEN.has(id)};
 function amFoldH(){
   const ref=document.getElementById('am-'+AM[4].id);if(!ref)return;
   const h5=ref.scrollHeight;
@@ -855,8 +857,8 @@ function amFoldH(){
   });
 }
 function amFold(id){
-  if(FOLD.has(id))FOLD.delete(id);else FOLD.add(id);
-  try{localStorage.setItem('am-fold',JSON.stringify([...FOLD]))}catch{}
+  if(OPEN.has(id))OPEN.delete(id);else OPEN.add(id);
+  try{localStorage.setItem('am-open',JSON.stringify([...OPEN]))}catch{}
   const c=document.getElementById('am-'+id),b=c?.querySelector('[data-fold]'),f=FOLD.has(id);
   if(!c)return;c.classList.toggle('fold',f);
   if(b){b.setAttribute('aria-expanded',String(!f));b.innerHTML=`${f?'펼치기':'접기'}<i aria-hidden="true">${f?'▾':'▴'}</i>`}
