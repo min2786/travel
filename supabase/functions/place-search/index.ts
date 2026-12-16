@@ -108,7 +108,8 @@ Deno.serve(async (req) => {
   const q = String(body?.q ?? '')
     .trim()
     .slice(0, 80);
-  if (q.length < 2) return json({ ok: true, places: [] });
+  // 한 글자부터 (민 2026-12-16)
+  if (q.length < 1) return json({ ok: true, places: [] });
   const hotel = body?.kind === 'hotel';
   const near = body?.near && Number.isFinite(body.near.lat) && Number.isFinite(body.near.lng) ? body.near : undefined;
   const key = `${KAKAO ? 'k' : 'o'}|${hotel}|${q}|${near ? `${near.lat.toFixed(2)},${near.lng.toFixed(2)}` : ''}`;
