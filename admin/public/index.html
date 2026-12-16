@@ -596,7 +596,7 @@ const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub)+gbar(k)+html
 /* ── 앱 관리: 앱 화면별 미리보기 + 고칠 수 있는 항목 ──
    고친 값은 1.5초 뒤 임시본으로 자동 저장 → [저장하기] → [업데이트 게시]로 게시본이 돼요.
    앱과 연결한 화면만 LIVE 에 넣어 '앱 연결 전' 표시를 풀어요 (앱 연동 ①: 첫 화면·로그인, 앱 전체). */
-const LIVE=new Set(['login','global']);
+const LIVE=new Set(['login','region','global']);
 const liveNames=()=>AM.filter(s=>LIVE.has(s.id)).map(s=>s.name).join(', ');
 const J=(ja,ko)=>({ja,ko});
 const PV={
@@ -633,7 +633,7 @@ const AM=[
      {id:'daejeon',ja:'大田',ko:'대전',d1:J('聖心堂・エキスポ・儒城温泉','성심당 · 엑스포 · 유성온천'),d2:J('',''),chip:J('🕒 まもなく追加','🕒 곧 추가돼요'),soon:true,hide:false,img:''},
    ]},
    {k:'soon_line',l:'목록 아래 안내',d:'도시 목록 맨 아래 "곧 추가" 한 줄이에요.',t:'txt',def:J('全州・済州もまもなく追加','전주 · 제주도 곧 추가돼요')},
-  ],pv:g=>`${PV.t(T(g('head').title))}${PV.s(T(g('head').sub))}${vis(g('cities')).slice(0,5).map(c=>`<div class="pv-city${c.soon?' soon':''}"><b>${esc(T(c))}</b>${c.soon?`<em>${L3('まもなく','곧 추가')}</em>`:c.img?`<i style="background:url('${esc(c.img)}') center/cover"></i>`:'<i></i>'}</div>`).join('')}${PV.s(T(g('soon_line')))}`},
+  ],pv:g=>`${PV.t(T(g('head').title))}${PV.s(T(g('head').sub))}${vis(g('cities')).map(c=>({...c,soon:c.soon||!AMI['region.cities'].it.def.some(d=>d.id===c.id)})).slice(0,5).map(c=>`<div class="pv-city${c.soon?' soon':''}"><b>${esc(T(c))}</b>${c.soon?`<em>${L3('まもなく','곧 추가')}</em>`:c.img?`<i style="background:url('${esc(c.img)}') center/cover"></i>`:'<i></i>'}</div>`).join('')}${PV.s(T(g('soon_line')))}`},
  {id:'dates',name:'날짜 고르기',where:'2단계',items:[
    HEAD('いつ行きますか？','언제 가세요?','到着する日と帰る日をタップしてください。','도착하는 날과 떠나는 날을 눌러 주세요.'),
   ],pv:g=>`${PV.t(T(g('head').title))}${PV.s(T(g('head').sub))}<div class="pv-cal">${Array.from({length:28},(_,i)=>`<i class="${i===10||i===12?'on':i===11?'mid':''}"></i>`).join('')}</div>`},
@@ -742,7 +742,7 @@ function amCtl(key){
     case 'cities':return `<div class="am-cities">${v.map((c,i)=>`<details class="am-city${c.hide?' off':''}"><summary><span class="am-ph"${c.img?` style="background:url('${esc(c.img)}') center/cover;border-style:solid"`:''}>${c.img?'':'사진'}</span><div><b>${esc(c.ko||c.id)} · ${esc(c.ja||'')}</b>${c.soon?' <span class="chip pending">곧 추가</span>':''}${c.hide?' <span class="chip">숨김</span>':''}<small>${esc(T(c.d1)||'설명 없음')}</small></div>${MV(i,v.length)}</summary>
       <div class="am-cbody"><div class="am-f"><span>이름</span>${LJ(String(i),c)}</div><div class="am-f"><span>명소</span>${LJ(i+'.d1',c.d1)}</div><div class="am-f"><span>먹거리</span>${LJ(i+'.d2',c.d2)}</div><div class="am-f"><span>카드 아래 한 줄</span>${LJ(i+'.chip',c.chip)}</div>
       <div class="am-row">${CK(i+'.soon',c.soon,'곧 추가 (못 고름)')}${CK(i+'.hide',c.hide,'숨기기')}<label class="am-up"><input type="file" accept="image/jpeg,image/png,image/webp" data-upl="${i}.img"><span>${c.img?'사진 바꾸기':'대표 사진 올리기'}</span></label>${c.img?`<button type="button" class="btn g s" data-act="noimg" data-i="${i}">사진 빼기</button>`:''}</div>
-      <div class="am-row mut" style="font-size:12px">도시 코드 <b>${esc(c.id)}</b>${AMI[key].it.def.some(d=>d.id===c.id)?'':` · <button type="button" class="btn d s" data-act="del" data-i="${i}">이 도시 지우기</button>`}</div></div></details>`).join('')}
+      <div class="am-row mut" style="font-size:12px">도시 코드 <b>${esc(c.id)}</b>${AMI[key].it.def.some(d=>d.id===c.id)?'':` · 앱에 이 도시 자료가 아직 없어서, 앱에서는 '곧 추가'로만 보여요 · <button type="button" class="btn d s" data-act="del" data-i="${i}">이 도시 지우기</button>`}</div></div></details>`).join('')}
       <div class="am-row"><input class="am-in am-sm" data-new placeholder="새 도시 코드 (영문, 예: jeonju)" aria-label="새 도시 코드"><button type="button" class="btn g s" data-act="add">＋ 도시 추가</button></div></div>`;
     case 'empty':return `<div class="am-cities">${EMPTY_K.map(([k,l])=>`<details class="am-city"><summary><div><b>${l}</b><small>${esc(T(v[k]?.title))}</small></div></summary><div class="am-cbody">${[['title','제목'],['body','설명'],['main','큰 버튼'],['sub','작은 버튼']].map(([f,fl])=>`<div class="am-f"><span>${fl}</span>${LJ(k+'.'+f,v[k]?.[f],f==='body')}</div>`).join('')}</div></details>`).join('')}</div>`;
     case 'version':return `<div class="am-row"><label class="am-lj"><i>최신</i><input class="am-in am-sm" data-p="latest" placeholder="1.2.0" value="${esc(v.latest||'')}"></label><label class="am-lj"><i>최소</i><input class="am-in am-sm" data-p="min" placeholder="1.0.0" value="${esc(v.min||'')}"></label></div><div class="am-f"><span>안내 문구 (비우면 기본 문구)</span>${LJ('msg',v.msg)}</div>`;
@@ -851,6 +851,17 @@ function amCheck(key,v){
   }
   if(key==='login.hide'&&['google','apple','kakao','mail'].every(k=>v&&v[k]))out.push(`${L}: 로그인 방법을 모두 숨길 수는 없어요`);
   if(key==='login.intro'&&long(v))out.push(`${L}: 글은 600자까지예요`);
+  if((key==='region.soon_line'&&long(v))||(key==='region.head'&&(long(v?.title)||long(v?.sub))))out.push(`${L}: 글은 600자까지예요`);
+  if(key==='region.cities'&&Array.isArray(v)){
+    const nm=c=>c.ko||c.ja||c.id;
+    if(!v.some(c=>!c.hide&&!c.soon&&AMI[key].it.def.some(d=>d.id===c.id)))out.push(`${L}: 고를 수 있는 도시(숨기기·곧 추가가 아닌 도시)가 하나는 있어야 해요`);
+    v.forEach(c=>{
+      if(!c.hide&&!String(c.ja||'').trim())out.push(`${L}: ${nm(c)}의 일본어 이름을 넣어 주세요`);
+      if(['ja','ko','en'].some(k=>String(c[k]||'').length>40))out.push(`${L}: ${nm(c)}의 이름은 40자까지예요`);
+      if(['d1','d2','chip'].some(k=>long(c[k])))out.push(`${L}: ${nm(c)}의 설명은 600자까지예요`);
+      if(c.img&&!/^https:\/\/[^\s"'()<>]+$/.test(c.img))out.push(`${L}: ${nm(c)}의 사진 주소가 올바르지 않아요. 다시 올려 주세요`);
+    });
+  }
   return out;
 }
 const amCheckAll=()=>AM.filter(s=>LIVE.has(s.id)).flatMap(s=>s.items.filter(it=>it.t!=='ro').flatMap(it=>amCheck(s.id+'.'+it.k,amVal(s.id+'.'+it.k)||{})));
