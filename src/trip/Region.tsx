@@ -683,6 +683,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   const [fDur, setFDur] = useState(60);
   /** 꼭 지킬 일정: 시각 · 머무는 시간 손으로 맞추는 창 */
   const [fPop, setFPop] = useState<'' | 'at' | 'dur'>('');
+  /** 고치는 중인 꼭 지킬 일정 id */
+  const [fEdit, setFEdit] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const bar = useRef(new Animated.Value(20)).current;
   const [taste, setTaste] = useTaste();
@@ -1196,7 +1198,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       const name = (fPlace?.name ?? fName).trim();
       if (!name) return setToast(tx('予定の名前を入れてください', '일정 이름을 넣어 주세요'));
       const f: SetupFixed = {
-        id: `fx${Date.now().toString(36)}`,
+        id: fEdit ?? `fx${Date.now().toString(36)}`,
         day: fDay,
         at: fAt,
         name,
@@ -1205,11 +1207,25 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         lat: fPlace?.lat,
         lng: fPlace?.lng,
       };
-      up({ fx: [...ob.fx, f].sort((x, y) => x.day - y.day || x.at - y.at) });
+      up({ fx: [...ob.fx.filter((y) => y.id !== f.id), f].sort((x, y) => x.day - y.day || x.at - y.at) });
+      closeFixed();
+    };
+    const closeFixed = () => {
       setFOpen(false);
+      setFEdit(null);
       setFName('');
       setFPlace(null);
       setFHits(null);
+    };
+    const editFixed = (x: SetupFixed) => {
+      setFEdit(x.id);
+      setFOpen(true);
+      setFName(x.name);
+      setFPlace(x.lat != null ? { name: x.name, addr: x.addr, lat: x.lat, lng: x.lng } : null);
+      setFHits(null);
+      setFDay(x.day);
+      setFAt(x.at);
+      setFDur(x.dur);
     };
     const durLabel = (m: number) => {
       const h = Math.floor(m / 60);
@@ -1217,6 +1233,128 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       if (!h) return tx(`${mm}分`, `${mm}분`);
       return mm ? tx(`${h}時間${mm}分`, `${h}시간 ${mm}분`) : tx(`${h}時間`, `${h}시간`);
     };
+    // 꼭 지킬 일정 입력 · 수정 칸 (새로 추가할 때는 아래에, 고칠 때는 그 일정 자리에)
+    const fForm = (
+      <View style={r.fForm} testID="fixed-form">
+        {fPlace ? (
+          <View style={r.res}>
+            <Text style={r.resT}>{`📍 ${fPlace.name}`}</Text>
+            {fPlace.addr ? <Text style={r.resS}>{fPlace.addr}</Text> : null}
+            <Pressable onPress={() => setFPlace(null)} hitSlop={8} style={r.resX}>
+              <Ionicons name="close" size={16} color="#7a8794" />
+            </Pressable>
+          </View>
+        ) : (
+          <>
+            <Field
+              icon={<Ionicons name="pencil" size={17} color="#7a8794" />}
+              ph={tx('予定・場所 (例: 安芝廊コプチャン通り)', '일정·장소 (예: 안지랑 곱창골목)')}
+              value={fName}
+              onChange={setFName}
+              onFind={findFixed}
+              label={busy === 'f' ? '…' : tx('検索', '찾기')}
+              testID="fixed-q"
+            />
+            {fHits ? (
+              <Hits
+                hits={fHits}
+                onPick={(p) => {
+                  setFPlace(p);
+                  setFHits(null);
+                }}
+                none={tx(
+                  '見つかりませんでした・名前だけで追加できます',
+                  '찾지 못했어요 · 이름만으로도 추가할 수 있어요',
+                )}
+              />
+            ) : null}
+          </>
+        )}
+        <View style={r.fRow}>
+          {days.map((k) => (
+            <Pressable
+              key={k}
+              style={[r.tChip, fDay === k && r.tChipOn]}
+              onPress={() => setFDay(k)}
+              testID={`fixed-day-${k}`}
+            >
+              <Text style={[r.tChipT, fDay === k && r.tChipTOn]}>
+                {tx(`${k + 1}日目 12/${ob.d0 + k}`, `${k + 1}일차 12.${ob.d0 + k}`)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        {/* 시각: − / + 는 5분씩, 가운데 시각을 누르면 손으로 맞추는 창 (민 2026-12-16) */}
+        <View style={[r.fRow, { alignItems: 'center' }]}>
+          <Text style={r.fLab}>{tx('時間', '시간')}</Text>
+          <Pressable
+            style={r.step}
+            onPress={() => setFAt((t) => Math.max(hm('05:00'), t - 5))}
+            testID="fixed-minus"
+          >
+            <Ionicons name="remove" size={18} color={NAVY} />
+          </Pressable>
+          <Pressable onPress={() => setFPop('at')} style={r.stepTap} testID="fixed-time">
+            <Text style={r.stepT}>{fmtHM(fAt)}</Text>
+          </Pressable>
+          <Pressable
+            style={r.step}
+            onPress={() => setFAt((t) => Math.min(hm('23:55'), t + 5))}
+            testID="fixed-plus"
+          >
+            <Ionicons name="add" size={18} color={NAVY} />
+          </Pressable>
+        </View>
+        {/* 머무는 시간: 지금 값(누르면 손으로) + 10분 / 30분 / 1시간 더하기 */}
+        <View style={[r.fRow, { alignItems: 'center' }]}>
+          <Text style={r.fLab}>{tx('滞在', '머무는 시간')}</Text>
+          <Pressable style={[r.tChip, r.tChipOn]} onPress={() => setFPop('dur')} testID="fixed-dur">
+            <Text style={[r.tChipT, r.tChipTOn]}>{durLabel(fDur)}</Text>
+          </Pressable>
+          {[10, 30, 60].map((m) => (
+            <Pressable
+              key={m}
+              style={r.tChip}
+              onPress={() => setFDur((d) => Math.min(12 * 60, d + m))}
+              testID={`fixed-dur-plus-${m}`}
+            >
+              <Text style={r.tChipT}>{m < 60 ? tx(`+${m}分`, `+${m}분`) : tx('+1時間', '+1시간')}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {fPop ? (
+          <TimePop
+            title={fPop === 'at' ? tx('時間', '시간') : tx('滞在', '머무는 시간')}
+            value={fPop === 'at' ? fAt : fDur}
+            min={fPop === 'at' ? hm('05:00') : 5}
+            max={fPop === 'at' ? hm('23:55') : 12 * 60}
+            dur={fPop === 'dur'}
+            onDone={(v) => (fPop === 'at' ? setFAt(v) : setFDur(v))}
+            onClose={() => setFPop('')}
+          />
+        ) : null}
+        <View style={r.fRow}>
+          {fEdit ? (
+            <Pressable
+              style={[r.fBtn, r.fBtnDel]}
+              onPress={() => {
+                up({ fx: ob.fx.filter((y) => y.id !== fEdit) });
+                closeFixed();
+              }}
+              testID="fixed-del"
+            >
+              <Text style={[r.fBtnT, { color: '#cc3a1f' }]}>{tx('削除', '삭제')}</Text>
+            </Pressable>
+          ) : null}
+          <Pressable style={[r.fBtn, r.fBtnGhost]} onPress={closeFixed}>
+            <Text style={[r.fBtnT, { color: NAVY }]}>{tx('やめる', '취소')}</Text>
+          </Pressable>
+          <Pressable style={r.fBtn} onPress={addFixed} testID="fixed-add">
+            <Text style={r.fBtnT}>{fEdit ? tx('保存', '저장') : tx('追加', '추가')}</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
     body = [
       <FCard
         key="ht"
@@ -1336,144 +1474,34 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           </>
         }
       >
-        {ob.fx.map((x) => (
-          <View key={x.id} style={[r.res, r.resFx]} testID="fixed-item">
-            <Text style={r.resT}>{`🔒 ${tx(`${x.day + 1}日目`, `${x.day + 1}일차`)} ${fmtHM(x.at)} · ${x.name}`}</Text>
-            <Text style={[r.resS, { color: '#5d4a94' }]}>
-              {tx(
-                `${durLabel(x.dur)}・前後の予定はこの時間に合わせます`,
-                `${durLabel(x.dur)} · 앞뒤 일정은 이 시간에 맞춰요`,
-              )}
-            </Text>
-            <Pressable onPress={() => up({ fx: ob.fx.filter((y) => y.id !== x.id) })} hitSlop={8} style={r.resX}>
-              <Ionicons name="close" size={16} color="#7a8794" />
+        {/* 추가한 일정을 누르면 그 자리에서 펼쳐져 바로 고쳐요 (민 2026-12-16) */}
+        {ob.fx.map((x) =>
+          x.id === fEdit ? (
+            <View key={x.id}>{fForm}</View>
+          ) : (
+            <Pressable key={x.id} style={[r.res, r.resFx]} onPress={() => editFixed(x)} testID="fixed-item">
+              <Text style={r.resT}>{`🔒 ${tx(`${x.day + 1}日目`, `${x.day + 1}일차`)} ${fmtHM(x.at)} · ${x.name}`}</Text>
+              <Text style={[r.resS, { color: '#5d4a94' }]}>
+                {tx(
+                  `${durLabel(x.dur)}・前後の予定はこの時間に合わせます`,
+                  `${durLabel(x.dur)} · 앞뒤 일정은 이 시간에 맞춰요`,
+                )}
+              </Text>
+              <Pressable onPress={() => up({ fx: ob.fx.filter((y) => y.id !== x.id) })} hitSlop={8} style={r.resX}>
+                <Ionicons name="close" size={16} color="#7a8794" />
+              </Pressable>
             </Pressable>
-          </View>
-        ))}
-        {fOpen ? (
-          <View style={r.fForm} testID="fixed-form">
-            {fPlace ? (
-              <View style={r.res}>
-                <Text style={r.resT}>{`📍 ${fPlace.name}`}</Text>
-                {fPlace.addr ? <Text style={r.resS}>{fPlace.addr}</Text> : null}
-                <Pressable onPress={() => setFPlace(null)} hitSlop={8} style={r.resX}>
-                  <Ionicons name="close" size={16} color="#7a8794" />
-                </Pressable>
-              </View>
-            ) : (
-              <>
-                <Field
-                  icon={<Ionicons name="pencil" size={17} color="#7a8794" />}
-                  ph={tx('予定・場所 (例: 安芝廊コプチャン通り)', '일정·장소 (예: 안지랑 곱창골목)')}
-                  value={fName}
-                  onChange={setFName}
-                  onFind={findFixed}
-                  label={busy === 'f' ? '…' : tx('検索', '찾기')}
-                  testID="fixed-q"
-                />
-                {fHits ? (
-                  <Hits
-                    hits={fHits}
-                    onPick={(p) => {
-                      setFPlace(p);
-                      setFHits(null);
-                    }}
-                    none={tx(
-                      '見つかりませんでした・名前だけで追加できます',
-                      '찾지 못했어요 · 이름만으로도 추가할 수 있어요',
-                    )}
-                  />
-                ) : null}
-              </>
-            )}
-            <View style={r.fRow}>
-              {days.map((k) => (
-                <Pressable
-                  key={k}
-                  style={[r.tChip, fDay === k && r.tChipOn]}
-                  onPress={() => setFDay(k)}
-                  testID={`fixed-day-${k}`}
-                >
-                  <Text style={[r.tChipT, fDay === k && r.tChipTOn]}>
-                    {tx(`${k + 1}日目 12/${ob.d0 + k}`, `${k + 1}일차 12.${ob.d0 + k}`)}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            {/* 시각: − / + 는 5분씩, 가운데 시각을 누르면 손으로 맞추는 창 (민 2026-12-16) */}
-            <View style={[r.fRow, { alignItems: 'center' }]}>
-              <Text style={r.fLab}>{tx('時間', '시간')}</Text>
-              <Pressable
-                style={r.step}
-                onPress={() => setFAt((t) => Math.max(hm('05:00'), t - 5))}
-                testID="fixed-minus"
-              >
-                <Ionicons name="remove" size={18} color={NAVY} />
-              </Pressable>
-              <Pressable onPress={() => setFPop('at')} style={r.stepTap} testID="fixed-time">
-                <Text style={r.stepT}>{fmtHM(fAt)}</Text>
-              </Pressable>
-              <Pressable
-                style={r.step}
-                onPress={() => setFAt((t) => Math.min(hm('23:55'), t + 5))}
-                testID="fixed-plus"
-              >
-                <Ionicons name="add" size={18} color={NAVY} />
-              </Pressable>
-            </View>
-            {/* 머무는 시간: 지금 값(누르면 손으로) + 10분 / 30분 / 1시간 더하기 */}
-            <View style={[r.fRow, { alignItems: 'center' }]}>
-              <Text style={r.fLab}>{tx('滞在', '머무는 시간')}</Text>
-              <Pressable style={[r.tChip, r.tChipOn]} onPress={() => setFPop('dur')} testID="fixed-dur">
-                <Text style={[r.tChipT, r.tChipTOn]}>{durLabel(fDur)}</Text>
-              </Pressable>
-              {[10, 30, 60].map((m) => (
-                <Pressable
-                  key={m}
-                  style={r.tChip}
-                  onPress={() => setFDur((d) => Math.min(12 * 60, d + m))}
-                  testID={`fixed-dur-plus-${m}`}
-                >
-                  <Text style={r.tChipT}>{m < 60 ? tx(`+${m}分`, `+${m}분`) : tx('+1時間', '+1시간')}</Text>
-                </Pressable>
-              ))}
-            </View>
-            {fPop ? (
-              <TimePop
-                title={fPop === 'at' ? tx('時間', '시간') : tx('滞在', '머무는 시간')}
-                value={fPop === 'at' ? fAt : fDur}
-                min={fPop === 'at' ? hm('05:00') : 5}
-                max={fPop === 'at' ? hm('23:55') : 12 * 60}
-                dur={fPop === 'dur'}
-                onDone={(v) => (fPop === 'at' ? setFAt(v) : setFDur(v))}
-                onClose={() => setFPop('')}
-              />
-            ) : null}
-            <View style={r.fRow}>
-              <Pressable style={[r.fBtn, r.fBtnGhost]} onPress={() => setFOpen(false)}>
-                <Text style={[r.fBtnT, { color: NAVY }]}>{tx('やめる', '취소')}</Text>
-              </Pressable>
-              <Pressable style={r.fBtn} onPress={addFixed} testID="fixed-add">
-                <Text style={r.fBtnT}>{tx('追加', '추가')}</Text>
-              </Pressable>
-            </View>
-          </View>
+          ),
+        )}
+        {fEdit ? null : fOpen ? (
+          fForm
         ) : (
           <Pressable style={r.add2} onPress={() => setFOpen(true)} testID="fixed-open">
             <Text style={r.add2Text}>{tx('＋ 外せない予定を追加', '＋ 꼭 지킬 일정 추가')}</Text>
           </Pressable>
         )}
       </FCard>,
-      <View key="sum" style={[r.sumPill, r.sumFl]}>
-        <Ionicons name="bed-outline" size={18} color="#FC573F" />
-        <Text style={[r.sumFlT, !!ob.hotel && r.ok]} numberOfLines={1}>
-          {ob.hotel ? tx('宿 ✓', '숙소 ✓') : tx('宿 未定', '숙소 미정')}
-        </Text>
-        <Text style={r.sumFlT}>·</Text>
-        <Text style={[r.sumFlT, ob.fx.length > 0 && r.ok]}>
-          {tx(`外せない予定 ${ob.fx.length}件`, `꼭 지킬 일정 ${ob.fx.length}개`)}
-        </Text>
-      </View>,
+      // 아래 '숙소 ✓ · 꼭 지킬 일정 N개' 요약은 뺐어요 (민 2026-12-16): 위 카드와 다음 버튼 문구가 이미 보여 줘요
     ];
     summary = '';
     goLabel =
@@ -1950,9 +1978,6 @@ const r = StyleSheet.create({
   bkT: { color: '#fff', fontSize: 10, fontWeight: '900' },
   note3: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 6, marginTop: 4 },
   note3Text: { flex: 1, fontSize: 11.5, color: '#5b6876', letterSpacing: -0.2 },
-  sumFl: { alignSelf: 'center', paddingVertical: 11, paddingHorizontal: 22, gap: 10, marginTop: 6 },
-  sumFlT: { fontSize: 15, fontWeight: '900', color: NAVY },
-  ok: { color: '#0b8a4f' },
   add2: {
     marginHorizontal: 12,
     height: 50,
@@ -2151,6 +2176,7 @@ const r = StyleSheet.create({
     justifyContent: 'center',
   },
   fBtnGhost: { backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#dfe3e8' },
+  fBtnDel: { backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#f3c4b9' },
   fBtnT: { color: '#fff', fontWeight: '900', fontSize: 15 },
   resFx: { backgroundColor: '#f1ecfb' },
   resT: { fontSize: 13, fontWeight: '900', color: NAVY },
