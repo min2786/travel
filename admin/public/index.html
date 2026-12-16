@@ -515,7 +515,7 @@ async function reqTab(){
   <div class="row"><select id="rk" aria-label="종류" class="sel"><option>수정요청</option><option>건의</option></select><input id="rt" maxlength="120" placeholder="한 줄 제목 (예: 지도 확대가 버벅여요)" aria-label="제목" style="grid-column:span 2"></div>
   <div class="links"><button class="btn p" id="radd">등록하기</button><button class="btn urg" id="radd2">긴급으로 등록</button></div><div id="rm" class="msg err"></div></div>
   ${urg?`<div class="alarm big" role="status"><b>긴급 ${urg}건</b> 아직 끝나지 않았어요</div>`:''}
-  <div class="pan"><div class="tabs2" style="max-width:520px;margin-top:0;overflow-x:auto">${['열림','대기','완료','반려','전체'].map(f=>`<button data-f="${f}" class="${f===flt?'on':''}">${f} ${cnt[f]}</button>`).join('')}</div>
+  <div class="pan"><div class="tabs2" style="max-width:520px;margin-top:0;overflow-x:auto">${['전체','열림','대기','완료','반려'].map(f=>`<button data-f="${f}" class="${f===flt?'on':''}">${f==='전체'?'모두 보기':f} ${cnt[f]}</button>`).join('')}</div>
   ${shown.length?shown.map(cardOf).join(''):'<div class="empty">여기에 해당하는 요청이 없어요.</div>'}</div>`);
   const add=async u=>{const t=$('rt').value.trim();if(!t)return $('rm').textContent='제목을 적어 주세요';try{await api('insert',{table:'admin_requests',row:{kind:$('rk').value,title:t,urgent:u}});reqTab()}catch(e){$('rm').textContent=e.message}};
   $('radd').onclick=()=>add(false);$('radd2').onclick=()=>add(true);
