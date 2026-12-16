@@ -14,12 +14,13 @@ import { providerColor, type Provider } from './Overlays';
 import { TasteForm } from './Taste';
 import { LANG_NAME, LangSheet } from './LangSheet';
 import { LIKE_SHORT, useTaste } from './tasteStore';
+import { SupportScreen, useNewAnswers } from './Support';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 const IOS_GREEN = '#34c759';
 const BG = '#f2f2f7';
 
-function Page({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
+export function Page({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const W = Dimensions.get('window').width;
   const x = useRef(new Animated.Value(W)).current;
@@ -36,16 +37,22 @@ function Page({ title, onBack, children }: { title: string; onBack: () => void; 
         <Text style={st.navTitle}>{title}</Text>
         <View style={st.navBack} />
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>{children}</ScrollView>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        {children}
+      </ScrollView>
     </Animated.View>
   );
 }
 
-const Head = ({ text }: { text: string }) => <Text style={st.head}>{text}</Text>;
-const Group = ({ children, top }: { children: ReactNode; top?: boolean }) => (
+export const Head = ({ text }: { text: string }) => <Text style={st.head}>{text}</Text>;
+export const Group = ({ children, top }: { children: ReactNode; top?: boolean }) => (
   <View style={[st.group, top && { marginTop: 24 }]}>{children}</View>
 );
-const Note = ({ text }: { text: string }) => <Text style={st.note}>{text}</Text>;
+export const Note = ({ text }: { text: string }) => <Text style={st.note}>{text}</Text>;
 
 function Row({
   icon,
@@ -134,7 +141,8 @@ export function SettingsScreen({
   onNote: (ja: string, ko: string) => void;
 }) {
   const { tx } = useI18n();
-  const [sub, setSub] = useState<'notif' | 'lang' | 'tt' | 'loc' | 'taste' | null>(null);
+  const [sub, setSub] = useState<'notif' | 'lang' | 'tt' | 'loc' | 'taste' | 'help' | null>(null);
+  const [newAns, setNewAns] = useNewAnswers(!!user);
   const [taste, setTaste] = useTaste();
   const likes = taste.likes.map((k) => tx(LIKE_SHORT[k][0], LIKE_SHORT[k][1]));
   const tasteVal = likes.length
@@ -236,7 +244,21 @@ export function SettingsScreen({
                 : onLogin
             }
           />
-          <Row icon="help-circle-outline" label={tx('ヘルプ・お問い合わせ', '도움말 · 문의')} onPress={soon} />
+          <Row
+            icon="help-circle-outline"
+            label={tx('ヘルプ・お問い合わせ', '도움말 · 문의')}
+            onPress={() => setSub('help')}
+            right={
+              newAns > 0 ? (
+                <>
+                  <View style={st.badge} testID="help-new">
+                    <Text style={st.badgeText}>{tx('新しい回答', '새 답변', 'New reply')}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={17} color="#c4c4c9" />
+                </>
+              ) : undefined
+            }
+          />
           <Row icon="document-text-outline" label={tx('利用規約', '이용약관')} onPress={soon} />
           <Row
             icon="shield-checkmark-outline"
@@ -260,6 +282,10 @@ export function SettingsScreen({
         <Page title={tx('旅の好み', '여행 취향')} onBack={() => setSub(null)}>
           <TasteForm t={taste} set={setTaste} />
         </Page>
+      ) : null}
+
+      {sub === 'help' ? (
+        <SupportScreen loggedIn={!!user} onBack={() => setSub(null)} onLogin={onLogin} onSeen={setNewAns} />
       ) : null}
 
       {sub === 'lang' ? <LangSheet onClose={() => setSub(null)} onNote={onNote} /> : null}
@@ -537,5 +563,7 @@ const st = StyleSheet.create({
     boxShadow: '0 0 0 5px rgba(47,211,107,0.2)',
   },
   locOnText: { flex: 1, fontSize: 12.5, lineHeight: 18, color: '#1d4f7a' },
+  badge: { backgroundColor: colors.coral, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  badgeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   version: { textAlign: 'center', fontSize: 12, color: '#8a8a8e', marginTop: 18 },
 });
