@@ -26,6 +26,7 @@ import type { StopContent } from '../data/daegu';
 import type { Ask } from '../data/scenario';
 import { fmt, type StopKind } from '../engine';
 import { useI18n } from '../i18n';
+import { RCBoundary, noticeLive, pickTxt, useRC, type Notice, type Txt } from '../lib/remoteConfig';
 import { CORAL_DEPTH, depthStyle } from '../ui/depth';
 import { StampArt, stampKindOf } from '../ui/StampArt';
 import { LineBubble, LoginLogo } from './Brand';
@@ -164,7 +165,14 @@ export function LoginOverlay({
   onLogin: (p: Provider, email?: string, done?: boolean) => void;
   onSkip: () => void;
 }) {
-  const { tx } = useI18n();
+  const { tx, lang } = useI18n();
+  // 관리자 "앱 관리 → 첫 화면 · 로그인"에서 게시한 값 (앱 연동 ①). 없으면 앱 기본 글자
+  const rcIntro = pickTxt(useRC<Txt>('login.intro'), lang);
+  const rcNotice = noticeLive(useRC<Notice>('login.notice'), lang);
+  const rcHide = useRC<Record<string, boolean>>('login.hide') ?? {};
+  // 다 숨기면 로그인할 수 없으니, 그땐 숨기기를 무시해요
+  const allHidden = ['google', 'apple', 'kakao', 'mail'].every((k) => rcHide[k]);
+  const shown = (p: Provider) => allHidden || !rcHide[p.toLowerCase()];
   // 메일로 계속하기 (민 2026-12-16): 메일 + 비밀번호 로그인, 아래에 회원가입 / 아이디·비번 찾기.
   // 회원가입은 메일 · 비밀번호 · 닉네임만 받아요.
   const [mailOpen, setMailOpen] = useState(false);
@@ -203,7 +211,10 @@ export function LoginOverlay({
           '아직 메일 인증 전이에요 · 받은 메일 속 링크를 눌러 주세요',
         );
       case 'exists':
-        return tx('このメールアドレスはもう登録されています・ログインしてください', '이미 가입된 메일이에요 · 로그인해 주세요');
+        return tx(
+          'このメールアドレスはもう登録されています・ログインしてください',
+          '이미 가입된 메일이에요 · 로그인해 주세요',
+        );
       case 'weak':
         return tx('パスワードは6文字以上にしてください', '비밀번호는 6자 이상으로 해 주세요');
       case 'rate':
@@ -248,7 +259,9 @@ export function LoginOverlay({
     const r = await sendPasswordReset(email.trim());
     setBusy(false);
     if (r === 'demo')
-      return setErr(tx('おためし版ではパスワード再設定メールを送れません', '체험판에서는 비밀번호 재설정 메일을 보낼 수 없어요'));
+      return setErr(
+        tx('おためし版ではパスワード再設定メールを送れません', '체험판에서는 비밀번호 재설정 메일을 보낼 수 없어요'),
+      );
     if (r !== 'sent') return setErr(errText(r));
     setSentWhat('reset');
     go('sent');
@@ -309,15 +322,27 @@ export function LoginOverlay({
             <Ionicons name="information-circle-outline" size={18} color={colors.teal} />
             <Text style={o.lgWhyText}>
               {reason ??
-                // 한 줄로 줄임 (민 2026-12-16)
-                tx('ログインして、旅程の保存から共有までぜんぶ使ってみてください。', '로그인하고 일정 저장부터 공유까지 모두 써 보세요.')}
+                (rcIntro ||
+                  // 한 줄로 줄임 (민 2026-12-16)
+                  tx(
+                    'ログインして、旅程の保存から共有までぜんぶ使ってみてください。',
+                    '로그인하고 일정 저장부터 공유까지 모두 써 보세요.',
+                  ))}
             </Text>
           </View>
-          {btn('Google', tx('Googleでログイン', 'Google로 로그인'))}
-          {btn('Apple', tx('Appleでサインイン', 'Apple로 로그인'))}
+          {rcNotice ? (
+            <RCBoundary name="login-notice">
+              <View style={o.lgNotice} testID="login-notice">
+                <Ionicons name="megaphone-outline" size={16} color="#fff" />
+                <Text style={o.lgNoticeText}>{rcNotice}</Text>
+              </View>
+            </RCBoundary>
+          ) : null}
+          {shown('Google') ? btn('Google', tx('Googleでログイン', 'Google로 로그인')) : null}
+          {shown('Apple') ? btn('Apple', tx('Appleでサインイン', 'Apple로 로그인')) : null}
           {/* LINE 로그인은 잠시 숨김 (민 2026-12-16 · 채널 준비 전) */}
-          {btn('Kakao', tx('カカオでログイン', '카카오로 계속하기'))}
-          {btn('mail', tx('メールアドレスでログイン', '메일로 계속하기'))}
+          {shown('Kakao') ? btn('Kakao', tx('カカオでログイン', '카카오로 계속하기')) : null}
+          {shown('mail') ? btn('mail', tx('メールアドレスでログイン', '메일로 계속하기')) : null}
           {mailOpen ? (
             <View style={o.lgMail} testID="mail-box">
               {mode === 'sent' ? (
@@ -851,6 +876,16 @@ const o = StyleSheet.create({
   lgBody: { padding: 20, gap: 10 },
   lgWhy: { flexDirection: 'row', gap: 8, backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 14, padding: 12 },
   lgWhyText: { flex: 1, fontSize: 13, color: colors.navy, lineHeight: 19 },
+  lgNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#102F5A',
+    borderRadius: 12,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+  },
+  lgNoticeText: { flex: 1, color: '#fff', fontSize: 13.5, lineHeight: 19, fontWeight: '600' },
   lgBtn: {
     flexDirection: 'row',
     alignItems: 'center',

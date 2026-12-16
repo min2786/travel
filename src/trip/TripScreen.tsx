@@ -96,6 +96,7 @@ import { useTrip } from './useTrip';
 import { useTaste } from './tasteStore';
 import { LangSheet } from './LangSheet';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
+import { AppGates, TopBanner } from './RemoteBits';
 import { openNaverRoute } from '../lib/route';
 import { transitKind, transitLines, useTransit } from '../lib/transit';
 
@@ -843,6 +844,7 @@ export function TripScreen() {
             )}
           </Pressable>
         </View>
+        <TopBanner />
         {menu === 'days' ? (
           <View style={styles.dayStrip}>
             {DATES.map((date, d) => {
@@ -1541,6 +1543,8 @@ export function TripScreen() {
       ) : null}
 
       {booting ? <View style={[StyleSheet.absoluteFill, { backgroundColor: '#fff7f2', zIndex: 999 }]} /> : null}
+      {/* 관리자 게시본: 점검 안내 · 새 버전 안내 (앱 연동 ①) */}
+      <AppGates />
 
       {lpAlert ? (
         <IosLocAlert
