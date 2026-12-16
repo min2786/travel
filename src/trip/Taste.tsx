@@ -107,7 +107,7 @@ const WHO: [Who, string, string, React.ComponentProps<typeof MaterialCommunityIc
 ];
 const EXPECT: [Expect, string, string, number][] = [
   ['sight', '観光名所', '관광 명소', ART.church],
-  ['food', 'グルメ・食べもの', '맛집·먹거리', ART.bbq],
+  ['food', '食べもの', '먹거리', ART.bbq],
   ['shop', 'ショッピング', '쇼핑', ART.beauty],
   ['local', 'ローカルの雰囲気', '현지 분위기', STK.seomun],
 ];

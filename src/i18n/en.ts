@@ -1071,7 +1071,7 @@ export const EN: Record<string, string> = {
   恋人: 'Partner',
   家族: 'Family',
   観光名所: 'Sightseeing',
-  'グルメ・食べもの': 'Food · eating',
+  食べもの: 'Food',
   ショッピング: 'Shopping',
   ローカルの雰囲気: 'Local vibe',
   海鮮: 'Seafood',
