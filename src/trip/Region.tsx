@@ -36,7 +36,7 @@ import {
 } from './setup';
 import { ocrSupported, pickFile, readText } from '../lib/ocr';
 import { KOREA_AIRPORTS, parseFlights, parseHotel, pickInOut } from '../lib/ticketParse';
-import { searchPlaces, type FoundPlace } from '../lib/placeSearch';
+import { liveQuery, searchPlaces, type FoundPlace } from '../lib/placeSearch';
 import { fmt as fmtHM, hm } from '../engine';
 import { LIKE_SHORT, PACE_SHORT, WHO_SHORT, useTaste } from './tasteStore';
 import { useI18n, type Localized } from '../i18n';
@@ -281,6 +281,41 @@ function FCard({
   );
 }
 
+/**
+ * 입력하는 대로 찾기 (민 2026-12-16): 한 글자부터, 0.25초 쉬면 검색.
+ * 예전 결과는 새 결과가 올 때까지 그대로 둬서 깜빡이지 않고, 늦게 온 옛 결과는 버려요.
+ */
+function useLiveSearch(
+  q: string,
+  on: boolean,
+  kind: 'hotel' | 'any',
+  setHits: (h: FoundPlace[] | null) => void,
+  setBusy: (b: boolean) => void,
+) {
+  useEffect(() => {
+    if (!on) return;
+    const t = liveQuery(q);
+    if (!t) {
+      setHits(null);
+      return;
+    }
+    let live = true;
+    const id = setTimeout(async () => {
+      setBusy(true);
+      const hits = await searchPlaces(t, kind);
+      if (!live) return;
+      setBusy(false);
+      setHits(hits);
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(id);
+      setBusy(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, on]);
+}
+
 function Field({
   icon,
   ph,
@@ -390,6 +425,7 @@ function Hits({
   );
 }
 
+/** 체크인·체크아웃 시각 칩 + 맨 오른쪽 '직접' (누르면 시각을 직접 입력 · 민 2026-12-16) */
 function TimeChips({
   label,
   opts,
@@ -401,15 +437,73 @@ function TimeChips({
   val: number;
   onPick: (v: number) => void;
 }) {
+  const { tx } = useI18n();
+  const custom = !opts.includes(val);
+  const [open, setOpen] = useState(false);
+  const [t, setT] = useState('');
+  // 숫자만 넣어도 돼요: 1430 → 14:30, 930 → 09:30
+  const parse = (x: string): number | null => {
+    const d = x.replace(/\D/g, '');
+    if (d.length < 3) return null;
+    const h = Number(d.slice(0, d.length - 2));
+    const m = Number(d.slice(-2));
+    return h <= 23 && m <= 59 ? h * 60 + m : null;
+  };
+  const v = parse(t);
+  const done = () => {
+    if (v === null) return;
+    onPick(v);
+    setOpen(false);
+  };
   return (
-    <View style={[r.fRow, { alignItems: 'center', paddingHorizontal: 12 }]}>
-      <Text style={r.fLab}>{label}</Text>
-      {opts.map((v) => (
-        <Pressable key={v} style={[r.tChip, val === v && r.tChipOn]} onPress={() => onPick(v)}>
-          <Text style={[r.tChipT, val === v && r.tChipTOn]}>{fmtHM(v)}</Text>
+    <>
+      <View style={[r.fRow, { alignItems: 'center', paddingHorizontal: 12 }]}>
+        <Text style={r.fLab}>{label}</Text>
+        {opts.map((o) => (
+          <Pressable key={o} style={[r.tChip, val === o && r.tChipOn]} onPress={() => onPick(o)}>
+            <Text style={[r.tChipT, val === o && r.tChipTOn]}>{fmtHM(o)}</Text>
+          </Pressable>
+        ))}
+        <Pressable
+          style={[r.tChip, custom && r.tChipOn, open && !custom && r.tChipSoft]}
+          onPress={() => {
+            setT(custom ? fmtHM(val) : '');
+            setOpen((x) => !x);
+          }}
+          testID={`time-custom-${label}`}
+        >
+          <Text style={[r.tChipT, custom && r.tChipTOn]}>
+            {custom ? `${tx('手入力', '직접')} ${fmtHM(val)}` : tx('手入力', '직접')}
+          </Text>
         </Pressable>
-      ))}
-    </View>
+      </View>
+      {open ? (
+        <View style={[r.in2, { alignItems: 'center' }]}>
+          <View style={r.in2L}>
+            <Ionicons name="time-outline" size={18} color="#7a8794" />
+            <TextInput
+              style={r.in2I}
+              value={t}
+              onChangeText={(x) => {
+                // 숫자 4개면 가운데에 : 를 넣어 보여 줘요
+                const d = x.replace(/[^\d:]/g, '').slice(0, 5);
+                setT(/^\d{4}$/.test(d) ? `${d.slice(0, 2)}:${d.slice(2)}` : d);
+              }}
+              placeholder={tx('例: 14:30', '예: 14:30')}
+              placeholderTextColor="#9aa3ad"
+              keyboardType="numbers-and-punctuation"
+              maxLength={5}
+              autoFocus
+              onSubmitEditing={done}
+              testID={`time-input-${label}`}
+            />
+          </View>
+          <Pressable style={[r.in2B, v === null && { opacity: 0.4 }]} disabled={v === null} onPress={done}>
+            <Text style={r.in2BT}>{tx('決定', '확인')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -521,6 +615,13 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   const names = sel.map((id) => pick(REGIONS.find((g) => g.id === id)!.name));
   const route = names.join(' → ') || tx('大邱', '대구');
   const up = (p: Partial<OB>) => setOb((o) => ({ ...o, ...p }));
+  // 4단계 숙소 · 꼭 지킬 일정: 입력하는 대로 후보를 보여 줘요 (한 글자부터)
+  useLiveSearch(hText, step === 4 && !ob.hotel, 'hotel', setHHits, (b) =>
+    setBusy((x) => (b ? 'h' : x === 'h' ? '' : x)),
+  );
+  useLiveSearch(fName, step === 4 && fOpen && !fPlace, 'any', setFHits, (b) =>
+    setBusy((x) => (b ? 'f' : x === 'f' ? '' : x)),
+  );
   const nights = ob.d1 - ob.d0;
   const ja = lang === 'ja';
 
@@ -942,8 +1043,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   } else if (step === 4) {
     // 4단계 (민 2026-12-16 완성): 숙소 이름 검색 → 고르기 + 체크인·아웃 시간, 꼭 지킬 일정 직접 추가 (날짜·시간·머무는 시간)
     const findHotel = async (q: string) => {
-      if (q.trim().length < 2)
-        return setToast(tx('宿の名前を2文字以上入れてください', '숙소 이름을 두 글자 이상 넣어 주세요'));
+      if (!q.trim()) return setToast(tx('宿の名前を入れてください', '숙소 이름을 넣어 주세요'));
       setBusy('h');
       const hits = await searchPlaces(q, 'hotel');
       setBusy('');
@@ -996,7 +1096,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       }
     };
     const findFixed = async (q: string) => {
-      if (q.trim().length < 2) return;
+      if (!q.trim()) return;
       setBusy('f');
       const hits = await searchPlaces(q);
       setBusy('');
