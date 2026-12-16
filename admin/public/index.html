@@ -318,13 +318,27 @@ async function reviews(){
 
 /* ── 화면 분석 ── */
 async function screens(){
-  const days=+(window._sd||7);const r=(await api('screens',{days})).rows;
+  const days=+(window._sd||7);const [sr,P]=await Promise.all([api('screens',{days}),api('paths',{days})]);const r=sr.rows;
   const NM={trip:'메인(여행)',login:'로그인',onboarding:'첫 설정',settings:'설정',map:'지도',near:'내 주변',search:'검색',leg:'이동 상세',share:'공유',place:'장소 상세',nearPlace:'주변 장소 상세',d3:'일정 칸',join:'참가',pv:'나만 일정',food:'맛 도감',loc:'위치 공유'};
   const mx=Math.max(1,...r.map(x=>+x.views));
   put('screens','어느 화면이 많이 열리고 오래 머무는지 봐요',`<div class="pan"><div class="tabs2" style="max-width:300px;margin-top:0">${[1,7,30].map(d=>`<button data-d="${d}" class="${d===days?'on':''}">최근 ${d}일</button>`).join('')}</div>
   ${r.length?`<div class="hb">${r.map(x=>`<div class="nm">${esc(NM[x.screen]||x.screen)}</div><div class="tr" data-tip="${x.views}번 열림 · ${x.sessions}명 · 평균 ${Math.round(x.avg_ms/1000)}초 · 합계 ${Math.round(x.total_ms/60000)}분"><i style="width:${x.views/mx*100}%"></i></div><div class="vv"><b class="num">${x.views}</b>번 · 평균 ${Math.round(x.avg_ms/1000)}초</div>`).join('')}</div>`:'<div class="empty">아직 기록이 없어요. 앱의 새 버전을 쓰기 시작하면 쌓이기 시작해요.</div>'}
-  <p class="mut" style="margin:16px 0 0;font-size:13px">익명 기록이에요. 이름·위치·일정 내용은 모으지 않아요.</p></div>`);
+  <p class="mut" style="margin:16px 0 0;font-size:13px">익명 기록이에요. 이름·위치·일정 내용은 모으지 않아요.</p></div>${pathsHTML(P,NM)}`);
   $('main').onclick=e=>{const d=e.target.dataset.d;if(d){window._sd=d;screens()}};
+}
+
+function pathsHTML(P,NM){
+  const nm=x=>NM[x]||x;
+  if(!P.sessions)return `<div class="pan"><h2>이용 경로</h2><p class="sub">한 번 앱을 켜서 끄기까지(세션)의 이동을 봐요</p><div class="empty">아직 세션 기록이 없어요.</div></div>`;
+  const bounce=Math.round(P.bounce/P.sessions*100);
+  const list=(rows,mx)=>rows.map(x=>`<div class="nm">${esc(nm(x.screen))}</div><div class="tr" data-tip="${x.c}번"><i style="width:${x.c/mx*100}%"></i></div><div class="vv"><b class="num">${x.c}</b></div>`).join('');
+  const mx=a=>Math.max(1,...a.map(x=>x.c));
+  return `<div class="band band2"><div class="kpi"><div class="n num">${P.sessions}</div><div class="l">이용(세션) 수</div></div>
+  <div class="kpi"><div class="n num">${P.avg_screens}</div><div class="l">세션당 화면 수</div><div class="d">평균 ${P.avg_sec}초 머묾</div></div>
+  <div class="kpi"><div class="n num">${bounce}%</div><div class="l">한 화면만 보고 끈 비율</div></div></div>
+  <div class="pan"><h2>자주 가는 길</h2><p class="sub">세션의 처음 5화면 순서예요</p>${P.paths.map(x=>`<div style="padding:9px 0;border-top:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;align-items:center"><span>${x.path.split(' > ').map(esc).map((t,i,a)=>esc(nm(t.replace(/&amp;/g,'&')))+(i<a.length-1?' <span class="mut">›</span> ':'')).join('')}</span><b class="num">${x.c}</b></div>`).join('')}</div>
+  <div class="grid2"><div class="pan"><h2>어디서 시작해요</h2><p class="sub">세션의 첫 화면</p><div class="hb">${list(P.firsts,mx(P.firsts))}</div></div>
+  <div class="pan"><h2>어디서 끄나요</h2><p class="sub">세션의 마지막 화면</p><div class="hb">${list(P.exits,mx(P.exits))}</div></div></div>`;
 }
 
 /* ── 비용 ── */

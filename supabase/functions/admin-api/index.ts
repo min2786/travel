@@ -195,6 +195,10 @@ Deno.serve(async (req) => {
     const { data, error } = await db.rpc('admin_screens', { days: Math.min(90, Math.max(1, Number(b.days) || 7)) });
     return error ? fail(error.message, 500) : json({ rows: data });
   }
+  if (a === 'paths') {
+    const { data, error } = await db.rpc('admin_paths', { days: Math.min(90, Math.max(1, Number(b.days) || 7)) });
+    return error ? fail(error.message, 500) : json(data);
+  }
   if (a === 'tg_status') {
     return json({ token: !!(await secretGet('telegram_token')), chat: !!(await secretGet('telegram_chat')) });
   }
