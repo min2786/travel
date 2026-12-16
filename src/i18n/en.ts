@@ -910,8 +910,7 @@ export const EN: Record<string, string> = {
   苦手な食べもの: "Foods you don't eat",
   あれば選んでください: 'Pick any that apply',
   予算のイメージ: 'Budget',
-  '使いながら選んだ場所・評価も学びます。設定でいつでも変えられます。':
-    'We also learn from places you pick and rate. Change this any time in Settings.',
+  '設定でいつでも変えられます。': 'Change this any time in Settings.',
   月: 'Mon',
   火: 'Tue',
   水: 'Wed',

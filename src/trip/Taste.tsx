@@ -285,10 +285,7 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
     <View key="nt" style={s.note}>
       <Ionicons name="information-circle-outline" size={20} color="#7a8794" />
       <Text style={s.noteT}>
-        {tx(
-          '使いながら選んだ場所・評価も学びます。設定でいつでも変えられます。',
-          '쓰면서 고른 곳·별점도 배워요. 설정에서 언제든 바꿀 수 있어요.',
-        )}
+        {tx('設定でいつでも変えられます。', '설정에서 언제든 바꿀 수 있어요.')}
       </Text>
     </View>,
   ];
