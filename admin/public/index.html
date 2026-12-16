@@ -509,7 +509,7 @@ async function reqTab(){
       ${hot?'<div class="alarm" role="status"><b>긴급</b> 바로 확인이 필요해요</div>':''}
       <div class="rqg"><div class="rqi" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9l4 4v4"/><path d="M5 4v16h7"/><path d="M8 9h5M8 13h3"/><path d="M14 20l1-3 6-6 2 2-6 6z" fill="currentColor" stroke="none" opacity=".9"/></svg></div>
       <div class="rqc">
-        <div class="rqh"><span class="chip">${esc(x.kind)}</span>${x.urgent&&!hot?'<span class="chip">긴급이었어요</span>':''}<h3 class="tt" data-tt tabindex="0" role="button" aria-expanded="false" title="눌러서 전체 보기">${esc(x.title)}</h3><span class="mut rqm">${esc((x.author||'').split('@')[0])} · ${fmtD(x.created_at)}</span></div>
+        <div class="rqh"><span class="chip">${esc(x.kind)}</span><h3 class="tt" data-tt tabindex="0" role="button" aria-expanded="false" title="눌러서 전체 보기">${esc(x.title)}</h3><span class="mut rqm">${esc((x.author||'').split('@')[0])} · ${fmtD(x.created_at)}</span></div>
         <div class="rqr"><ol class="stepper" aria-label="진행 단계">${step}</ol><span class="vl"></span>
         <div class="rqa">
           ${[...RS,'대기','반려'].map(t=>`<button class="btn s sb t-${t} g" data-set="${t}" data-id="${x.id}" ${t===x.status?'aria-pressed="true"':''}>${t}</button>`).join('')}
