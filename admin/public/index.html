@@ -127,7 +127,13 @@ tr:last-child td{border-bottom:0}
 .chip.pending{background:#fff3df;color:var(--warn)}.chip.approved{background:#e6f5ef;color:var(--good)}.chip.rejected{background:#fde8e5;color:var(--bad)}
 .search{max-width:300px;margin-bottom:12px}
 .search input{width:100%;border:1.5px solid var(--line-2);border-radius:99px;padding:9px 16px}
-.ph img{width:60px;height:60px;object-fit:cover;border-radius:10px;margin:6px 6px 0 0}
+.ph{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.th{border:0;padding:0;background:none;cursor:zoom-in;border-radius:10px}
+.th img{display:block;width:56px;height:56px;object-fit:cover;border-radius:10px;border:1.5px solid var(--line)}
+.th:hover img{border-color:var(--coral)}
+.lb{position:fixed;inset:0;z-index:100;background:rgba(23,32,58,.82);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.lb button{position:absolute;top:16px;right:16px;border:0;border-radius:50%;width:44px;height:44px;font-size:22px;background:#fff;cursor:pointer}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
 .row input{border:1.5px solid var(--line-2);border-radius:var(--r-s);padding:10px 12px;width:100%;background:#fff}
 .links{display:flex;flex-wrap:wrap;gap:8px}
@@ -175,9 +181,11 @@ const IC={
   screens:'<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10 18h4"/>',
   cost:'<path d="M4 7h16v12H4z"/><path d="M4 11h16M8 15h3"/>',
   alert:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  errors:'<path d="M12 3.5 21 19H3z"/><path d="M12 10v4M12 16.8v.2"/>',
+  todo:'<path d="M5 6h2M5 12h2M5 18h2M10 6h9M10 12h9M10 18h9"/>',
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
-const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','화면 분석'],['cost','비용·API'],['alert','알림'],['acct','관리자']];
+const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','화면 분석'],['errors','오류'],['todo','고칠 것'],['cost','비용·API'],['alert','알림'],['acct','관리자']];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
 /* 말풍선 (막대·칸에 마우스를 올리면) */
@@ -251,7 +259,7 @@ const mob=()=>`<div class="mobtop"><div class="brand"><b>ミチクサ<i>韓国</
 const head=(t,s)=>`${mob()}<div class="top"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div></div>`;
 async function show(k){
   $('main').innerHTML=head(TABS.find(x=>x[0]===k)[1])+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;
-  try{await({dash,users,reviews,screens,cost,alert:alertTab,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  try{await({dash,users,reviews,screens,errors,todo,cost,alert:alertTab,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(TABS.find(x=>x[0]===k)[1],sub)+html};
 
@@ -274,7 +282,7 @@ function stackSeg(obj,names){
   <div class="lg">${parts.map(p=>`<span style="--c:${p.c}">${esc(p.n)} <b class="num">${p.v}</b> <span class="mut" style="--c:transparent;margin:0">${Math.round(p.v/tot*100)}%</span></span>`).join('')}</div>`;
 }
 async function dash(){
-  const [s,f]=await Promise.all([api('stats'),api('forecast')]);
+  const [s,f,rt]=await Promise.all([api('stats'),api('forecast'),api('retention')]);
   const today=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'});
   const map=new Map(s.signups_by_day.map(x=>[x.d.slice(0,10),x.n]));const days=[];
   for(let i=29;i>=0;i--){const d=new Date(Date.now()-i*864e5);const k=new Date(d.getTime()+9*36e5).toISOString().slice(0,10);days.push([k,map.get(k)||0])}
@@ -291,6 +299,8 @@ async function dash(){
     <div class="axis"><span>${days[0][0].slice(5).replace('-','/')}</span><span>오늘</span></div></div>
   <div class="pan"><h2>서버 용량</h2><p class="sub">${esc(f.advice)}</p>
     ${route('데이터베이스',f.db.cur,f.db.limit,f.db.perDay,f.db.daysLeft)}${route('사진 저장소',f.storage.cur,f.storage.limit,f.storage.perDay,f.storage.daysLeft)}${fc}</div></div>
+  <div class="pan" style="margin-top:18px"><h2>다시 오는 사람</h2><p class="sub">가입 뒤 1일·7일·30일이 지나서 다시 로그인한 비율이에요. 자동 로그인은 덜 잡혀서 실제보다 낮게 보일 수 있어요.</p>
+    <div class="band band2" style="box-shadow:none;margin:0;background:var(--sea)">${[['1일 뒤',rt.d1_back,rt.d1_base],['7일 뒤',rt.d7_back,rt.d7_base],['30일 뒤',rt.d30_back,rt.d30_base]].map(([l,b,n])=>`<div class="kpi"><div class="n num">${n?Math.round(b/n*100)+'%':'-'}</div><div class="l">${l}</div><div class="d">${n?`${n}명 중 ${b}명`:'아직 대상이 없어요'}</div></div>`).join('')}</div></div>
   <div class="grid2" style="margin-top:18px"><div class="pan"><h2>어떻게 로그인하나요</h2><p class="sub">로그인 방식별 사용자</p>${stackSeg(s.providers,PN)}</div>
   <div class="pan"><h2>어떤 언어를 쓰나요</h2><p class="sub">앱 언어 설정</p>${stackSeg(s.langs,LN)}</div></div>`);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -308,12 +318,19 @@ async function users(){
   $('q').oninput=draw;draw();
 }
 
+function lightbox(u){
+  const d=document.createElement('div');d.className='lb';d.setAttribute('role','dialog');d.setAttribute('aria-label','사진 크게 보기');
+  d.innerHTML=`<img src="${esc(u)}" alt="후기 사진"><button aria-label="닫기">×</button>`;
+  const off=()=>{d.remove();document.removeEventListener('keydown',k)};const k=e=>{if(e.key==='Escape')off()};
+  d.onclick=off;document.addEventListener('keydown',k);document.body.appendChild(d);d.querySelector('button').focus();
+}
 /* ── 후기 ── */
 async function reviews(){
   const r=(await api('reviews')).rows;
-  const photo=p=>(p||[]).map(f=>`<a href="${esc(PUB+f)}" target="_blank" rel="noopener"><img src="${esc(PUB+f)}" alt="후기 사진" loading="lazy"></a>`).join('');
+  const purl=f=>/^https?:/.test(f)?f:PUB+f;
+  const photo=p=>(p||[]).map(f=>`<button class="th" data-big="${esc(purl(f))}" aria-label="사진 크게 보기"><img src="${esc(purl(f))}" alt="후기 사진" loading="lazy"></button>`).join('');
   put('reviews',`${r.length}개`,`<div class="pan"><div class="tw"><table><thead><tr><th>장소</th><th>별점</th><th>내용</th><th>작성자</th><th>날짜</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.place_name?.ko||x.place_name?.ja||x.place_id)}</td><td class="num">${'★'.repeat(x.stars)}<span class="mut">${'★'.repeat(5-x.stars)}</span></td><td>${esc(x.body)||'<span class="mut">내용 없음</span>'}<div class="ph">${photo(x.photos)}</div></td><td>${esc(x.email||'')}</td><td>${fmtD(x.created_at)}</td><td><button class="btn d s" data-d="${x.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan=6 class="empty">아직 후기가 없어요</td></tr>'}</tbody></table></div></div>`);
-  $('main').onclick=async e=>{const d=e.target.dataset.d;if(d&&confirm('후기를 완전히 삭제할까요? 되돌릴 수 없어요.')){await api('review_delete',{id:d});reviews()}};
+  $('main').onclick=async e=>{const bg=e.target.closest('[data-big]');if(bg)return lightbox(bg.dataset.big);const d=e.target.dataset.d;if(d&&confirm('후기를 완전히 삭제할까요? 되돌릴 수 없어요.')){await api('review_delete',{id:d});reviews()}};
 }
 
 /* ── 화면 분석 ── */
@@ -339,6 +356,24 @@ function pathsHTML(P,NM){
   <div class="pan"><h2>자주 가는 길</h2><p class="sub">세션의 처음 5화면 순서예요</p>${P.paths.map(x=>`<div style="padding:9px 0;border-top:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;align-items:center"><span>${x.path.split(' > ').map(esc).map((t,i,a)=>esc(nm(t.replace(/&amp;/g,'&')))+(i<a.length-1?' <span class="mut">›</span> ':'')).join('')}</span><b class="num">${x.c}</b></div>`).join('')}</div>
   <div class="grid2"><div class="pan"><h2>어디서 시작해요</h2><p class="sub">세션의 첫 화면</p><div class="hb">${list(P.firsts,mx(P.firsts))}</div></div>
   <div class="pan"><h2>어디서 끄나요</h2><p class="sub">세션의 마지막 화면</p><div class="hb">${list(P.exits,mx(P.exits))}</div></div></div>`;
+}
+
+/* ── 오류 ── */
+async function errors(){
+  const days=+(window._ed||7);const E=await api('errors',{days});
+  const KN={crash:'앱 종료',error:'오류',promise:'처리 안 된 요청'};
+  put('errors','앱이 보낸 오류 기록이에요. 같은 오류는 묶어서 보여요',`<div class="pan"><div class="tabs2" style="max-width:300px;margin-top:0">${[1,7,30].map(d=>`<button data-d="${d}" class="${d===days?'on':''}">최근 ${d}일</button>`).join('')}</div>
+  <div class="stat"><span class="chip ${E.total?'rejected':'approved'}">오류 ${E.total}건</span><span class="chip">${E.sessions}번 이용에서</span></div>
+  ${E.rows.length?`<div class="tw"><table><thead><tr><th>내용</th><th>종류</th><th>횟수</th><th>이용</th><th>화면</th><th>기기</th><th>마지막</th></tr></thead><tbody>${E.rows.map(x=>`<tr><td style="max-width:360px;word-break:break-word">${esc(x.msg)}</td><td><span class="chip">${esc(KN[x.kind]||x.kind)}</span></td><td class="num"><b>${x.c}</b></td><td class="num">${x.sessions}</td><td>${esc(x.screen||'-')}</td><td>${esc(x.platform||'')} ${esc(x.ver||'')}</td><td>${fmtD(x.last_at)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">오류가 없어요. 앱의 새 버전이 나가면 여기에 쌓여요.</div>'}
+  <p class="mut" style="margin:16px 0 0;font-size:13px">오류 메시지만 모아요. 이메일이나 긴 숫자는 가리고, 이름·위치는 보내지 않아요. 하루 5건 이상이면 텔레그램으로 알려요.</p></div>`);
+  $('main').onclick=e=>{const d=e.target.dataset.d;if(d){window._ed=d;errors()}};
+}
+
+/* ── 고칠 것 ── */
+async function todo(){
+  const T=await api('todo');const LV={high:['급해요','rejected'],mid:['살펴봐요','pending'],low:['참고','']};
+  put('todo','오류, 낮은 별점 후기, 이용 기록에서 자동으로 모아요',`<div class="pan">${T.items.length?`<div class="tw"><table><tbody>${T.items.map(x=>`<tr><td style="white-space:nowrap"><span class="chip ${LV[x.level][1]}">${LV[x.level][0]}</span></td><td style="white-space:nowrap"><b>${esc(x.kind)}</b></td><td>${esc(x.title)}<div class="mut" style="font-size:13px">${esc(x.detail)}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">지금 고칠 것이 없어요. 오류나 낮은 별점 후기가 생기면 여기에 올라와요.</div>'}
+  <p class="mut" style="margin:16px 0 0;font-size:13px">새 버전 목록(GitHub 변경 내역)은 연결 키가 필요해서 아직 넣지 않았어요.</p></div>`);
 }
 
 /* ── 비용 ── */

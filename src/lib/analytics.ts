@@ -56,3 +56,44 @@ AppState.addEventListener('change', (st) => {
     resume = null;
   }
 });
+
+/**
+ * 오류 기록 (민 2026-12-16): 앱이 죽거나 처리 못 한 오류의 짧은 메시지(200자)와 화면 이름만 보내요.
+ * 한 번 켠 동안 5건까지. 개인 정보가 섞이지 않게 이메일·긴 숫자는 가려요.
+ */
+let errCount = 0;
+export function trackError(kind: string, err: unknown) {
+  try {
+    if (!supabase || errCount >= 5) return;
+    errCount += 1;
+    const raw = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    const msg = raw
+      .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '<mail>')
+      .replace(/\d{6,}/g, '<n>')
+      .slice(0, 200);
+    Promise.resolve(
+      supabase.from('app_errors').insert({
+        sid, screen: cur?.screen ?? resume?.screen ?? null, kind: kind.slice(0, 20), msg, platform: Platform.OS, ver,
+      }),
+    ).then(
+      () => {},
+      () => {},
+    );
+  } catch {
+    // 오류 기록이 오류를 만들면 안 돼요
+  }
+}
+
+// 처리 안 된 오류를 잡아서 기록하고, 원래 처리(빨간 화면 등)는 그대로 둬요
+type EU = { getGlobalHandler?: () => (e: unknown, fatal?: boolean) => void; setGlobalHandler?: (h: (e: unknown, fatal?: boolean) => void) => void };
+const eu = (globalThis as unknown as { ErrorUtils?: EU }).ErrorUtils;
+if (eu?.getGlobalHandler && eu.setGlobalHandler) {
+  const prev = eu.getGlobalHandler();
+  eu.setGlobalHandler((e, fatal) => {
+    trackError(fatal ? 'crash' : 'error', e);
+    prev(e, fatal);
+  });
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && Platform.OS === 'web') {
+  window.addEventListener('unhandledrejection', (ev) => trackError('promise', (ev as PromiseRejectionEvent).reason));
+}

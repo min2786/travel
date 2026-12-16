@@ -108,9 +108,34 @@ async function dailyCheck() {
     if (x.pct > 0.8 && await alertOnce('cap:' + n, `⚠️ ${n} 용량이 무료 한도의 ${(x.pct * 100).toFixed(0)}% 에요.`)) sent.push(n);
     else if (x.daysLeft !== null && x.daysLeft < 30 && await alertOnce('soon:' + n, `⚠️ 지금 추세면 ${n} 가 약 ${x.daysLeft}일 뒤 무료 한도에 닿아요. 요금제 검토가 필요해요.`)) sent.push(n + ' 추세');
   }
+  const { count: errs } = await db.from('app_errors').select('*', { count: 'exact', head: true })
+    .gt('at', new Date(Date.now() - 24 * 3600e3).toISOString());
+  if ((errs ?? 0) >= 5 && await alertOnce('errors', `🐞 최근 24시간 앱 오류가 ${errs}건 기록됐어요. 관리자 사이트의 오류 탭을 확인해 주세요.`)) sent.push('errors');
   const { count } = await db.from('admin_accounts').select('*', { count: 'exact', head: true }).eq('status', 'pending');
   if ((count ?? 0) > 0 && await alertOnce('pending', `🔔 승인 대기 중인 관리자 가입이 ${count}건 있어요.`)) sent.push('pending');
   return { sent, forecast: f };
+}
+
+// 고칠 후보 자동 정리: 반복 오류, 낮은 별점 후기, 한 화면만 보고 끄는 시작 화면
+async function todoList() {
+  const items: { kind: string; level: 'high' | 'mid' | 'low'; title: string; detail: string }[] = [];
+  const { data: er } = await db.rpc('admin_errors', { days: 14 });
+  for (const r of (er?.rows ?? []).slice(0, 8)) {
+    items.push({ kind: '오류', level: r.c >= 10 ? 'high' : r.c >= 3 ? 'mid' : 'low',
+      title: r.msg, detail: `${r.c}번 · ${r.sessions}명 · ${r.screen ?? '화면 모름'} · ${r.platform ?? ''} ${r.ver ?? ''}` });
+  }
+  const { data: rv } = await db.rpc('admin_reviews');
+  for (const r of ((rv ?? []) as any[]).filter((x) => x.stars <= 2).slice(0, 5)) {
+    items.push({ kind: '후기', level: 'mid', title: `${r.place_name?.ko ?? r.place_id} 별점 ${r.stars}`, detail: String(r.body ?? '').slice(0, 100) || '내용 없음' });
+  }
+  const { data: ps } = await db.rpc('admin_paths', { days: 14 });
+  if (ps?.sessions >= 20 && ps.bounce / ps.sessions > 0.5) {
+    items.push({ kind: '이용', level: 'mid', title: '절반 넘는 사람이 한 화면만 보고 앱을 꺼요',
+      detail: `세션 ${ps.sessions}개 중 ${Math.round(ps.bounce / ps.sessions * 100)}%. 첫 화면 안내를 살펴보세요.` });
+  }
+  const rank = { high: 0, mid: 1, low: 2 } as const;
+  items.sort((x, y) => rank[x.level] - rank[y.level]);
+  return { items };
 }
 
 const LIST_TABLES: Record<string, string> = {
@@ -199,6 +224,15 @@ Deno.serve(async (req) => {
     const { data, error } = await db.rpc('admin_paths', { days: Math.min(90, Math.max(1, Number(b.days) || 7)) });
     return error ? fail(error.message, 500) : json(data);
   }
+  if (a === 'errors') {
+    const { data, error } = await db.rpc('admin_errors', { days: Math.min(90, Math.max(1, Number(b.days) || 7)) });
+    return error ? fail(error.message, 500) : json(data);
+  }
+  if (a === 'retention') {
+    const { data, error } = await db.rpc('admin_retention');
+    return error ? fail(error.message, 500) : json(data);
+  }
+  if (a === 'todo') return json(await todoList());
   if (a === 'tg_status') {
     return json({ token: !!(await secretGet('telegram_token')), chat: !!(await secretGet('telegram_chat')) });
   }
