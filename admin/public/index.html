@@ -200,7 +200,7 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .rqi{flex:none;width:52px;height:52px;border-radius:14px;background:#e7f0ff;color:#2b6fe0;display:grid;place-items:center}
 .rq[data-s=완료] .rqi{background:#e6f5ef;color:#12805c}.rq[data-s=진행중] .rqi{background:#fff3c4;color:#8a6a00}.rq[data-s=대기] .rqi{background:#eceef1;color:#5b6370}.rq[data-s=반려] .rqi{background:#fde8e5;color:#c62d1f}
 .rqc{flex:1;min-width:0;border-left:1.5px solid var(--line);padding-left:14px}
-.rqh h3{flex:1 1 200px;margin:0}.rqh .rqm{margin:0 0 0 auto;white-space:nowrap;font-size:13px}
+.rqh h3{flex:1 1 200px;margin:0}.rqh h3.tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.rqh h3.tt.full{white-space:normal;overflow:visible;word-break:break-word}.rqh .rqm{margin:0 0 0 auto;white-space:nowrap;font-size:13px}
 .rqr{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:10px}
 .rqr .stepper{margin:0;flex:0 0 300px}
 .vl{width:1.5px;align-self:stretch;min-height:28px;background:var(--line)}
@@ -318,7 +318,7 @@ function drawNav(){
 const mob=()=>`<div class="mobtop"><div class="brand"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
 const head=(t,s)=>`${mob()}<div class="top"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div></div>`;
 async function show(k){
-  $('main').innerHTML=head(TABS.find(x=>x[0]===k)[1])+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;
+  $('main').innerHTML=head(TABS.find(x=>x[0]===k)[1])+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
   try{await({dash,users,reviews,screens,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(TABS.find(x=>x[0]===k)[1],sub)+html};
@@ -509,7 +509,7 @@ async function reqTab(){
       ${hot?'<div class="alarm" role="status"><b>긴급</b> 바로 확인이 필요해요</div>':''}
       <div class="rqg"><div class="rqi" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9l4 4v4"/><path d="M5 4v16h7"/><path d="M8 9h5M8 13h3"/><path d="M14 20l1-3 6-6 2 2-6 6z" fill="currentColor" stroke="none" opacity=".9"/></svg></div>
       <div class="rqc">
-        <div class="rqh"><span class="chip">${esc(x.kind)}</span>${x.urgent&&!hot?'<span class="chip">긴급이었어요</span>':''}<h3>${esc(x.title)}</h3><span class="mut rqm">${esc((x.author||'').split('@')[0])} · ${fmtD(x.created_at)}</span></div>
+        <div class="rqh"><span class="chip">${esc(x.kind)}</span>${x.urgent&&!hot?'<span class="chip">긴급이었어요</span>':''}<h3 class="tt" data-tt tabindex="0" role="button" aria-expanded="false" title="눌러서 전체 보기">${esc(x.title)}</h3><span class="mut rqm">${esc((x.author||'').split('@')[0])} · ${fmtD(x.created_at)}</span></div>
         <div class="rqr"><ol class="stepper" aria-label="진행 단계">${step}</ol><span class="vl"></span>
         <div class="rqa">
           ${[...RS,'대기','반려'].map(t=>`<button class="btn s sb t-${t} g" data-set="${t}" data-id="${x.id}" ${t===x.status?'aria-pressed="true"':''}>${t}</button>`).join('')}
@@ -531,7 +531,9 @@ async function reqTab(){
   ${shown.length?shown.map(cardOf).join(''):'<div class="empty">여기에 해당하는 요청이 없어요.</div>'}</div>`);
   const add=async u=>{const t=$('rt').value.trim();if(!t)return $('rm').textContent='제목을 적어 주세요';try{await api('insert',{table:'admin_requests',row:{kind:$('rk').value,title:t,urgent:u}});reqTab()}catch(e){$('rm').textContent=e.message}};
   $('radd').onclick=()=>add(false);$('radd2').onclick=()=>add(true);
+  $('main').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-tt]')){e.preventDefault();e.target.click()}};
   $('main').onclick=async e=>{
+    const tt=e.target.closest('[data-tt]');if(tt){const on=tt.classList.toggle('full');tt.setAttribute('aria-expanded',on);return}
     const el=e.target.closest('button');if(!el)return;const d=el.dataset;
     try{
       if(d.f){window._rf=d.f;return reqTab()}
