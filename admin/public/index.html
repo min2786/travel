@@ -378,6 +378,12 @@ textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
 .am-cbody{display:flex;flex-direction:column;gap:8px}
 .am-up input{display:none}.am-up span{cursor:pointer;padding:6px 11px}
 .am-items li.chg{position:relative}.am-dot{display:none;font-style:normal;margin-left:6px;font-size:11px;font-weight:700;color:var(--coral-d);background:var(--coral-wash);border-radius:99px;padding:1px 7px;vertical-align:1px}.am-items li.chg .am-dot{display:inline-block}
+.am-items li.chg{background:var(--coral-wash);box-shadow:inset 3px 0 0 var(--coral);border-radius:10px;padding:10px 10px 10px 14px;margin:0 -4px;border-bottom-color:transparent}
+.am-in.diff{border-color:var(--coral)!important;box-shadow:0 0 0 2px rgba(255,90,69,.18);background:#fff}
+.am-sw.diff{outline:2px solid var(--coral);outline-offset:3px;border-radius:6px}
+.am-cnt{flex:none;font-size:12px;font-weight:700;color:#fff;background:var(--coral);border-radius:99px;padding:3px 9px;white-space:nowrap}
+.am-card.has-chg{box-shadow:0 0 0 2px var(--coral),0 8px 24px -16px rgba(23,32,58,.18)}
+.am-jump a .am-jc{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--coral);border-radius:99px;padding:0 6px;line-height:16px}
 .am-items li.ro .chip{font-size:11px;margin-left:4px}
 .am-dock{position:fixed;right:24px;bottom:24px;z-index:40;display:flex;flex-direction:column;gap:8px;align-items:flex-end;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:18px;padding:10px 12px 12px;box-shadow:0 18px 40px -16px rgba(23,32,58,.45)}
 .am-st{font-size:12.5px;color:var(--ink-2);padding:0 4px}.am-st .bad{color:var(--bad)}
@@ -733,11 +739,28 @@ function amCtl(key){
   return '';
 }
 function setPath(o,p,val){const a=p.split('.');let c=o;for(let i=0;i<a.length-1;i++){const k=a[i];if(c[k]==null||typeof c[k]!=='object')c[k]={};c=c[k]}c[a[a.length-1]]=val;return o}
+const getPath=(o,p)=>p.split('.').reduce((c,k)=>c==null?undefined:c[k],o);
+const nv=x=>x===undefined||x===null||x===false||x===''?'':typeof x==='object'?JSON.stringify(x):String(x);
+const amBase=k=>k in AMS.pub?AMS.pub[k]:AMI[k]?.it.def;
+/* 게시본과 달라진 곳 표시: 항목(색 칸·변경됨), 입력 칸·체크(테두리), 섹션 제목·바로가기(바뀐 개수). 되돌리거나 게시하면 사라져요 */
+function amMark(key){
+  const li=document.querySelector(`[data-key="${key}"]`);if(!li)return;
+  const on=amPend().includes(key);li.classList.toggle('chg',on);
+  const v=amVal(key),b=amBase(key);
+  li.querySelectorAll('[data-p]').forEach(i=>{const d=on&&nv(getPath(v,i.dataset.p))!==nv(getPath(b,i.dataset.p));(i.type==='checkbox'?i.closest('.am-sw'):i)?.classList.toggle('diff',d)});
+}
+function amMarkCards(){
+  const pend=amPend();
+  AM.forEach(s=>{const n=pend.filter(k=>k.startsWith(s.id+'.')).length;
+    const c=document.getElementById('am-'+s.id);if(c){c.classList.toggle('has-chg',n>0);const t=c.querySelector('.am-cnt');if(t){t.hidden=!n;t.textContent=`${n}곳 변경됨`}}
+    const j=document.querySelector(`.am-jump a[href="#am-${s.id}"] .am-jc`);if(j){j.hidden=!n;j.textContent=n}});
+}
+function amMarkAll(){Object.keys(AMI).forEach(k=>amMark(k));amMarkCards()}
 function amRedraw(key,ctl){
   const [sid]=key.split('.');const s=AM.find(x=>x.id===sid);
   const scr=document.querySelector(`#am-${sid} .am-scr`);if(scr)scr.innerHTML=s.pv(k=>amVal(sid+'.'+k));
   if(ctl){const box=document.querySelector(`[data-key="${key}"] .am-ctl`);if(box){const op=[...box.querySelectorAll('details[open]')].map(d=>[...box.querySelectorAll('details')].indexOf(d));box.innerHTML=amCtl(key);op.forEach(i=>box.querySelectorAll('details')[i]?.setAttribute('open',''))}}
-  const li=document.querySelector(`[data-key="${key}"]`);if(li)li.classList.toggle('chg',amPend().includes(key));
+  amMark(key);amMarkCards();
   amDock();
 }
 function amInput(e){
@@ -875,12 +898,12 @@ async function apps(){
   const tabs='';
   if(view==='ver')return amVersions(tabs);
   const pend=new Set(amPend());
-  const card=(s,i)=>`<article class="am-card${FOLD.has(s.id)?' fold':''}" id="am-${s.id}"><header class="am-bar"><span class="am-no" aria-label="${i+1}번째 화면">${i+1}</span><h2>${s.name}<small class="am-where">${s.where}</small></h2><span class="chip ${LIVE.has(s.id)?'approved':'pending'}">${LIVE.has(s.id)?'앱 연결됨':'앱 연결 전'}</span></header>
+  const card=(s,i)=>`<article class="am-card${FOLD.has(s.id)?' fold':''}" id="am-${s.id}"><header class="am-bar"><span class="am-no" aria-label="${i+1}번째 화면">${i+1}</span><h2>${s.name}<small class="am-where">${s.where}</small></h2><span class="am-cnt" hidden></span><span class="chip ${LIVE.has(s.id)?'approved':'pending'}">${LIVE.has(s.id)?'앱 연결됨':'앱 연결 전'}</span></header>
    <div class="am-clip"><div class="am-main"><div class="am-phcol"><div class="am-ph-wrap"><div class="am-ph-in"><div class="am-phone"><div class="am-notch"></div><div class="am-scr">${s.pv(k=>amVal(s.id+'.'+k))}</div></div></div></div><button type="button" class="am-fold" data-fold="${s.id}" aria-expanded="${!FOLD.has(s.id)}" aria-controls="am-${s.id}">${FOLD.has(s.id)?'펼치기':'접기'}<i aria-hidden="true">${FOLD.has(s.id)?'▾':'▴'}</i></button></div>
-   <div class="am-body"><ul class="am-items">${s.items.map(it=>{const key=s.id+'.'+it.k;return it.t==='ro'?`<li class="ro"><div class="am-l"><b>${it.l} <span class="chip">다음 순서</span></b><small>${it.d}</small></div></li>`:`<li data-key="${key}" class="${pend.has(key)?'chg':''}"><div class="am-l"><b>${it.l}<em class="am-dot" title="게시 전 변경">게시 전</em></b><small>${it.d}</small></div><div class="am-ctl">${amCtl(key)}</div></li>`}).join('')}</ul></div></div></div></article>`;
+   <div class="am-body"><ul class="am-items">${s.items.map(it=>{const key=s.id+'.'+it.k;return it.t==='ro'?`<li class="ro"><div class="am-l"><b>${it.l} <span class="chip">다음 순서</span></b><small>${it.d}</small></div></li>`:`<li data-key="${key}" class="${pend.has(key)?'chg':''}"><div class="am-l"><b>${it.l}<em class="am-dot" title="게시본과 달라요. 업데이트 게시를 누르면 앱에 반영돼요">변경됨</em></b><small>${it.d}</small></div><div class="am-ctl">${amCtl(key)}</div></li>`}).join('')}</ul></div></div></div></article>`;
   put('apps','앱 화면별로 바꿀 수 있는 것을 모았어요. 고치면 자동으로 저장되고, 업데이트 게시를 눌러야 게시본이 돼요.',
    `${tabs}<div class="am-note">'앱 연결됨' 화면(${esc(liveNames())})은 게시하면 사용자가 앱을 열 때 받아요. '앱 연결 전' 화면은 저장·게시만 되고 앱은 아직 안 읽어요.${AMS.last?` 지금 게시본은 <b>버전 ${AMS.last.version}</b>이에요.`:' 아직 게시한 적이 없어요.'}</div>
-    <div class="am-jumpw"><nav class="am-jump" aria-label="앱 화면으로 이동">${AM.map((s,i)=>`<a href="#am-${s.id}"><i>${i+1}</i>${s.name}</a>`).join('')}</nav><div class="tabs2 am-lang" aria-label="미리보기 언어">${LANGS.slice().sort((a,b)=>a.k==='ko'?-1:b.k==='ko'?1:0).map(L=>`<button data-pvl="${L.k}" class="${PVL===L.k?'on':''}">${L.pv}</button>`).join('')}</div></div>
+    <div class="am-jumpw"><nav class="am-jump" aria-label="앱 화면으로 이동">${AM.map((s,i)=>`<a href="#am-${s.id}"><i>${i+1}</i>${s.name}<b class="am-jc" hidden></b></a>`).join('')}</nav><div class="tabs2 am-lang" aria-label="미리보기 언어">${LANGS.slice().sort((a,b)=>a.k==='ko'?-1:b.k==='ko'?1:0).map(L=>`<button data-pvl="${L.k}" class="${PVL===L.k?'on':''}">${L.pv}</button>`).join('')}</div></div>
     <div class="am-grid">${AM.map(card).join('')}</div>`);
   amDock();
   const M=$('main');
@@ -893,7 +916,7 @@ async function apps(){
   };
   M.oninput=e=>{if(e.target.type!=='checkbox'&&e.target.type!=='file'&&!('new' in e.target.dataset)){amInput(e);const g=e.target.closest('.am-ljs');if(g)ljMark(g)}};
   ljMark(M);
-  amFoldH();
+  amMarkAll();amFoldH();
   M.onchange=e=>{if(e.target.type==='checkbox')amInput(e);else if(e.target.type==='file')amUpload(e)};
   M.onkeydown=e=>{if(e.key==='Enter'&&'new' in e.target.dataset){e.preventDefault();e.target.closest('[data-key]')?.querySelector('[data-act="add"]')?.click()}};
 }
