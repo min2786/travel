@@ -628,12 +628,18 @@ async function cost(){
 async function backup(){
   const r=(await api('backup_list')).rows;
   const sz=n=>n>=1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
-  put('backup','통계와 오류 기록을 매일 자동으로 보관해요',`<div class="pan"><h2>자동 백업</h2>
+  const L=window._bk;const row=L&&r.find(x=>x.name===L.name);
+  const tot=L?Object.values(L.counts).reduce((a,x)=>a+x,0):0;
+  const last=L?`<div class="pan" style="border:1.5px solid #bfe3d4;background:#f4fbf8"><h2>방금 받은 백업</h2><p class="sub">${esc(L.name)} · ${fmtD(L.at)}${row?' · '+sz(row.size):''}</p>
+    <div class="stat"><span class="chip approved">${Object.keys(L.counts).length}개 표</span><span class="chip approved">총 ${tot.toLocaleString()}행</span></div>
+    <div class="tw"><table><thead><tr><th>표</th><th>행 수</th></tr></thead><tbody>${Object.entries(L.counts).sort((a,b)=>b[1]-a[1]).map(([t,c])=>`<tr><td>${esc(t)}</td><td class="num">${c.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+    <div class="links" style="margin-top:12px"><button class="btn g s" data-dl="${esc(L.name)}">이 백업 내려받기</button></div></div>`:'';
+  put('backup','통계와 오류 기록을 매일 자동으로 보관해요',`${last}<div class="pan"><h2>자동 백업</h2>
   <ol class="how" style="list-style:disc"><li>매일 새벽(한국 시간 0시 20분쯤) 방문·화면·오류·탈퇴·용량·비용 기록을 파일 하나로 저장해요</li><li>가장 최근 14개만 남겨요. 실패하면 텔레그램으로 알려요</li><li>일별 요약(방문자·가입자·화면별 횟수)은 영구 보관하고, 원본 화면·오류 기록은 90일 뒤 정리해요</li></ol>
   <button class="btn p s" id="bk">지금 백업하기</button><div id="bm" class="msg"></div>
   <p class="mut" style="margin:12px 0 0;font-size:13px">백업 파일은 같은 Supabase 프로젝트 안에 있어요. 프로젝트 자체가 사라지는 경우까지 대비하려면 아래에서 내려받아 따로 보관해 두세요.</p></div>
   <div class="pan"><h2>백업 파일</h2>${r.length?`<div class="tw"><table><tbody>${r.map(x=>`<tr><td>${esc(x.name)}</td><td class="num">${sz(x.size)}</td><td>${fmtD(x.at)}</td><td><button class="btn g s" data-dl="${esc(x.name)}">내려받기</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 백업이 없어요. 위 버튼으로 지금 만들 수 있어요.</div>'}</div>`);
-  $('bk').onclick=async()=>{const m=$('bm');m.className='msg';m.textContent='백업 중이에요…';try{const j=await api('backup_now');m.className='msg ok';m.textContent=j.name+' 저장 완료';setTimeout(backup,900)}catch(e){m.className='msg err';m.textContent=e.message}};
+  $('bk').onclick=async()=>{const m=$('bm');m.className='msg';m.textContent='백업 중이에요…';try{const j=await api('backup_now');window._bk={name:j.name,counts:j.counts,at:new Date().toISOString()};backup()}catch(e){m.className='msg err';m.textContent=e.message}};
   $('main').onclick=async e=>{const n=e.target.dataset.dl;if(n){try{const j=await api('backup_url',{name:n});location.href=j.url}catch(x){alert(x.message)}}};
 }
 
