@@ -467,7 +467,8 @@ export function LoginOverlay({
               )}
             </View>
           ) : null}
-          <Pressable onPress={onSkip} style={{ alignSelf: 'center', padding: 12 }}>
+          {/* 둘러보기: 손가락으로 편하게 (높이 48), 약관 글은 그 아래로 넉넉히 띄워요 (민 2026-12-16) */}
+          <Pressable onPress={onSkip} style={o.lgSkipBtn} hitSlop={6} testID="login-skip">
             <Text style={o.lgSkip}>{tx('ログインせずに見てみる', '로그인 없이 둘러보기')}</Text>
           </Pressable>
           <Text style={o.lgTos}>
@@ -863,7 +864,8 @@ const o = StyleSheet.create({
   lgMark: { color: '#fff', fontWeight: '900', fontSize: 13 },
   lgText: { color: '#fff', fontSize: 15, fontWeight: '900' },
   lgSkip: { fontSize: 13, fontWeight: '800', color: colors.sub, textDecorationLine: 'underline' },
-  lgTos: { fontSize: 11, color: colors.sub, textAlign: 'center', lineHeight: 16 },
+  lgSkipBtn: { alignSelf: 'center', minHeight: 48, paddingHorizontal: 24, justifyContent: 'center', marginTop: 6 },
+  lgTos: { fontSize: 11, color: colors.sub, textAlign: 'center', lineHeight: 16, marginTop: 22 },
   pp: { backgroundColor: '#1b2430', zIndex: 95 },
   ppTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ppHead: { color: '#f2d38a', fontSize: 18, fontWeight: '900', letterSpacing: 2 },
