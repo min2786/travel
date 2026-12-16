@@ -8,6 +8,7 @@ import {
   Animated,
   Easing,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -425,6 +426,92 @@ function Hits({
   );
 }
 
+/**
+ * 시각·머무는 시간을 손으로 맞추는 작은 창 (민 2026-12-16).
+ * 숫자만 넣어도 돼요 (1830 → 18:30, 130 → 1:30). − / + 는 5분씩.
+ */
+function TimePop({
+  title,
+  value,
+  min,
+  max,
+  dur,
+  onDone,
+  onClose,
+}: {
+  title: string;
+  value: number;
+  min: number;
+  max: number;
+  /** 머무는 시간 (시간:분) — 아니면 시각 */
+  dur?: boolean;
+  onDone: (v: number) => void;
+  onClose: () => void;
+}) {
+  const { tx } = useI18n();
+  const [v, setV] = useState(value);
+  const show = (m: number) => `${dur ? Math.floor(m / 60) : String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const [t, setT] = useState(show(value));
+  const clamp = (m: number) => Math.min(max, Math.max(min, m));
+  const bump = (d: number) => {
+    const n = clamp(v + d);
+    setV(n);
+    setT(show(n));
+  };
+  const typed = (x: string) => {
+    const keep = x.replace(/[^\d:]/g, '').slice(0, 5);
+    setT(keep);
+    const d = keep.replace(/\D/g, '');
+    if (d.length < 3) return;
+    const h = Number(d.slice(0, d.length - 2));
+    const m = Number(d.slice(-2));
+    if (m <= 59) setV(clamp(h * 60 + m));
+  };
+  return (
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={r.popDim} onPress={onClose}>
+        <Pressable style={r.pop} onPress={() => {}}>
+          <Text style={r.popH}>{title}</Text>
+          <View style={r.popRow}>
+            <Pressable style={r.popStep} onPress={() => bump(-5)} testID="pop-minus">
+              <Ionicons name="remove" size={22} color={NAVY} />
+            </Pressable>
+            <TextInput
+              style={r.popIn}
+              value={t}
+              onChangeText={typed}
+              onBlur={() => setT(show(v))}
+              keyboardType="numbers-and-punctuation"
+              maxLength={5}
+              selectTextOnFocus
+              testID="pop-input"
+            />
+            <Pressable style={r.popStep} onPress={() => bump(5)} testID="pop-plus">
+              <Ionicons name="add" size={22} color={NAVY} />
+            </Pressable>
+          </View>
+          {dur ? <Text style={r.popS}>{tx('時間:分', '시간:분')}</Text> : null}
+          <View style={r.popRow}>
+            <Pressable style={[r.fBtn, r.fBtnGhost]} onPress={onClose}>
+              <Text style={[r.fBtnT, { color: NAVY }]}>{tx('やめる', '취소')}</Text>
+            </Pressable>
+            <Pressable
+              style={r.fBtn}
+              onPress={() => {
+                onDone(v);
+                onClose();
+              }}
+              testID="pop-ok"
+            >
+              <Text style={r.fBtnT}>{tx('決定', '확인')}</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 /** 체크인·체크아웃 시각 칩 + 맨 오른쪽 '직접' (누르면 시각을 직접 입력 · 민 2026-12-16) */
 function TimeChips({
   label,
@@ -594,6 +681,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   const [fDay, setFDay] = useState(0);
   const [fAt, setFAt] = useState(hm('18:00'));
   const [fDur, setFDur] = useState(60);
+  /** 꼭 지킬 일정: 시각 · 머무는 시간 손으로 맞추는 창 */
+  const [fPop, setFPop] = useState<'' | 'at' | 'dur'>('');
   const scroll = useRef<ScrollViewInstance>(null);
   const bar = useRef(new Animated.Value(20)).current;
   const [taste, setTaste] = useTaste();
@@ -1122,12 +1211,12 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       setFPlace(null);
       setFHits(null);
     };
-    const durLabel = (m: number) =>
-      m < 60
-        ? tx(`${m}分`, `${m}분`)
-        : m % 60
-          ? tx(`${m / 60}時間`, `${m / 60}시간`)
-          : tx(`${m / 60}時間`, `${m / 60}시간`);
+    const durLabel = (m: number) => {
+      const h = Math.floor(m / 60);
+      const mm = m % 60;
+      if (!h) return tx(`${mm}分`, `${mm}분`);
+      return mm ? tx(`${h}時間${mm}分`, `${h}시간 ${mm}분`) : tx(`${h}時間`, `${h}시간`);
+    };
     body = [
       <FCard
         key="ht"
@@ -1311,37 +1400,55 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
                 </Pressable>
               ))}
             </View>
+            {/* 시각: − / + 는 5분씩, 가운데 시각을 누르면 손으로 맞추는 창 (민 2026-12-16) */}
             <View style={[r.fRow, { alignItems: 'center' }]}>
               <Text style={r.fLab}>{tx('時間', '시간')}</Text>
               <Pressable
                 style={r.step}
-                onPress={() => setFAt((t) => Math.max(hm('06:00'), t - 30))}
+                onPress={() => setFAt((t) => Math.max(hm('05:00'), t - 5))}
                 testID="fixed-minus"
               >
                 <Ionicons name="remove" size={18} color={NAVY} />
               </Pressable>
-              <Text style={r.stepT} testID="fixed-time">
-                {fmtHM(fAt)}
-              </Text>
+              <Pressable onPress={() => setFPop('at')} style={r.stepTap} testID="fixed-time">
+                <Text style={r.stepT}>{fmtHM(fAt)}</Text>
+              </Pressable>
               <Pressable
                 style={r.step}
-                onPress={() => setFAt((t) => Math.min(hm('23:30'), t + 30))}
+                onPress={() => setFAt((t) => Math.min(hm('23:55'), t + 5))}
                 testID="fixed-plus"
               >
                 <Ionicons name="add" size={18} color={NAVY} />
               </Pressable>
-              <Pressable style={r.step} onPress={() => setFAt((t) => (t % 30 === 0 ? t + 10 : t - (t % 30)))}>
-                <Text style={r.stepS}>{fAt % 30 === 0 ? '+10' : ':00'}</Text>
-              </Pressable>
             </View>
+            {/* 머무는 시간: 지금 값(누르면 손으로) + 10분 / 30분 / 1시간 더하기 */}
             <View style={[r.fRow, { alignItems: 'center' }]}>
               <Text style={r.fLab}>{tx('滞在', '머무는 시간')}</Text>
-              {FIX_DUR.map((m) => (
-                <Pressable key={m} style={[r.tChip, fDur === m && r.tChipOn]} onPress={() => setFDur(m)}>
-                  <Text style={[r.tChipT, fDur === m && r.tChipTOn]}>{durLabel(m)}</Text>
+              <Pressable style={[r.tChip, r.tChipOn]} onPress={() => setFPop('dur')} testID="fixed-dur">
+                <Text style={[r.tChipT, r.tChipTOn]}>{durLabel(fDur)}</Text>
+              </Pressable>
+              {[10, 30, 60].map((m) => (
+                <Pressable
+                  key={m}
+                  style={r.tChip}
+                  onPress={() => setFDur((d) => Math.min(12 * 60, d + m))}
+                  testID={`fixed-dur-plus-${m}`}
+                >
+                  <Text style={r.tChipT}>{m < 60 ? tx(`+${m}分`, `+${m}분`) : tx('+1時間', '+1시간')}</Text>
                 </Pressable>
               ))}
             </View>
+            {fPop ? (
+              <TimePop
+                title={fPop === 'at' ? tx('時間', '시간') : tx('滞在', '머무는 시간')}
+                value={fPop === 'at' ? fAt : fDur}
+                min={fPop === 'at' ? hm('05:00') : 5}
+                max={fPop === 'at' ? hm('23:55') : 12 * 60}
+                dur={fPop === 'dur'}
+                onDone={(v) => (fPop === 'at' ? setFAt(v) : setFDur(v))}
+                onClose={() => setFPop('')}
+              />
+            ) : null}
             <View style={r.fRow}>
               <Pressable style={[r.fBtn, r.fBtnGhost]} onPress={() => setFOpen(false)}>
                 <Text style={[r.fBtnT, { color: NAVY }]}>{tx('やめる', '취소')}</Text>
@@ -2008,6 +2115,33 @@ const r = StyleSheet.create({
   },
   stepT: { fontSize: 18, fontWeight: '900', color: NAVY, minWidth: 58, textAlign: 'center' },
   stepS: { fontSize: 11.5, fontWeight: '900', color: '#5b6876' },
+  stepTap: { borderBottomWidth: 1.5, borderBottomColor: '#cfd6de', borderStyle: 'dashed' },
+  popDim: { flex: 1, backgroundColor: 'rgba(15,22,30,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  pop: { width: '100%', maxWidth: 320, backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 14 },
+  popH: { fontSize: 16, fontWeight: '900', color: NAVY, textAlign: 'center' },
+  popS: { fontSize: 12, color: '#7a8794', textAlign: 'center', marginTop: -8 },
+  popRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  popStep: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#dfe3e8',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  popIn: {
+    width: 120,
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#aab4c0',
+    textAlign: 'center',
+    fontSize: 26,
+    fontWeight: '900',
+    color: NAVY,
+    outlineStyle: 'none',
+  } as object,
   fBtn: {
     flex: 1,
     height: 44,
