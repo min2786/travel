@@ -932,12 +932,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           )}
         </Text>
       </View>,
-      <View key="sum" style={[r.sumPill, r.sumFl]}>
-        <Ionicons name="airplane" size={18} color="#FC573F" style={{ transform: [{ rotate: '45deg' }] }} />
-        <Text style={[r.sumFlT, !!ob.fin && r.ok]}>{tx('到着', '도착') + (ob.fin ? ' ✓' : '')}</Text>
-        <Text style={r.sumFlT}>→</Text>
-        <Text style={[r.sumFlT, !!ob.fout && r.ok]}>{tx('出国', '출국') + (ob.fout ? ' ✓' : '')}</Text>
-      </View>,
+      // 아래 '도착 → 출국 ✓' 요약은 뺐어요 (민 2026-12-16): 카드와 다음 버튼 문구가 이미 채운 칸을 보여 줘요
     ].filter(Boolean) as React.ReactNode[];
     summary = '';
     goLabel =
