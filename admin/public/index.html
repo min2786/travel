@@ -186,7 +186,7 @@ const IC={
   todo:'<path d="M5 6h2M5 12h2M5 18h2M10 6h9M10 12h9M10 18h9"/>',
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
-const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류'],['todo','고칠 것'],['cost','비용·API'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류 발송건'],['todo','고칠 것'],['cost','비용·API'],['alert','알림'],['backup','백업'],['acct','관리자']];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
 /* 말풍선 (막대·칸에 마우스를 올리면) */
@@ -400,9 +400,9 @@ function pathsHTML(P,NM){
 async function errors(){
   const days=+(window._ed||7);const E=await api('errors',{days});
   const KN={crash:'앱 종료',error:'오류',promise:'처리 안 된 요청'};
-  put('errors','앱이 보낸 오류 기록이에요. 같은 오류는 묶어서 보여요',`<div class="pan"><div class="tabs2" style="max-width:300px;margin-top:0">${[1,7,30].map(d=>`<button data-d="${d}" class="${d===days?'on':''}">최근 ${d}일</button>`).join('')}</div>
-  <div class="stat"><span class="chip ${E.total?'rejected':'approved'}">오류 ${E.total}건</span><span class="chip">${E.sessions}번 이용에서</span></div>
-  ${E.rows.length?`<div class="tw"><table><thead><tr><th>내용</th><th>종류</th><th>횟수</th><th>이용</th><th>화면</th><th>기기</th><th>마지막</th></tr></thead><tbody>${E.rows.map(x=>`<tr><td style="max-width:360px;word-break:break-word">${esc(x.msg)}</td><td><span class="chip">${esc(KN[x.kind]||x.kind)}</span></td><td class="num"><b>${x.c}</b></td><td class="num">${x.sessions}</td><td>${esc(x.screen||'-')}</td><td>${esc(x.platform||'')} ${esc(x.ver||'')}</td><td>${fmtD(x.last_at)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">오류가 없어요. 앱의 새 버전이 나가면 여기에 쌓여요.</div>'}
+  put('errors','앱이 서버로 보낸 오류 발송건이에요. 같은 오류는 묶어서 보여요',`<div class="pan"><div class="tabs2" style="max-width:300px;margin-top:0">${[1,7,30].map(d=>`<button data-d="${d}" class="${d===days?'on':''}">최근 ${d}일</button>`).join('')}</div>
+  <div class="stat"><span class="chip ${E.total?'rejected':'approved'}">오류 발송 ${E.total}건</span><span class="chip">${E.sessions}번 이용에서</span></div>
+  ${E.rows.length?`<div class="tw"><table><thead><tr><th>내용</th><th>종류</th><th>횟수</th><th>이용</th><th>화면</th><th>기기</th><th>마지막</th></tr></thead><tbody>${E.rows.map(x=>`<tr><td style="max-width:360px;word-break:break-word">${esc(x.msg)}</td><td><span class="chip">${esc(KN[x.kind]||x.kind)}</span></td><td class="num"><b>${x.c}</b></td><td class="num">${x.sessions}</td><td>${esc(x.screen||'-')}</td><td>${esc(x.platform||'')} ${esc(x.ver||'')}</td><td>${fmtD(x.last_at)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">받은 오류 발송건이 없어요. 앱의 새 버전이 나가면 여기에 쌓여요.</div>'}
   <p class="mut" style="margin:16px 0 0;font-size:13px">오류 메시지만 모아요. 이메일이나 긴 숫자는 가리고, 이름·위치는 보내지 않아요. 하루 5건 이상이면 텔레그램으로 알려요.</p></div>`);
   $('main').onclick=e=>{const d=e.target.dataset.d;if(d){window._ed=d;errors()}};
 }
