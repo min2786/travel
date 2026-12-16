@@ -1,0 +1,7 @@
+// 관리자 사이트 (앱과 별개의 Worker). Cloudflare 에서 새 Worker "michikusa-admin" 을 만들고
+// Root directory = admin, Build command 없음(비워두기), Deploy command = npx wrangler deploy
+{
+  "name": "michikusa-admin",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" }
+}
