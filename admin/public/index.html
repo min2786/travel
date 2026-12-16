@@ -264,9 +264,10 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .am-jump{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}.am-jump::-webkit-scrollbar{display:none}
 .am-jump a{flex:none;padding:8px 14px;border-radius:99px;background:var(--paper);border:1.5px solid var(--line);color:var(--ink-2);text-decoration:none;font-size:13px;font-weight:600}
 .am-jump a:hover{border-color:var(--coral);color:var(--ink)}
-.am-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:18px}
-.am-card{display:flex;gap:18px;background:var(--paper);border-radius:var(--r-l);padding:18px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(23,32,58,.18);scroll-margin-top:16px}
-.am-ph-wrap{flex:none}
+.am-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+@media (max-width:1280px){.am-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.am-card{display:flex;flex-direction:column;gap:14px;background:var(--paper);border-radius:var(--r-l);padding:18px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(23,32,58,.18);scroll-margin-top:16px}
+.am-ph-wrap{flex:none;align-self:stretch;display:flex;justify-content:center;background:var(--sea);border-radius:var(--r-m);padding:14px 0}
 .am-phone{width:168px;height:336px;border-radius:26px;background:#17203a;padding:7px;position:relative;box-shadow:0 10px 24px -12px rgba(23,32,58,.5)}
 .am-notch{position:absolute;top:10px;left:50%;width:52px;height:12px;margin-left:-26px;border-radius:8px;background:#17203a;z-index:2}
 .am-scr{height:100%;border-radius:20px;background:#fffaf6;overflow:hidden;padding:26px 11px 10px;display:flex;flex-direction:column;gap:6px;font-size:9px;line-height:1.35;color:#102F5A}
@@ -303,8 +304,7 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .am-ft .btn:disabled{opacity:.45;cursor:not-allowed}
 @media (max-width:720px){
   .am-grid{grid-template-columns:1fr}
-  .am-card{flex-direction:column;align-items:stretch;padding:16px}
-  .am-ph-wrap{align-self:center}
+  .am-card{padding:16px}
   .am-ft{flex-direction:column-reverse;align-items:stretch}.am-ft .btn{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
