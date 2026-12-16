@@ -55,6 +55,72 @@ const LOGIN_WAYS = ['google', 'apple', 'line', 'kakao', 'mail'];
 const isHide = (v: unknown) =>
   isObj(v) && Object.entries(v).every(([k, x]) => LOGIN_WAYS.includes(k) && typeof x === 'boolean');
 
+/* 도시 고르기 (앱 연동 ②) */
+export type RemoteCity = {
+  id: string;
+  ja: string;
+  ko?: string;
+  en?: string;
+  d1?: Txt;
+  d2?: Txt;
+  chip?: Txt;
+  soon?: boolean;
+  hide?: boolean;
+  img?: string;
+};
+const CITY_ID = /^[a-z0-9_-]{1,30}$/;
+const optTxt = (v: unknown) => v === undefined || isTxt(v);
+const optBool = (v: unknown) => v === undefined || typeof v === 'boolean';
+/** 사진은 https 주소만 (관리자 사이트가 올린 app-assets 사진) */
+const isImg = (v: unknown) =>
+  v === undefined || v === '' || (typeof v === 'string' && v.length <= 500 && /^https:\/\/[^\s"'()<>]+$/.test(v));
+const isCity = (v: unknown): v is RemoteCity =>
+  isObj(v) &&
+  typeof v.id === 'string' &&
+  CITY_ID.test(v.id) &&
+  isStr(v.ja, 40) &&
+  optStr(v.ko, 40) &&
+  optStr(v.en, 40) &&
+  optTxt(v.d1) &&
+  optTxt(v.d2) &&
+  optTxt(v.chip) &&
+  optBool(v.soon) &&
+  optBool(v.hide) &&
+  isImg(v.img);
+export const isCities = (v: unknown): v is RemoteCity[] =>
+  Array.isArray(v) &&
+  v.length > 0 &&
+  v.length <= 30 &&
+  v.every(isCity) &&
+  new Set(v.map((c) => (c as RemoteCity).id)).size === v.length;
+const isHead = (v: unknown) => isObj(v) && optTxt(v.title) && optTxt(v.sub);
+
+/**
+ * 관리자 도시 목록을 앱 기본 목록에 합쳐요.
+ * - 순서 · 이름 · 설명 · 사진 · 곧 추가 · 숨기기는 관리자 목록대로
+ * - 앱에 자료가 없는 새 도시는 항상 "곧 추가"(못 고름)로 보여요
+ * - 관리자 목록에 없는 앱 기본 도시는 뒤에 그대로 붙여요
+ * - 고를 수 있는 도시가 하나도 안 남으면 관리자 목록을 안 쓰고 앱 기본 목록 그대로
+ */
+export function mergeCities<B extends { id: string; soon?: boolean }>(
+  base: B[],
+  remote: unknown,
+  make: (c: RemoteCity, b: B | undefined) => B,
+): B[] {
+  if (!isCities(remote)) return base;
+  const seen = new Set<string>();
+  const out: B[] = [];
+  for (const c of remote) {
+    seen.add(c.id);
+    if (c.hide) continue;
+    const b = base.find((x) => x.id === c.id);
+    const m = make(c, b);
+    out.push(b ? m : { ...m, soon: true });
+  }
+  for (const b of base) if (!seen.has(b.id)) out.push(b);
+  return out.some((x) => !x.soon) ? out : base;
+}
+
 /** 앱이 쓰는 항목만 검사해요. 다른 항목(다음 단계 화면)은 받아 두기만 하고 안 써요. */
 const CHECK: Record<string, (v: unknown) => boolean> = {
   'login.intro': isTxt,
@@ -63,6 +129,9 @@ const CHECK: Record<string, (v: unknown) => boolean> = {
   'global.banner': isNotice,
   'global.maint': isNotice,
   'global.version': isVersion,
+  'region.head': isHead,
+  'region.cities': isCities,
+  'region.soon_line': isTxt,
 };
 
 export function validate(values: Values): string | null {

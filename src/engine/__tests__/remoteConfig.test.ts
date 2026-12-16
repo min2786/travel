@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { cmpVer, kst, noticeLive, refresh, validate, type RcClient, type Stored } from '../../lib/rcCore';
+import { cmpVer, kst, mergeCities, noticeLive, refresh, validate, type RcClient, type Stored } from '../../lib/rcCore';
 
 const fake = (v: unknown, rows: unknown[] | null, err?: string): RcClient => ({
   rpc: () => Promise.resolve({ data: v, error: null }),
@@ -71,4 +71,61 @@ test('받기 실패면 이전 게시본 그대로', async () => {
 
 test('되돌린 나쁜 버전은 다시 안 받아요', async () => {
   assert.equal(await refresh(fake(5, []), { ...base, bad: [5] }, () => {}), null);
+});
+
+test('도시 목록 검사', () => {
+  const ok = [{ id: 'daegu', ja: '大邱', ko: '대구', d1: { ja: 'a', ko: 'b' }, soon: false, hide: false, img: '' }];
+  assert.equal(validate({ 'region.cities': ok }), null);
+  assert.equal(validate({ 'region.cities': [] }), 'bad region.cities');
+  assert.equal(validate({ 'region.cities': [...ok, ...ok] }), 'bad region.cities'); // 같은 코드 두 번
+  assert.equal(validate({ 'region.cities': [{ ...ok[0], id: 'Bad Id' }] }), 'bad region.cities');
+  assert.equal(validate({ 'region.cities': [{ ...ok[0], img: 'http://x.jp/a.jpg' }] }), 'bad region.cities');
+  assert.equal(validate({ 'region.cities': [{ ...ok[0], img: 'https://x.supabase.co/a.jpg' }] }), null);
+  assert.equal(validate({ 'region.head': { title: { ja: 't' } } }), null);
+});
+
+test('도시 목록 합치기', () => {
+  type B = { id: string; n: string; soon?: boolean };
+  const base: B[] = [
+    { id: 'seoul', n: 's' },
+    { id: 'daegu', n: 'd' },
+    { id: 'daejeon', n: 'j', soon: true },
+  ];
+  const mk = (c: { id: string; ja: string; soon?: boolean }, b?: B): B => ({
+    id: c.id,
+    n: c.ja,
+    soon: !!c.soon || b?.soon,
+  });
+  // 순서 바꾸기 · 숨기기 · 새 도시는 곧 추가 · 빠진 기본 도시는 뒤에
+  const out = mergeCities(
+    base,
+    [
+      { id: 'daegu', ja: '大邱' },
+      { id: 'jeonju', ja: '全州' },
+      { id: 'seoul', ja: 'ソウル', hide: true },
+    ],
+    mk,
+  );
+  assert.deepEqual(
+    out.map((x) => [x.id, !!x.soon]),
+    [
+      ['daegu', false],
+      ['jeonju', true],
+      ['daejeon', true],
+    ],
+  );
+  // 고를 수 있는 도시가 없으면 앱 기본 목록
+  assert.equal(
+    mergeCities(
+      base,
+      [
+        { id: 'seoul', ja: 's', hide: true },
+        { id: 'daegu', ja: 'd', hide: true },
+      ],
+      mk,
+    ),
+    base,
+  );
+  // 이상한 값이면 앱 기본 목록
+  assert.equal(mergeCities(base, 'x', mk), base);
 });

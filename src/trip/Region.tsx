@@ -2,7 +2,7 @@
  * 첫 실행 온보딩 (지역·날짜·항공편·숙소·스택). 1단계: 여행 지역 고르기 (민 2026-12-15, 처음엔 대구·경주·부산).
  * 여러 곳을 고르면 누른 순서대로 번호가 붙고, 그 순서로 이어서 일정을 짜요.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   Animated,
@@ -41,6 +41,7 @@ import { liveQuery, searchPlaces, type FoundPlace } from '../lib/placeSearch';
 import { fmt as fmtHM, hm } from '../engine';
 import { LIKE_SHORT, PACE_SHORT, WHO_SHORT, useTaste } from './tasteStore';
 import { useI18n, type Localized } from '../i18n';
+import { mergeCities, RCBoundary, useRC, type RemoteCity, type Txt } from '../lib/remoteConfig';
 
 const NAVY = '#102F5A';
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -69,6 +70,8 @@ export const REGIONS: {
   chip: Localized;
   /** 곧 추가: 회색 카드, 못 골라요 */
   soon?: boolean;
+  /** 관리자 사이트에서 올린 대표 사진 (없으면 앱에 든 그림) */
+  img?: string;
 }[] = [
   {
     id: 'seoul',
@@ -128,9 +131,34 @@ export const REGIONS: {
   },
 ];
 
+type RegionT = (typeof REGIONS)[number];
+const locT = (t: Txt | undefined, fb: Localized): Localized =>
+  t ? { ja: t.ja, ko: t.ko || t.ja, ...(t.en ? { en: t.en } : {}) } : fb;
+const fromRemote = (c: RemoteCity, b: RegionT | undefined): RegionT => ({
+  ...(b ?? { kana: c.en || '', kanji: c.ja, a: '#8a939c', b: '#f4f5f7' }),
+  id: c.id,
+  name: { ja: c.ja, ko: c.ko || c.ja, ...(c.en ? { en: c.en } : {}) },
+  d1: locT(c.d1, b?.d1 ?? L('', '')),
+  d2: locT(c.d2, b?.d2 ?? L('', '')),
+  chip: locT(c.chip, b?.chip ?? L('', '')),
+  soon: !!c.soon,
+  img: c.img || undefined,
+});
+/**
+ * 도시 카드 목록 (앱 연동 ②, 민 2026-12-16): 관리자 사이트 "앱 관리 > 도시 고르기"에서 게시한 순서 · 이름 · 설명 · 사진 · 곧 추가 · 숨기기.
+ * 게시본이 없거나 이상하면 앱에 든 목록 그대로예요. 앱에 자료가 없는 새 도시는 "곧 추가"로만 보여요.
+ */
+export function useRegions(): RegionT[] {
+  const rc = useRC<unknown>('region.cities');
+  return useMemo(() => mergeCities(REGIONS, rc, fromRemote), [rc]);
+}
+/** 고른 도시 이름 (관리자 목록에 없어진 도시여도 안 깨지게) */
+export const regionName = (list: RegionT[], id: string): Localized =>
+  (list.find((g) => g.id === id) ?? REGIONS.find((g) => g.id === id))?.name ?? L(id, id);
+
 /** 오른쪽 56% 그림, 왼쪽 가장자리는 큰 타원 곡선(가운데 오른쪽 끝·60% 아래, 반지름 0.845w × 0.825h) */
 const ART_ANCHOR: Record<string, number> = { daegu: 0.8, seoul: 0.84, daejeon: 0.84 };
-function RegionArt({ id, dim }: { id: string; dim?: boolean }) {
+function RegionArt({ id, img, dim }: { id: string; img?: string; dim?: boolean }) {
   const [sz, setSz] = useState({ w: 0, h: 0 });
   const { w, h } = sz;
   const iw = (h * 760) / 240;
@@ -149,15 +177,28 @@ function RegionArt({ id, dim }: { id: string; dim?: boolean }) {
               <Ellipse cx={w} cy={h * 0.6} rx={w * 0.845} ry={h * 0.825} />
             </ClipPath>
           </Defs>
-          <SvgImage
-            href={REGION_ART[id]}
-            x={x}
-            y={0}
-            width={iw}
-            height={h}
-            preserveAspectRatio="none"
-            clipPath={`url(#${cid})`}
-          />
+          {img ? (
+            // 관리자가 올린 사진: 비율이 제각각이라 카드 오른쪽을 꽉 채우게 잘라요
+            <SvgImage
+              href={{ uri: img }}
+              x={w * 0.3}
+              y={0}
+              width={w * 0.7}
+              height={h}
+              preserveAspectRatio="xMidYMid slice"
+              clipPath={`url(#${cid})`}
+            />
+          ) : (
+            <SvgImage
+              href={REGION_ART[id]}
+              x={x}
+              y={0}
+              width={iw}
+              height={h}
+              preserveAspectRatio="none"
+              clipPath={`url(#${cid})`}
+            />
+          )}
         </Svg>
       ) : null}
     </View>
@@ -450,7 +491,8 @@ function TimePop({
 }) {
   const { tx } = useI18n();
   const [v, setV] = useState(value);
-  const show = (m: number) => `${dur ? Math.floor(m / 60) : String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const show = (m: number) =>
+    `${dur ? Math.floor(m / 60) : String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   const [t, setT] = useState(show(value));
   const clamp = (m: number) => Math.min(max, Math.max(min, m));
   const bump = (d: number) => {
@@ -703,7 +745,10 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   }, [toast]);
   // 지역 여러 곳 (민 2026-12-15 다시 복수 선택): 고른 순서대로 이어서 일정
   const toggle = (id: string) => setSel((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
-  const names = sel.map((id) => pick(REGIONS.find((g) => g.id === id)!.name));
+  const regions = useRegions();
+  const rcHead = useRC<{ title?: Txt; sub?: Txt }>('region.head');
+  const rcSoon = useRC<Txt>('region.soon_line');
+  const names = sel.map((id) => pick(regionName(regions, id)));
   const route = names.join(' → ') || tx('大邱', '대구');
   const up = (p: Partial<OB>) => setOb((o) => ({ ...o, ...p }));
   // 4단계 숙소 · 꼭 지킬 일정: 입력하는 대로 후보를 보여 줘요 (한 글자부터)
@@ -722,7 +767,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   let goOff = false;
 
   if (step === 1) {
-    body = REGIONS.map((g) => {
+    body = regions.map((g) => {
       const k = sel.indexOf(g.id);
       const on = k >= 0;
       if (g.soon)
@@ -742,7 +787,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
             accessibilityState={{ disabled: true }}
             testID={`region-${g.id}`}
           >
-            {REGION_ART[g.id] ? <RegionArt id={g.id} dim /> : <SoonArt />}
+            {g.img || REGION_ART[g.id] ? <RegionArt id={g.id} img={g.img} dim /> : <SoonArt />}
             <Text style={[r.name, { color: '#8a939c' }]}>
               {pick(g.name)}
               {'  '}
@@ -766,7 +811,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           testID={`region-${g.id}`}
         >
           {/* 지역 그림 (민 2026-12-15 v2): 오른쪽 56%만, 왼쪽은 크게 둥근 곡선으로 잘라요. 글씨 쪽엔 그라데이션 없음 */}
-          <RegionArt id={g.id} />
+          {g.img || REGION_ART[g.id] ? <RegionArt id={g.id} img={g.img} /> : <SoonArt />}
           {/* 고른 카드만 2px 코랄 테두리 + 고른 순서 번호 */}
           {on ? <View style={r.ring} pointerEvents="none" /> : null}
           <Badge n={k + 1} on={on} color="#FC573F" />
@@ -787,7 +832,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     body.push(
       <View key="soon" style={r.soonRow}>
         <View style={r.rule} />
-        <Text style={r.soon}>{tx('全州・済州もまもなく追加', '전주 · 제주도 곧 추가돼요')}</Text>
+        <Text style={r.soon}>
+          {rcSoon ? pick(locT(rcSoon, L('', ''))) : tx('全州・済州もまもなく追加', '전주 · 제주도 곧 추가돼요')}
+        </Text>
         <View style={r.rule} />
       </View>,
     );
@@ -1287,21 +1334,13 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         {/* 시각: − / + 는 5분씩, 가운데 시각을 누르면 손으로 맞추는 창 (민 2026-12-16) */}
         <View style={[r.fRow, { alignItems: 'center' }]}>
           <Text style={r.fLab}>{tx('時間', '시간')}</Text>
-          <Pressable
-            style={r.step}
-            onPress={() => setFAt((t) => Math.max(hm('05:00'), t - 5))}
-            testID="fixed-minus"
-          >
+          <Pressable style={r.step} onPress={() => setFAt((t) => Math.max(hm('05:00'), t - 5))} testID="fixed-minus">
             <Ionicons name="remove" size={18} color={NAVY} />
           </Pressable>
           <Pressable onPress={() => setFPop('at')} style={r.stepTap} testID="fixed-time">
             <Text style={r.stepT}>{fmtHM(fAt)}</Text>
           </Pressable>
-          <Pressable
-            style={r.step}
-            onPress={() => setFAt((t) => Math.min(hm('23:55'), t + 5))}
-            testID="fixed-plus"
-          >
+          <Pressable style={r.step} onPress={() => setFAt((t) => Math.min(hm('23:55'), t + 5))} testID="fixed-plus">
             <Ionicons name="add" size={18} color={NAVY} />
           </Pressable>
         </View>
@@ -1480,7 +1519,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
             <View key={x.id}>{fForm}</View>
           ) : (
             <Pressable key={x.id} style={[r.res, r.resFx]} onPress={() => editFixed(x)} testID="fixed-item">
-              <Text style={r.resT}>{`🔒 ${tx(`${x.day + 1}日目`, `${x.day + 1}일차`)} ${fmtHM(x.at)} · ${x.name}`}</Text>
+              <Text
+                style={r.resT}
+              >{`🔒 ${tx(`${x.day + 1}日目`, `${x.day + 1}일차`)} ${fmtHM(x.at)} · ${x.name}`}</Text>
               <Text style={[r.resS, { color: '#5d4a94' }]}>
                 {tx(
                   `${durLabel(x.dur)}・前後の予定はこの時間に合わせます`,
@@ -1605,8 +1646,10 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           </Pressable>
         ) : null}
         <Text style={r.kicker}>{step < 6 ? `STEP ${step} / 5` : tx('確認', '확인')}</Text>
-        <Text style={r.title}>{pick(HEAD[step][0])}</Text>
-        <Text style={r.sub}>{pick(HEAD[step][1])}</Text>
+        <Text style={r.title}>
+          {pick(step === 1 && rcHead?.title ? locT(rcHead.title, HEAD[1][0]) : HEAD[step][0])}
+        </Text>
+        <Text style={r.sub}>{pick(step === 1 && rcHead?.sub ? locT(rcHead.sub, HEAD[1][1]) : HEAD[step][1])}</Text>
         <View style={r.bar}>
           <Animated.View
             style={[r.barFill, { width: bar.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }]}
@@ -1614,11 +1657,22 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         </View>
       </View>
       <ScrollView ref={scroll} contentContainerStyle={r.list} keyboardShouldPersistTaps="handled">
-        {body.map((el, i) => (
-          <Drop key={`${step}-${i}`} i={i}>
-            {el}
-          </Drop>
-        ))}
+        {/* 1단계 도시 카드는 관리자 게시본을 써서, 그리다 멈추면 이전 게시본으로 되돌려요 */}
+        {step === 1 ? (
+          <RCBoundary name="region">
+            {body.map((el, i) => (
+              <Drop key={`${step}-${i}`} i={i}>
+                {el}
+              </Drop>
+            ))}
+          </RCBoundary>
+        ) : (
+          body.map((el, i) => (
+            <Drop key={`${step}-${i}`} i={i}>
+              {el}
+            </Drop>
+          ))
+        )}
       </ScrollView>
       {tastePop ? (
         <TastePop
@@ -2141,7 +2195,13 @@ const r = StyleSheet.create({
   stepT: { fontSize: 18, fontWeight: '900', color: NAVY, minWidth: 58, textAlign: 'center' },
   stepS: { fontSize: 11.5, fontWeight: '900', color: '#5b6876' },
   stepTap: { borderBottomWidth: 1.5, borderBottomColor: '#cfd6de', borderStyle: 'dashed' },
-  popDim: { flex: 1, backgroundColor: 'rgba(15,22,30,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  popDim: {
+    flex: 1,
+    backgroundColor: 'rgba(15,22,30,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
   pop: { width: '100%', maxWidth: 320, backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 14 },
   popH: { fontSize: 16, fontWeight: '900', color: NAVY, textAlign: 'center' },
   popS: { fontSize: 12, color: '#7a8794', textAlign: 'center', marginTop: -8 },

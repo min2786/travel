@@ -50,7 +50,7 @@ import { useI18n, type Lang, type Localized, type StringKey } from '../i18n';
 import { PlaceSheet } from '../ui/PlaceSheet';
 import { LegRow, StopCard, navStepCount } from '../ui/StopCard';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { Onboarding, REGIONS } from './Region';
+import { Onboarding, REGIONS, regionName } from './Region';
 import { colors } from '../ui/theme';
 import { Day3List, Day3Picker } from './Day3';
 import { FxLayer } from './Feedback';
@@ -1527,7 +1527,7 @@ export function TripScreen() {
             trip.applySetup(setup.hotel || setup.fixed.length ? setup : null);
             firstRun.current = false;
             AsyncStorage.setItem('firstRunDone', '1');
-            const nm = ids.map((id) => REGIONS.find((g) => g.id === id)!.name);
+            const nm = ids.map((id) => regionName(REGIONS, id));
             const late = setup.fixed.filter((f) => f.day >= trip.plans.length).length;
             if (late)
               return note(
