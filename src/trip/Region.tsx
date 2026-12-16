@@ -844,7 +844,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     body = [
       <Pressable key="ocr" style={r.ocrBtn} onPress={readTicket} disabled={ocr === 'read'} testID="ticket-read">
         <View style={r.ocrIc}>
-          <Ionicons name={ocr === 'read' ? 'hourglass-outline' : 'scan-outline'} size={22} color="#FC573F" />
+          <Ionicons name={ocr === 'read' ? 'hourglass-outline' : 'scan-outline'} size={20} color="#FC573F" />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={r.ocrT}>
@@ -859,6 +859,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
                 )}
           </Text>
         </View>
+        {ocr === 'read' ? null : <Ionicons name="chevron-forward" size={18} color="#aab4c0" />}
       </Pressable>,
       ocr === 'done' ? (
         <View key="ok" style={r.ocrOk} testID="ticket-done">
@@ -1800,36 +1801,34 @@ const r = StyleSheet.create({
   },
   tChipOn: { borderColor: NAVY, backgroundColor: NAVY },
   tChipSoft: { borderColor: '#aab4c0' },
+  // 사진·e티켓으로 채우기: 아래 도착·출국 카드와 같은 폭·모서리·그림자 (민 2026-12-16)
   ocrBtn: {
-    marginHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: 18,
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 22,
     backgroundColor: '#fff',
-    borderWidth: 1.5,
-    borderColor: '#fbd3c8',
-    borderStyle: 'dashed',
+    boxShadow: '0 2px 12px rgba(16,47,90,0.07)',
   },
   ocrIc: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: '#fde8e1',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#fdeee9',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ocrT: { fontSize: 15, fontWeight: '900', color: NAVY },
+  ocrT: { fontSize: 16, fontWeight: '900', color: NAVY },
   ocrS: { fontSize: 11.5, color: '#7a8794', marginTop: 2 },
   ocrOk: {
-    marginHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 12,
+    paddingVertical: 10,
+    borderRadius: 14,
     backgroundColor: '#fff4d6',
   },
   ocrOkT: { fontSize: 12.5, fontWeight: '800', color: '#7a5408', flex: 1 },
