@@ -359,6 +359,25 @@ Deno.serve(async (req) => {
   if (a === 'reviews') { const { data, error } = await db.rpc('admin_reviews'); return error ? fail(error.message, 500) : json({ rows: data }); }
   if (a === 'review_delete') { await db.from('reviews').delete().eq('id', b.id); return json({ ok: true }); }
 
+  // ── 고객문의 (앱 설정 → 문의, support_tickets). 기존 inquiries 와는 따로예요 ──
+  if (a === 'sup_list') { const { data, error } = await db.rpc('admin_support_tickets'); return error ? fail(error.message, 500) : json({ rows: data }); }
+  if (a === 'sup_reply' || a === 'sup_status') {
+    const id = String(b.id ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(id)) return fail('bad id');
+    let row: Record<string, unknown>;
+    if (a === 'sup_reply') {
+      const ans = String(b.answer ?? '').trim();
+      if (!ans || ans.length > 4000) return fail('답변은 1~4000자로 써 주세요');
+      row = { answer: ans, status: 'answered', answered_by: String(me.email), answered_at: new Date().toISOString() };
+    } else {
+      const st = String(b.status ?? '');
+      if (!['received', 'checking', 'answered'].includes(st)) return fail('bad status');
+      row = { status: st };
+    }
+    const { error } = await db.from('support_tickets').update(row).eq('id', id);
+    return error ? fail(error.message, 500) : json({ ok: true });
+  }
+
   // ── 앱 관리: 임시본(자동 저장) → 게시본, 게시 기록·되돌리기·변경 로그 (앱은 게시본만 읽어요) ──
   if (a.startsWith('app_cfg_')) {
     const actor = String(me.email);

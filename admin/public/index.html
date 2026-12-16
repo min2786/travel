@@ -43,6 +43,8 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .tabs2 button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(23,32,58,.12)}
 .fld{display:block;margin-bottom:12px}
 .fld span{display:block;font-size:13px;color:var(--ink-2);margin-bottom:5px;font-weight:600}
+.fld textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--line-2);border-radius:var(--r-s);padding:11px 12px;background:#fff;font:inherit;resize:vertical}
+.fld textarea:focus{outline:none;border-color:var(--coral);box-shadow:0 0 0 3px var(--coral-wash)}
 .fld input{width:100%;border:1.5px solid var(--line-2);border-radius:var(--r-s);padding:11px 12px;background:#fff}
 .fld input:focus{outline:none;border-color:var(--coral);box-shadow:0 0 0 3px var(--coral-wash)}
 .btn{border:0;border-radius:var(--r-s);padding:10px 16px;font-weight:700;cursor:pointer;background:var(--ink);color:#fff}
@@ -64,6 +66,12 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .nv.on svg{stroke:var(--coral)}
 .nv .bd{margin-left:auto;background:var(--coral);color:#fff;border-radius:10px;font-size:12px;padding:0 7px;min-width:20px;text-align:center}
 .side .sp{flex:1}
+.sup-f{max-width:560px;margin-top:0}
+.sup-t tbody tr{cursor:pointer}.sup-t tbody tr:hover,.sup-t tbody tr.on{background:var(--sea)}.sup-pre{font-size:12px;margin-top:2px}
+.sup-d{margin-top:18px}.sup-dh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.sup-tt{font-size:17px}
+.sup-meta{font-size:12px;margin:6px 0 12px}.sup-body{white-space:pre-wrap;line-height:1.6;background:var(--sea);border-radius:12px;padding:14px}
+.sup-st{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.sup-d textarea{width:100%;box-sizing:border-box}
+.sup-act{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .rqb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;margin:8px 2px 0;padding:10px 12px;border-radius:12px;border:1px dashed rgba(255,255,255,.22);color:#dfe4f1;font-size:12px}
 .rqb:hover,.rqb.on{background:rgba(255,255,255,.08);border-style:solid}.rqb:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
 .rqb:empty{display:none}
@@ -409,10 +417,11 @@ const IC={
   req:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   apps:'<rect x="3" y="4" width="8" height="16" rx="2"/><path d="M14 6h7M14 10h7M14 14h5M14 18h7"/>',
   todo:'<path d="M5 6h2M5 12h2M5 18h2M10 6h9M10 12h9M10 18h9"/>',
+  support:'<path d="M4 5.5h16v10.5H10l-4.5 3.5V16H4z"/><path d="M10 9.3a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.3M12 14.2v.1"/>',
   set:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>',
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
-const TABS=[['dash','현황'],['apps','앱 관리'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','현황'],['apps','앱 관리'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 수정요청은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
 const PARENT={users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert'};
@@ -491,12 +500,12 @@ function start(){
   labelTables();
   $('out').onclick=()=>logout();
   $('main').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;e.stopPropagation();e.preventDefault();if(b.dataset.g!==subKey(tab))goSub(b.dataset.g)},true);
-  drawNav();show(tab);ustat();rqCount();setInterval(()=>{ustat();rqCount()},300000);
+  drawNav();show(tab);ustat();rqCount();supCount();setInterval(()=>{ustat();rqCount();supCount()},300000);
   api('accounts').then(j=>{pend=j.rows.filter(x=>x.status==='pending').length;drawNav()}).catch(()=>{});
 }
 function drawNav(){
   const T0=top_(tab);
-  $('nav').innerHTML=NAV().map(([k,l])=>`<button class="nv ${k===T0?'on':''}" data-k="${k}" ${k===T0?'aria-current="page"':''}>${ico(k)}<span>${l}</span>${k==='set'&&pend?`<i class="bd">${pend}</i>`:''}</button>`).join('');
+  $('nav').innerHTML=NAV().map(([k,l])=>`<button class="nv ${k===T0?'on':''}" data-k="${k}" ${k===T0?'aria-current="page"':''}>${ico(k)}<span>${l}</span>${k==='set'&&pend?`<i class="bd">${pend}</i>`:''}${k==='support'&&supNew?`<i class="bd">${supNew}</i>`:''}</button>`).join('');
   $('nav').onclick=e=>{let k=e.target.closest('button')?.dataset.k;if(k){k=ENTRY[k]||k;tab=k;drawNav();show(k);scrollTo(0,0)}};
   drawMob();drawRq();
 }
@@ -512,7 +521,7 @@ const IC_ALL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" widt
 const SHORT={errors:'오류',req:'수정요청'};
 function drawMob(){
   const m=$('mnav'),g=$('mgrid');if(!m)return;
-  const bd=k=>k==='set'&&pend?`<i class="bd">${pend}</i>`:'';
+  const bd=k=>k==='set'&&pend?`<i class="bd">${pend}</i>`:k==='support'&&supNew?`<i class="bd">${supNew}</i>`:'';
   const T0=top_(tab),inMain=MAIN4.includes(T0),cur=TABS.find(x=>x[0]===T0);
   m.innerHTML=MAIN4.map(k=>{const l=TABS.find(x=>x[0]===k)[1];return `<button data-k="${k}" class="${k===T0?'on':''}" ${k===T0?'aria-current="page"':''}>${ico(k)}<span>${SHORT[k]||l}</span></button>`}).join('')
     +`<button data-all="1" class="${inMain?'':'on'}" aria-haspopup="dialog">${inMain?IC_ALL:ico(T0)}<span>${inMain?'전체':(SHORT[T0]||cur[1])}</span>${pend&&!MAIN4.includes('set')?`<i class="bd">${pend}</i>`:''}</button>`;
@@ -555,7 +564,7 @@ async function show(k){
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();
   $('main').classList.toggle('wide',k==='apps');$('main').innerHTML=head(LBL(top_(k)))+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
-  try{await({dash,apps,users,reviews,screens,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  try{await({dash,apps,users,reviews,screens,support,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub)+gbar(k)+html};
 
@@ -909,6 +918,37 @@ async function dash(){
     document.querySelectorAll('.track .done').forEach(e=>e.style.width=Math.max(1,e.dataset.w)+'%');
     document.querySelectorAll('.track .pin').forEach(e=>e.style.left=Math.max(1,e.dataset.l)+'%');
   }));
+}
+
+/* ── 고객문의 (앱 설정 → 문의). 접수됨 → 확인 중 → 답변 완료. 기존 문의 표(inquiries)와는 따로예요 ── */
+const SUP={received:['접수됨','pending'],checking:['확인 중',''],answered:['답변 완료','approved']};
+let supNew=0;
+async function supCount(){try{const j=await api('sup_list');const n=j.rows.filter(x=>x.status!=='answered').length;if(n!==supNew){supNew=n;drawNav()}}catch{}}
+async function support(){
+  const rows=(await api('sup_list')).rows;supNew=rows.filter(x=>x.status!=='answered').length;drawNav();
+  const flt=window._sf||'open',sel=window._ss;
+  const cnt={open:supNew,received:0,checking:0,answered:0,all:rows.length};rows.forEach(x=>cnt[x.status]++);
+  const shown=rows.filter(x=>flt==='all'?1:flt==='open'?x.status!=='answered':x.status===flt);
+  const who=x=>esc(x.display_name||(x.email||'').split('@')[0]||'(알 수 없음)');
+  const LN={ja:'일본어',ko:'한국어',en:'영어'};
+  const cur=rows.find(x=>x.id===sel);
+  const detail=cur?`<div class="pan sup-d" id="supd"><div class="sup-dh"><div><span class="chip ${SUP[cur.status][1]}">${SUP[cur.status][0]}</span> <b class="sup-tt">${esc(cur.title)}</b></div><button class="btn g s" data-close>닫기</button></div>
+    <div class="mut sup-meta">${who(cur)} · ${esc(cur.email||'')} · ${fmtD(cur.created_at)}${cur.lang?` · ${LN[cur.lang]||esc(cur.lang)}`:''}${cur.platform?` · ${esc(cur.platform)}`:''}${cur.app_version?` · 앱 ${esc(cur.app_version)}`:''}</div>
+    <div class="sup-body">${esc(cur.body)}</div>
+    <div class="sup-st" role="group" aria-label="상태 바꾸기">${Object.entries(SUP).map(([k,[l]])=>`<button class="btn ${cur.status===k?'p':'g'} s" data-st2="${k}" ${cur.status===k?'aria-pressed="true"':''}>${l}</button>`).join('')}</div>
+    <label class="fld"><span>${cur.answer?'답변 고치기':'답변 쓰기'} <small class="mut">보내면 '답변 완료'가 되고, 사용자가 앱의 내 문의 내역에서 봐요</small></span><textarea id="supa" rows="6" maxlength="4000" placeholder="${cur.lang==='ja'?'일본어 사용자예요. 일본어로 쓰면 좋아요':'답변을 써 주세요'}">${esc(cur.answer||'')}</textarea></label>
+    <div class="sup-act"><button class="btn p" id="supsend">${cur.answer?'답변 고쳐 보내기':'답변 보내기'}</button>${cur.answered_at?`<span class="mut">마지막 답변 ${fmtD(cur.answered_at)} · ${esc((cur.answered_by||'').split('@')[0])}${cur.user_seen_at&&cur.user_seen_at>cur.answered_at?' · 사용자가 읽음':' · 아직 안 읽음'}</span>`:''}</div></div>`:'';
+  put('support',`앱에서 사용자가 보낸 문의예요. 답이 필요한 문의 ${supNew}건`,`<div class="pan"><div class="tabs2 sup-f">${[['open','답변 전'],['received','접수됨'],['checking','확인 중'],['answered','답변 완료'],['all','전체']].map(([k,l])=>`<button data-sf="${k}" class="${flt===k?'on':''}">${l} ${cnt[k]}</button>`).join('')}</div>
+   ${shown.length?`<div class="tw"><table class="sup-t"><thead><tr><th>상태</th><th>제목</th><th>보낸 사람</th><th>받은 때</th></tr></thead><tbody>${shown.map(x=>`<tr data-id="${x.id}" class="${x.id===sel?'on':''}" tabindex="0"><td><span class="chip ${SUP[x.status][1]}">${SUP[x.status][0]}</span></td><td><b>${esc(x.title)}</b><div class="mut sup-pre">${esc(x.body.slice(0,80))}</div></td><td>${who(x)}</td><td>${fmtD(x.created_at)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${rows.length?'이 조건의 문의가 없어요.':'아직 받은 문의가 없어요. 앱의 설정 → 문의에서 보낸 글이 여기에 쌓여요.'}</div>`}</div>${detail}`);
+  const M=$('main');
+  M.onclick=async e=>{
+    const f=e.target.closest('[data-sf]');if(f){window._sf=f.dataset.sf;return support()}
+    if(e.target.closest('[data-close]')){window._ss=null;return support()}
+    const tr=e.target.closest('tr[data-id]');if(tr){window._ss=tr.dataset.id;await support();$('supd')?.scrollIntoView({behavior:'smooth',block:'start'});return}
+    const st=e.target.closest('[data-st2]');if(st&&cur&&st.dataset.st2!==cur.status){try{await api('sup_status',{id:cur.id,status:st.dataset.st2});support()}catch(err){alert(err.message)}return}
+    if(e.target.id==='supsend'&&cur){const v=$('supa').value.trim();if(!v)return $('supa').focus();e.target.disabled=true;try{await api('sup_reply',{id:cur.id,answer:v});support()}catch(err){e.target.disabled=false;alert(err.message)}}
+  };
+  M.onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('tr[data-id]'))e.target.click()};
 }
 
 /* ── 사용자 ── */
