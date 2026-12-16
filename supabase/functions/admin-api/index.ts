@@ -436,6 +436,11 @@ Deno.serve(async (req) => {
       if (r.error || l.error) return fail('불러오지 못했어요', 500);
       return json({ releases: r.data, log: l.data });
     }
+    if (a === 'app_cfg_fetch_stats') {
+      // 앱이 게시본을 받은 결과 (버전별 받은 수 · 실패 수 · 되돌림 · OS), app_config_fetch_log
+      const { data, error } = await db.rpc('admin_config_fetch_stats');
+      return error ? fail('불러오지 못했어요', 500) : json({ rows: data ?? [] });
+    }
     if (a === 'app_cfg_note') {
       const v = Number(b.version);
       const note = String(b.note ?? '').slice(0, 500);

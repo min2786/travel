@@ -285,6 +285,7 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .rbox{display:flex;gap:6px;margin-top:6px}.rbox[hidden]{display:none}.cms[hidden]{display:none}
 .rbox input{flex:1;border:1.5px solid var(--line-2);border-radius:8px;padding:8px 10px}
 /* 앱 관리 */
+.am-note.am-bad{background:#fdecea;border-color:#f3b8ae;color:#7a1f12}.am-bad ul{margin:6px 0 0;padding-left:18px}
 .am-note{background:var(--coral-wash);color:#9a3324;border-radius:var(--r-m);padding:12px 16px;margin-bottom:14px;font-size:14px}
 .am-jump{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}.am-jump::-webkit-scrollbar{display:none}
 .am-jump a{flex:none;padding:8px 14px;border-radius:99px;background:var(--paper);border:1.5px solid var(--line);color:var(--ink-2);text-decoration:none;font-size:13px;font-weight:600}
@@ -297,6 +298,12 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .am-card{display:flex;flex-direction:column;gap:12px;background:var(--paper);border-radius:var(--r-l);padding:16px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(23,32,58,.18);scroll-margin-top:16px}
 .am-ph-wrap{flex:none;display:flex;justify-content:center;align-items:flex-start;background:var(--sea);border-radius:var(--r-m);padding:10px;overflow:hidden}
 .am-ph-in{width:145px;height:289px}
+.am-ph-wrap{flex-direction:column;align-items:center;gap:14px}
+.am-fold{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 16px;border-radius:99px;border:1.5px solid var(--line-2);background:#fff;color:var(--ink-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.am-fold:hover{border-color:var(--ink);color:var(--ink)}.am-fold i{font-style:normal;font-size:12px}
+.am-card.fold{overflow:hidden;position:relative}
+.am-card.fold::after{content:'';position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(rgba(255,255,255,0),var(--paper));pointer-events:none;border-radius:0 0 var(--r-l) var(--r-l)}
+.am-card.fold .am-ph-wrap{position:relative;z-index:1}
 .am-ph-in .am-phone{transform:scale(.8631);transform-origin:0 0}
 .am-phone{width:168px;height:336px;border-radius:26px;background:#17203a;padding:7px;position:relative;box-shadow:0 10px 24px -12px rgba(23,32,58,.5)}
 .am-notch{position:absolute;top:10px;left:50%;width:52px;height:12px;margin-left:-26px;border-radius:8px;background:#17203a;z-index:2}
@@ -570,8 +577,9 @@ const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub)+gbar(k)+html
 
 /* ── 앱 관리: 앱 화면별 미리보기 + 고칠 수 있는 항목 ──
    고친 값은 1.5초 뒤 임시본으로 자동 저장 → [저장하기] → [업데이트 게시]로 게시본이 돼요.
-   앱은 아직 게시본을 읽지 않아요. 앱과 연결한 화면만 LIVE 에 넣어 '앱 연결 전' 표시를 풀어요. */
-const LIVE=new Set();
+   앱과 연결한 화면만 LIVE 에 넣어 '앱 연결 전' 표시를 풀어요 (앱 연동 ①: 첫 화면·로그인, 앱 전체). */
+const LIVE=new Set(['login','global']);
+const liveNames=()=>AM.filter(s=>LIVE.has(s.id)).map(s=>s.name).join(', ');
 const J=(ja,ko)=>({ja,ko});
 const PV={
   t:(s)=>`<div class="pv-t">${esc(s)}</div>`, s:(s)=>`<div class="pv-s">${esc(s)}</div>`,
@@ -787,15 +795,39 @@ function amModal(html){
 }
 function closeAmModal(){$('ammodal')?.remove()}
 addEventListener('keydown',e=>{if(e.key==='Escape')closeAmModal()});
+/* 게시 전 검사: 앱과 연결된 화면 값이 앱의 검사(src/lib/rcCore.ts)를 통과하는지. 하나라도 걸리면 앱은 게시본 전체를 안 받아요. */
+const VER_RE=/^\d{1,3}(\.\d{1,3}){0,2}$/;
+const kstMs=t=>Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(t)?t:`${t}${t.length<=16?':00':''}+09:00`);
+const vcmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d<0?-1:1}return 0};
+function amCheck(key,v){
+  const out=[],L=amLabel(...key.split('.'));
+  const long=o=>o&&typeof o==='object'&&LANGS.some(x=>typeof o[x.k]==='string'&&o[x.k].length>600);
+  if(key==='global.version'){
+    if(v.latest&&!VER_RE.test(v.latest))out.push(`${L}: 최신 버전은 1.2.0 같은 모양으로 써 주세요`);
+    if(v.min&&!VER_RE.test(v.min))out.push(`${L}: 최소 버전은 1.0.0 같은 모양으로 써 주세요`);
+    if(v.latest&&v.min&&VER_RE.test(v.latest)&&VER_RE.test(v.min)&&vcmp(v.min,v.latest)>0)out.push(`${L}: 최소 버전이 최신 버전보다 높아요`);
+    if(long(v.msg))out.push(`${L}: 안내 문구는 600자까지예요`);
+  }
+  if('on' in (v||{})){
+    for(const k of ['from','to'])if(v[k]&&isNaN(kstMs(v[k])))out.push(`${L}: ${k==='from'?'시작':'끝'} 날짜를 다시 골라 주세요`);
+    if(v.from&&v.to&&kstMs(v.from)>=kstMs(v.to))out.push(`${L}: 끝이 시작보다 빨라요`);
+    if(long(v))out.push(`${L}: 글은 600자까지예요`);
+  }
+  if(key==='login.hide'&&['google','apple','kakao','mail'].every(k=>v&&v[k]))out.push(`${L}: 로그인 방법을 모두 숨길 수는 없어요`);
+  if(key==='login.intro'&&long(v))out.push(`${L}: 글은 600자까지예요`);
+  return out;
+}
+const amCheckAll=()=>AM.filter(s=>LIVE.has(s.id)).flatMap(s=>s.items.filter(it=>it.t!=='ro').flatMap(it=>amCheck(s.id+'.'+it.k,amVal(s.id+'.'+it.k)||{})));
 async function amPublishDlg(){
   if(AMS.dirty.size)await amFlush(true);
   let rows;try{rows=(await api('app_cfg_pending')).rows||[]}catch(e){return toastAm(e.message)}
   if(!rows.length)return toastAm('게시할 변경이 없어요');
+  const bad=amCheckAll();
   const m=amModal(`<h2>업데이트 게시</h2><p class="mut">아래 ${rows.length}곳이 게시본이 돼요. 게시본은 버전 번호가 하나 올라가고, 언제든 버전 기록에서 되돌릴 수 있어요.</p>
-   <div class="am-note" style="margin:10px 0">앱과 연결 전이라 게시해도 아직 앱에는 보이지 않아요.</div>
+   <div class="am-note" style="margin:10px 0">앱과 연결된 화면(${esc(liveNames())})은 사용자가 앱을 열 때 바로 받아요. 나머지 화면은 게시해도 아직 앱에 안 보여요.</div>${bad.length?`<div class="am-note am-bad" role="alert"><b>게시하기 전에 고쳐 주세요</b><ul>${bad.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
    <ul class="am-diff">${rows.map(r=>`<li><b>${esc(amLabel(r.screen,r.item))}</b><span class="b4">${esc(amShort(r.before))}</span><span class="ar">→</span><span class="af">${esc(amShort(r.after))}</span></li>`).join('')}</ul>
    <label class="fld"><span>바뀐 내용 메모 (버전 기록에 남아요)</span><input id="amNote" maxlength="500" placeholder="예: 대구 설명 고침, 연말 공지" autofocus></label>
-   <div class="am-mbtn"><button class="btn d s" id="amDiscard">게시 전 변경 모두 버리기</button><span style="flex:1"></span><button class="btn g" id="amCancel">취소</button><button class="btn p" id="amGo">게시하기</button></div><div class="msg err" id="amErr" role="alert"></div>`);
+   <div class="am-mbtn"><button class="btn d s" id="amDiscard">게시 전 변경 모두 버리기</button><span style="flex:1"></span><button class="btn g" id="amCancel">취소</button><button class="btn p" id="amGo"${bad.length?' disabled':''}>게시하기</button></div><div class="msg err" id="amErr" role="alert"></div>`);
   m.querySelector('#amCancel').onclick=closeAmModal;
   m.querySelector('#amGo').onclick=async ev=>{ev.target.disabled=true;try{const j=await api('app_cfg_publish',{note:$('amNote').value});closeAmModal();toastAm(`버전 ${j.version}을 게시했어요`);apps()}catch(e){$('amErr').textContent=e.message;ev.target.disabled=false}};
   m.querySelector('#amDiscard').onclick=async()=>{if(!confirm('게시하지 않은 변경을 모두 버리고 지금 게시본으로 돌릴까요?'))return;try{await api('app_cfg_discard');AMS.local={};AMS.dirty.clear();amBackup();closeAmModal();toastAm('게시 전 변경을 버렸어요');apps()}catch(e){$('amErr').textContent=e.message}};
@@ -809,6 +841,29 @@ async function amLoad(){
   Object.keys(AMS.local).forEach(k=>{if(!AMS.dirty.has(k))delete AMS.local[k]});
   if(!AMS.restored){AMS.restored=1;try{const b=JSON.parse(localStorage.getItem('am-unsaved')||'null');if(b&&b.v){let n=0;for(const k in b.v)if(AMI[k]&&!same(b.v[k],amVal(k))){AMS.local[k]=b.v[k];AMS.dirty.add(k);n++}if(n){toastAm(`저장 안 된 변경 ${n}곳을 되살렸어요`);amTimer=setTimeout(()=>amFlush(false),1500)}else localStorage.removeItem('am-unsaved')}}catch{}}
 }
+/* 화면 편집: 화면마다 접기·펼치기 (민 2026-12-16). 접으면 5번 화면(숙소와 꼭 지킬 일정) 카드 높이로 맞춰요.
+   다만 미리보기 폰과 접기 버튼은 늘 보이게, 그보다 짧아지지는 않아요. 접은 화면은 이 브라우저에 기억해요. */
+const FOLD=new Set((()=>{try{return JSON.parse(localStorage.getItem('am-fold')||'[]')}catch{return []}})());
+function amFoldH(){
+  const ref=document.getElementById('am-'+AM[4].id);if(!ref)return;
+  const h5=ref.scrollHeight;
+  document.querySelectorAll('.am-card').forEach(c=>{
+    if(!c.classList.contains('fold')){c.style.maxHeight='';return}
+    const ph=c.querySelector('.am-ph-wrap');
+    const need=ph?ph.getBoundingClientRect().bottom-c.getBoundingClientRect().top+16:0;
+    c.style.maxHeight=Math.max(h5,need)+'px';
+  });
+}
+function amFold(id){
+  if(FOLD.has(id))FOLD.delete(id);else FOLD.add(id);
+  try{localStorage.setItem('am-fold',JSON.stringify([...FOLD]))}catch{}
+  const c=document.getElementById('am-'+id),b=c?.querySelector('[data-fold]'),f=FOLD.has(id);
+  if(!c)return;c.classList.toggle('fold',f);
+  if(b){b.setAttribute('aria-expanded',String(!f));b.innerHTML=`${f?'펼치기':'접기'}<i aria-hidden="true">${f?'▾':'▴'}</i>`}
+  amFoldH();
+  if(!f)return;const r=c.getBoundingClientRect();if(r.top<0)c.scrollIntoView({block:'start'});
+}
+addEventListener('resize',()=>{if(document.querySelector('.am-card.fold'))amFoldH()});
 async function apps(){
   const view=window._amv==='ver'?'ver':'scr';
   if(!$('amdock')){const d=document.createElement('div');d.id='amdock';d.className='am-dock';document.body.appendChild(d)}
@@ -816,43 +871,50 @@ async function apps(){
   const tabs='';
   if(view==='ver')return amVersions(tabs);
   const pend=new Set(amPend());
-  const card=(s,i)=>`<article class="am-card" id="am-${s.id}"><header class="am-bar"><span class="am-no" aria-label="${i+1}번째 화면">${i+1}</span><h2>${s.name}<small class="am-where">${s.where}</small></h2><span class="chip ${LIVE.has(s.id)?'approved':'pending'}">${LIVE.has(s.id)?'앱 연결됨':'앱 연결 전'}</span></header>
-   <div class="am-main"><div class="am-ph-wrap"><div class="am-ph-in"><div class="am-phone"><div class="am-notch"></div><div class="am-scr">${s.pv(k=>amVal(s.id+'.'+k))}</div></div></div></div>
+  const card=(s,i)=>`<article class="am-card${FOLD.has(s.id)?' fold':''}" id="am-${s.id}"><header class="am-bar"><span class="am-no" aria-label="${i+1}번째 화면">${i+1}</span><h2>${s.name}<small class="am-where">${s.where}</small></h2><span class="chip ${LIVE.has(s.id)?'approved':'pending'}">${LIVE.has(s.id)?'앱 연결됨':'앱 연결 전'}</span></header>
+   <div class="am-main"><div class="am-ph-wrap"><div class="am-ph-in"><div class="am-phone"><div class="am-notch"></div><div class="am-scr">${s.pv(k=>amVal(s.id+'.'+k))}</div></div></div><button type="button" class="am-fold" data-fold="${s.id}" aria-expanded="${!FOLD.has(s.id)}" aria-controls="am-${s.id}">${FOLD.has(s.id)?'펼치기':'접기'}<i aria-hidden="true">${FOLD.has(s.id)?'▾':'▴'}</i></button></div>
    <div class="am-body"><ul class="am-items">${s.items.map(it=>{const key=s.id+'.'+it.k;return it.t==='ro'?`<li class="ro"><div class="am-l"><b>${it.l} <span class="chip">다음 순서</span></b><small>${it.d}</small></div></li>`:`<li data-key="${key}" class="${pend.has(key)?'chg':''}"><div class="am-l"><b>${it.l}<em class="am-dot" title="게시 전 변경">게시 전</em></b><small>${it.d}</small></div><div class="am-ctl">${amCtl(key)}</div></li>`}).join('')}</ul></div></div></article>`;
   put('apps','앱 화면별로 바꿀 수 있는 것을 모았어요. 고치면 자동으로 저장되고, 업데이트 게시를 눌러야 게시본이 돼요.',
-   `${tabs}<div class="am-note">아직 앱과 연결 전이에요. 저장·게시는 되지만 앱은 게시본을 읽지 않아요. 연결한 화면부터 '앱 연결됨'으로 바뀌어요.${AMS.last?` 지금 게시본은 <b>버전 ${AMS.last.version}</b>이에요.`:' 아직 게시한 적이 없어요.'}</div>
+   `${tabs}<div class="am-note">'앱 연결됨' 화면(${esc(liveNames())})은 게시하면 사용자가 앱을 열 때 받아요. '앱 연결 전' 화면은 저장·게시만 되고 앱은 아직 안 읽어요.${AMS.last?` 지금 게시본은 <b>버전 ${AMS.last.version}</b>이에요.`:' 아직 게시한 적이 없어요.'}</div>
     <div class="am-jumpw"><nav class="am-jump" aria-label="앱 화면으로 이동">${AM.map((s,i)=>`<a href="#am-${s.id}"><i>${i+1}</i>${s.name}</a>`).join('')}</nav><div class="tabs2 am-lang" aria-label="미리보기 언어">${LANGS.slice().sort((a,b)=>a.k==='ko'?-1:b.k==='ko'?1:0).map(L=>`<button data-pvl="${L.k}" class="${PVL===L.k?'on':''}">${L.pv}</button>`).join('')}</div></div>
     <div class="am-grid">${AM.map(card).join('')}</div>`);
   amDock();
   const M=$('main');
   M.onclick=e=>{
     const v=e.target.closest('[data-amv]');if(v){window._amv=v.dataset.amv;return apps()}
-    const l=e.target.closest('[data-pvl]');if(l){PVL=l.dataset.pvl;M.querySelectorAll('[data-pvl]').forEach(b=>b.classList.toggle('on',b===l));AM.forEach(s=>{const sc=document.querySelector(`#am-${s.id} .am-scr`);if(sc)sc.innerHTML=s.pv(k=>amVal(s.id+'.'+k))});return}
-    const a=e.target.closest('.am-jump a');if(a){e.preventDefault();document.querySelector(a.getAttribute('href'))?.scrollIntoView({behavior:'smooth',block:'start'});return}
+    const l=e.target.closest('[data-pvl]');if(l){PVL=l.dataset.pvl;M.querySelectorAll('[data-pvl]').forEach(b=>b.classList.toggle('on',b===l));AM.forEach(s=>{const sc=document.querySelector(`#am-${s.id} .am-scr`);if(sc)sc.innerHTML=s.pv(k=>amVal(s.id+'.'+k))});amFoldH();return}
+    const fb=e.target.closest('[data-fold]');if(fb){amFold(fb.dataset.fold);return}
+    const a=e.target.closest('.am-jump a');if(a){e.preventDefault();const jid=a.getAttribute('href').slice(4);if(FOLD.has(jid))amFold(jid);document.querySelector(a.getAttribute('href'))?.scrollIntoView({behavior:'smooth',block:'start'});return}
     amClick(e);
   };
   M.oninput=e=>{if(e.target.type!=='checkbox'&&e.target.type!=='file'&&!('new' in e.target.dataset)){amInput(e);const g=e.target.closest('.am-ljs');if(g)ljMark(g)}};
   ljMark(M);
+  amFoldH();
   M.onchange=e=>{if(e.target.type==='checkbox')amInput(e);else if(e.target.type==='file')amUpload(e)};
   M.onkeydown=e=>{if(e.key==='Enter'&&'new' in e.target.dataset){e.preventDefault();e.target.closest('[data-key]')?.querySelector('[data-act="add"]')?.click()}};
 }
 const fmtAt=s=>{if(!s)return '';const d=new Date(s);return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${hhmm(d)}`};
 const ACT={autosave:['자동 저장',''],save:['저장','approved'],publish:['게시','approved'],rollback:['되돌리기','rejected'],discard:['버리기','rejected'],upload:['사진',''],note:['메모','']};
 async function amVersions(tabs){
-  const [h,dep]=await Promise.all([api('app_cfg_history'),api('app_cfg_deploys').catch(()=>({connected:false}))]);
+  const [h,dep,fs]=await Promise.all([api('app_cfg_history'),api('app_cfg_deploys').catch(()=>({connected:false})),api('app_cfg_fetch_stats').catch(()=>null)]);
+  const FS=fs?.rows||[];
+  const OSN={ios:'iPhone',android:'안드로이드',web:'웹'};
+  const fsPan=`<div class="pan"><h2>앱이 받은 기록</h2><p class="sub">사용자 앱이 게시본을 받을 때마다 남아요. 개인 정보 없이 버전·결과·앱 버전·OS만 남고, 90일 뒤 지워져요.</p>
+    ${!fs?'<div class="empty">기록을 불러오지 못했어요</div>':FS.length?`<div class="tw"><table><thead><tr><th>버전</th><th>받은 기기</th><th>검사 실패</th><th>받기 실패</th><th>되돌림</th><th>기기 종류</th><th>마지막 실패 이유</th></tr></thead><tbody>${FS.map(r=>{const fail=r.invalid+r.fetch_failed+r.reverted;return `<tr><td><b>v${r.version}</b></td><td>${r.applied.toLocaleString()}</td><td>${r.invalid?`<span class="chip rejected">${r.invalid}</span>`:'0'}</td><td>${r.fetch_failed||0}</td><td>${r.reverted?`<span class="chip rejected">${r.reverted}</span>`:'0'}</td><td>${Object.entries(r.os||{}).map(([k,n])=>`${OSN[k]||esc(k)} ${n}`).join(' · ')||'<span class="mut">-</span>'}</td><td class="am-lg">${fail&&r.last_fail?esc(r.last_fail):'<span class="mut">-</span>'}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">아직 받은 기록이 없어요. 앱과 연결된 화면을 게시하면 쌓여요.</div>'}</div>`;
   const R=h.releases||[],L=h.log||[],ver=amVal('global.version');
   const dp=n=>{const x=dep[n];return !dep.connected?'<span class="mut">Cloudflare 토큰을 유지관리 탭에 넣으면 보여요</span>':x?.at?`${fmtAt(x.at)}${x.message?` · ${esc(x.message)}`:''}`:`<span class="mut">확인 못 함${x?.error?` · ${esc(x.error)}`:''}</span>`};
   put('apps','게시한 버전과 바뀐 기록을 모아 봐요. 예전 버전으로 되돌릴 수 있어요.',
    `${tabs}<div class="grid2">
     <div class="pan"><h2>지금 상태</h2><dl class="am-kv">
      <dt>게시본</dt><dd>${R[0]?`<b>버전 ${R[0].version}</b> · ${fmtAt(R[0].published_at)} · ${esc(R[0].published_by.split('@')[0])}`:'아직 게시한 적이 없어요'}</dd>
-     <dt>앱 연결</dt><dd>${LIVE.size?`${LIVE.size}개 화면 연결됨`:'연결 전 (앱은 아직 게시본을 읽지 않아요)'}</dd>
+     <dt>앱 연결</dt><dd>${LIVE.size?`${LIVE.size}개 화면 연결됨 <span class="mut">· ${esc(liveNames())}</span>`:'연결 전 (앱은 아직 게시본을 읽지 않아요)'}</dd>
      <dt>앱 버전</dt><dd>1.0.0 <span class="mut">· 앱 파일(app.json) 기준, 스토어 빌드 번호는 EAS가 자동으로 올려요</span></dd>
      <dt>새 버전 안내</dt><dd>최신 ${esc(ver.latest||'-')} · 최소 ${esc(ver.min||'-')} <button class="btn g s" data-amgo="global">바꾸기</button></dd>
      <dt>웹 앱</dt><dd>${dp('travel')}</dd>
      <dt>관리자 사이트</dt><dd>${dp('travel-admin')}</dd></dl></div>
     <div class="pan"><h2>버전 메모</h2><p class="sub">게시할 때 쓴 메모가 바뀐 내용 기록(CHANGELOG)이 돼요. 눌러서 고칠 수 있어요.</p>
      ${R.length?`<ul class="am-cl">${R.slice(0,8).map(r=>`<li><b>v${r.version}</b> <span class="mut">${fmtAt(r.published_at).slice(0,10)}</span> ${r.kind==='rollback'?`<span class="chip rejected">v${r.rollback_of}로 되돌림</span> `:''}<button class="am-notebtn" data-note="${r.version}">${esc(r.note||'메모 없음 · 눌러서 쓰기')}</button></li>`).join('')}</ul>`:'<div class="empty">게시하면 여기에 쌓여요</div>'}</div></div>
+   ${fsPan}
    <div class="pan"><h2>게시 기록</h2><p class="sub">버전마다 바뀐 곳이 남아요. 되돌리면 그 버전의 값으로 새 버전을 만들어요.</p>
     ${R.length?`<div class="tw"><table><thead><tr><th>버전</th><th>날짜</th><th>한 사람</th><th>바뀐 곳</th><th>메모</th><th></th></tr></thead><tbody>${R.map((r,i)=>`<tr><td><b>v${r.version}</b>${r.kind==='rollback'?` <span class="chip rejected">v${r.rollback_of}로 되돌림</span>`:''}${i===0?' <span class="chip approved">지금</span>':''}</td><td>${fmtAt(r.published_at)}</td><td>${esc(r.published_by.split('@')[0])}</td><td><button class="btn g s" data-det="${r.version}">${(r.changes||[]).length}곳 보기</button></td><td>${esc(r.note||'')}</td><td>${i===0?'':`<button class="btn d s" data-rb="${r.version}">이 버전으로 되돌리기</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 게시한 버전이 없어요</div>'}</div>
    <div class="pan"><h2>변경 로그</h2><p class="sub">자동 저장·저장·게시·되돌리기·사진까지 최근 300개예요. 자동 저장은 같은 칸을 10분 안에 고치면 한 줄로 묶여요.</p>
