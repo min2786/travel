@@ -28,6 +28,19 @@ const BASE = 'https://apis.data.go.kr/1613000';
 const SEOUL = Deno.env.get('SEOUL_SUBWAY_KEY') ?? '';
 const KAKAO = Deno.env.get('KAKAO_REST_KEY') ?? '';
 
+// 호출 수 기록 (관리자 사이트 유지관리 탭용, 서비스별 횟수만). 실패해도 본 기능에는 영향 없어요.
+const SB_URL = Deno.env.get('SUPABASE_URL') ?? '';
+const SB_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+function usage(service: string, ok: boolean, tokensIn = 0, tokensOut = 0) {
+  if (!SB_URL || !SB_KEY) return;
+  const p = fetch(`${SB_URL}/rest/v1/rpc/log_api_call`, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ p_service: service, p_ok: ok, p_in: tokensIn, p_out: tokensOut }),
+  }).catch(() => {});
+  (globalThis as any).EdgeRuntime?.waitUntil?.(p);
+}
+
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -45,16 +58,24 @@ async function tago(path: string, params: Record<string, string | number>, ttl =
   const url = `${BASE}/${path}?${q}`;
   const hit = cache.get(url);
   if (hit && Date.now() - hit.t < ttl) return hit.v as any[];
-  const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+  const r = await fetch(url, { signal: AbortSignal.timeout(6000) }).catch((e) => {
+    usage('data_go_kr', false);
+    throw e;
+  });
   const text = await r.text();
   let g: any;
   try {
     g = JSON.parse(text);
   } catch {
+    usage('data_go_kr', false);
     throw new Error(`tago ${path.split('/')[1]}: ${text.slice(0, 160)}`);
   }
   const head = g?.response?.header;
-  if (head && head.resultCode !== '00') throw new Error(`tago ${path.split('/')[1]}: ${head.resultCode} ${head.resultMsg}`);
+  if (head && head.resultCode !== '00') {
+    usage('data_go_kr', false);
+    throw new Error(`tago ${path.split('/')[1]}: ${head.resultCode} ${head.resultMsg}`);
+  }
+  usage('data_go_kr', true);
   const item = g?.response?.body?.items?.item;
   const list = item == null ? [] : Array.isArray(item) ? item : [item];
   cache.set(url, { t: Date.now(), v: list });
@@ -166,6 +187,7 @@ async function nearStation(p: P): Promise<Station | null> {
       headers: { Authorization: `KakaoAK ${KAKAO}` },
       signal: AbortSignal.timeout(5000),
     }).catch(() => null);
+    usage('kakao_local', !!r && r.ok);
     const d = r && r.ok ? await r.json() : null;
     const f = d?.documents?.[0];
     if (f) {
@@ -211,7 +233,11 @@ async function nearStation(p: P): Promise<Station | null> {
 
 async function seoulRealtime(st: Station) {
   const url = `http://swopenapi.seoul.go.kr/api/subway/${encodeURIComponent(SEOUL)}/json/realtimeStationArrival/0/12/${encodeURIComponent(st.name)}`;
-  const g = await fetch(url, { signal: AbortSignal.timeout(6000) }).then((r) => r.json());
+  const g = await fetch(url, { signal: AbortSignal.timeout(6000) }).then((r) => r.json()).catch((e) => {
+    usage('seoul_subway', false);
+    throw e;
+  });
+  usage('seoul_subway', true);
   const list: any[] = g?.realtimeArrivalList ?? [];
   if (!list.length) throw new Error(`seoul: ${g?.errorMessage?.message ?? g?.message ?? 'no data'}`);
   return list

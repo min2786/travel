@@ -7,6 +7,7 @@ import { z } from 'npm:zod@^4';
 import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1/helpers/beta/zod';
 import { claude, FALLBACK, MODEL } from '../_shared/claude.ts';
 import { handle, json } from '../_shared/http.ts';
+import { usage } from '../_shared/usage.ts';
 
 const Picks = z.object({
   picks: z.array(
@@ -37,7 +38,11 @@ handle(async (req) => {
       { role: 'user', content: JSON.stringify({ taste: body.taste, gap: body.gap, candidates: body.candidates }) },
     ],
     ...FALLBACK,
+  }).catch((e) => {
+    usage('claude_ai_fill', false);
+    throw e;
   });
+  usage('claude_ai_fill', true, res.usage?.input_tokens ?? 0, res.usage?.output_tokens ?? 0);
   if (res.stop_reason === 'refusal' || !res.parsed_output) return json({ picks: [] });
   return json({ picks: res.parsed_output.picks.filter((p) => ids.has(p.id)) });
 });

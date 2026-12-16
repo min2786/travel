@@ -7,6 +7,7 @@ import { z } from 'npm:zod@^4';
 import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1/helpers/beta/zod';
 import { claude, FALLBACK, MODEL } from '../_shared/claude.ts';
 import { handle, json } from '../_shared/http.ts';
+import { usage } from '../_shared/usage.ts';
 
 const Hotel = z.object({
   found: z.boolean(),
@@ -41,7 +42,11 @@ handle(async (req) => {
     output_config: { effort: 'low', format: betaZodOutputFormat(Hotel) },
     messages: [{ role: 'user', content }],
     ...FALLBACK,
+  }).catch((e) => {
+    usage('claude_parse_hotel', false);
+    throw e;
   });
+  usage('claude_parse_hotel', true, res.usage?.input_tokens ?? 0, res.usage?.output_tokens ?? 0);
   const h = res.parsed_output;
   return json({ hotel: res.stop_reason !== 'refusal' && h?.found ? h : null });
 });

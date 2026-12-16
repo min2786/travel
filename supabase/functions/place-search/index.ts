@@ -6,6 +6,19 @@
  *   - 없으면 OpenStreetMap Nominatim (한국만, 무료 · 초당 1회 정책 지킴).
  */
 const KAKAO = Deno.env.get('KAKAO_REST_KEY') ?? '';
+// 호출 수 기록 (관리자 사이트 유지관리 탭용, 서비스별 횟수만). 실패해도 본 기능에는 영향 없어요.
+const SB_URL = Deno.env.get('SUPABASE_URL') ?? '';
+const SB_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+function usage(service: string, ok: boolean, tokensIn = 0, tokensOut = 0) {
+  if (!SB_URL || !SB_KEY) return;
+  const p = fetch(`${SB_URL}/rest/v1/rpc/log_api_call`, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ p_service: service, p_ok: ok, p_in: tokensIn, p_out: tokensOut }),
+  }).catch(() => {});
+  (globalThis as any).EdgeRuntime?.waitUntil?.(p);
+}
+
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -28,6 +41,7 @@ async function kakao(q: string, hotel: boolean, near?: { lat: number; lng: numbe
     headers: { Authorization: `KakaoAK ${KAKAO}` },
     signal: AbortSignal.timeout(5000),
   });
+  usage('kakao_local', r.ok);
   if (!r.ok) throw new Error(`kakao ${r.status}`);
   const d = await r.json();
   return (d.documents ?? []).map((f: any) => ({
@@ -49,6 +63,7 @@ async function photon(q: string): Promise<Place[]> {
     headers: { 'User-Agent': 'michikusa-korea/1.0 (travel app place search)' },
     signal: AbortSignal.timeout(7000),
   });
+  usage('osm_photon', r.ok);
   if (!r.ok) throw new Error(`photon ${r.status}`);
   const d = await r.json();
   return (d.features ?? [])
@@ -83,6 +98,7 @@ async function nominatim(q: string): Promise<Place[]> {
     headers: { 'User-Agent': 'michikusa-korea/1.0 (travel app place search)' },
     signal: AbortSignal.timeout(7000),
   });
+  usage('osm_nominatim', r.ok);
   if (!r.ok) throw new Error(`nominatim ${r.status}`);
   const d = await r.json();
   return (d ?? []).map((f: any) => {
