@@ -250,13 +250,21 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
       title={tx('苦手な食べもの', '못 먹는 음식')}
       small={tx('あれば選んでください', '있으면 골라 주세요')}
     >
-      <View style={s.ng}>
+      {/* 사각형 버튼 2칸 격자, '특별히 없음'은 한 줄 전체 (민 2026-12-16: 터치하기 편하게) */}
+      <View style={s.grid}>
         {AVOID.map(([k, j, ko]) => {
           const on = t.avoid.includes(k);
           return (
-            <Pressable key={k} style={[s.ngB, on && s.ngOn]} onPress={() => toggleAvoid(k)}>
-              <Text style={[s.ngT, on && { color: '#fff' }]}>
-                {k === 'none' ? '' : '✕ '}
+            <Pressable
+              key={k}
+              style={[s.ngB, k === 'none' && { flexBasis: '100%' }, on && s.on]}
+              onPress={() => toggleAvoid(k)}
+              testID={`ng-${k}`}
+            >
+              {on ? (
+                <Ionicons name={k === 'none' ? 'checkmark-circle' : 'close-circle'} size={18} color={CORAL} />
+              ) : null}
+              <Text style={[s.ngT, on && { color: NAVY }]} numberOfLines={1}>
                 {tx(j, ko)}
               </Text>
             </Pressable>
@@ -344,18 +352,21 @@ const s = StyleSheet.create({
   whoIc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   segT: { fontSize: 13.5, fontWeight: '900', color: NAVY },
   segS: { fontSize: 12, fontWeight: '700', color: '#7a8794' },
-  ng: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 12 },
   ngB: {
-    height: 30,
+    flexGrow: 1,
+    flexBasis: '45%',
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
     borderWidth: 1.5,
     borderColor: '#eef0f3',
-    borderRadius: 999,
-    paddingHorizontal: 11,
+    borderRadius: 14,
+    paddingHorizontal: 10,
     backgroundColor: '#fff',
   },
-  ngOn: { backgroundColor: NAVY, borderColor: NAVY },
-  ngT: { fontSize: 11.5, fontWeight: '800', color: '#5b6876' },
+  ngT: { fontSize: 14, fontWeight: '800', color: '#5b6876' },
   note: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 6, marginTop: 4 },
   noteT: { flex: 1, fontSize: 11.5, color: '#5b6876', letterSpacing: -0.2 },
 });
