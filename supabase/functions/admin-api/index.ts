@@ -108,12 +108,48 @@ async function dailyCheck() {
     if (x.pct > 0.8 && await alertOnce('cap:' + n, `⚠️ ${n} 용량이 무료 한도의 ${(x.pct * 100).toFixed(0)}% 에요.`)) sent.push(n);
     else if (x.daysLeft !== null && x.daysLeft < 30 && await alertOnce('soon:' + n, `⚠️ 지금 추세면 ${n} 가 약 ${x.daysLeft}일 뒤 무료 한도에 닿아요. 요금제 검토가 필요해요.`)) sent.push(n + ' 추세');
   }
+  try { await makeBackup(); } catch (e) {
+    await alertOnce('backup', `⚠️ 자동 백업에 실패했어요: ${String((e as Error).message).slice(0, 120)}`);
+  }
   const { count: errs } = await db.from('app_errors').select('*', { count: 'exact', head: true })
     .gt('at', new Date(Date.now() - 24 * 3600e3).toISOString());
   if ((errs ?? 0) >= 5 && await alertOnce('errors', `🐞 최근 24시간 앱 오류가 ${errs}건 기록됐어요. 관리자 사이트의 오류 탭을 확인해 주세요.`)) sent.push('errors');
   const { count } = await db.from('admin_accounts').select('*', { count: 'exact', head: true }).eq('status', 'pending');
   if ((count ?? 0) > 0 && await alertOnce('pending', `🔔 승인 대기 중인 관리자 가입이 ${count}건 있어요.`)) sent.push('pending');
   return { sent, forecast: f };
+}
+
+// ── 백업: 앱 DB와 통계·오류·용량·비용 표를 JSON 한 파일로 비공개 버킷(admin-backups)에 저장, 최근 14개만 보관 ──
+async function fetchAll(table: string, order: string[], cap = 100000) {
+  const out: unknown[] = [];
+  for (let from = 0; from < cap; from += 1000) {
+    let q = db.from(table).select('*');
+    for (const o of order) q = q.order(o, { ascending: true });
+    const { data, error } = await q.range(from, from + 999);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+async function makeBackup() {
+  const dump: Record<string, unknown> = { made_at: new Date().toISOString() };
+  const counts: Record<string, number> = {};
+  // 앱 DB(일정·도장·후기·프로필 등)와 통계 표 전부. 표 목록은 DB가 알려줘서, 새 표가 생기면 자동으로 포함돼요.
+  const { data: list, error: le } = await db.rpc('admin_backup_tables');
+  if (le) throw new Error(le.message);
+  for (const { t, o } of list as { t: string; o: string[] }[]) {
+    const rows = await fetchAll(t, o);
+    dump[t] = rows; counts[t] = rows.length;
+  }
+  const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const name = `backup-${day}.json`;
+  const { error } = await db.storage.from('admin-backups').upload(name, new Blob([JSON.stringify(dump)], { type: 'application/json' }), { upsert: true, contentType: 'application/json' });
+  if (error) throw new Error(error.message);
+  const { data: all } = await db.storage.from('admin-backups').list('', { limit: 200, sortBy: { column: 'name', order: 'desc' } });
+  const old = (all ?? []).map((f) => f.name).filter((n) => n.startsWith('backup-')).slice(14);
+  if (old.length) await db.storage.from('admin-backups').remove(old);
+  return { name, counts };
 }
 
 // 고칠 후보 자동 정리: 반복 오류, 낮은 별점 후기, 한 화면만 보고 끄는 시작 화면
@@ -222,6 +258,24 @@ Deno.serve(async (req) => {
   }
   if (a === 'paths') {
     const { data, error } = await db.rpc('admin_paths', { days: Math.min(90, Math.max(1, Number(b.days) || 7)) });
+    return error ? fail(error.message, 500) : json(data);
+  }
+  if (a === 'backup_now') {
+    try { return json(await makeBackup()); } catch (e) { return fail(String((e as Error).message), 500); }
+  }
+  if (a === 'backup_list') {
+    const { data, error } = await db.storage.from('admin-backups').list('', { limit: 100, sortBy: { column: 'name', order: 'desc' } });
+    if (error) return fail(error.message, 500);
+    return json({ rows: (data ?? []).filter((f) => f.name.startsWith('backup-')).map((f) => ({ name: f.name, size: f.metadata?.size ?? 0, at: f.created_at })) });
+  }
+  if (a === 'backup_url') {
+    const n = String(b.name ?? '');
+    if (!/^backup-\d{4}-\d{2}-\d{2}\.json$/.test(n)) return fail('bad name');
+    const { data, error } = await db.storage.from('admin-backups').createSignedUrl(n, 120, { download: n });
+    return error ? fail(error.message, 500) : json({ url: data.signedUrl });
+  }
+  if (a === 'visits') {
+    const { data, error } = await db.rpc('admin_visits', { days: Math.min(30, Math.max(1, Number(b.days) || 7)) });
     return error ? fail(error.message, 500) : json(data);
   }
   if (a === 'errors') {

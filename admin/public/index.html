@@ -182,10 +182,11 @@ const IC={
   cost:'<path d="M4 7h16v12H4z"/><path d="M4 11h16M8 15h3"/>',
   alert:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   errors:'<path d="M12 3.5 21 19H3z"/><path d="M12 10v4M12 16.8v.2"/>',
+  backup:'<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/>',
   todo:'<path d="M5 6h2M5 12h2M5 18h2M10 6h9M10 12h9M10 18h9"/>',
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
-const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','화면 분석'],['errors','오류'],['todo','고칠 것'],['cost','비용·API'],['alert','알림'],['acct','관리자']];
+const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류'],['todo','고칠 것'],['cost','비용·API'],['alert','알림'],['backup','백업'],['acct','관리자']];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
 /* 말풍선 (막대·칸에 마우스를 올리면) */
@@ -259,7 +260,7 @@ const mob=()=>`<div class="mobtop"><div class="brand"><b>ミチクサ<i>韓国</
 const head=(t,s)=>`${mob()}<div class="top"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div></div>`;
 async function show(k){
   $('main').innerHTML=head(TABS.find(x=>x[0]===k)[1])+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;
-  try{await({dash,users,reviews,screens,errors,todo,cost,alert:alertTab,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  try{await({dash,users,reviews,screens,errors,todo,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(TABS.find(x=>x[0]===k)[1],sub)+html};
 
@@ -334,14 +335,51 @@ async function reviews(){
 }
 
 /* ── 화면 분석 ── */
-async function screens(){
+async function screenView(){
   const days=+(window._sd||7);const [sr,P]=await Promise.all([api('screens',{days}),api('paths',{days})]);const r=sr.rows;
   const NM={trip:'메인(여행)',login:'로그인',onboarding:'첫 설정',settings:'설정',map:'지도',near:'내 주변',search:'검색',leg:'이동 상세',share:'공유',place:'장소 상세',nearPlace:'주변 장소 상세',d3:'일정 칸',join:'참가',pv:'나만 일정',food:'맛 도감',loc:'위치 공유'};
   const mx=Math.max(1,...r.map(x=>+x.views));
-  put('screens','어느 화면이 많이 열리고 오래 머무는지 봐요',`<div class="pan"><div class="tabs2" style="max-width:300px;margin-top:0">${[1,7,30].map(d=>`<button data-d="${d}" class="${d===days?'on':''}">최근 ${d}일</button>`).join('')}</div>
+  put('screens','',`<div class="pan"><div class="tabs2" style="max-width:300px;margin-top:0">${[1,7,30].map(d=>`<button data-d="${d}" class="${d===days?'on':''}">최근 ${d}일</button>`).join('')}</div>
   ${r.length?`<div class="hb">${r.map(x=>`<div class="nm">${esc(NM[x.screen]||x.screen)}</div><div class="tr" data-tip="${x.views}번 열림 · ${x.sessions}명 · 평균 ${Math.round(x.avg_ms/1000)}초 · 합계 ${Math.round(x.total_ms/60000)}분"><i style="width:${x.views/mx*100}%"></i></div><div class="vv"><b class="num">${x.views}</b>번 · 평균 ${Math.round(x.avg_ms/1000)}초</div>`).join('')}</div>`:'<div class="empty">아직 기록이 없어요. 앱의 새 버전을 쓰기 시작하면 쌓이기 시작해요.</div>'}
   <p class="mut" style="margin:16px 0 0;font-size:13px">익명 기록이에요. 이름·위치·일정 내용은 모으지 않아요.</p></div>${pathsHTML(P,NM)}`);
-  $('main').onclick=e=>{const d=e.target.dataset.d;if(d){window._sd=d;screens()}};
+  subtabs();$('main').onclick=e=>{if(stClick(e))return;const d=e.target.dataset.d;if(d){window._sd=d;screenView()}};
+}
+
+function subtabs(){
+  const a=window._at==='screen'?'screen':'visit';
+  $('main').querySelector('.top').insertAdjacentHTML('afterend',`<div class="tabs2" style="max-width:320px;margin:0 0 16px"><button data-st="visit" class="${a==='visit'?'on':''}">방문 분석</button><button data-st="screen" class="${a==='screen'?'on':''}">화면 분석</button></div>`);
+}
+function stClick(e){const st=e.target.dataset.st;if(st){window._at=st;screens();return true}return false}
+async function screens(){return window._at==='screen'?screenView():visitView()}
+
+/* 막대 그래프 (그룹 막대 지원). 마우스를 올리면 값이 떠요 */
+function bars(rows,defs,label,h=150){
+  const mx=Math.max(1,...rows.flatMap(r=>defs.map(d=>r[d.k])));
+  return `<div class="bars" style="height:${h}px;gap:${rows.length>16?2:4}px" role="img" aria-label="${esc(label)}">${rows.map(r=>`<div style="flex:1;display:flex;align-items:flex-end;gap:2px;height:100%" data-tip="${esc(r.t)} · ${defs.map(d=>d.n+' '+r[d.k]).join(' · ')}">${defs.map(d=>`<i style="flex:1;background:${d.c};height:${r[d.k]?Math.max(4,r[d.k]/mx*100):1}%;${r[d.k]?'':'opacity:.25'}"></i>`).join('')}</div>`).join('')}</div>
+  <div class="axis"><span>${esc(rows[0].t)}</span><span>${esc(rows[rows.length-1].t)}</span></div>
+  ${defs.length>1?`<div class="lg" style="margin:10px 0 0">${defs.map(d=>`<span style="--c:${d.c}">${d.n}</span>`).join('')}</div>`:''}`;
+}
+const arrObj=a=>Object.fromEntries(a.map(x=>[x.platform||x.provider,x.c]));
+async function visitView(){
+  const days=+(window._vd||7);const [V,ST]=await Promise.all([api('visits',{days}),api('stats')]);const LN={ja:'일본어',ko:'한국어',en:'영어','?':'미선택'};
+  const PN={google:'Google',kakao:'카카오',email:'이메일',apple:'Apple',line:'LINE','?':'알 수 없음',ios:'iOS',android:'Android',web:'웹'};
+  const dl=d=>d.slice(5).replace('-','/');const S=V.series.map(x=>({...x,t:dl(x.day)}));
+  const sum=k=>S.reduce((a,x)=>a+x[k],0);
+  const cmp=(k,u)=>{const t=V.today[k],y=V.yesterday[k],d=t-y;return `<div class="d">어제 ${y}${u} · <b style="color:${d>=0?'var(--good)':'var(--bad)'}">${d>=0?'+':''}${d}</b></div>`};
+  const kp=(l,k,u)=>`<div class="kpi"><div class="n num">${V.today[k]}</div><div class="l">오늘 ${l}</div>${cmp(k,u)}</div>`;
+  put('screens','',`<div class="pan"><div class="tabs2" style="max-width:380px;margin:0">${[1,7,14,30].map(d=>`<button data-d="${d}" class="${d===days?'on':''}">${d===1?'오늘':'최근 '+d+'일'}</button>`).join('')}</div></div>
+  <div class="band">${kp('방문자','visits','명')}${kp('가입자','signups','명')}${kp('접속자','logins','명')}${kp('탈퇴자','exits','명')}</div>
+  <p class="mut" style="margin:-8px 4px 18px;font-size:13px">방문자는 앱을 켠 횟수(익명 세션), 접속자는 로그인한 사용자 수예요. 전체 가입자 ${V.users_total}명.</p>
+  <div class="grid2"><div class="pan"><h2>일별 방문자</h2><p class="sub">${days===1?'오늘':'기간'} 합계 ${sum('visits')}명 · 앱 새 버전부터 쌓여요</p>${bars(S,[{k:'visits',n:'방문자',c:'var(--coral)'}],'일별 방문자')}</div>
+  <div class="pan"><h2>시간대별 방문</h2><p class="sub">한국 시간 기준, 가장 붐비는 때를 봐요</p>${bars(V.hours.map(x=>({t:x.h+'시',c:x.c})),[{k:'c',n:'방문자',c:'var(--coral)'}],'시간대별 방문')}</div></div>
+  <div class="grid2" style="margin-top:18px"><div class="pan"><h2>가입자와 탈퇴자</h2><p class="sub">가입 ${sum('signups')}명 · 탈퇴 ${sum('exits')}명 (탈퇴는 오늘부터 기록해요)</p>${bars(S,[{k:'signups',n:'가입',c:'var(--s1)'},{k:'exits',n:'탈퇴',c:'var(--s2)'}],'일별 가입자와 탈퇴자')}</div>
+  <div class="pan"><h2>접속한 사용자</h2><p class="sub">그날 마지막으로 로그인한 사용자 수</p>${bars(S,[{k:'logins',n:'접속자',c:'var(--s3)'}],'일별 접속자')}</div></div>
+  <div class="grid2" style="margin-top:18px"><div class="pan"><h2>기기별 방문</h2><p class="sub">iOS · Android · 웹</p>${stackSeg(arrObj(V.platforms),PN)}</div>
+  <div class="pan"><h2>가입 경로와 탈퇴 경로</h2><p class="sub">어떤 로그인으로 들어오고 나갔는지</p><b style="font-size:13px">가입</b>${stackSeg(arrObj(V.signup_providers),PN)}<b style="font-size:13px">탈퇴</b>${stackSeg(arrObj(V.exit_providers),PN)}</div></div>
+  <div class="grid2" style="margin-top:18px"><div class="pan"><h2>어떻게 로그인하나요</h2><p class="sub">전체 사용자의 로그인 방식</p>${stackSeg(ST.providers,PN)}</div>
+  <div class="pan"><h2>어떤 언어를 쓰나요</h2><p class="sub">전체 사용자의 앱 언어 설정</p>${stackSeg(ST.langs,LN)}</div></div>
+  <div class="pan" style="margin-top:18px"><h2>일별 내역</h2><p class="sub">그래프와 같은 숫자를 표로 봐요</p><div class="tw"><table><thead><tr><th>날짜</th><th>방문자</th><th>가입자</th><th>접속자</th><th>탈퇴자</th></tr></thead><tbody>${[...S].reverse().map(x=>`<tr><td>${x.day}</td><td class="num">${x.visits}</td><td class="num">${x.signups}</td><td class="num">${x.logins}</td><td class="num">${x.exits}</td></tr>`).join('')}</tbody></table></div></div>`);
+  subtabs();$('main').onclick=e=>{if(stClick(e))return;const d=e.target.dataset.d;if(d){window._vd=d;visitView()}};
 }
 
 function pathsHTML(P,NM){
@@ -386,6 +424,19 @@ async function cost(){
   <div class="tw"><table><tbody>${r.map(x=>`<tr><td>${x.month.slice(0,7)}</td><td>${esc(x.service)}</td><td class="num">${x.amount_krw.toLocaleString()}원</td><td>${esc(x.note||'')}</td><td><button class="btn d s" data-del="${x.id}">삭제</button></td></tr>`).join('')}</tbody></table></div></div>`);
   $('cadd').onclick=async()=>{if(!$('cm').value||!$('cs').value)return alert('월과 서비스를 입력해 주세요');await api('insert',{table:'admin_costs',row:{month:$('cm').value+'-01',service:$('cs').value,amount_krw:+$('ca').value||0,note:$('cn').value||null}});cost()};
   $('main').onclick=async e=>{const d=e.target.dataset.del;if(d&&confirm('삭제할까요?')){await api('delete',{table:'admin_costs',id:d});cost()}};
+}
+
+/* ── 백업 ── */
+async function backup(){
+  const r=(await api('backup_list')).rows;
+  const sz=n=>n>=1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+  put('backup','통계와 오류 기록을 매일 자동으로 보관해요',`<div class="pan"><h2>자동 백업</h2>
+  <ol class="how" style="list-style:disc"><li>매일 새벽(한국 시간 0시 20분쯤) 방문·화면·오류·탈퇴·용량·비용 기록을 파일 하나로 저장해요</li><li>가장 최근 14개만 남겨요. 실패하면 텔레그램으로 알려요</li><li>일별 요약(방문자·가입자·화면별 횟수)은 영구 보관하고, 원본 화면·오류 기록은 90일 뒤 정리해요</li></ol>
+  <button class="btn p s" id="bk">지금 백업하기</button><div id="bm" class="msg"></div>
+  <p class="mut" style="margin:12px 0 0;font-size:13px">백업 파일은 같은 Supabase 프로젝트 안에 있어요. 프로젝트 자체가 사라지는 경우까지 대비하려면 아래에서 내려받아 따로 보관해 두세요.</p></div>
+  <div class="pan"><h2>백업 파일</h2>${r.length?`<div class="tw"><table><tbody>${r.map(x=>`<tr><td>${esc(x.name)}</td><td class="num">${sz(x.size)}</td><td>${fmtD(x.at)}</td><td><button class="btn g s" data-dl="${esc(x.name)}">내려받기</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 백업이 없어요. 위 버튼으로 지금 만들 수 있어요.</div>'}</div>`);
+  $('bk').onclick=async()=>{const m=$('bm');m.className='msg';m.textContent='백업 중이에요…';try{const j=await api('backup_now');m.className='msg ok';m.textContent=j.name+' 저장 완료';setTimeout(backup,900)}catch(e){m.className='msg err';m.textContent=e.message}};
+  $('main').onclick=async e=>{const n=e.target.dataset.dl;if(n){try{const j=await api('backup_url',{name:n});location.href=j.url}catch(x){alert(x.message)}}};
 }
 
 /* ── 알림 ── */
