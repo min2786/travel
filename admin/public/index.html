@@ -609,7 +609,7 @@ const PV={
 };
 /* 앱이 쓰는 언어 목록 (앱 코드 src/i18n 의 Lang 과 같아요). 언어를 늘리면 여기 한 줄만 더하면 칸·미리보기가 같이 늘어요.
    비운 칸은 앱에서 FB(일본어)로 대신 보여요. */
-const LANGS=[{k:'ja',s:'日',n:'일본어',pv:'日本語'},{k:'ko',s:'한',n:'한국어',pv:'한국어'},{k:'en',s:'EN',n:'영어',pv:'English'}];
+const LANGS=[{k:'ko',s:'한',n:'한국어',pv:'한국어'},{k:'ja',s:'日',n:'일본어',pv:'日本語'},{k:'en',s:'EN',n:'영어',pv:'English'}];
 const FB='ja';
 let PVL='ko';
 const T=v=>v==null?'':typeof v==='string'?v:(v[PVL]||v[FB]||'');
