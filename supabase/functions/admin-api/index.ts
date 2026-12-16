@@ -175,7 +175,7 @@ async function todoList() {
 }
 
 const LIST_TABLES: Record<string, string> = {
-  inquiries: 'created_at', announcements: 'created_at', admin_costs: 'month',
+  inquiries: 'created_at', announcements: 'created_at', admin_costs: 'month', admin_requests: 'created_at', admin_request_comments: 'created_at',
 };
 
 Deno.serve(async (req) => {
@@ -321,6 +321,30 @@ Deno.serve(async (req) => {
     const { data, error } = await db.from(t).select('*').order(LIST_TABLES[t], { ascending: false });
     return error ? fail(error.message, 500) : json({ rows: data });
   }
+  if (t === 'admin_requests' && (a === 'insert' || a === 'update')) {
+    // 작성자는 서버가 로그인한 계정으로 채우고, 바꿀 수 있는 칸만 받아요. 긴급이 켜지면 텔레그램으로 알려요
+    const r = b.row ?? {};
+    const row: Record<string, unknown> = {};
+    for (const k of ['kind', 'title', 'body', 'status', 'urgent']) if (r[k] !== undefined) row[k] = r[k];
+    if (a === 'insert') {
+      row.author = me.email;
+      const { data, error } = await db.from(t).insert(row).select('id,title,urgent').single();
+      if (error) return fail('내용을 확인해 주세요');
+      if (data.urgent) await alertOnce('urgent:' + data.id, `🚨 긴급 수정요청: ${String(data.title).slice(0, 80)} (${me.email.split('@')[0]})`);
+      return json({ ok: true });
+    }
+    row.updated_at = new Date().toISOString();
+    const { data, error } = await db.from(t).update(row).eq('id', b.id).select('id,title,urgent').single();
+    if (error) return fail('내용을 확인해 주세요');
+    if (row.urgent === true) await alertOnce('urgent:' + data.id, `🚨 긴급으로 바뀐 수정요청: ${String(data.title).slice(0, 80)} (${me.email.split('@')[0]})`);
+    return json({ ok: true });
+  }
+  if (t === 'admin_request_comments' && a === 'insert') {
+    const r = b.row ?? {};
+    const { error } = await db.from(t).insert({ request_id: r.request_id, parent_id: r.parent_id ?? null, body: r.body, author: me.email });
+    return error ? fail('내용을 확인해 주세요') : json({ ok: true });
+  }
+  if (t === 'admin_request_comments' && a === 'update') return fail('댓글은 고칠 수 없어요');
   if (a === 'insert' && t in LIST_TABLES && t !== 'inquiries') {
     const { error } = await db.from(t).insert(b.row); return error ? fail(error.message) : json({ ok: true });
   }

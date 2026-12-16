@@ -14,3 +14,34 @@ create trigger log_user_exit after delete on auth.users for each row execute fun
 -- 크론 daily-rollup 15:12 UTC(=00:12 KST), 버킷 admin-backups(비공개, 정책 없음 = service_role만).
 
 -- 백업 대상 표 목록(관리자 계정·비밀키·푸시 토큰·sid_ 표 제외): admin_backup_tables() — "admin_backup_tables" 로 적용됨(DB 본이 원본).
+
+-- 관리자끼리 쓰는 수정요청·건의 (민 2026-12-16): admin_requests(kind 수정요청/건의, status 접수/진행중/완료/보류, author). RLS만 켜고 정책 없음 = service_role만.
+create table public.admin_requests (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  kind text not null default '수정요청' check (kind in ('수정요청', '건의')),
+  title text not null check (char_length(title) between 1 and 120),
+  body text check (char_length(body) <= 2000),
+  status text not null default '접수' check (status in ('접수', '진행중', '완료', '보류')),
+  author text
+);
+alter table public.admin_requests enable row level security;
+revoke all on public.admin_requests from anon, authenticated;
+
+-- 수정요청 v2 (민 2026-12-16): 상태 접수/진행중/완료/반려/대기, 긴급 표시(urgent), 댓글·답글 표. "admin_requests_v2" 로 적용됨.
+alter table public.admin_requests drop constraint if exists admin_requests_status_check;
+update public.admin_requests set status = '대기' where status = '보류';
+alter table public.admin_requests add constraint admin_requests_status_check check (status in ('접수', '진행중', '완료', '반려', '대기'));
+alter table public.admin_requests add column urgent boolean not null default false;
+create table public.admin_request_comments (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.admin_requests(id) on delete cascade,
+  parent_id uuid references public.admin_request_comments(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 1000),
+  author text,
+  created_at timestamptz not null default now()
+);
+create index admin_request_comments_req on public.admin_request_comments (request_id);
+alter table public.admin_request_comments enable row level security;
+revoke all on public.admin_request_comments from anon, authenticated;

@@ -158,6 +158,35 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 }
 .mobtop{display:none;justify-content:space-between;align-items:center;margin:-8px 0 16px}
 .mobtop .brand{color:var(--ink)}
+
+/* 수정요청 */
+.sel{border:1.5px solid var(--line-2);border-radius:8px;padding:10px 12px;background:#fff}
+.rq{position:relative;border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:14px;background:#fff}
+.rq.closed{background:#fafbfd}
+.rq.hot{border-color:#e5392b;background:#fff4f2;box-shadow:0 0 0 3px rgba(229,57,43,.12)}
+.rq .alarm{margin:-16px -18px 12px;padding:7px 18px;border-radius:14px 14px 0 0;background:repeating-linear-gradient(-45deg,#e5392b 0 14px,#c62d1f 14px 28px);color:#fff;font-size:13px}
+.alarm b::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:8px;animation:blink 1.1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.alarm.big{padding:12px 18px;border-radius:14px;margin-bottom:18px;font-size:15px;background:repeating-linear-gradient(-45deg,#e5392b 0 14px,#c62d1f 14px 28px);color:#fff}
+.rqh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rqh h3{font-size:16px;flex:1 1 220px}
+.rqb{margin:8px 0 0;white-space:pre-wrap;color:var(--ink-2)}.rqm{font-size:13px;margin-top:6px}
+.stepper{list-style:none;display:flex;margin:14px 0 4px;padding:0}
+.stepper li{flex:1;position:relative;text-align:center;font-size:12px;color:var(--ink-3)}
+.stepper li i{display:block;width:16px;height:16px;margin:0 auto 4px;border-radius:50%;background:#fff;border:3px solid var(--line-2);position:relative;z-index:1}
+.stepper li::before{content:"";position:absolute;top:7px;left:-50%;right:50%;border-top:3px solid var(--line-2)}
+.stepper li:first-child::before{display:none}
+.stepper li.done i,.stepper li.now i{border-color:var(--coral)}.stepper li.done i{background:var(--coral)}
+.stepper li.done::before,.stepper li.now::before{border-color:var(--coral)}
+.stepper li.now{color:var(--ink);font-weight:700}
+.rqa{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.sp2{width:10px}
+.btn.urg{background:#fff;color:#c62d1f;border:1.5px solid #e5392b;font-weight:800}.btn.urg:hover{background:#fff1ef}
+.btn.urg.on{background:#e5392b;color:#fff}
+.cms{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line-2)}
+.cmt{margin-bottom:10px}.rep{margin:6px 0 0 18px;padding-left:12px;border-left:3px solid var(--line)}
+.cmh{display:flex;gap:8px;align-items:baseline;font-size:13px}.cmb{white-space:pre-wrap}
+.lnk{border:0;background:none;color:var(--ink-3);cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0;font-size:12px}
+.rbox{display:flex;gap:6px;margin-top:6px}.rbox[hidden]{display:none}.cms[hidden]{display:none}
+.rbox input{flex:1;border:1.5px solid var(--line-2);border-radius:8px;padding:8px 10px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -183,10 +212,11 @@ const IC={
   alert:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   errors:'<path d="M12 3.5 21 19H3z"/><path d="M12 10v4M12 16.8v.2"/>',
   backup:'<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/>',
+  req:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   todo:'<path d="M5 6h2M5 12h2M5 18h2M10 6h9M10 12h9M10 18h9"/>',
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
-const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류 발송건'],['todo','고칠 것'],['cost','비용·API'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류 발송건'],['todo','고칠 것'],['req','수정요청·건의'],['cost','비용·API'],['alert','알림'],['backup','백업'],['acct','관리자']];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
 /* 말풍선 (막대·칸에 마우스를 올리면) */
@@ -259,8 +289,8 @@ function drawNav(){
 const mob=()=>`<div class="mobtop"><div class="brand"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
 const head=(t,s)=>`${mob()}<div class="top"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div></div>`;
 async function show(k){
-  $('main').innerHTML=head(TABS.find(x=>x[0]===k)[1])+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;
-  try{await({dash,users,reviews,screens,errors,todo,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  $('main').innerHTML=head(TABS.find(x=>x[0]===k)[1])+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;
+  try{await({dash,users,reviews,screens,errors,todo,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(TABS.find(x=>x[0]===k)[1],sub)+html};
 
@@ -412,6 +442,69 @@ async function todo(){
   const T=await api('todo');const LV={high:['급해요','rejected'],mid:['살펴봐요','pending'],low:['참고','']};
   put('todo','오류, 낮은 별점 후기, 이용 기록에서 자동으로 모아요',`<div class="pan">${T.items.length?`<div class="tw"><table><tbody>${T.items.map(x=>`<tr><td style="white-space:nowrap"><span class="chip ${LV[x.level][1]}">${LV[x.level][0]}</span></td><td style="white-space:nowrap"><b>${esc(x.kind)}</b></td><td>${esc(x.title)}<div class="mut" style="font-size:13px">${esc(x.detail)}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">지금 고칠 것이 없어요. 오류나 낮은 별점 후기가 생기면 여기에 올라와요.</div>'}
   <p class="mut" style="margin:16px 0 0;font-size:13px">새 버전 목록(GitHub 변경 내역)은 연결 키가 필요해서 아직 넣지 않았어요.</p></div>`);
+}
+
+/* ── 수정요청·건의 (관리자끼리): 접수 → 진행중 → 완료, 대기·반려, 긴급, 댓글·답글 ── */
+const RS=['접수','진행중','완료'];
+async function reqTab(){
+  const [R,C]=await Promise.all([api('list',{table:'admin_requests'}),api('list',{table:'admin_request_comments'})]);
+  const r=R.rows,cm=C.rows.slice().sort((x,y)=>x.created_at<y.created_at?-1:1);
+  const flt=window._rf||'열림';const open=window._ro||(window._ro=new Set());
+  const isOpen=x=>x.status==='접수'||x.status==='진행중';
+  const cnt={열림:r.filter(isOpen).length,대기:r.filter(x=>x.status==='대기').length,완료:r.filter(x=>x.status==='완료').length,반려:r.filter(x=>x.status==='반려').length,전체:r.length};
+  const urg=r.filter(x=>x.urgent&&isOpen(x)).length;
+  let shown=r.filter(x=>flt==='전체'||(flt==='열림'?isOpen(x):x.status===flt));
+  shown.sort((x,y)=>(y.urgent&&isOpen(y)?1:0)-(x.urgent&&isOpen(x)?1:0)||(x.created_at<y.created_at?1:-1));
+  const byReq={};cm.forEach(c=>(byReq[c.request_id]=byReq[c.request_id]||[]).push(c));
+  const cardOf=x=>{
+    const hot=x.urgent&&isOpen(x),cs=byReq[x.id]||[],top=cs.filter(c=>!c.parent_id);
+    const idx=RS.indexOf(x.status);
+    const step=RS.map((t,i)=>`<li class="${idx>=0&&i<idx?'done':''} ${i===idx?'now':''}"><i></i><span>${t}</span></li>`).join('');
+    const side=x.status==='대기'||x.status==='반려'?`<span class="chip ${x.status==='반려'?'rejected':'pending'}">${x.status}</span>`:'';
+    const cc=c=>`<div class="cm"><div class="cmh"><b>${esc((c.author||'').split('@')[0])}</b><span class="mut">${fmtD(c.created_at)}</span>${c.parent_id?'':`<button class="lnk" data-reply="${c.id}">답글</button>`}<button class="lnk" data-cdel="${c.id}">삭제</button></div><div class="cmb">${esc(c.body)}</div></div>`;
+    const thread=top.map(c=>`<div class="cmt">${cc(c)}${cs.filter(y=>y.parent_id===c.id).map(y=>`<div class="rep">${cc(y)}</div>`).join('')}<div class="rbox" id="rb-${c.id}" hidden><input maxlength="1000" placeholder="답글 쓰기" aria-label="답글"><button class="btn p s" data-rsend="${c.id}" data-req="${x.id}">보내기</button></div></div>`).join('');
+    return `<article class="rq ${hot?'hot':''} ${isOpen(x)?'':'closed'}">
+      ${hot?'<div class="alarm" role="status"><b>긴급</b> 바로 확인이 필요해요</div>':''}
+      <div class="rqh"><span class="chip">${esc(x.kind)}</span>${x.urgent&&!hot?'<span class="chip">긴급이었어요</span>':''}${side}<h3>${esc(x.title)}</h3></div>
+      ${x.body?`<p class="rqb">${esc(x.body)}</p>`:''}
+      <div class="mut rqm">${esc((x.author||'').split('@')[0])} · ${fmtD(x.created_at)}${x.updated_at&&x.updated_at!==x.created_at?` · 수정 ${fmtD(x.updated_at)}`:''}</div>
+      <ol class="stepper" aria-label="진행 단계">${step}</ol>
+      <div class="rqa">
+        ${RS.map(t=>`<button class="btn s ${t===x.status?'p':'g'}" data-set="${t}" data-id="${x.id}" ${t===x.status?'aria-pressed="true"':''}>${t}</button>`).join('')}
+        <span class="sp2"></span>
+        <button class="btn s g" data-set="대기" data-id="${x.id}" ${x.status==='대기'?'aria-pressed="true" style="border-color:var(--warn);color:var(--warn)"':''}>대기</button>
+        <button class="btn s g" data-set="반려" data-id="${x.id}" ${x.status==='반려'?'aria-pressed="true" style="border-color:var(--bad);color:var(--bad)"':''}>반려</button>
+        <button class="btn s ${x.urgent?'urg on':'urg'}" data-urg="${x.urgent?0:1}" data-id="${x.id}">${x.urgent?'긴급 해제':'긴급'}</button>
+        <button class="btn s g" data-tg="${x.id}">댓글 ${cs.length}</button>
+        <button class="btn d s" data-rd="${x.id}">삭제</button>
+      </div>
+      <div class="cms" ${open.has(x.id)?'':'hidden'} id="cs-${x.id}">${thread||'<p class="mut" style="margin:0 0 8px">아직 댓글이 없어요.</p>'}
+        <div class="rbox"><input maxlength="1000" id="ci-${x.id}" placeholder="댓글 쓰기" aria-label="댓글"><button class="btn p s" data-csend="${x.id}">등록</button></div></div>
+    </article>`;
+  };
+  put('req','수정을 요청하고, 접수부터 완료까지 함께 따라가요',`<div class="pan"><h2>새로 적기</h2>
+  <div class="row"><select id="rk" aria-label="종류" class="sel"><option>수정요청</option><option>건의</option></select><input id="rt" maxlength="120" placeholder="한 줄 제목 (예: 지도 확대가 버벅여요)" aria-label="제목" style="grid-column:span 2"></div>
+  <label class="fld"><span>자세한 내용 (선택)</span><input id="rb" maxlength="2000" placeholder="어디서 어떻게 되는지, 원하는 모습"></label>
+  <div class="links"><button class="btn p" id="radd">등록하기</button><button class="btn urg" id="radd2">긴급으로 등록</button></div><div id="rm" class="msg err"></div></div>
+  ${urg?`<div class="alarm big" role="status"><b>긴급 ${urg}건</b> 아직 끝나지 않았어요</div>`:''}
+  <div class="pan"><div class="tabs2" style="max-width:520px;margin-top:0;overflow-x:auto">${['열림','대기','완료','반려','전체'].map(f=>`<button data-f="${f}" class="${f===flt?'on':''}">${f} ${cnt[f]}</button>`).join('')}</div>
+  ${shown.length?shown.map(cardOf).join(''):'<div class="empty">여기에 해당하는 요청이 없어요.</div>'}</div>`);
+  const add=async u=>{const t=$('rt').value.trim();if(!t)return $('rm').textContent='제목을 적어 주세요';try{await api('insert',{table:'admin_requests',row:{kind:$('rk').value,title:t,body:$('rb').value.trim()||null,urgent:u}});reqTab()}catch(e){$('rm').textContent=e.message}};
+  $('radd').onclick=()=>add(false);$('radd2').onclick=()=>add(true);
+  $('main').onclick=async e=>{
+    const el=e.target.closest('button');if(!el)return;const d=el.dataset;
+    try{
+      if(d.f){window._rf=d.f;return reqTab()}
+      if(d.set){await api('update',{table:'admin_requests',id:d.id,row:{status:d.set}});return reqTab()}
+      if(d.urg!==undefined){await api('update',{table:'admin_requests',id:d.id,row:{urgent:d.urg==='1'}});return reqTab()}
+      if(d.tg){const b=$('cs-'+d.tg);b.hidden=!b.hidden;b.hidden?open.delete(d.tg):open.add(d.tg);return}
+      if(d.reply){const b=$('rb-'+d.reply);b.hidden=!b.hidden;if(!b.hidden)b.querySelector('input').focus();return}
+      if(d.csend){const i=$('ci-'+d.csend);if(!i.value.trim())return;open.add(d.csend);await api('insert',{table:'admin_request_comments',row:{request_id:d.csend,body:i.value.trim()}});return reqTab()}
+      if(d.rsend){const i=$('rb-'+d.rsend).querySelector('input');if(!i.value.trim())return;open.add(d.req);await api('insert',{table:'admin_request_comments',row:{request_id:d.req,parent_id:d.rsend,body:i.value.trim()}});return reqTab()}
+      if(d.cdel&&confirm('댓글을 삭제할까요?')){await api('delete',{table:'admin_request_comments',id:d.cdel});return reqTab()}
+      if(d.rd&&confirm('요청과 댓글을 모두 삭제할까요?')){await api('delete',{table:'admin_requests',id:d.rd});return reqTab()}
+    }catch(x){alert(x.message)}
+  };
 }
 
 /* ── 비용 ── */
