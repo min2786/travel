@@ -298,12 +298,13 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .am-card{display:flex;flex-direction:column;gap:12px;background:var(--paper);border-radius:var(--r-l);padding:16px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(23,32,58,.18);scroll-margin-top:16px}
 .am-ph-wrap{flex:none;display:flex;justify-content:center;align-items:flex-start;background:var(--sea);border-radius:var(--r-m);padding:10px;overflow:hidden}
 .am-ph-in{width:145px;height:289px}
-.am-ph-wrap{flex-direction:column;align-items:center;gap:14px}
 .am-fold{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 16px;border-radius:99px;border:1.5px solid var(--line-2);background:#fff;color:var(--ink-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .am-fold:hover{border-color:var(--ink);color:var(--ink)}.am-fold i{font-style:normal;font-size:12px}
-.am-card.fold{overflow:hidden;position:relative}
-.am-card.fold::after{content:'';position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(rgba(255,255,255,0),var(--paper));pointer-events:none;border-radius:0 0 var(--r-l) var(--r-l)}
-.am-card.fold .am-ph-wrap{position:relative;z-index:1}
+.am-clip{position:relative}
+.am-card.fold .am-clip{overflow:hidden}
+.am-card.fold .am-clip::after{content:'';position:absolute;left:0;right:0;bottom:0;height:48px;background:linear-gradient(rgba(255,255,255,0),var(--paper));pointer-events:none}
+
+.am-phcol{flex:none;display:flex;flex-direction:column;align-items:center;gap:14px;position:relative;z-index:1}
 .am-ph-in .am-phone{transform:scale(.8631);transform-origin:0 0}
 .am-phone{width:168px;height:336px;border-radius:26px;background:#17203a;padding:7px;position:relative;box-shadow:0 10px 24px -12px rgba(23,32,58,.5)}
 .am-notch{position:absolute;top:10px;left:50%;width:52px;height:12px;margin-left:-26px;border-radius:8px;background:#17203a;z-index:2}
@@ -348,7 +349,7 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
   .am-card{padding:16px}
   .am-bar{margin:-16px -16px 0}
   .am-main{flex-direction:column;align-items:stretch}
-  .am-ph-wrap{align-self:center}
+  .am-phcol{align-self:center}
   .am-ft{flex-direction:column-reverse;align-items:stretch}.am-ft .btn{min-height:44px}
 }
 /* 앱 관리 편집 */
@@ -848,12 +849,13 @@ const OPEN=new Set((()=>{try{return JSON.parse(localStorage.getItem('am-open')||
 const FOLD={has:id=>!OPEN.has(id)};
 function amFoldH(){
   const ref=document.getElementById('am-'+AM[4].id);if(!ref)return;
-  const h5=ref.scrollHeight;
+  const h5=ref.querySelector('.am-clip')?.scrollHeight||0;
   document.querySelectorAll('.am-card').forEach(c=>{
-    if(!c.classList.contains('fold')){c.style.maxHeight='';return}
-    const ph=c.querySelector('.am-ph-wrap');
-    const need=ph?ph.getBoundingClientRect().bottom-c.getBoundingClientRect().top+16:0;
-    c.style.maxHeight=Math.max(h5,need)+'px';
+    const k=c.querySelector('.am-clip');if(!k)return;
+    if(!c.classList.contains('fold')){k.style.maxHeight='';return}
+    const ph=c.querySelector('.am-phcol');
+    const need=ph?ph.getBoundingClientRect().bottom-k.getBoundingClientRect().top+4:0;
+    k.style.maxHeight=Math.max(h5,need)+'px';
   });
 }
 function amFold(id){
@@ -874,8 +876,8 @@ async function apps(){
   if(view==='ver')return amVersions(tabs);
   const pend=new Set(amPend());
   const card=(s,i)=>`<article class="am-card${FOLD.has(s.id)?' fold':''}" id="am-${s.id}"><header class="am-bar"><span class="am-no" aria-label="${i+1}번째 화면">${i+1}</span><h2>${s.name}<small class="am-where">${s.where}</small></h2><span class="chip ${LIVE.has(s.id)?'approved':'pending'}">${LIVE.has(s.id)?'앱 연결됨':'앱 연결 전'}</span></header>
-   <div class="am-main"><div class="am-ph-wrap"><div class="am-ph-in"><div class="am-phone"><div class="am-notch"></div><div class="am-scr">${s.pv(k=>amVal(s.id+'.'+k))}</div></div></div><button type="button" class="am-fold" data-fold="${s.id}" aria-expanded="${!FOLD.has(s.id)}" aria-controls="am-${s.id}">${FOLD.has(s.id)?'펼치기':'접기'}<i aria-hidden="true">${FOLD.has(s.id)?'▾':'▴'}</i></button></div>
-   <div class="am-body"><ul class="am-items">${s.items.map(it=>{const key=s.id+'.'+it.k;return it.t==='ro'?`<li class="ro"><div class="am-l"><b>${it.l} <span class="chip">다음 순서</span></b><small>${it.d}</small></div></li>`:`<li data-key="${key}" class="${pend.has(key)?'chg':''}"><div class="am-l"><b>${it.l}<em class="am-dot" title="게시 전 변경">게시 전</em></b><small>${it.d}</small></div><div class="am-ctl">${amCtl(key)}</div></li>`}).join('')}</ul></div></div></article>`;
+   <div class="am-clip"><div class="am-main"><div class="am-phcol"><div class="am-ph-wrap"><div class="am-ph-in"><div class="am-phone"><div class="am-notch"></div><div class="am-scr">${s.pv(k=>amVal(s.id+'.'+k))}</div></div></div></div><button type="button" class="am-fold" data-fold="${s.id}" aria-expanded="${!FOLD.has(s.id)}" aria-controls="am-${s.id}">${FOLD.has(s.id)?'펼치기':'접기'}<i aria-hidden="true">${FOLD.has(s.id)?'▾':'▴'}</i></button></div>
+   <div class="am-body"><ul class="am-items">${s.items.map(it=>{const key=s.id+'.'+it.k;return it.t==='ro'?`<li class="ro"><div class="am-l"><b>${it.l} <span class="chip">다음 순서</span></b><small>${it.d}</small></div></li>`:`<li data-key="${key}" class="${pend.has(key)?'chg':''}"><div class="am-l"><b>${it.l}<em class="am-dot" title="게시 전 변경">게시 전</em></b><small>${it.d}</small></div><div class="am-ctl">${amCtl(key)}</div></li>`}).join('')}</ul></div></div></div></article>`;
   put('apps','앱 화면별로 바꿀 수 있는 것을 모았어요. 고치면 자동으로 저장되고, 업데이트 게시를 눌러야 게시본이 돼요.',
    `${tabs}<div class="am-note">'앱 연결됨' 화면(${esc(liveNames())})은 게시하면 사용자가 앱을 열 때 받아요. '앱 연결 전' 화면은 저장·게시만 되고 앱은 아직 안 읽어요.${AMS.last?` 지금 게시본은 <b>버전 ${AMS.last.version}</b>이에요.`:' 아직 게시한 적이 없어요.'}</div>
     <div class="am-jumpw"><nav class="am-jump" aria-label="앱 화면으로 이동">${AM.map((s,i)=>`<a href="#am-${s.id}"><i>${i+1}</i>${s.name}</a>`).join('')}</nav><div class="tabs2 am-lang" aria-label="미리보기 언어">${LANGS.slice().sort((a,b)=>a.k==='ko'?-1:b.k==='ko'?1:0).map(L=>`<button data-pvl="${L.k}" class="${PVL===L.k?'on':''}">${L.pv}</button>`).join('')}</div></div>
