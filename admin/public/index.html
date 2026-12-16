@@ -196,7 +196,18 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .chip.s-진행중{background:#fff3c4;color:#7a5b00}.chip.s-완료{background:#e6f5ef;color:var(--good)}.chip.s-대기{background:#eceef1;color:#5b6370}.chip.s-접수{background:#e8eaf2;color:#17203a}
 .btn.sb[aria-pressed=true]{color:#fff;border-color:transparent}
 .btn.sb.t-진행중[aria-pressed=true]{background:#f5c518;color:#3b2c00}.btn.sb.t-완료[aria-pressed=true]{background:#12805c}.btn.sb.t-대기[aria-pressed=true]{background:#8a919c}.btn.sb.t-접수[aria-pressed=true]{background:#17203a}
-.rqa{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.sp2{width:10px}
+.rqg{display:flex;gap:14px;align-items:flex-start}
+.rqi{flex:none;width:52px;height:52px;border-radius:14px;background:#e7f0ff;color:#2b6fe0;display:grid;place-items:center}
+.rq[data-s=완료] .rqi{background:#e6f5ef;color:#12805c}.rq[data-s=진행중] .rqi{background:#fff3c4;color:#8a6a00}.rq[data-s=대기] .rqi{background:#eceef1;color:#5b6370}.rq[data-s=반려] .rqi{background:#fde8e5;color:#c62d1f}
+.rqc{flex:1;min-width:0;border-left:1.5px solid var(--line);padding-left:14px}
+.rqh h3{flex:1 1 200px;margin:0}.rqh .rqm{margin:0 0 0 auto;white-space:nowrap;font-size:13px}
+.rqr{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:10px}
+.rqr .stepper{margin:0;flex:0 0 300px}
+.vl{width:1.5px;align-self:stretch;min-height:28px;background:var(--line)}
+.rqa{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btn.ic{padding:6px 9px;border-radius:99px}.rqa .btn{border-radius:99px}
+.btn.sb.t-반려[aria-pressed=true]{background:#c62d1f}
+@media(max-width:720px){.rqi{display:none}.rqc{border:0;padding:0}.rqr .stepper{flex:1 1 100%}.rqr>.vl{display:none}}
 .btn.urg{background:#fff;color:#c62d1f;border:1.5px solid #e5392b;font-weight:800}.btn.urg:hover{background:#fff1ef}
 .btn.urg.on{background:#e5392b;color:#fff}
 .cms{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line-2)}
@@ -496,17 +507,18 @@ async function reqTab(){
     const thread=top.map(c=>`<div class="cmt">${cc(c)}${cs.filter(y=>y.parent_id===c.id).map(y=>`<div class="rep">${cc(y)}</div>`).join('')}<div class="rbox" id="rb-${c.id}" hidden><input maxlength="1000" placeholder="답글 쓰기" aria-label="답글"><button class="btn p s" data-rsend="${c.id}" data-req="${x.id}">보내기</button></div></div>`).join('');
     return `<article data-s="${x.status}" class="rq ${hot?'hot':''} ${isOpen(x)?'':'closed'}">
       ${hot?'<div class="alarm" role="status"><b>긴급</b> 바로 확인이 필요해요</div>':''}
-      <div class="rqh"><span class="chip">${esc(x.kind)}</span>${x.urgent&&!hot?'<span class="chip">긴급이었어요</span>':''}${side}<h3>${esc(x.title)}</h3><span class="mut rqm" style="margin:0 0 0 auto;white-space:nowrap">${esc((x.author||'').split('@')[0])} · ${fmtD(x.created_at)}</span></div>
-      <ol class="stepper" aria-label="진행 단계">${step}</ol>
-      <div class="rqa">
-        ${RS.map(t=>`<button class="btn s sb t-${t} ${t===x.status?'p':'g'}" data-set="${t}" data-id="${x.id}" ${t===x.status?'aria-pressed="true"':''}>${t}</button>`).join('')}
-        <span class="sp2"></span>
-        <button class="btn s g sb t-대기" data-set="대기" data-id="${x.id}" ${x.status==='대기'?'aria-pressed="true"':''}>대기</button>
-        <button class="btn s g" data-set="반려" data-id="${x.id}" ${x.status==='반려'?'aria-pressed="true" style="border-color:var(--bad);color:var(--bad)"':''}>반려</button>
-        <button class="btn s ${x.urgent?'urg on':'urg'}" data-urg="${x.urgent?0:1}" data-id="${x.id}">${x.urgent?'긴급 해제':'긴급'}</button>
-        <button class="btn s g" data-tg="${x.id}">댓글 ${cs.length}</button>
-        <button class="btn d s" data-rd="${x.id}">삭제</button>
-      </div>
+      <div class="rqg"><div class="rqi" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9l4 4v4"/><path d="M5 4v16h7"/><path d="M8 9h5M8 13h3"/><path d="M14 20l1-3 6-6 2 2-6 6z" fill="currentColor" stroke="none" opacity=".9"/></svg></div>
+      <div class="rqc">
+        <div class="rqh"><span class="chip">${esc(x.kind)}</span>${x.urgent&&!hot?'<span class="chip">긴급이었어요</span>':''}<h3>${esc(x.title)}</h3><span class="mut rqm">${esc((x.author||'').split('@')[0])} · ${fmtD(x.created_at)}</span></div>
+        <div class="rqr"><ol class="stepper" aria-label="진행 단계">${step}</ol><span class="vl"></span>
+        <div class="rqa">
+          ${[...RS,'대기','반려'].map(t=>`<button class="btn s sb t-${t} g" data-set="${t}" data-id="${x.id}" ${t===x.status?'aria-pressed="true"':''}>${t}</button>`).join('')}
+          <button class="btn s ${x.urgent?'urg on':'urg'}" data-urg="${x.urgent?0:1}" data-id="${x.id}">${x.urgent?'긴급 해제':'긴급'}</button>
+          <span class="vl"></span>
+          <button class="btn s g" data-tg="${x.id}">💬 댓글 ${cs.length}</button>
+          <button class="btn d s ic" data-rd="${x.id}" aria-label="삭제" title="삭제"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+        </div></div>
+      </div></div>
       <div class="cms" ${open.has(x.id)?'':'hidden'} id="cs-${x.id}">${thread||'<p class="mut" style="margin:0 0 8px">아직 댓글이 없어요.</p>'}
         <div class="rbox"><input maxlength="1000" id="ci-${x.id}" placeholder="댓글 쓰기" aria-label="댓글"><button class="btn p s" data-csend="${x.id}">등록</button></div></div>
     </article>`;
