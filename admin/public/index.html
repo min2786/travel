@@ -286,6 +286,9 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .rbox input{flex:1;border:1.5px solid var(--line-2);border-radius:8px;padding:8px 10px}
 /* 앱 관리 */
 .am-note.am-bad{background:#fdecea;border-color:#f3b8ae;color:#7a1f12}.am-bad ul{margin:6px 0 0;padding-left:18px}
+.am-alert{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;background:#fdecea;border:1.5px solid #f3b8ae;color:#7a1f12;border-radius:var(--r-m);padding:14px 16px;margin-bottom:14px}
+.am-alert>div{flex:1;min-width:240px}.am-alert b{display:block;font-size:15px;margin-bottom:4px}.am-alert p{margin:0;font-size:13px;line-height:1.5}
+.am-alert .am-abtn{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .am-note{background:var(--coral-wash);color:#9a3324;border-radius:var(--r-m);padding:12px 16px;margin-bottom:14px;font-size:14px}
 .am-jump{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}.am-jump::-webkit-scrollbar{display:none}
 .am-jump a{flex:none;padding:8px 14px;border-radius:99px;background:var(--paper);border:1.5px solid var(--line);color:var(--ink-2);text-decoration:none;font-size:13px;font-weight:600}
@@ -525,12 +528,12 @@ function start(){
   labelTables();
   $('out').onclick=()=>logout();
   $('main').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;e.stopPropagation();e.preventDefault();if(b.dataset.g!==subKey(tab))goSub(b.dataset.g)},true);
-  drawNav();show(tab);ustat();rqCount();supCount();setInterval(()=>{ustat();rqCount();supCount()},300000);
+  drawNav();show(tab);ustat();rqCount();supCount();amAlertCheck();setInterval(()=>{ustat();rqCount();supCount();amAlertCheck()},300000);
   api('accounts').then(j=>{pend=j.rows.filter(x=>x.status==='pending').length;drawNav()}).catch(()=>{});
 }
 function drawNav(){
   const T0=top_(tab);
-  $('nav').innerHTML=NAV().map(([k,l])=>`<button class="nv ${k===T0?'on':''}" data-k="${k}" ${k===T0?'aria-current="page"':''}>${ico(k)}<span>${l}</span>${k==='set'&&pend?`<i class="bd">${pend}</i>`:''}${k==='support'&&supNew?`<i class="bd">${supNew}</i>`:''}</button>`).join('');
+  $('nav').innerHTML=NAV().map(([k,l])=>`<button class="nv ${k===T0?'on':''}" data-k="${k}" ${k===T0?'aria-current="page"':''}>${ico(k)}<span>${l}</span>${k==='set'&&pend?`<i class="bd">${pend}</i>`:''}${k==='support'&&supNew?`<i class="bd">${supNew}</i>`:''}${k==='apps'&&amBad?'<i class="bd" title="게시 후 문제가 있어요">!</i>':''}</button>`).join('');
   $('nav').onclick=e=>{let k=e.target.closest('button')?.dataset.k;if(k){k=ENTRY[k]||k;tab=k;drawNav();show(k);scrollTo(0,0)}};
   drawMob();drawRq();
 }
@@ -548,7 +551,7 @@ function drawMob(){
   const m=$('mnav'),g=$('mgrid');if(!m)return;
   const bd=k=>k==='set'&&pend?`<i class="bd">${pend}</i>`:k==='support'&&supNew?`<i class="bd">${supNew}</i>`:'';
   const T0=top_(tab),inMain=MAIN4.includes(T0),cur=TABS.find(x=>x[0]===T0);
-  m.innerHTML=MAIN4.map(k=>{const l=TABS.find(x=>x[0]===k)[1];return `<button data-k="${k}" class="${k===T0?'on':''}" ${k===T0?'aria-current="page"':''}>${ico(k)}<span>${SHORT[k]||l}</span></button>`}).join('')
+  m.innerHTML=MAIN4.map(k=>{const l=TABS.find(x=>x[0]===k)[1];return `<button data-k="${k}" class="${k===T0?'on':''}" ${k===T0?'aria-current="page"':''}>${ico(k)}<span>${SHORT[k]||l}</span>${k==='apps'&&amBad?'<i class="bd">!</i>':''}</button>`}).join('')
     +`<button data-all="1" class="${inMain?'':'on'}" aria-haspopup="dialog">${inMain?IC_ALL:ico(T0)}<span>${inMain?'전체':(SHORT[T0]||cur[1])}</span>${pend&&!MAIN4.includes('set')?`<i class="bd">${pend}</i>`:''}</button>`;
   g.innerHTML=NAV().map(([k,l])=>`<button data-k="${k}" class="${k===T0?'on':''}">${ico(k)}<span>${l}</span>${bd(k)}</button>`).join('');
   const go=k=>{closeSheet();if(k===T0)return scrollTo(0,0);k=ENTRY[k]||k;tab=k;drawNav();show(k);scrollTo(0,0)};
@@ -953,10 +956,38 @@ function amFold(id){
   if(!f)return;const r=c.getBoundingClientRect();if(r.top<0)c.scrollIntoView({block:'start'});
 }
 addEventListener('resize',()=>{if(document.querySelector('.am-card.fold'))amFoldH()});
+/* ── 게시 후 문제 알림: 지금 게시본을 받은 앱에서 검사 실패나 되돌림이 생기면 앱 관리 위에 빨간 알림 + 이전 게시본으로 되돌리기.
+   (받기 실패는 인터넷 문제일 때가 많아 알림에서 빼요.) 확인했어요를 누르면 같은 숫자에서는 다시 안 떠요. ── */
+let amBad=null;
+async function amAlertCheck(){
+  try{
+    const [fs,cur]=await Promise.all([api('app_cfg_fetch_stats'),AMS.last?Promise.resolve({last:AMS.last}):api('app_cfg_get')]);
+    const V=cur.last?.version,r=V&&(fs.rows||[]).find(x=>x.version===V);
+    const bad=r?r.invalid+r.reverted:0;let seen='';try{seen=localStorage.getItem('am-alert-ok')||''}catch{}
+    const next=bad&&seen!==`${V}:${bad}`?{v:V,bad,inv:r.invalid,rev:r.reverted,ok:r.applied,why:r.last_fail||''}:null;
+    const changed=JSON.stringify(next)!==JSON.stringify(amBad);amBad=next;
+    if(changed){drawNav();const a=$('amalert');if(a)a.outerHTML=amAlertHtml()||'<div id="amalert"></div>'}
+  }catch{}
+}
+function amAlertHtml(){
+  if(!amBad)return '<div id="amalert"></div>';const b=amBad;
+  return `<div class="am-alert" id="amalert" role="alert"><div><b>버전 ${b.v} 게시 후 앱에서 문제가 생겼어요</b>
+   <p>${b.inv?`앱이 값이 이상해서 안 쓴 기기 ${b.inv}대`:''}${b.inv&&b.rev?' · ':''}${b.rev?`화면이 깨져서 이전 게시본으로 돌아간 기기 ${b.rev}대`:''} · 잘 받은 기기 ${b.ok}대${b.why?`<br>마지막 이유: ${esc(b.why)}`:''}</p>
+   <p>문제가 된 기기는 이미 이전 값을 쓰고 있어요. 다른 사용자도 안전하게 하려면 이전 게시본으로 되돌리고 값을 고쳐서 다시 게시해 주세요.</p></div>
+   <div class="am-abtn">${b.v>1?`<button class="btn d" data-amrb="${b.v-1}">버전 ${b.v-1} 값으로 되돌리기</button>`:''}<button class="btn g" data-amver="1">버전 기록 보기</button><button class="btn g" data-amok="1">확인했어요</button></div></div>`;
+}
+addEventListener('click',async e=>{
+  const ok=e.target.closest('[data-amok]');if(ok&&amBad){try{localStorage.setItem('am-alert-ok',`${amBad.v}:${amBad.bad}`)}catch{}amBad=null;drawNav();const a=$('amalert');if(a)a.outerHTML='<div id="amalert"></div>';return}
+  const vv=e.target.closest('[data-amver]');if(vv){window._amv='ver';tab='apps';drawNav();show('apps');scrollTo(0,0);return}
+  const rb=e.target.closest('[data-amrb]');if(!rb)return;const to=+rb.dataset.amrb;const pn=amPend().length+AMS.dirty.size;
+  const m=amModal(`<h2>버전 ${to} 값으로 되돌릴까요?</h2><p>버전 ${to}의 값으로 새 버전을 만들어 바로 게시해요. 사용자 앱은 다음에 열 때 받아요. 지금까지의 기록은 지워지지 않아요.</p>${pn?`<div class="am-note">게시하지 않은 변경 ${pn}곳은 버려지고, 임시본도 되돌린 값으로 바뀌어요.</div>`:''}<div class="am-mbtn"><span style="flex:1"></span><button class="btn g" id="amC" autofocus>취소</button><button class="btn d" id="amR">되돌리기</button></div><div class="msg err" id="amErr" role="alert"></div>`);
+  m.querySelector('#amC').onclick=closeAmModal;
+  m.querySelector('#amR').onclick=async ev=>{ev.target.disabled=true;try{const j=await api('app_cfg_rollback',{to});AMS.local={};AMS.dirty.clear();amBackup();closeAmModal();amBad=null;toastAm(`버전 ${to}의 값으로 버전 ${j.version}을 게시했어요`);drawNav();if(top_(tab)==='apps')apps()}catch(err){$('amErr').textContent=err.message;ev.target.disabled=false}};
+});
 async function apps(){
   const view=window._amv==='ver'?'ver':'scr';
   if(!$('amdock')){const d=document.createElement('div');d.id='amdock';d.className='am-dock';document.body.appendChild(d)}
-  await amLoad();
+  await amLoad();amAlertCheck();
   const tabs='';
   if(view==='ver')return amVersions(tabs);
   const pend=new Set(amPend());
@@ -964,7 +995,7 @@ async function apps(){
    <div class="am-clip"><div class="am-main"><div class="am-phcol"><div class="am-ph-wrap"><div class="am-ph-in"><div class="am-phone"><div class="am-notch"></div><div class="am-scr">${s.pv(k=>amVal(s.id+'.'+k))}</div></div></div></div><button type="button" class="am-fold" data-fold="${s.id}" aria-expanded="${!FOLD.has(s.id)}" aria-controls="am-${s.id}">${FOLD.has(s.id)?'펼치기':'접기'}<i aria-hidden="true">${FOLD.has(s.id)?'▾':'▴'}</i></button></div>
    <div class="am-body"><ul class="am-items">${s.items.map(it=>{const key=s.id+'.'+it.k;return it.t==='ro'?`<li class="ro"><div class="am-l"><b>${it.l} <span class="chip">다음 순서</span></b><small>${it.d}</small></div></li>`:`<li data-key="${key}" class="${pend.has(key)?'chg':''}"><div class="am-l"><b>${it.l}<em class="am-dot" title="게시본과 달라요. 업데이트 게시를 누르면 앱에 반영돼요">변경됨</em></b><small>${it.d}</small></div><div class="am-ctl">${amCtl(key)}</div></li>`}).join('')}</ul></div></div></div></article>`;
   put('apps','앱 화면별로 바꿀 수 있는 것을 모았어요. 고치면 자동으로 저장되고, 업데이트 게시를 눌러야 게시본이 돼요.',
-   `${tabs}<div class="am-note">'앱 연결됨' 화면(${esc(liveNames())})은 게시하면 사용자가 앱을 열 때 받아요. '앱 연결 전' 화면은 저장·게시만 되고 앱은 아직 안 읽어요.${AMS.last?` 지금 게시본은 <b>버전 ${AMS.last.version}</b>이에요.`:' 아직 게시한 적이 없어요.'}</div>
+   `${tabs}${amAlertHtml()}<div class="am-note">'앱 연결됨' 화면(${esc(liveNames())})은 게시하면 사용자가 앱을 열 때 받아요. '앱 연결 전' 화면은 저장·게시만 되고 앱은 아직 안 읽어요.${AMS.last?` 지금 게시본은 <b>버전 ${AMS.last.version}</b>이에요.`:' 아직 게시한 적이 없어요.'}</div>
     <div class="am-jumpw"><nav class="am-jump" aria-label="앱 화면으로 이동">${AM.map((s,i)=>`<a href="#am-${s.id}"><i>${i+1}</i>${s.name}<b class="am-jc" hidden></b></a>`).join('')}</nav><div class="tabs2 am-lang" aria-label="미리보기 언어">${LANGS.slice().sort((a,b)=>a.k==='ko'?-1:b.k==='ko'?1:0).map(L=>`<button data-pvl="${L.k}" class="${PVL===L.k?'on':''}">${L.pv}</button>`).join('')}</div></div>
     <div class="am-grid">${AM.map(card).join('')}</div>`);
   amDock();
@@ -993,7 +1024,7 @@ async function amVersions(tabs){
   const R=h.releases||[],L=h.log||[],ver=amVal('global.version');
   const dp=n=>{const x=dep[n];return !dep.connected?'<span class="mut">Cloudflare 토큰을 유지관리 탭에 넣으면 보여요</span>':x?.at?`${fmtAt(x.at)}${x.message?` · ${esc(x.message)}`:''}`:`<span class="mut">확인 못 함${x?.error?` · ${esc(x.error)}`:''}</span>`};
   put('apps','게시한 버전과 바뀐 기록을 모아 봐요. 예전 버전으로 되돌릴 수 있어요.',
-   `${tabs}<div class="grid2">
+   `${tabs}${amAlertHtml()}<div class="grid2">
     <div class="pan"><h2>지금 상태</h2><dl class="am-kv">
      <dt>게시본</dt><dd>${R[0]?`<b>버전 ${R[0].version}</b> · ${fmtAt(R[0].published_at)} · ${esc(R[0].published_by.split('@')[0])}`:'아직 게시한 적이 없어요'}</dd>
      <dt>앱 연결</dt><dd>${LIVE.size?`${LIVE.size}개 화면 연결됨 <span class="mut">· ${esc(liveNames())}</span>`:'연결 전 (앱은 아직 게시본을 읽지 않아요)'}</dd>
