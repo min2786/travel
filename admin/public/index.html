@@ -259,6 +259,54 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .lnk{border:0;background:none;color:var(--ink-3);cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0;font-size:12px}
 .rbox{display:flex;gap:6px;margin-top:6px}.rbox[hidden]{display:none}.cms[hidden]{display:none}
 .rbox input{flex:1;border:1.5px solid var(--line-2);border-radius:8px;padding:8px 10px}
+/* 앱 관리 */
+.am-note{background:var(--coral-wash);color:#9a3324;border-radius:var(--r-m);padding:12px 16px;margin-bottom:14px;font-size:14px}
+.am-jump{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}.am-jump::-webkit-scrollbar{display:none}
+.am-jump a{flex:none;padding:8px 14px;border-radius:99px;background:var(--paper);border:1.5px solid var(--line);color:var(--ink-2);text-decoration:none;font-size:13px;font-weight:600}
+.am-jump a:hover{border-color:var(--coral);color:var(--ink)}
+.am-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:18px}
+.am-card{display:flex;gap:18px;background:var(--paper);border-radius:var(--r-l);padding:18px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(23,32,58,.18);scroll-margin-top:16px}
+.am-ph-wrap{flex:none}
+.am-phone{width:168px;height:336px;border-radius:26px;background:#17203a;padding:7px;position:relative;box-shadow:0 10px 24px -12px rgba(23,32,58,.5)}
+.am-notch{position:absolute;top:10px;left:50%;width:52px;height:12px;margin-left:-26px;border-radius:8px;background:#17203a;z-index:2}
+.am-scr{height:100%;border-radius:20px;background:#fffaf6;overflow:hidden;padding:26px 11px 10px;display:flex;flex-direction:column;gap:6px;font-size:9px;line-height:1.35;color:#102F5A}
+.pv-t{font-size:12px;font-weight:800;letter-spacing:-.02em}.pv-s{color:#6b7389;font-size:8.5px}
+.pv-logo{font-size:17px;font-weight:800;text-align:center;margin-top:30px}.pv-logo i{font-style:normal;color:#FC573F}
+.pv-gap{flex:1}
+.pv-btn{background:#FC573F;color:#fff;border-radius:9px;text-align:center;padding:7px;font-weight:700}.pv-btn.o{background:#fff;color:#102F5A;border:1px solid #e3e6ee}
+.pv-link{text-align:center;color:#6b7389;text-decoration:underline;padding:4px}
+.pv-city{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #f0e4dc;border-radius:9px;padding:7px 8px}.pv-city i{width:26px;height:16px;border-radius:5px;background:linear-gradient(135deg,#FC573F,#ffd0bf)}
+.pv-city.soon{opacity:.5}.pv-city em{font-style:normal;color:#6b7389}
+.pv-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}.pv-cal i{aspect-ratio:1;border-radius:50%;background:#f1ece8}.pv-cal i.on{background:#FC573F}.pv-cal i.mid{background:#ffd9cf}
+.pv-card{background:#fff;border:1px solid #f0e4dc;border-radius:9px;padding:7px 8px}
+.pv-chips{display:flex;flex-wrap:wrap;gap:4px}.pv-chips span{border:1px solid #e3e6ee;border-radius:99px;padding:3px 7px;background:#fff}.pv-chips span.on{background:#102F5A;color:#fff;border-color:#102F5A}
+.pv-sq{display:grid;grid-template-columns:1fr 1fr;gap:4px}.pv-sq span{background:#fff;border:1px solid #e3e6ee;border-radius:7px;padding:6px;text-align:center}.pv-sq .w{grid-column:1/-1}
+.pv-stack{position:relative;height:120px;margin:8px 0}.pv-stack i{position:absolute;left:8%;right:8%;height:90px;border-radius:12px;background:#fff;border:1px solid #f0e4dc;box-shadow:0 4px 10px rgba(16,47,90,.08)}.pv-stack i:nth-child(1){top:24px;transform:scale(.9)}.pv-stack i:nth-child(2){top:12px;transform:scale(.95)}.pv-stack i:nth-child(3){top:0;background:linear-gradient(160deg,#fff,#ffe9e2)}
+.pv-empty{font-size:34px;text-align:center;margin-top:34px}
+.pv-banner{background:#102F5A;color:#fff;border-radius:8px;padding:6px 8px;margin-bottom:14px}
+.am-body{flex:1;min-width:0;display:flex;flex-direction:column}
+.am-hd{display:flex;align-items:center;gap:8px}.am-hd h2{font-size:17px;margin:0;flex:1}
+.am-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;flex:1}
+.am-items li{display:flex;flex-direction:column;gap:6px;padding-bottom:12px;border-bottom:1px solid var(--line)}.am-items li:last-child{border:0;padding-bottom:0}
+.am-l b{display:block;font-size:14px}.am-l small{display:block;color:var(--ink-3);font-size:12.5px;line-height:1.45}
+.am-in{width:100%;border:1.5px solid var(--line-2);border-radius:var(--r-s);padding:8px 10px;background:#fff;font:inherit;font-size:13.5px}
+.am-in:disabled,.am-sw input:disabled+span,.am-up input:disabled+span{opacity:.75}
+.am-row{display:flex;gap:8px;align-items:center}.am-row .am-in{flex:1}
+.am-sw{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.am-tags{display:flex;flex-wrap:wrap;gap:6px}
+.am-tag{border:1.5px solid var(--line);border-radius:99px;padding:4px 11px;font-size:13px;background:#fff}.am-tag.add{color:var(--ink-3);border-style:dashed}
+.am-cities{display:flex;flex-direction:column;gap:8px}
+.am-city{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:var(--r-m);padding:8px 10px}.am-city>div{flex:1;min-width:0}.am-city small{display:block;color:var(--ink-3);font-size:12px}
+.am-ph{flex:none;width:44px;height:44px;border-radius:10px;border:1.5px dashed var(--line-2);display:grid;place-items:center;font-size:11px;color:var(--ink-3)}
+.am-up{display:inline-flex}.am-up input{display:none}.am-up span{border:1.5px dashed var(--line-2);border-radius:var(--r-s);padding:8px 14px;font-size:13px;color:var(--ink-2)}
+.am-ft{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;font-size:12.5px}
+.am-ft .btn:disabled{opacity:.45;cursor:not-allowed}
+@media (max-width:720px){
+  .am-grid{grid-template-columns:1fr}
+  .am-card{flex-direction:column;align-items:stretch;padding:16px}
+  .am-ph-wrap{align-self:center}
+  .am-ft{flex-direction:column-reverse;align-items:stretch}.am-ft .btn{min-height:44px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -285,10 +333,11 @@ const IC={
   errors:'<path d="M12 3.5 21 19H3z"/><path d="M12 10v4M12 16.8v.2"/>',
   backup:'<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/>',
   req:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  apps:'<rect x="3" y="4" width="8" height="16" rx="2"/><path d="M14 6h7M14 10h7M14 14h5M14 18h7"/>',
   todo:'<path d="M5 6h2M5 12h2M5 18h2M10 6h9M10 12h9M10 18h9"/>',
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
-const TABS=[['dash','현황'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','현황'],['apps','앱 관리'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['alert','알림'],['backup','백업'],['acct','관리자']];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
 /* 말풍선 (막대·칸에 마우스를 올리면) */
@@ -394,9 +443,96 @@ const mob=()=>`<div class="mobtop"><div class="brand"><b>ミチクサ<i>韓国</
 const head=(t,s)=>`${mob()}<div class="top"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div></div>`;
 async function show(k){
   $('main').innerHTML=head(TABS.find(x=>x[0]===k)[1])+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
-  try{await({dash,users,reviews,screens,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  try{await({dash,apps,users,reviews,screens,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(TABS.find(x=>x[0]===k)[1],sub)+html};
+
+/* ── 앱 관리: 앱 화면별 미리보기 + 고칠 수 있는 항목 ──
+   지금은 모두 '준비 중'(보기만). 앱이 서버에서 받아 오게 연결한 항목부터 저장을 켜요. */
+const PV={
+  t:(s)=>`<div class="pv-t">${s}</div>`, s:(s)=>`<div class="pv-s">${s}</div>`,
+  btn:(s,o)=>`<div class="pv-btn${o?' o':''}">${s}</div>`,
+  chips:(a,on)=>`<div class="pv-chips">${a.map((x,i)=>`<span class="${i===on?'on':''}">${x}</span>`).join('')}</div>`,
+};
+const AM=[
+ {id:'login',name:'첫 화면 · 로그인',where:'앱을 처음 열 때',pv:`<div class="pv-logo">ミチクサ<i>韓国</i></div>${PV.s('로그인하고 일정 저장부터 공유까지 모두 써 보세요.')}<div class="pv-gap"></div>${PV.btn('LINE으로 계속하기')}${PV.btn('Google로 계속하기',1)}${PV.btn('메일로 계속하기',1)}<div class="pv-link">로그인 없이 둘러보기</div>`,
+  items:[
+   {l:'로그인 안내 문구',d:'로고 아래에 나오는 한 줄이에요. 일본어·한국어·영어를 따로 써요.',t:'text',v:'로그인하고 일정 저장부터 공유까지 모두 써 보세요.'},
+   {l:'첫 화면 공지',d:'점검·이벤트 같은 알림을 로그인 버튼 위에 띄워요. 켜고 끌 수 있어요.',t:'notice'},
+   {l:'로그인 방법 숨기기',d:'LINE·Google·메일 버튼 가운데 잠시 막을 것을 골라요.',t:'toggles',v:['LINE','Google','Apple','메일']},
+  ]},
+ {id:'region',name:'도시 고르기',where:'1단계 · 어디로 여행 가세요?',pv:`${PV.t('어디로 여행 가세요?')}${PV.s('여러 곳을 고르면 고른 순서대로 이어서 일정을 짜요.')}${['서울','대구','경주','부산'].map(x=>`<div class="pv-city"><b>${x}</b><i></i></div>`).join('')}<div class="pv-city soon"><b>대전</b><em>곧 추가돼요</em></div>`,
+  items:[
+   {l:'도시 카드',d:'도시를 추가하거나 숨기고, 순서·설명·대표 사진·"곧 추가" 표시를 바꿔요.',t:'cities',v:[['서울','경복궁 · 명동 · 성수동'],['대구','동성로 · 서문시장 · 김광석길'],['경주','불국사 · 첨성대 · 황리단길'],['부산','해운대 · 감천마을 · 자갈치'],['대전','성심당 · 엑스포 · 유성온천','곧 추가']]},
+   {l:'제목·설명 문구',d:'화면 위 제목과 설명이에요.',t:'text',v:'어디로 여행 가세요?'},
+  ]},
+ {id:'dates',name:'날짜 고르기',where:'2단계 · 언제 가세요?',pv:`${PV.t('언제 가세요?')}${PV.s('도착하는 날과 떠나는 날을 눌러 주세요.')}<div class="pv-cal">${Array.from({length:28},(_,i)=>`<i class="${i===10||i===12?'on':i===11?'mid':''}"></i>`).join('')}</div>`,
+  items:[
+   {l:'제목·설명 문구',d:'화면 위 제목과 설명이에요.',t:'text',v:'언제 가세요?'},
+  ]},
+ {id:'flight',name:'비행기',where:'3단계 · 비행기를 알려 주세요',pv:`${PV.t('비행기를 알려 주세요')}<div class="pv-card">📷 사진·e티켓으로 채우기</div><div class="pv-card"><b>도착</b> 대구(TAE) 10:40</div><div class="pv-card"><b>출국</b> 대구(TAE) 18:20</div>`,
+  items:[
+   {l:'한국 공항 목록',d:'도착·출국 공항으로 고를 수 있는 곳이에요.',t:'list',v:['대구','인천','김해','김포']},
+   {l:'일본 출발 도시',d:'출발지로 고를 수 있는 일본 도시예요.',t:'list',v:['도쿄','오사카','후쿠오카','나고야','…']},
+   {l:'공항 시간 여유',d:'도착 후 시내까지, 출국 전 공항 도착까지 잡아 두는 시간이에요.',t:'nums',v:[['도착 후','105분'],['출국 전','120분']]},
+  ]},
+ {id:'stay',name:'숙소와 꼭 지킬 일정',where:'4단계',pv:`${PV.t('숙소와 꼭 지킬 일정')}<div class="pv-card">🏨 숙소 이름</div>${PV.chips(['14:00','15:00','16:00','직접'],1)}${PV.chips(['10:00','11:00','12:00','직접'],1)}<div class="pv-card">＋ 꼭 지킬 일정</div>`,
+  items:[
+   {l:'체크인 시간 후보',d:'체크인 버튼으로 보여 줄 시간이에요.',t:'list',v:['14:00','15:00','16:00']},
+   {l:'체크아웃 시간 후보',d:'체크아웃 버튼으로 보여 줄 시간이에요.',t:'list',v:['10:00','11:00','12:00']},
+   {l:'머무는 시간 버튼',d:'꼭 지킬 일정에서 시간을 늘리는 버튼이에요.',t:'list',v:['+10분','+30분','+1시간']},
+  ]},
+ {id:'taste',name:'취향 고르기',where:'여행 스타일 묻기',pv:`${PV.t('여행에 가장 기대되는 것')}${PV.chips(['관광 명소','먹거리','쇼핑','현지 분위기'],1)}${PV.t('못 먹는 음식')}<div class="pv-sq">${['해산물','회·날것','곱창·내장','고기'].map(x=>`<span>${x}</span>`).join('')}<span class="w">특별히 없음</span></div>`,
+  items:[
+   {l:'기대되는 것',d:'이름·순서·숨기기만 바꿀 수 있어요. 새 항목은 일정 계산과 연결이 필요해요.',t:'list',v:['관광 명소','먹거리','쇼핑','현지 분위기']},
+   {l:'못 먹는 음식',d:'이름·순서·숨기기를 바꿔요.',t:'list',v:['해산물','회·날것','곱창·내장','고기','특별히 없음']},
+   {l:'좋아하는 것',d:'이름·순서·숨기기를 바꿔요.',t:'list',v:['맛집·먹방','카페','볼거리·역사','K-POP·드라마','…']},
+   {l:'여행 속도',d:'하루에 들를 곳 수 안내 문구예요.',t:'list',v:['느긋하게 · 하루 3~4곳','보통 · 하루 5~6곳','알차게 · 하루 7곳 이상']},
+   {l:'동행 · 예산',d:'혼자·친구·연인·가족, 아끼면서·보통·여기선 써요.',t:'list',v:['혼자','친구','연인','가족','예산 3단계']},
+  ]},
+ {id:'result',name:'일정 결과',where:'여행 스택이 생겼어요',pv:`${PV.t('여행 스택이 생겼어요')}<div class="pv-stack"><i></i><i></i><i></i></div>${PV.btn('일정 보기')}`,
+  items:[
+   {l:'추천 장소·맛집',d:'도시별로 직접 고른 장소를 위에 띄워요. 장소 표가 서버에 있어서 다음 순서로 좋아요.',t:'places'},
+   {l:'음식 소개 카드',d:'따로국밥 같은 음식 카드의 이름·사진·설명이에요.',t:'images'},
+  ]},
+ {id:'empty',name:'빈 화면 안내',where:'일정이 아직 없을 때',pv:`<div class="pv-empty">🗺️</div>${PV.t('아직 일정이 없어요')}${PV.s('가고 싶은 곳을 하나만 골라도 하루 일정을 바로 짜 드려요.')}${PV.btn('일정 만들기')}`,
+  items:[
+   {l:'빈 화면 문구',d:'제목·설명·버튼 글자를 바꿔요.',t:'text',v:'아직 일정이 없어요'},
+  ]},
+ {id:'global',name:'앱 전체',where:'모든 화면에 공통',pv:`<div class="pv-banner">🔧 12/20 02:00~04:00 점검</div>${PV.t('새 버전이 있어요')}${PV.s('더 편해진 새 버전을 받아 주세요.')}${PV.btn('업데이트')}<div class="pv-link">나중에</div>`,
+  items:[
+   {l:'공지·이벤트 배너',d:'앱 위쪽에 띄울 배너예요. 기간을 정해 두면 그때만 보여요.',t:'notice'},
+   {l:'점검 안내',d:'켜 두면 앱을 열 때 점검 중 안내가 나와요.',t:'toggle'},
+   {l:'새 버전 안내 · 최소 버전',d:'새 버전이 나오면 알리고, 꼭 필요할 때는 업데이트를 요구해요.',t:'version'},
+  ]},
+];
+function amCtl(it){
+  const dis='disabled';
+  switch(it.t){
+    case 'text':return `<input class="am-in" value="${esc(it.v||'')}" ${dis}>`;
+    case 'notice':return `<div class="am-row"><input class="am-in" placeholder="공지 내용" ${dis}><label class="am-sw"><input type="checkbox" ${dis}><span>표시</span></label></div>`;
+    case 'toggle':return `<label class="am-sw"><input type="checkbox" ${dis}><span>켜기</span></label>`;
+    case 'toggles':return `<div class="am-tags">${it.v.map(x=>`<label class="am-sw"><input type="checkbox" ${dis}><span>${esc(x)}</span></label>`).join('')}</div>`;
+    case 'list':return `<div class="am-tags">${it.v.map(x=>`<span class="am-tag">${esc(x)}</span>`).join('')}<span class="am-tag add">＋</span></div>`;
+    case 'nums':return `<div class="am-tags">${it.v.map(([a,b])=>`<span class="am-tag">${esc(a)} <b>${esc(b)}</b></span>`).join('')}</div>`;
+    case 'cities':return `<div class="am-cities">${it.v.map(([n,d,s])=>`<div class="am-city"><span class="am-ph">사진</span><div><b>${esc(n)}</b>${s?` <span class="chip pending">${esc(s)}</span>`:''}<small>${esc(d)}</small></div><label class="am-sw"><input type="checkbox" checked ${dis}><span>보이기</span></label></div>`).join('')}<button class="btn g s" ${dis}>＋ 도시 추가</button></div>`;
+    case 'images':return `<label class="am-up"><input type="file" accept="image/*" ${dis}><span>사진 올리기</span></label>`;
+    case 'places':return `<div class="am-tags"><span class="am-tag">도시 고르기</span><span class="am-tag">장소 찾기</span><span class="am-tag add">＋ 추천에 올리기</span></div>`;
+    case 'version':return `<div class="am-row"><input class="am-in" placeholder="최신 버전 예: 1.2.0" ${dis}><input class="am-in" placeholder="최소 버전 예: 1.0.0" ${dis}></div>`;
+  }
+  return '';
+}
+function apps(){
+  const card=s=>`<article class="am-card" id="am-${s.id}"><div class="am-ph-wrap"><div class="am-phone"><div class="am-notch"></div><div class="am-scr">${s.pv}</div></div></div>
+   <div class="am-body"><div class="am-hd"><h2>${s.name}</h2><span class="chip pending">준비 중</span></div><p class="sub">${s.where}</p>
+   <ul class="am-items">${s.items.map(it=>`<li><div class="am-l"><b>${it.l}</b><small>${it.d}</small></div>${amCtl(it)}</li>`).join('')}</ul>
+   <div class="am-ft"><span class="mut">앱과 연결되면 여기서 바로 저장돼요</span><button class="btn p s" disabled>저장</button></div></div></article>`;
+  put('apps','앱 화면별로 바꿀 수 있는 것을 모았어요. 앱과 연결한 화면부터 하나씩 켜져요.',
+   `<div class="am-note">지금은 미리 보기만 돼요. 모든 화면이 '준비 중'이라 바꿔도 앱에 반영되지 않아요.</div>
+    <nav class="am-jump" aria-label="앱 화면으로 이동">${AM.map(s=>`<a href="#am-${s.id}">${s.name}</a>`).join('')}</nav>
+    <div class="am-grid">${AM.map(card).join('')}</div>`);
+  $('main').onclick=e=>{const a=e.target.closest('.am-jump a');if(a){e.preventDefault();document.querySelector(a.getAttribute('href'))?.scrollIntoView({behavior:'smooth',block:'start'})}};
+}
 
 /* ── 현황 ── */
 function route(label,cur,limit,perDay,daysLeft,unit){
