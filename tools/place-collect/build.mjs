@@ -8,12 +8,13 @@
  *   out/<도시>/upsert.sql  서버에 넣을 SQL 미리보기 (실행은 사용자가 예라고 한 뒤에만)
  *   out/<도시>/report.md   무엇이 바뀌는지 한국어 정리
  */
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { CITIES, STAMP_COLOR } from './config.mjs';
 import { LANGS, LOC_FIELDS, getPath, setPath } from './fields.mjs';
 import { argv, readJson, today, writeJson, writeText } from './lib.mjs';
 
-const HERE = new URL('.', import.meta.url).pathname;
+const HERE = fileURLToPath(new URL('.', import.meta.url));
 const key = argv(process.argv.slice(2))._[0];
 const city = CITIES[key];
 if (!city) {

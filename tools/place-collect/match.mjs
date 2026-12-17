@@ -7,10 +7,11 @@
  *   out/<도시>/todo.json    채워야 할 칸 목록 (번역 · 소개 · 태그) — 이걸 보고 fill/<도시>.json 을 써요
  * kto.json 이 없으면 기존 장소만 보고 빈칸(영어 · 태그) 목록을 만들어요.
  */
+import { fileURLToPath } from 'node:url';
 import { CITIES, SAME_PLACE_M } from './config.mjs';
 import { argv, meters, nameSim, readJson, writeJson } from './lib.mjs';
 
-const HERE = new URL('.', import.meta.url).pathname;
+const HERE = fileURLToPath(new URL('.', import.meta.url));
 const args = argv(process.argv.slice(2));
 const key = args._[0];
 const city = CITIES[key];

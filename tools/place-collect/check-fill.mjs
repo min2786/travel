@@ -4,11 +4,12 @@
  *   node check-fill.mjs busan
  * 막는 것: 모르는 태그 · 모르는 그림 · 빠진 언어 · 너무 긴 글 · 링크/전화번호 · 바뀐 숫자(가격 · 시간)
  */
+import { fileURLToPath } from 'node:url';
 import { ARTS, CITIES, PLACE_TAGS } from './config.mjs';
 import { LANGS, LOC_FIELDS, MAX_LEN, getPath } from './fields.mjs';
 import { argv, readJson } from './lib.mjs';
 
-const HERE = new URL('.', import.meta.url).pathname;
+const HERE = fileURLToPath(new URL('.', import.meta.url));
 const key = argv(process.argv.slice(2))._[0];
 if (!CITIES[key]) {
   console.error('쓰는 법: node check-fill.mjs <도시>');

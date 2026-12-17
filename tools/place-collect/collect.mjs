@@ -9,12 +9,13 @@
  * 키: 이 폴더의 .env 파일에 KTO_SERVICE_KEY=... 한 줄 (채팅에 붙이지 마세요).
  * 받은 응답은 cache/ 에 남겨서, 다시 돌리면 이미 받은 건 부르지 않아요 (하루 1,000건 한도 아끼기).
  */
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { API_BASE, SERVICES, CITIES, TYPES, DEFAULT_TYPES, CAFE_WORDS, SAME_PLACE_M } from './config.mjs';
 import { argv, meters, plain, readJson, writeJson, today } from './lib.mjs';
 
-const HERE = new URL('.', import.meta.url).pathname;
+const HERE = fileURLToPath(new URL('.', import.meta.url));
 const args = argv(process.argv.slice(2));
 const [cmd, cityKey] = args._;
 
