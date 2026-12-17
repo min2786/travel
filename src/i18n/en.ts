@@ -1185,8 +1185,8 @@ export const EN: Record<string, string> = {
   施行日: 'Effective date',
   '本当に削除しますか？元に戻せません。': 'Delete your account? This can’t be undone.',
   残るもの: 'What stays',
-  '為替レートを受け取ると、ウォンの横におおよその金額が出ます。それまではウォンだけ表示します。':
-    'Once exchange rates arrive, an approximate amount appears next to won. Until then, only won is shown.',
+  'ログインすると為替レートを受け取り、ウォンの横におおよその金額が出ます。それまではウォンだけ表示します。':
+    'After you log in, exchange rates arrive and an approximate amount appears next to won. Until then, only won is shown.',
   '為替レートは1日1回自動で更新します(最終: {})。目安なので、実際の支払額とは違うことがあります。':
     'Exchange rates update automatically once a day (last: {0}). They are approximate, so what you actually pay may differ.',
   '移動手段をえらぶ画面で、先に見せる方法': 'Shown first on the travel options screen',

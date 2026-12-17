@@ -1,6 +1,7 @@
 -- 민 2026-12-17. 아직 적용 안 함: 민 확인 후 적용해요.
 
 -- 1) 통화 어림용 환율 (원 1원 = 각 통화 얼마). fx-update 함수가 하루 한 번 채우고, 앱은 읽기만 해요.
+--    ExchangeRate-API 약관이 재배포를 금지해서, 앱에 로그인한 사람만 읽어요 (공개로 두지 않아요).
 create table if not exists public.fx_rates (
   code text primary key check (code in ('JPY', 'USD', 'CNY', 'HKD', 'TWD', 'EUR')),
   per_krw numeric not null check (per_krw > 0),
@@ -9,10 +10,11 @@ create table if not exists public.fx_rates (
   source text
 );
 alter table public.fx_rates enable row level security;
-create policy "fx rates: anyone reads" on public.fx_rates for select to anon, authenticated using (true);
+create policy "fx rates: signed-in users read" on public.fx_rates for select to authenticated using (true);
 -- 쓰기 정책 없음: 서비스 키(함수)만 써요
 
--- 매일 한국 시간 06:10 (UTC 21:10)에 fx-update 를 불러요. 공개(anon) 키로 불러도 함수가 6시간 안에는 다시 받지 않아요.
+-- 매일 한국 시간 06:10 (UTC 21:10)에 한 번 fx-update 를 불러요 (받는 곳 권장: 하루 한 번, 자주 부르면 20분 막힘).
+-- 함수는 6시간 안에는 다시 받지 않고, 받기에 실패하면 표의 마지막 환율을 그대로 둬요.
 select cron.schedule(
   'fx-update-daily',
   '10 21 * * *',

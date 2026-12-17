@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Animated,
   Dimensions,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -674,11 +675,15 @@ function CurrencyPage({ prefs, setPrefs, onBack }: { prefs: Prefs; setPrefs: (p:
                 `환율은 하루 한 번 자동으로 받아요(마지막: ${fx.updated.slice(0, 10)}). 어림값이라 실제 결제 금액과 다를 수 있어요.`,
               )
             : tx(
-                '為替レートを受け取ると、ウォンの横におおよその金額が出ます。それまではウォンだけ表示します。',
-                '환율을 받으면 원 옆에 어림 금액이 붙어요. 그 전에는 원만 보여요.',
+                'ログインすると為替レートを受け取り、ウォンの横におおよその金額が出ます。それまではウォンだけ表示します。',
+                '로그인하면 환율을 받아 원 옆에 어림 금액이 붙어요. 그 전에는 원만 보여요.',
               )
         }
       />
+      {/* 출처 표시 (ExchangeRate-API 무료 주소 약관, 민 2026-12-17) */}
+      <Pressable onPress={() => Linking.openURL('https://www.exchangerate-api.com').catch(() => {})} hitSlop={6}>
+        <Text style={st.credit}>Rates By Exchange Rate API</Text>
+      </Pressable>
     </Page>
   );
 }
@@ -977,6 +982,7 @@ const st = StyleSheet.create({
   badgeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   version: { textAlign: 'center', fontSize: 12, color: '#8a8a8e', marginTop: 18 },
   deleteLink: { alignSelf: 'center', marginTop: 16, padding: 6 },
+  credit: { fontSize: 11.5, color: '#8a8a8e', textDecorationLine: 'underline', marginHorizontal: 18, marginTop: 10 },
   deleteLinkText: {
     fontSize: 13,
     color: '#8a8a8e',

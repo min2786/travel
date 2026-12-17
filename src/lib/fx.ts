@@ -1,6 +1,8 @@
 /**
  * 통화 어림 (민 2026-12-17): 원 금액 옆에 고른 통화로 어림값을 붙여요. 예) 15,000원 (약 1,600엔)
  * 환율은 서버 표 fx_rates(code, per_krw, updated_at)에서 받아요. 서버가 하루 한 번 채워요.
+ * 표는 앱에 로그인한 사람만 읽을 수 있어요 (ExchangeRate-API 약관: 재배포 금지). 로그인하면 그때 받아요.
+ * 받기에 실패하면 기기에 있던 마지막 환율을 계속 써요.
  * 받은 값은 기기에 두고(AsyncStorage 'fx'), 12시간이 지나면 다시 물어봐요.
  * 환율이 아직 없으면(표가 없거나 받기 실패) 어림을 붙이지 않고 원만 보여 줘요. 환율을 지어내지 않아요.
  */
@@ -47,6 +49,10 @@ async function refresh() {
 function start() {
   if (started) return;
   started = true;
+  // 로그인 전에는 표를 못 읽어요. 로그인하면 (아직 환율이 없거나 오래됐을 때) 다시 받아요
+  supabase?.auth.onAuthStateChange((ev) => {
+    if (ev === 'SIGNED_IN' && (!cur || Date.now() - cur.at > STALE)) refresh().catch(() => {});
+  });
   AsyncStorage.getItem('fx')
     .then((v) => {
       if (v) {
