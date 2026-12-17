@@ -23,7 +23,8 @@ import {
 } from '../lib/sync';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { stampKindOf, type StampKind } from '../ui/StampArt';
-import { isServerPlace, useCityRev } from '../lib/cityData';
+import { cityPlaces, ensureCities, isServerPlace, useCityRev } from '../lib/cityData';
+import { buildCityPlans, cityLabel, isGenerated } from '../lib/cityPlan';
 
 import { CONTENT, PLANS, TRIP_DATES, TRIP_TITLE, type StopContent } from '../data/daegu';
 import { applyFlights, fixedContent, hotelContent, insertFixed, type TripSetup } from './setup';
@@ -138,11 +139,28 @@ export function optionOf(ctxId: string, v: string): Suggestion | undefined {
 /** 기본 계획 + AI 선택 + 들르기 + 이동 수단 바꾸기 → 실제 일정 */
 function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup'>) {
   let content: Record<string, StopContent> = { ...CONTENT };
-  const plans: DayPlan[] = PLANS.map((p) => ({ ...p, stops: [...p.stops] }));
-  // 온보딩 숙소 · 꼭 지킬 일정 (먼저 놓고, AI 선택·들르기는 그 위에)
-  setHotelPlace(s.setup?.hotel);
-  if (s.setup?.hotel) content = { ...content, ...hotelContent(s.setup.hotel, CONTENT) };
-  if (s.setup) applyFlights(plans, content, s.setup);
+  let plans: DayPlan[] = PLANS.map((p) => ({ ...p, stops: [...p.stops] }));
+  // 대구 말고 다른 도시가 들어간 여행: 고른 도시의 서버 장소로 날짜마다 일정을 새로 짜요 (민 2026-12-17)
+  const gen = isGenerated(s.setup?.days);
+  if (gen && s.setup?.days) {
+    const out = buildCityPlans({
+      days: s.setup.days,
+      hotels: s.setup.hotels,
+      fin: s.setup.fin,
+      fout: s.setup.fout,
+      taste: getTaste(),
+      places: cityPlaces,
+    });
+    plans = out.plans;
+    content = { ...content, ...out.content };
+    setHotelPlace(s.setup.hotels?.find((h) => h) ?? undefined);
+    for (const [id, g] of Object.entries(out.geo)) GEO[id] = g;
+  } else {
+    // 온보딩 숙소 · 꼭 지킬 일정 (먼저 놓고, AI 선택·들르기는 그 위에)
+    setHotelPlace(s.setup?.hotel);
+    if (s.setup?.hotel) content = { ...content, ...hotelContent(s.setup.hotel, CONTENT) };
+    if (s.setup) applyFlights(plans, content, s.setup);
+  }
   for (const f of s.setup?.fixed ?? []) {
     if (!plans[f.day]) continue;
     plans[f.day] = insertFixed(plans[f.day], f);
@@ -171,8 +189,9 @@ function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup'>) {
     }
   }
   // 이동 취향 (민 2026-12-17): 기본은 시내버스·지하철 먼저. 직접 고른 이동(legOv)이 이보다 앞서요
+  // (새로 짠 일정은 이미 취향대로 이동을 넣어서 건너뛰어요)
   const move = getTaste().move ?? 'transit';
-  plans.forEach((p, d) => {
+  if (!gen) plans.forEach((p, d) => {
     plans[d] = {
       ...p,
       stops: p.stops.map((x, i) => {
@@ -195,8 +214,10 @@ function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup'>) {
 
 /** 새 날 첫 일정이 숙소 체크아웃이면 이동 없이 숙소에서 하루가 시작돼요. */
 function startsAtHotel(p?: DayPlan) {
-  return p?.stops[0]?.id === 'co';
+  return /^co\d*$/.test(p?.stops[0]?.id ?? '');
 }
+/** 날짜가 늘어나도 그날 기록 칸이 있게 */
+const padA = (a: Actuals[], d: number): Actuals[] => Array.from({ length: Math.max(a.length, d + 1) }, (_, k) => a[k] ?? {});
 function dayStartNow(p: DayPlan) {
   return startsAtHotel(p) ? p.startAt : p.startAt - 20;
 }
@@ -226,10 +247,25 @@ const SAVE_KEYS = [
   'd3',
   'setup',
 ] as const;
-const isoDate = (md: string) => `2026-${md.replace('.', '-')}`;
+const isoDate = (md: string) => {
+  const [m, d] = md.split('.');
+  return `${m === '1' ? 2027 : 2026}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+};
+/** 새로 짠 여행 제목: "釜山・慶州 2泊3日" */
+function tripTitle(days: string[][]) {
+  const cs = [...new Set(days.flat())].map((c) => cityLabel(c).ja).join('・');
+  const n = days.length;
+  return n > 1 ? `${cs} ${n - 1}泊${n}日` : `${cs} 日帰り`;
+}
 
-export function useTrip(dates: string[]) {
+export function useTrip(baseDates: string[]) {
   const [s, setS] = useState<State>(initial);
+  // 새로 짠 여행이면 고른 날짜를, 아니면 샘플 날짜를 써요
+  const generated = isGenerated(s.setup?.days);
+  const dates = useMemo(
+    () => (generated && s.setup?.dates?.length ? s.setup.dates : baseDates),
+    [generated, s.setup?.dates, baseDates],
+  );
   const [fx, setFx] = useState<FxEvent | null>(null);
   const [ask, setAsk] = useState<string | null>(null);
   // 도착 팝업에 답한 장소 `${d}${id}` · 답하기 전엔 머문 시간 상자를 숨겨요 (민 2026-12-15)
@@ -253,10 +289,15 @@ export function useTrip(dates: string[]) {
   }, []);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
+  // 여행 도시 장소 자료를 받아 둬요 (앱을 다시 열어도 일정이 비지 않게)
+  const tripCities = (s.setup?.days ?? []).flat().filter((c, i, a) => a.indexOf(c) === i).join(',');
+  useEffect(() => {
+    if (tripCities) ensureCities(tripCities.split(','));
+  }, [tripCities]);
   // 서버에서 도시 장소 자료를 새로 받으면(cityRev) 카드 글·좌표를 다시 만들어요
   const cityRev = useCityRev();
   const [taste] = useTaste();
-  const { plans, content } = useMemo(() => buildPlans(s), [s.sel, s.extra, s.legOv, s.setup, cityRev, taste.move]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { plans, content } = useMemo(() => buildPlans(s), [s.sel, s.extra, s.legOv, s.setup, cityRev, taste]); // eslint-disable-line react-hooks/exhaustive-deps
   const contentOf = useCallback(
     (id: string): StopContent => {
       const c = content[id] ?? CONTENT[id];
@@ -273,7 +314,7 @@ export function useTrip(dates: string[]) {
   const plan = plans[s.d];
   const cur = s.finished ? undefined : plan.stops[s.i];
   const curId = cur?.id;
-  const stayed = cur && s.here ? Math.max(0, s.now - (s.actuals[s.d][cur.id]?.arrivedAt ?? s.now)) : 0;
+  const stayed = cur && s.here ? Math.max(0, s.now - (s.actuals[s.d]?.[cur.id]?.arrivedAt ?? s.now)) : 0;
 
   // 샘플 시계: 머무는 동안도 이동하는 동안도 실제처럼 흘러요 (⋯ 메뉴 배속)
   useEffect(() => {
@@ -292,7 +333,7 @@ export function useTrip(dates: string[]) {
         const stop = p.stops[x.i];
         // 샘플이라 직접 '도착했어요'를 누르면 남은 이동 시간만큼 시계를 넘겨요
         const now = Math.max(x.now, x.i === 0 ? p.startAt : manual ? (x.arriveAt ?? x.now) : x.now);
-        const actuals = x.actuals.map((a, d) => (d === x.d ? { ...a, [stop.id]: { arrivedAt: now } } : a));
+        const actuals = padA(x.actuals, x.d).map((a, d) => (d === x.d ? { ...a, [stop.id]: { arrivedAt: now } } : a));
         return { ...x, here: true, now, actuals, arriveAt: null };
       });
       emit({ type: 'pill', text: manual ? L('到着を確認', '도착 확인') : L('GPS確認済み', 'GPS 확인됨') });
@@ -336,7 +377,7 @@ export function useTrip(dates: string[]) {
     const lastOfDay = s.i >= plan.stops.length - 1;
     const lastDay = s.d >= plans.length - 1;
     setS((x) => {
-      const actuals = x.actuals.map((a, d) => (d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a));
+      const actuals = padA(x.actuals, x.d).map((a, d) => (d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a));
       const base = { ...x, actuals, popped: `${x.d}-${cur.id}`, flash: null };
       if (!lastOfDay) return { ...base, i: x.i + 1, here: false, arriveAt: leftAt + legMin };
       if (!lastDay) return { ...base, d: x.d + 1, i: 0, here: false, ...nextDayAt(plans[x.d + 1]) };
@@ -359,7 +400,7 @@ export function useTrip(dates: string[]) {
     const leftAt = s.now;
     const legMin = plan.stops[s.i]?.legToNext?.minutes ?? 0;
     setS((x) => {
-      const actuals = x.actuals.map((a, d) => (d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a));
+      const actuals = padA(x.actuals, x.d).map((a, d) => (d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a));
       const base = { ...x, actuals, skipped: { ...x.skipped, [`${x.d}-${cur.id}`]: true as const }, flash: null };
       if (!lastOfDay) return { ...base, i: x.i + 1, here: false, arriveAt: leftAt + legMin };
       return { ...base, d: x.d + 1, i: 0, here: false, ...nextDayAt(plans[x.d + 1]) };
@@ -643,10 +684,10 @@ export function useTrip(dates: string[]) {
       );
       saveMyTrip(
         {
-          title: TRIP_TITLE.ja,
-          regions: ['daegu'],
-          start_date: isoDate(TRIP_DATES[0]),
-          end_date: isoDate(TRIP_DATES[TRIP_DATES.length - 1]),
+          title: generated ? tripTitle(s.setup?.days ?? []) : TRIP_TITLE.ja,
+          regions: generated ? [...new Set((s.setup?.days ?? []).flat())] : ['daegu'],
+          start_date: isoDate(generated ? dates[0] : TRIP_DATES[0]),
+          end_date: isoDate(generated ? dates[dates.length - 1] : TRIP_DATES[TRIP_DATES.length - 1]),
         },
         st as Record<string, unknown>,
         items,
@@ -697,6 +738,8 @@ export function useTrip(dates: string[]) {
 
   return {
     ...s,
+    generated,
+    dates,
     plans,
     timelines,
     contentOf,

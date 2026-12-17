@@ -857,7 +857,20 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   const hotelAt = (k: number) => (k >= nights ? undefined : sameAll ? ob.hotels[0] : ob.hotels[k]);
   const setupOut = (): TripSetup => {
     const hs = Array.from({ length: nights }, (_, k) => hotelAt(k) ?? null);
-    return { hotel: hs.find((h) => h) ?? undefined, hotels: hs, days: allDays, fixed: ob.fx, fin: ob.fin, fout: ob.fout };
+    // 날짜 (12월 기준 · 31일을 넘으면 1월로)
+    const dates = Array.from({ length: nights + 1 }, (_, k) => {
+      const d = ob.d0 + k;
+      return d > 31 ? `1.${d - 31}` : `12.${d}`;
+    });
+    return {
+      hotel: hs.find((h) => h) ?? undefined,
+      hotels: hs,
+      days: allDays,
+      dates,
+      fixed: ob.fx,
+      fin: ob.fin,
+      fout: ob.fout,
+    };
   };
   const finish = () => onDone(tripIds.length ? tripIds : sel, setupOut());
 
@@ -1020,9 +1033,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         <Text style={r.sumText}>
           <Text style={{ fontWeight: '900' }}>12.{ob.d0}</Text>
           <Text style={r.sumSmall}> ({wd(ob.d0)})</Text>
-          {'  ~  '}
-          <Text style={{ fontWeight: '900' }}>12.{ob.d1}</Text>
-          <Text style={r.sumSmall}> ({wd(ob.d1)})</Text>
+          {nights ? '  ~  ' : ''}
+          {nights ? <Text style={{ fontWeight: '900' }}>12.{ob.d1}</Text> : null}
+          {nights ? <Text style={r.sumSmall}> ({wd(ob.d1)})</Text> : null}
           {'  ·'}
         </Text>
         <Text style={r.sumChip}>

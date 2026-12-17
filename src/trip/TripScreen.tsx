@@ -51,6 +51,7 @@ import { PlaceSheet } from '../ui/PlaceSheet';
 import { LegRow, StopCard, navStepCount } from '../ui/StopCard';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Onboarding, REGIONS, regionName } from './Region';
+import { isGenerated } from '../lib/cityPlan';
 import { colors } from '../ui/theme';
 import { Day3List, Day3Picker } from './Day3';
 import { FxLayer } from './Feedback';
@@ -167,6 +168,9 @@ const FALLBACK: PlaceDetail = {
 export function TripScreen() {
   const { t, pick, tx, lang, setLang } = useI18n();
   const trip = useTrip(DATES);
+  // 날짜 · 3일차 자유 일정 칸 (샘플 대구 여행에만 있어요. 새로 짠 여행은 고른 날짜 그대로)
+  const dates = trip.dates;
+  const D3 = trip.generated ? -1 : 2;
   // 머문 시간 박스 접힘 상태 기억 (시안 A안)
   const [nowFolded, setNowFolded] = useState(false);
   useEffect(() => {
@@ -414,7 +418,7 @@ export function TripScreen() {
   });
 
   const press = () => {
-    if (live && shownDay === 2) return;
+    if (live && shownDay === D3) return;
     trip.done();
     setViewDay(null);
     setMenu(null);
@@ -432,11 +436,11 @@ export function TripScreen() {
   const showGreet = (force = false) => {
     const d = trip.d;
     if (!force && greeted.current.has(d)) return;
-    const tl = trip.timelines[d]?.stops.filter((x) => x.stop.id !== 'co') ?? [];
+    const tl = trip.timelines[d]?.stops.filter((x) => !/^co\d*$/.test(x.stop.id)) ?? [];
     if (!tl.length) return;
     const first = tl[0];
     const last = tl[tl.length - 1];
-    if (!force && (trip.plans[d].stops[0]?.id === 'co' || ASK[first.stop.id])) return;
+    if (!force && (/^co\d*$/.test(trip.plans[d].stops[0]?.id ?? '') || ASK[first.stop.id])) return;
     if (!force && (trip.now < first.start - 60 || trip.now > first.start || trip.i > 0)) return;
     greeted.current.add(d);
     setGreet(
@@ -516,7 +520,7 @@ export function TripScreen() {
   );
 
   // ---- 데이터 ----
-  const tl = shownDay < 2 ? trip.timelines[shownDay] : undefined;
+  const tl = shownDay !== D3 ? trip.timelines[shownDay] : undefined;
   const statusOf = (d: number, k: number): 'done' | 'current' | 'upcoming' =>
     trip.finished || d < trip.d || (d === trip.d && k < trip.i)
       ? 'done'
@@ -555,13 +559,13 @@ export function TripScreen() {
       ? t('arrived')
       : lastStop
         ? t('doneDepart')
-        : trip.cur?.id === 'co'
+        : /^co\d*$/.test(trip.cur?.id ?? '')
           ? tx('チェックアウトしました', '체크아웃했어요')
           : trip.cur
             ? t(doneLabel(trip.cur.kind))
             : '';
   let mainDisabled = false;
-  if (shownDay === 2) {
+  if (shownDay === D3) {
     if (trip.d3.locked) {
       mainLabel = tx('3日目は12/23に始まります', '3일차는 12.23에 시작돼요');
       mainDisabled = true;
@@ -574,7 +578,7 @@ export function TripScreen() {
         : tx('スケジュール確定', '스케쥴 확정');
   }
   const onMain = () => {
-    if (shownDay === 2) {
+    if (shownDay === D3) {
       if (mainDisabled) return;
       trip.setD3((x) => ({ ...x, locked: true }));
       note(
@@ -698,7 +702,7 @@ export function TripScreen() {
               <StopCard
                 item={item}
                 content={c}
-                date={DATES[d]}
+                date={dates[d]}
                 status={st}
                 moving={isCur && !trip.here}
                 popped={trip.popped === `${d}-${id}`}
@@ -808,7 +812,7 @@ export function TripScreen() {
           </Pressable>
           <Pressable style={styles.dateCap} onPress={() => setMenu((m) => (m === 'days' ? null : 'days'))}>
             <Text style={styles.dateCapText} numberOfLines={1}>
-              {t('dayN', { n: shownDay + 1 })} · {DATES[shownDay]}
+              {t('dayN', { n: shownDay + 1 })} · {dates[shownDay]}
             </Text>
             <Ionicons name={menu === 'days' ? 'chevron-up' : 'chevron-down'} size={14} color={colors.navy} />
           </Pressable>
@@ -856,8 +860,8 @@ export function TripScreen() {
         <TopBanner />
         {menu === 'days' ? (
           <View style={styles.dayStrip}>
-            {DATES.map((date, d) => {
-              const empty = d === 2 && !trip.d3.items.length && !trip.d3.arrival;
+            {dates.map((date, d) => {
+              const empty = d === D3 && !trip.d3.items.length && !trip.d3.arrival;
               const on = d === shownDay;
               const past = d < trip.d;
               return (
@@ -940,11 +944,11 @@ export function TripScreen() {
           scrollEventThrottle={32}
           keyboardShouldPersistTaps="handled"
         >
-          {shownDay === 2 ? (
+          {shownDay === D3 ? (
             <Day3List
               d3={trip.d3}
               setD3={trip.setD3}
-              date={DATES[2]}
+              date={dates[D3]}
               onPick={(pos) => setSheet({ type: 'd3', pos })}
               onNote={note}
             />
@@ -952,7 +956,7 @@ export function TripScreen() {
             <>
               <View style={styles.listHead}>
                 <Text style={styles.listTitle}>
-                  {t('dayN', { n: shownDay + 1 })} · {DATES[shownDay]}
+                  {t('dayN', { n: shownDay + 1 })} · {dates[shownDay]}
                 </Text>
                 <View style={styles.stampPill}>
                   <Ionicons name="star-outline" size={13} color={colors.coral} />
@@ -1053,7 +1057,7 @@ export function TripScreen() {
       {mapOpen ? (
         <Animated.View style={[styles.mapLayer, { top: headerH, transform: [{ translateX: mapX }] }]}>
           <MapOverlay
-            stops={shownDay < 2 ? trip.plans[shownDay].stops : NO_STOPS}
+            stops={shownDay !== D3 ? (trip.plans[shownDay]?.stops ?? NO_STOPS) : NO_STOPS}
             contentOf={trip.contentOf}
             curIndex={
               shownDay === trip.d
@@ -1332,7 +1336,7 @@ export function TripScreen() {
                     tt,
                     shareRows.map((r) => ({
                       day: r.day,
-                      date: DATES[r.day] ?? '',
+                      date: dates[r.day] ?? '',
                       time: fmt(r.time),
                       name: pick(r.name),
                       note: pick(r.note),
@@ -1413,7 +1417,7 @@ export function TripScreen() {
         <AskDialog
           a={ASK[trip.ask]}
           color={trip.contentOf(trip.ask).stampColor}
-          date={DATES[trip.d]}
+          date={dates[trip.d]}
           day={trip.d + 1}
           pic={ASK_PIC[trip.ask]}
           onAnswer={answer}
@@ -1422,7 +1426,7 @@ export function TripScreen() {
         <AskDialog
           a={greet}
           color={colors.coral}
-          date={DATES[trip.d]}
+          date={dates[trip.d]}
           day={trip.d + 1}
           pic={ASK_PIC.mrn}
           onAnswer={(k) => {
@@ -1436,7 +1440,7 @@ export function TripScreen() {
       {trip.passport ? (
         <Passport
           stamps={passStamps}
-          dates={DATES}
+          dates={dates}
           onClose={() => trip.setPassport(false)}
           onShare={() => {
             trip.setPassport(false);
@@ -1536,10 +1540,16 @@ export function TripScreen() {
           onDone={(ids, setup) => {
             setRegion(false);
             // 숙소 · 꼭 지킬 일정을 실제 일정에 넣어요 (서버 저장은 app_state 와 함께)
-            trip.applySetup(setup.hotel || setup.fixed.length ? setup : null);
+            trip.applySetup(setup.hotel || setup.fixed.length || setup.days?.length ? setup : null);
             firstRun.current = false;
             AsyncStorage.setItem('firstRunDone', '1');
             const nm = ids.map((id) => regionName(REGIONS, id));
+            // 대구 말고 다른 도시가 있으면 고른 도시의 장소로 날짜마다 새로 짜요
+            if (isGenerated(setup.days))
+              return note(
+                `${nm.map((x) => x.ja).join(' → ')}の旅程を、選んだ都市の場所で日ごとに作りました`,
+                `${nm.map((x) => x.ko).join(' → ')} 여행 일정을 고른 도시의 장소로 날짜마다 짰어요`,
+              );
             const late = setup.fixed.filter((f) => f.day >= trip.plans.length).length;
             if (late)
               return note(
@@ -1570,8 +1580,8 @@ export function TripScreen() {
             joinShared(2);
             setLoc(true);
             note(
-              `ミキと位置共有をオンにしました・${DATES[1]}の夜に自動でオフになります`,
-              `미키와 위치 공유를 켰어요 · ${DATES[1]} 밤에 자동으로 꺼져요`,
+              `ミキと位置共有をオンにしました・${dates[trip.plans.length - 1]}の夜に自動でオフになります`,
+              `미키와 위치 공유를 켰어요 · ${dates[trip.plans.length - 1]} 밤에 자동으로 꺼져요`,
             );
           }}
         />
