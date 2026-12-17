@@ -294,7 +294,7 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
         })}
       </View>
     </Card>,
-    <Card key="bd" icon={<Wallet />} title={tx('予算', '예산', 'Budget')}>
+    <Card key="bd" icon={<Wallet />} title={tx('予算', '예산')}>
       <View style={s.seg}>
         {BUDGET.map(([j, ko], i) => (
           <Pressable key={i} style={[s.segB, t.budget === i && s.on]} onPress={() => up({ budget: i })}>

@@ -14,7 +14,8 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <I18nProvider>
         <RemoteConfigProvider>
-          <Stack screenOptions={{ headerShown: false }} />
+          {/* 화면 바탕을 앱 크림색으로: 기본값(회색)이면 접속할 때 회색이 잠깐 비쳐요 (민 2026-12-17) */}
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#fff7f2' } }} />
         </RemoteConfigProvider>
       </I18nProvider>
     </SafeAreaProvider>

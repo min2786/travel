@@ -911,6 +911,7 @@ export const EN: Record<string, string> = {
   苦手な食べもの: "Foods you don't eat",
   あれば選んでください: 'Pick any that apply',
   予算のイメージ: 'Budget',
+  予算: 'Budget',
   '設定でいつでも変えられます。': 'Change this any time in Settings.',
   月: 'Mon',
   火: 'Tue',
