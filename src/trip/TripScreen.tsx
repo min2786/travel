@@ -293,8 +293,8 @@ export function TripScreen() {
     () => trip.plans.flatMap((p) => p.stops.map((x) => trip.contentOf(x.id).name.ko)),
     [trip.plans, trip.contentOf],
   );
-  const gapPicks = usePicks(areaOf(gap?.after ?? 'town'), planNames);
-  const swapPicks = usePicks(areaOf(sheet?.type === 'swap' ? sheet.id : 'town'), planNames);
+  const gapPicks = usePicks(areaOf(gap?.after ?? 'town'), planNames, trip.moment);
+  const swapPicks = usePicks(areaOf(sheet?.type === 'swap' ? sheet.id : 'town'), planNames, trip.moment);
   const [moreOpen, setMoreOpen] = useState(false);
   const [esDemo, setEsDemo] = useState(false);
   // 나만 일정 + 친구 화면 보기 / 위치 공유 (★ 확정 2026-12-15)

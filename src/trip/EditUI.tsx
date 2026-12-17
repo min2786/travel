@@ -19,6 +19,7 @@ import { colors } from '../ui/theme';
 import type { MoveCheck } from './edits';
 import { Sheet, SheetHead } from './Sheet';
 import { byTaste, useTaste } from './tasteStore';
+import { byMoment, type MomentTag } from './recoPrep';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -140,16 +141,18 @@ export function EditSheet({
 }
 
 /** 규칙으로 고른 추천 3곳 (AI 연결 전): 취향 순서, 지금 일정에 없는 곳 */
-export function usePicks(area: keyof typeof NEAR, skipNames: string[]) {
+/** 추천 3곳: 취향 순서 → 지금 때(많이 걸은 오후 · 노을 · 밤)에 맞는 곳을 앞으로. AI 연결 전 규칙이에요 */
+export function usePicks(area: keyof typeof NEAR, skipNames: string[], moment: MomentTag[] = []) {
   const [taste] = useTaste();
   return useMemo(() => {
     const skip = new Set(skipNames);
-    return byTaste(
+    const list = byTaste(
       NEAR[area].filter((p) => !skip.has(p.name.ko)),
       (p) => p.cat,
       taste,
-    ).slice(0, 3);
-  }, [area, skipNames, taste]);
+    );
+    return byMoment(list, moment).slice(0, 3);
+  }, [area, skipNames, taste, moment]);
 }
 
 function PickList({ picks, onAdd, onOpen }: { picks: NearPlace[]; onAdd: (p: NearPlace) => void; onOpen?: (p: NearPlace) => void }) {

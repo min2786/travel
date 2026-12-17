@@ -1,6 +1,7 @@
 /**
  * 도시 장소 자료 모양 검사 (lib/cityData 가 써요). React Native 를 안 불러서 테스트에서 바로 돌려요.
  */
+import { parseTags } from '../trip/recoPrep';
 import type { Media, StopContent } from '../data/daegu';
 import type { PlaceDetail, Review } from '../data/daeguDetails';
 import type { NearCat, NearPlace, Tone } from '../data/scenario';
@@ -111,6 +112,7 @@ function toNear(r: PlaceRow, n: unknown): CityPlace['near'] {
       curators: r.curators,
       leg,
       ...(isStr(n.close) && /^\d{1,2}:\d{2}$/.test(n.close) ? { close: hm(n.close) } : {}),
+      ...(parseTags(n.tags) ? { tags: parseTags(n.tags) } : {}),
     },
   };
 }

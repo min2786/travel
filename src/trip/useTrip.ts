@@ -52,7 +52,8 @@ import {
   type Minutes,
   type Timeline,
 } from '../engine';
-import type { Localized } from '../i18n';
+import type { Lang, Localized } from '../i18n';
+import { behaviorNotes, MAX_ACTS, momentOf, sunsetMin, walkedToday, type Act, type MomentTag } from './recoPrep';
 
 const TICK_MS = 60000; // 샘플 시계: x1 = 실제 시간과 같이 1분에 1분 (민 2026-12-15)
 const SPEEDS = [1, 2, 3, 4, 8];
@@ -101,7 +102,9 @@ interface State {
   /** 만들어진 일정 손보기: 삭제 · 숙소에서 쉬기 · 순서 옮기기 (민 2026-12-17) */
   edits: Edits;
   /** 바로 전 손보기 (되돌리기용 · 서버에 저장 안 해요). 바꾸기는 extra 도 바꾸니 같이 남겨요 */
-  prevEdits: { edits: Edits; extra: Extra[] } | null;
+  prevEdits: { edits: Edits; extra: Extra[]; acts: Act[] } | null;
+  /** 손보기 기록 (AI 추천에 넘겨요: 뺀 곳 · 쉬기 · 바꾼 곳 · 옮긴 곳). 최근 MAX_ACTS 개 */
+  acts: Act[];
   /** 마지막으로 손본 날 (다시 짤 범위 계산용) */
   editDay: number | null;
 }
@@ -126,6 +129,7 @@ const initial = (): State => ({
   edits: noEdits(),
   prevEdits: null,
   editDay: null,
+  acts: [],
 });
 
 export type Fx =
@@ -271,6 +275,7 @@ const SAVE_KEYS = [
   'd3',
   'setup',
   'edits',
+  'acts',
 ] as const;
 const isoDate = (md: string) => {
   const [m, d] = md.split('.');
@@ -579,12 +584,29 @@ export function useTrip(baseDates: string[]) {
 
   // ── 만들어진 일정 손보기 (민 2026-12-17): 길게 눌러 삭제 · 숙소에서 쉬기 · 바꾸기, 끌어서 옮기기 ──
   /** 손보기 전 상태를 남기고 바꿔요 (되돌리기 한 번) */
-  const editWith = useCallback((d: number, fn: (e: Edits, x: State) => Partial<State> & { edits: Edits }) => {
+  const editWith = useCallback((d: number, fn: (e: Edits, x: State) => Partial<State> & { edits: Edits }, act?: Act) => {
     setS((x) => {
       const r = fn(x.edits ?? noEdits(), x);
-      return { ...x, ...r, prevEdits: { edits: x.edits ?? noEdits(), extra: x.extra }, editDay: d };
+      const acts = x.acts ?? [];
+      return {
+        ...x,
+        ...r,
+        acts: act ? [...acts, act].slice(-MAX_ACTS) : acts,
+        prevEdits: { edits: x.edits ?? noEdits(), extra: x.extra, acts },
+        editDay: d,
+      };
     });
   }, []);
+  /** 기록용: 그 일정의 이름 · 종류 */
+  const actOf = useCallback(
+    (d: number, id: string, act: Act['act'], to?: Localized): Act | undefined => {
+      const st = plans[d]?.stops.find((x) => x.id === id);
+      const c = content[id] ?? CONTENT[id];
+      if (!st || !c) return undefined;
+      return { day: d, act, name: c.name, kind: st.kind, ...(to ? { to } : {}) };
+    },
+    [plans, content],
+  );
   /** 다시 짤 범위: 손본 그날의 몇 번째 일정부터 (나머지 날 · 앞쪽 일정은 그대로) */
   const replanScope = useMemo(() => {
     const d = s.editDay;
@@ -602,10 +624,10 @@ export function useTrip(baseDates: string[]) {
       const p = plans[d];
       if (!p || isLocked(p, id)) return false;
       const base = id.startsWith('rest-') ? id.slice(5) : id;
-      editWith(d, (e) => ({ edits: { ...e, removed: { ...e.removed, [editKey(d, base)]: true } } }));
+      editWith(d, (e) => ({ edits: { ...e, removed: { ...e.removed, [editKey(d, base)]: true } } }), actOf(d, id, 'removed'));
       return true;
     },
-    [plans, editWith],
+    [plans, editWith, actOf],
   );
 
   /** 그 시간에 숙소에서 쉬기 */
@@ -613,10 +635,10 @@ export function useTrip(baseDates: string[]) {
     (d: number, id: string) => {
       const p = plans[d];
       if (!p || isLocked(p, id) || id.startsWith('rest-')) return false;
-      editWith(d, (e) => ({ edits: { ...e, rested: { ...e.rested, [editKey(d, id)]: true } } }));
+      editWith(d, (e) => ({ edits: { ...e, rested: { ...e.rested, [editKey(d, id)]: true } } }), actOf(d, id, 'rested'));
       return true;
     },
-    [plans, editWith],
+    [plans, editWith, actOf],
   );
 
   /** 끌어서 옮기기 전에: 옮겨도 되는지 (규칙 엔진) */
@@ -638,10 +660,10 @@ export function useTrip(baseDates: string[]) {
       if (!c.ok) return c;
       const ids = movedIds(p, id, to);
       if (ids.every((x, i) => x === p.stops[i].id)) return c;
-      editWith(d, (e) => ({ edits: { ...e, order: { ...e.order, [String(d)]: ids } }, flash: id }));
+      editWith(d, (e) => ({ edits: { ...e, order: { ...e.order, [String(d)]: ids } }, flash: id }), actOf(d, id, 'moved'));
       return c;
     },
-    [plans, checkMoveAt, editWith],
+    [plans, checkMoveAt, editWith, actOf],
   );
 
   /** 다른 일정으로 바꾸기: 고른 곳을 그 자리에 넣고 원래 일정은 빼요 */
@@ -667,15 +689,37 @@ export function useTrip(baseDates: string[]) {
         edits: { ...e, removed: { ...e.removed, [editKey(d, base)]: true } },
         extra: [...x.extra, { day: d, after: id.startsWith('rest-') ? base : id, block }],
         flash: nid,
-      }));
+      }), actOf(d, id, 'swapped', p.name));
       return nid;
     },
-    [plans, editWith],
+    [plans, editWith, actOf],
   );
+
+  /** AI 추천에 넘길 행동 기록 (설정 언어 이름 한 줄씩) */
+  const behaviorFor = useCallback(
+    (lang: Lang) =>
+      behaviorNotes({
+        plans,
+        actuals: s.actuals,
+        acts: s.acts ?? [],
+        skipped: s.skipped,
+        nameOf: (id) => (content[id] ?? CONTENT[id])?.name,
+        lang,
+      }),
+    [plans, s.actuals, s.acts, s.skipped, content],
+  );
+  /** 지금 때 (여행 중 오늘만): 많이 걸은 오후 · 해 질 무렵 · 밤. 비는 날씨를 붙이면 들어가요 */
+  const moment: MomentTag[] = useMemo(() => {
+    const tl = timelines[s.d];
+    if (!tl || !s.here) return [];
+    const iso = dates[s.d] ? isoDate(dates[s.d]) : null;
+    const day = iso ? new Date(`${iso}T12:00:00+09:00`) : new Date();
+    return momentOf({ now: s.now, walkedMin: walkedToday(tl), sunset: sunsetMin(day) });
+  }, [timelines, s.d, s.here, s.now, dates]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** 바로 전 손보기 되돌리기 */
   const undoEdit = useCallback(() => {
-    setS((x) => (x.prevEdits ? { ...x, edits: x.prevEdits.edits, extra: x.prevEdits.extra, prevEdits: null } : x));
+    setS((x) => (x.prevEdits ? { ...x, edits: x.prevEdits.edits, extra: x.prevEdits.extra, acts: x.prevEdits.acts, prevEdits: null } : x));
   }, []);
 
   const setLeg = useCallback(
@@ -902,6 +946,8 @@ export function useTrip(baseDates: string[]) {
     replaceAt,
     undoEdit,
     canUndo: !!s.prevEdits,
+    behaviorFor,
+    moment,
     replanScope,
     isLockedAt: (d: number, id: string) => !plans[d] || isLocked(plans[d], id),
     setLeg,

@@ -3,6 +3,7 @@
  * 장소별 AI 제안·알림(CTX), GPS 도착 확인(ASK), 내 주변(NEAR), 이동 방법(MODES),
  * 지도 위치(MAP), 3일차 추천 규칙에 쓰여요. 모두 시안용 샘플이에요.
  */
+import type { PlaceTag } from '../trip/recoPrep';
 import { hm, type Leg, type PlanStop, type StopKind } from '../engine';
 import { cleanPlaceName, googleWebUrl, kakaoWebUrl, naverWebUrl, type RoutePoint } from '../lib/route';
 import type { Localized } from '../i18n';
@@ -401,6 +402,8 @@ export interface NearPlace {
   curators: number;
   leg: Leg;
   close?: number;
+  /** 분위기 · 조용함 · 현지인 · 실내 · 노을 같은 태그 (서버 자료에 있을 때) */
+  tags?: PlaceTag[];
 }
 
 const np = (

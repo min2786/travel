@@ -2,6 +2,7 @@
  * 서버 함수 부르기 (supabase/functions). 키가 없거나 로그인 전이면 null → 화면은 샘플 값을 써요.
  */
 import { supabase } from './supabase';
+import type { BehaviorNote, MomentTag, PlaceTag } from '../trip/recoPrep';
 
 async function call<T>(name: string, body: Record<string, unknown>): Promise<T | null> {
   if (!supabase) return null;
@@ -16,7 +17,8 @@ async function call<T>(name: string, body: Record<string, unknown>): Promise<T |
 export type Localized3 = { ja: string; ko: string; en: string };
 
 export type FillLang = 'ja' | 'ko' | 'en';
-export type FillPick = { id: string; stay_min: number; reason: string };
+/** basis: 이유가 짚은 행동 기록 번호 (요청의 behavior 안, 없으면 null) */
+export type FillPick = { id: string; stay_min: number; reason: string; basis: number | null };
 
 /**
  * AI 빈칸 채우기 (여행 취향 반영). 추천 이유는 설정 언어(lang) 한 줄만 받아요 (민 2026-12-17).
@@ -26,7 +28,10 @@ export const aiFill = (input: {
   lang: FillLang;
   taste: unknown;
   gap: { day: number; fromName: string; toName: string; startMin: number; endMin: number };
-  candidates: { id: string; name: string; kind: string; hours?: unknown; walkMin?: number }[];
+  /** recoPrep 의 buildFillRequest 로 만들어요 */
+  moment: MomentTag[];
+  behavior: BehaviorNote[];
+  candidates: { id: string; name: string; kind: string; hours?: unknown; walkMin?: number; tags?: PlaceTag[] }[];
 }) => call<{ lang: FillLang; picks: FillPick[] }>('ai-fill', input);
 
 /** 여행 중에 언어를 바꿨으면 AI 이유 대신 저장된 장소 소개(fallback)를 보여 줘요 */
