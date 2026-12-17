@@ -534,6 +534,189 @@ Deno.serve(async (req) => {
     return fail('unknown action');
   }
 
+  // ── 데이터 탭 (앱 관리 > 데이터): 장소·후기 보기·고치기·숨기기. 모든 변경은 admin_data_log 에 전·후로 남겨요 ──
+  if (a.startsWith('data_')) {
+    const actor = String(me.email);
+    const UUID = /^[0-9a-f-]{36}$/;
+    const PID = /^[a-z0-9][a-z0-9_-]{1,60}$/;
+    const log = (target: string, target_id: string, action: string, before: unknown, after: unknown, note: string | null = null) =>
+      db.from('admin_data_log').insert({ actor, target, target_id, action, before, after, note });
+    const PLACE_COLS = ['region', 'kind', 'name', 'lat', 'lng', 'hours', 'curators', 'editor_pick', 'detail'] as const;
+    const diff = (o: any, n: any) => {
+      const bf: Record<string, unknown> = {}, af: Record<string, unknown> = {};
+      for (const k of Object.keys(n)) if (JSON.stringify(o?.[k] ?? null) !== JSON.stringify(n[k] ?? null)) { bf[k] = o?.[k] ?? null; af[k] = n[k]; }
+      return { bf, af, n: Object.keys(af).length };
+    };
+    const cleanPlace = (p: any): Record<string, unknown> | string => {
+      const row: Record<string, unknown> = {};
+      const region = String(p.region ?? ''), kind = String(p.kind ?? '');
+      if (!/^[a-z]{2,20}$/.test(region)) return '도시를 확인해 주세요';
+      if (!/^[a-z]{2,12}$/.test(kind)) return '종류를 확인해 주세요';
+      if (!p.name || typeof p.name !== 'object' || !String(p.name.ko ?? '').trim()) return '한국어 이름을 써 주세요';
+      const name: Record<string, string> = {};
+      for (const [k, v] of Object.entries(p.name)) if (/^[a-z]{2}$/.test(k) && String(v ?? '').trim()) name[k] = String(v).trim().slice(0, 120);
+      const lat = Number(p.lat), lng = Number(p.lng);
+      if (!(lat > 32 && lat < 39.5 && lng > 124 && lng < 132)) return '위치(위도·경도)가 한국 안이 아니에요';
+      if (p.hours != null && typeof p.hours !== 'object') return '영업시간 형식이 맞지 않아요';
+      if (p.detail != null && (typeof p.detail !== 'object' || Array.isArray(p.detail))) return '상세 정보 형식이 맞지 않아요';
+      const cur = Math.trunc(Number(p.curators ?? 0));
+      Object.assign(row, { region, kind, name, lat, lng, hours: p.hours ?? null, curators: Number.isFinite(cur) && cur >= 0 ? cur : 0,
+        editor_pick: !!p.editor_pick, detail: p.detail ?? {} });
+      if (JSON.stringify(row).length > 60000) return '내용이 너무 길어요';
+      return row;
+    };
+    const refs = async (pid: string) => {
+      const [it, st, rv] = await Promise.all([
+        db.from('item_details').select('*', { count: 'exact', head: true }).eq('place_id', pid),
+        db.from('stamps').select('*', { count: 'exact', head: true }).eq('place_id', pid),
+        db.from('reviews').select('*', { count: 'exact', head: true }).eq('place_id', pid),
+      ]);
+      return { items: it.count ?? 0, stamps: st.count ?? 0, reviews: rv.count ?? 0 };
+    };
+
+    if (a === 'data_places') {
+      const { data, error } = await db.from('places').select('*').order('region').order('kind').order('id').limit(5000);
+      if (error) return fail('불러오지 못했어요', 500);
+      const { data: lg } = await db.from('admin_data_log').select('target_id,at,actor').eq('target', 'place').order('id', { ascending: false }).limit(2000);
+      const last: Record<string, { at: string; actor: string }> = {};
+      for (const r of lg ?? []) if (!last[r.target_id]) last[r.target_id] = { at: r.at, actor: r.actor };
+      return json({ rows: data, last });
+    }
+    if (a === 'data_reviews') {
+      const { data, error } = await db.rpc('admin_reviews');
+      return error ? fail('불러오지 못했어요', 500) : json({ rows: data });
+    }
+    if (a === 'data_place_save') {
+      const p = b.place ?? {};
+      const pid = String(p.id ?? '').trim();
+      if (!PID.test(pid)) return fail('장소 ID는 영문 소문자·숫자·-·_ 로 2~61자예요');
+      const row = cleanPlace(p);
+      if (typeof row === 'string') return fail(row);
+      const { data: old } = await db.from('places').select('*').eq('id', pid).maybeSingle();
+      if (b.create) {
+        if (old) return fail('같은 ID의 장소가 이미 있어요');
+        const { error } = await db.from('places').insert({ id: pid, ...row, photos: [], updated_at: new Date().toISOString() });
+        if (error) return fail('추가하지 못했어요: ' + error.message);
+        await log('place', pid, 'create', null, row);
+        return json({ ok: true });
+      }
+      if (!old) return fail('그 장소를 찾지 못했어요');
+      if (b.base && String(old.updated_at) !== String(b.base)) return fail('그 사이에 다른 곳에서 이 장소를 고쳤어요. 새로 불러온 뒤 다시 고쳐 주세요', 409);
+      const d = diff(old, row);
+      if (!d.n) return json({ ok: true, changed: 0 });
+      const { data: upd, error } = await db.from('places').update({ ...d.af, updated_at: new Date().toISOString() }).eq('id', pid).select('updated_at').single();
+      if (error) return fail('저장하지 못했어요: ' + error.message);
+      await log('place', pid, 'update', d.bf, d.af, b.note ? String(b.note).slice(0, 300) : null);
+      return json({ ok: true, changed: d.n, updated_at: upd.updated_at });
+    }
+    if (a === 'data_place_delete') {
+      const pid = String(b.id ?? '');
+      if (!PID.test(pid)) return fail('bad id');
+      const { data: old } = await db.from('places').select('*').eq('id', pid).maybeSingle();
+      if (!old) return fail('그 장소를 찾지 못했어요');
+      const r = await refs(pid);
+      if (r.items || r.stamps || r.reviews) return fail(`여행 일정 ${r.items}곳 · 도장 ${r.stamps}개 · 후기 ${r.reviews}개에서 쓰고 있어서 지울 수 없어요`, 409);
+      const { error } = await db.from('places').delete().eq('id', pid);
+      if (error) return fail('지우지 못했어요: ' + error.message);
+      await log('place', pid, 'delete', old, null, b.note ? String(b.note).slice(0, 300) : null);
+      return json({ ok: true });
+    }
+    if (a === 'data_photo_url') {
+      const pid = String(b.id ?? '');
+      const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as Record<string, string>)[String(b.type ?? '')];
+      if (!PID.test(pid)) return fail('bad id');
+      if (!ext) return fail('jpg · png · webp 사진만 올릴 수 있어요');
+      const path = `${pid}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      const { data, error } = await db.storage.from('place-photos').createSignedUploadUrl(path);
+      if (error) return fail('올릴 주소를 만들지 못했어요', 500);
+      return json({ signedUrl: data.signedUrl, path, url: db.storage.from('place-photos').getPublicUrl(path).data.publicUrl });
+    }
+    if (a === 'data_photos_set') {
+      const pid = String(b.id ?? '');
+      if (!PID.test(pid)) return fail('bad id');
+      const list = Array.isArray(b.photos) ? b.photos : [];
+      if (list.length > 20) return fail('사진은 20장까지예요');
+      const out: { url: string; path: string; by: string; at: string; cap?: string }[] = [];
+      for (const ph of list) {
+        const path = String(ph?.path ?? '');
+        if (!path.startsWith(pid + '/') || path.includes('..')) return fail('사진 경로가 올바르지 않아요');
+        out.push({ url: db.storage.from('place-photos').getPublicUrl(path).data.publicUrl, path, by: String(ph.by ?? actor), at: String(ph.at ?? new Date().toISOString()),
+          ...(ph.cap ? { cap: String(ph.cap).slice(0, 120) } : {}) });
+      }
+      const { data: old } = await db.from('places').select('photos').eq('id', pid).maybeSingle();
+      if (!old) return fail('그 장소를 찾지 못했어요');
+      const was = (old.photos ?? []) as { path: string }[];
+      const gone = was.filter((x) => !out.some((y) => y.path === x.path)).map((x) => x.path);
+      const { error } = await db.from('places').update({ photos: out, updated_at: new Date().toISOString() }).eq('id', pid);
+      if (error) return fail('저장하지 못했어요');
+      if (gone.length) await db.storage.from('place-photos').remove(gone);
+      const added = out.filter((y) => !was.some((x) => x.path === y.path)).length;
+      await log('place', pid, added ? 'photo_add' : gone.length ? 'photo_remove' : 'photo_order', { photos: was }, { photos: out });
+      return json({ ok: true, photos: out });
+    }
+    if (a === 'data_review_hide') {
+      const rid = String(b.id ?? '');
+      if (!UUID.test(rid)) return fail('bad id');
+      const hide = !!b.hidden;
+      const reason = String(b.reason ?? '').trim().slice(0, 200);
+      if (hide && !reason) return fail('숨기는 이유를 골라 주세요');
+      const { data: old } = await db.from('reviews').select('hidden,hidden_reason').eq('id', rid).maybeSingle();
+      if (!old) return fail('그 후기를 찾지 못했어요');
+      const row = hide ? { hidden: true, hidden_reason: reason, hidden_by: actor, hidden_at: new Date().toISOString() }
+        : { hidden: false, hidden_reason: null, hidden_by: null, hidden_at: null };
+      const { error } = await db.from('reviews').update(row).eq('id', rid);
+      if (error) return fail('바꾸지 못했어요');
+      await log('review', rid, hide ? 'hide' : 'unhide', old, { hidden: hide, hidden_reason: row.hidden_reason });
+      return json({ ok: true });
+    }
+    if (a === 'data_review_delete') {
+      const rid = String(b.id ?? '');
+      if (!UUID.test(rid)) return fail('bad id');
+      const { data: old } = await db.from('reviews').select('*').eq('id', rid).maybeSingle();
+      if (!old) return fail('그 후기를 찾지 못했어요');
+      const { error } = await db.from('reviews').delete().eq('id', rid);
+      if (error) return fail('지우지 못했어요');
+      await log('review', rid, 'delete', old, null, b.note ? String(b.note).slice(0, 300) : null);
+      return json({ ok: true });
+    }
+    if (a === 'data_log') {
+      let q = db.from('admin_data_log').select('*').order('id', { ascending: false }).limit(300);
+      if (b.target) q = q.eq('target', String(b.target));
+      if (b.target_id) q = q.eq('target_id', String(b.target_id));
+      const { data, error } = await q;
+      return error ? fail('불러오지 못했어요', 500) : json({ rows: data });
+    }
+    if (a === 'data_undo') {
+      // 장소 고친 기록 하나를 되돌려요 (그 칸들만 고치기 전 값으로). 지운 장소는 그대로 다시 만들어요.
+      const lid = Number(b.log_id);
+      const { data: L } = await db.from('admin_data_log').select('*').eq('id', lid).maybeSingle();
+      if (!L || L.target !== 'place') return fail('되돌릴 수 있는 기록이 아니에요');
+      const pid = L.target_id;
+      if (L.action === 'update') {
+        const { data: old } = await db.from('places').select('*').eq('id', pid).maybeSingle();
+        if (!old) return fail('그 장소가 지금은 없어요');
+        const back: Record<string, unknown> = {};
+        for (const k of Object.keys(L.before ?? {})) if ((PLACE_COLS as readonly string[]).includes(k)) back[k] = L.before[k];
+        const d = diff(old, back);
+        if (!d.n) return fail('이미 그 값이에요');
+        const { error } = await db.from('places').update({ ...d.af, updated_at: new Date().toISOString() }).eq('id', pid);
+        if (error) return fail('되돌리지 못했어요');
+        await log('place', pid, 'update', d.bf, d.af, `기록 #${lid} 되돌림`);
+        return json({ ok: true });
+      }
+      if (L.action === 'delete') {
+        const { data: now } = await db.from('places').select('id').eq('id', pid).maybeSingle();
+        if (now) return fail('같은 ID의 장소가 이미 있어요');
+        const { error } = await db.from('places').insert({ ...L.before, updated_at: new Date().toISOString() });
+        if (error) return fail('되돌리지 못했어요: ' + error.message);
+        await log('place', pid, 'restore', null, L.before, `기록 #${lid} 되돌림`);
+        return json({ ok: true });
+      }
+      return fail('이 기록은 되돌릴 수 없어요');
+    }
+    return fail('unknown action');
+  }
+
   // 문의·공지·비용 공통 목록/추가/수정/삭제
   const t = String(b.table ?? '');
   if (a === 'list' && t in LIST_TABLES) {
