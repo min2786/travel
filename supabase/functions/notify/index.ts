@@ -18,12 +18,15 @@ Deno.serve(async (req) => {
     db.from('push_tokens').select('token, user_id, prefs').in('user_id', user_ids),
     db.from('profiles').select('id, lang').in('id', user_ids),
   ]);
-  const langOf = new Map((profs ?? []).map((p) => [p.id, p.lang as 'ja' | 'ko' | 'en']));
+  const langOf = new Map((profs ?? []).map((p) => [p.id, p.lang as string]));
   const msgs = (toks ?? [])
     .filter((t) => !(kind && t.prefs?.[kind] === false))
     .map((t) => {
       const l = langOf.get(t.user_id) ?? 'ja';
-      return { to: t.token, title: title[l] ?? title.ja, body: body[l] ?? body.ja, data, sound: 'default' };
+      // 중국어(zh-Hans · zh-Hant) 글이 없으면 영어, 그다음 일본어
+      const zh = l.startsWith('zh');
+      const pickL = (m: Record<string, string>) => m[l] ?? (zh ? m.en : undefined) ?? m.ja;
+      return { to: t.token, title: pickL(title), body: pickL(body), data, sound: 'default' };
     });
   if (!msgs.length) return json({ sent: 0 });
   const r = await fetch('https://exp.host/--/api/v2/push/send', {

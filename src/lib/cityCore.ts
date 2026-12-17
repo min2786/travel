@@ -13,9 +13,16 @@ import type { Localized } from '../i18n';
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 export const isStr = (x: unknown): x is string => typeof x === 'string';
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+/** 다국어 글: ja 필수, ko · en · zh-Hans · zh-Hant 는 있으면 (중국어 칸 2026-12-17) */
 const loc = (x: unknown): Localized | undefined =>
   isObj(x) && isStr(x.ja) && (x.ko === undefined || isStr(x.ko)) && (x.en === undefined || isStr(x.en))
-    ? { ja: x.ja, ko: (x.ko as string | undefined) || x.ja, ...(isStr(x.en) && x.en ? { en: x.en } : {}) }
+    ? {
+        ja: x.ja,
+        ko: (x.ko as string | undefined) || x.ja,
+        ...(isStr(x.en) && x.en ? { en: x.en } : {}),
+        ...(isStr(x['zh-Hans']) && x['zh-Hans'] ? { 'zh-Hans': x['zh-Hans'] } : {}),
+        ...(isStr(x['zh-Hant']) && x['zh-Hant'] ? { 'zh-Hant': x['zh-Hant'] } : {}),
+      }
     : undefined;
 const MEDIA: Media[] = ['yt', 'blog', 'cafe', 'ct', 'ig'];
 const CATS: NearCat[] = ['eat', 'cafe', 'see', 'shop'];

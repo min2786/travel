@@ -6,7 +6,7 @@
  * - tags: 장소 분위기 (indoor, seated, quiet, lively, locals, view, sunset, window, night …)
  * (민 2026-12-17: 의외의 한 곳 자리는 넣지 않아요)
  * 출력 { lang, picks: [{id, stay_min, reason, basis}] }  basis = 이유가 짚은 behavior 번호 (없으면 null)  ← 후보 id 안에서만 골라요 (없는 곳을 지어내지 않게)
- * reason 은 설정 언어(lang: ja·ko·en) 한 줄만 써요 (민 2026-12-17: 세 언어를 매번 쓰면 글자 수만 늘어요).
+ * reason 은 설정 언어(lang: ja·ko·en·zh-Hans·zh-Hant) 한 줄만 써요 (민 2026-12-17: 세 언어를 매번 쓰면 글자 수만 늘어요).
  */
 import { z } from 'npm:zod@^4';
 import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1/helpers/beta/zod';
@@ -29,7 +29,7 @@ Pick 1-3 places for the free time between two fixed stops. Use ONLY ids from the
 Respect opening hours and the time window including walking time. Match the traveler's taste
 (who they travel with, what they expect, likes, pace, things to avoid, budget). Order picks best first.
 Each reason is one short friendly sentence (about 30 Japanese characters or the same length in Korean or English) saying why it fits this traveler now.
-Write every reason only in the language given as "lang" (ja = Japanese, ko = Korean, en = English).
+Write every reason only in the language given as "lang" (ja = Japanese, ko = Korean, en = English, zh-Hans = Simplified Chinese, zh-Hant = Traditional Chinese as used in Taiwan).
 "behavior" lists what this traveler actually did on this trip (stayed long, left early, skipped, removed,
 switched to resting at the hotel, swapped, moved). When one item truly explains a pick, let the reason point to it
 in plain words (e.g. "You stayed long at the cafe yesterday, so here is a quiet tea house with wide windows")
@@ -40,7 +40,7 @@ night = places good at night. Use candidate tags to judge this. Do not add a sur
 
 handle(async (req) => {
   const body = await req.json();
-  const lang = ['ja', 'ko', 'en'].includes(body.lang) ? body.lang : 'ja';
+  const lang = ['ja', 'ko', 'en', 'zh-Hans', 'zh-Hant'].includes(body.lang) ? body.lang : 'ja';
   const ids = new Set<string>((body.candidates ?? []).map((c: { id: string }) => c.id));
   if (!ids.size) return json({ lang, picks: [] });
   const res = await claude.beta.messages.parse({

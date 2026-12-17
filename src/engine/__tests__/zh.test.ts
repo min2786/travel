@@ -97,3 +97,20 @@ test('zh: terms and privacy are fully translated', () => {
     }
   }
 });
+
+test('zh: place data keeps Chinese fields', async () => {
+  const { parsePlace } = await import('../../lib/cityCore');
+  const p = parsePlace({
+    id: 'bs-x',
+    region: 'busan',
+    kind: 'eat',
+    name: { ja: 'ミルミョン', ko: '밀면', en: 'Milmyeon', 'zh-Hans': '小麦冷面', 'zh-Hant': '小麥冷麵' },
+    lat: 35.1,
+    lng: 129.0,
+    hours: [],
+    detail: { content: { note: { ja: '名物', ko: '명물' }, stamp: { ja: 'ツルッ', ko: '후루룩' } } },
+  });
+  assert.ok(p);
+  assert.equal(pickText(p!.name, 'zh-Hant'), '小麥冷麵');
+  assert.equal(pickText(p!.name, 'zh-Hans'), '小麦冷面');
+});
