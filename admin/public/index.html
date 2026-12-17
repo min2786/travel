@@ -361,8 +361,26 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 }
 /* 앱 관리 편집 */
 .am-vt{max-width:300px;margin:0 0 14px}
-.gbar{max-width:420px;margin:0 0 18px}
-.gbar button{flex:1}
+.top .crumb{font-size:13px;font-weight:600;color:var(--ink-3);margin-bottom:2px}
+/* 하위 메뉴: 밑줄 탭 (페이지 이동) */
+.gbar{display:flex;gap:26px;border-bottom:1px solid var(--line-2);margin:-10px 0 18px;overflow-x:auto;scrollbar-width:none}
+.gbar::-webkit-scrollbar{display:none}
+.gbar button{position:relative;flex:none;border:0;background:none;padding:12px 0 13px;font-size:15px;font-weight:600;color:var(--ink-3);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;transition:color .15s}
+.gbar button:hover{color:var(--ink)}
+.gbar button.on{color:var(--ink);font-weight:700}
+.gbar button.on:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--coral)}
+/* 보는 방식(진한 토글) + 기간(작은 칩): 한 줄 도구 막대 */
+.tbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:4px 0 14px;margin-bottom:4px;background:linear-gradient(var(--sea) 80%,rgba(238,241,246,0))}
+.tb-seg{display:inline-flex;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;box-shadow:0 1px 2px rgba(23,32,58,.04)}
+.tb-seg button{border:0;background:none;border-radius:9px;padding:7px 14px;font-weight:600;font-size:14px;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;gap:7px}
+.tb-seg svg{width:16px;height:16px;opacity:.7}
+.tb-seg button.on{background:var(--ink);color:#fff}.tb-seg button.on svg{opacity:1}
+.tb-per{display:flex;align-items:center;gap:8px}.tb-per small{font-size:12px;font-weight:700;color:var(--ink-3)}
+.tb-chips{display:inline-flex;gap:4px}
+.tb-chips button{border:1px solid transparent;background:none;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600;color:var(--ink-3);cursor:pointer}
+.tb-chips button:hover{color:var(--ink)}
+.tb-chips button.on{background:var(--coral-wash);border-color:#ffc9bf;color:var(--coral-d)}
+@media (max-width:720px){.gbar{gap:20px}.tbar{position:static;flex-direction:column;align-items:stretch}.tb-seg{display:flex}.tb-seg button{flex:1;justify-content:center}.tb-per{justify-content:space-between}}
 .am-jumpw{display:flex;align-items:flex-start;gap:12px}.am-jumpw .am-jump{flex:1;min-width:0}
 .am-lang{flex:none;margin:0;width:auto}.am-lang button{flex:none;padding:7px 14px;white-space:nowrap;min-width:72px}
 .am-ljs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
@@ -465,7 +483,7 @@ const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
 const SUBS={apps:[['apps:scr','화면 편집'],['apps:ver','버전']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
 const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
-const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="tabs2 gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}</button>`).join('')}</div>`};
+const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}</button>`).join('')}</div>`};
 function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
@@ -593,15 +611,16 @@ function labelTables(){
   new MutationObserver(run).observe(main,{childList:true,subtree:true});run();
 }
 const mob=()=>`<div class="mobtop"><div class="brand"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
-const head=(t,s)=>`${mob()}<div class="top"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div></div>`;
+/* 제목: 하위 메뉴가 있는 묶음이면 위에 묶음 이름을 작게, 제목은 지금 보는 메뉴 이름 */
+const head=(t,s,k)=>{const g=k&&SUBS[top_(k)],c=g&&g.find(x=>x[0]===subKey(k));return `${mob()}<div class="top"><div>${c?`<div class="crumb">${t}</div>`:''}<h1>${c?c[1]:t}</h1>${s?`<p>${s}</p>`:''}</div></div>`};
 async function show(k){
   if(k==='req'||window._lastTab==='req')rqCount();window._lastTab=k;
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();
-  $('main').classList.toggle('wide',k==='apps');$('main').innerHTML=head(LBL(top_(k)))+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
+  $('main').classList.toggle('wide',k==='apps');$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
   try{await({dash,apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
-const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub)+gbar(k)+html};
+const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k)+gbar(k)+html};
 
 /* ── 앱 관리: 앱 화면별 미리보기 + 고칠 수 있는 항목 ──
    고친 값은 1.5초 뒤 임시본으로 자동 저장 → [저장하기] → [업데이트 게시]로 게시본이 돼요.
@@ -1268,10 +1287,9 @@ async function screenView(){
   const days=+(window._sd||7);const [sr,P,SI]=await Promise.all([api('screens',{days}),api('paths',{days}),api('screen_issues',{days})]);const r=sr.rows;
   const NM={trip:'메인(여행)',login:'로그인',onboarding:'첫 설정',settings:'설정',map:'지도',near:'내 주변',search:'검색',leg:'이동 상세',share:'공유',place:'장소 상세',nearPlace:'주변 장소 상세',d3:'일정 칸',join:'참가',pv:'나만 일정',food:'맛 도감',loc:'위치 공유'};
   const mx=Math.max(1,...r.map(x=>+x.views));
-  put('screens','',`<div class="pan"><div class="tabs2" style="max-width:300px;margin-top:0">${[1,7,30].map(d=>`<button data-d="${d}" class="${d===days?'on':''}">최근 ${d}일</button>`).join('')}</div>
-  ${r.length?`<div class="hb">${r.map(x=>`<div class="nm">${esc(NM[x.screen]||x.screen)}</div><div class="tr" data-tip="${x.views}번 열림 · ${x.sessions}명 · 평균 ${Math.round(x.avg_ms/1000)}초 · 합계 ${Math.round(x.total_ms/60000)}분"><i style="width:${x.views/mx*100}%"></i></div><div class="vv"><b class="num">${x.views}</b>번 · 평균 ${Math.round(x.avg_ms/1000)}초</div>`).join('')}</div>`:'<div class="empty">아직 기록이 없어요. 앱의 새 버전을 쓰기 시작하면 쌓이기 시작해요.</div>'}
+  put('screens','',`<div class="pan">${r.length?`<div class="hb">${r.map(x=>`<div class="nm">${esc(NM[x.screen]||x.screen)}</div><div class="tr" data-tip="${x.views}번 열림 · ${x.sessions}명 · 평균 ${Math.round(x.avg_ms/1000)}초 · 합계 ${Math.round(x.total_ms/60000)}분"><i style="width:${x.views/mx*100}%"></i></div><div class="vv"><b class="num">${x.views}</b>번 · 평균 ${Math.round(x.avg_ms/1000)}초</div>`).join('')}</div>`:'<div class="empty">아직 기록이 없어요. 앱의 새 버전을 쓰기 시작하면 쌓이기 시작해요.</div>'}
   <p class="mut" style="margin:16px 0 0;font-size:13px">익명 기록이에요. 이름·위치·일정 내용은 모으지 않아요.</p></div>${pathsHTML(P,NM)}${issuesHTML(SI.rows,NM,days)}`);
-  subtabs();$('main').onclick=e=>{if(stClick(e))return;const d=e.target.dataset.d;if(d){window._sd=d;screenView()}};
+  subtabs([1,7,30],days);$('main').onclick=e=>{if(stClick(e))return;const d=e.target.closest('.tbar [data-d]')?.dataset.d;if(d){window._sd=d;screenView()}};
 }
 
 function issuesHTML(rows,NM,days){
@@ -1281,11 +1299,13 @@ function issuesHTML(rows,NM,days){
   return `<div class="pan"><h2>문제점·특이사항</h2><p class="sub">최근 ${days}일 · 3일 이상 이어지면 "반복"으로 표시하고 텔레그램으로도 알려요</p>
   ${list.length?list.map(x=>`<div class="iss ${x.repeated?'rep':''}">${x.repeated?`<span class="chip rejected">반복 ${x.repeat_days}일째</span> `:''}<b>${esc(NM[x.screen]||x.screen)}</b> · ${(T[x.type]||[x.type])[0]} <span class="chip">${fmt(x)}</span><div class="mut" style="font-size:13px;margin-top:4px">${(T[x.type]||['',''])[1]} · ${x.views}번 열림</div></div>`).join(''):'<div class="empty">지금은 눈에 띄는 문제가 없어요</div>'}</div>`;
 }
-function subtabs(){
+function subtabs(opts,days){
   const a=window._at==='screen'?'screen':'visit';
-  ($('main').querySelector('.gbar')||$('main').querySelector('.top')).insertAdjacentHTML('afterend',`<div class="tabs2" style="max-width:320px;margin:0 0 16px"><button data-st="visit" class="${a==='visit'?'on':''}">방문 분석</button><button data-st="screen" class="${a==='screen'?'on':''}">화면 분석</button></div>`);
+  const I={visit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',screen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18h4"/></svg>'};
+  const per=opts?`<div class="tb-per"><small>기간</small><div class="tb-chips" role="radiogroup" aria-label="기간">${opts.map(d=>`<button role="radio" aria-checked="${d===days}" data-d="${d}" class="${d===days?'on':''}">${d===1?'오늘':d+'일'}</button>`).join('')}</div></div>`:'';
+  ($('main').querySelector('.gbar')||$('main').querySelector('.top')).insertAdjacentHTML('afterend',`<div class="tbar"><div class="tb-seg" role="tablist" aria-label="보는 방식">${[['visit','방문 분석'],['screen','화면 분석']].map(([k,l])=>`<button role="tab" aria-selected="${a===k}" data-st="${k}" class="${a===k?'on':''}">${I[k]}${l}</button>`).join('')}</div>${per}</div>`);
 }
-function stClick(e){const st=e.target.dataset.st;if(st){window._at=st;screens();return true}return false}
+function stClick(e){const st=e.target.closest('[data-st]')?.dataset.st;if(st){window._at=st;screens();return true}return false}
 async function screens(){return window._at==='screen'?screenView():visitView()}
 
 /* 막대 그래프 (그룹 막대 지원). 마우스를 올리면 값이 떠요 */
@@ -1303,8 +1323,7 @@ async function visitView(){
   const sum=k=>S.reduce((a,x)=>a+x[k],0);
   const cmp=(k,u)=>{const t=V.today[k],y=V.yesterday[k],d=t-y;return `<div class="d">어제 ${y}${u} · <b style="color:${d>=0?'var(--good)':'var(--bad)'}">${d>=0?'+':''}${d}</b></div>`};
   const kp=(l,k,u)=>`<div class="kpi"><div class="n num">${V.today[k]}</div><div class="l">오늘 ${l}</div>${cmp(k,u)}</div>`;
-  put('screens','',`<div class="pan"><div class="tabs2" style="max-width:380px;margin:0">${[1,7,14,30].map(d=>`<button data-d="${d}" class="${d===days?'on':''}">${d===1?'오늘':'최근 '+d+'일'}</button>`).join('')}</div></div>
-  <div class="band">${kp('방문자','visits','명')}${kp('가입자','signups','명')}${kp('접속자','logins','명')}${kp('탈퇴자','exits','명')}</div>
+  put('screens','',`<div class="band">${kp('방문자','visits','명')}${kp('가입자','signups','명')}${kp('접속자','logins','명')}${kp('탈퇴자','exits','명')}</div>
   <p class="mut" style="margin:-8px 4px 18px;font-size:13px">방문자는 앱을 켠 횟수(익명 세션), 접속자는 로그인한 사용자 수예요. 전체 가입자 ${V.users_total}명.</p>
   <div class="grid2"><div class="pan"><h2>일별 방문자</h2><p class="sub">${days===1?'오늘':'기간'} 합계 ${sum('visits')}명 · 앱 새 버전부터 쌓여요</p>${bars(S,[{k:'visits',n:'방문자',c:'var(--coral)'}],'일별 방문자')}</div>
   <div class="pan"><h2>시간대별 방문</h2><p class="sub">한국 시간 기준, 가장 붐비는 때를 봐요</p>${bars(V.hours.map(x=>({t:x.h+'시',c:x.c})),[{k:'c',n:'방문자',c:'var(--coral)'}],'시간대별 방문')}</div></div>
@@ -1315,7 +1334,7 @@ async function visitView(){
   <div class="grid2" style="margin-top:18px"><div class="pan"><h2>어떻게 로그인하나요</h2><p class="sub">전체 사용자의 로그인 방식</p>${stackSeg(ST.providers,PN)}</div>
   <div class="pan"><h2>어떤 언어를 쓰나요</h2><p class="sub">전체 사용자의 앱 언어 설정</p>${stackSeg(ST.langs,LN)}</div></div>
   <div class="pan" style="margin-top:18px"><h2>일별 내역</h2><p class="sub">그래프와 같은 숫자를 표로 봐요</p><div class="tw"><table><thead><tr><th>날짜</th><th>방문자</th><th>가입자</th><th>접속자</th><th>탈퇴자</th></tr></thead><tbody>${[...S].reverse().map(x=>`<tr><td>${x.day}</td><td class="num">${x.visits}</td><td class="num">${x.signups}</td><td class="num">${x.logins}</td><td class="num">${x.exits}</td></tr>`).join('')}</tbody></table></div></div>`);
-  subtabs();$('main').onclick=e=>{if(stClick(e))return;const d=e.target.dataset.d;if(d){window._vd=d;visitView()}};
+  subtabs([1,7,14,30],days);$('main').onclick=e=>{if(stClick(e))return;const d=e.target.closest('.tbar [data-d]')?.dataset.d;if(d){window._vd=d;visitView()}};
 }
 
 function pathsHTML(P,NM){
