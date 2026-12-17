@@ -24,9 +24,9 @@ import { colors } from '../ui/theme';
 import { providerColor, type Provider } from './Overlays';
 import { TasteForm } from './Taste';
 import { LANG_NAME, LangSheet } from './LangSheet';
-import { LIKE_SHORT, useTaste } from './tasteStore';
+import { LIKE_SHORT, useTaste, type Move } from './tasteStore';
 import { SupportScreen, useNewAnswers } from './Support';
-import { CURRENCIES, currencyFor, usePrefs, type MovePref, type NavApp, type Prefs } from './prefsStore';
+import { CURRENCIES, currencyFor, usePrefs, type NavApp, type Prefs } from './prefsStore';
 import { CURRENCY_NAME, formatApprox, useRates } from '../lib/fx';
 import { EFFECTIVE, PRIVACY, TERMS, type LegalBlock } from '../data/legal';
 import { deleteAccount } from '../lib/account';
@@ -219,7 +219,7 @@ export function SettingsScreen({
           <Row
             icon="walk-outline"
             label={tx('いつもの移動手段', '평소 이동 수단')}
-            value={pick(MOVE_OPTS.find((o) => o.id === prefs.move)!.name)}
+            value={pick(MOVE_OPTS.find((o) => o.id === (taste.move ?? 'transit'))!.name)}
             onPress={() => setSub('move')}
           />
           <Row
@@ -441,13 +441,13 @@ export function SettingsScreen({
       {sub === 'move' ? (
         <ChoicePage
           title={tx('いつもの移動手段', '평소 이동 수단')}
-          head={tx('移動手段をえらぶ画面で、先に見せる方法', '이동 방법 고르기 창에서 먼저 보여 줄 방법')}
+          head={tx('旅の好みの「移動はどれがいい？」と同じ設定です', "여행 취향의 '이동할 때 뭐가 좋아요?'와 같은 설정이에요")}
           opts={MOVE_OPTS}
-          value={prefs.move}
-          onPick={(id) => setPrefs({ ...prefs, move: id as MovePref })}
+          value={taste.move ?? 'transit'}
+          onPick={(id) => setTaste({ ...taste, move: id as Move })}
           note={tx(
-            '区間ごとに時間と料金を比べるのはそのままで、選んだ方法を上に並べます。いつでも区間ごとに変えられます。',
-            '구간마다 시간과 요금을 비교하는 건 그대로고, 고른 방법을 위에 놓아요. 구간마다 언제든 바꿀 수 있어요.',
+            '旅程はこの方法を先に探して作ります。区間ごとに時間と料金を比べる画面でも上に並べ、いつでも区間ごとに変えられます。',
+            '일정을 짤 때 이 방법을 먼저 찾아요. 구간마다 시간과 요금을 비교하는 창에서도 위에 놓고, 구간마다 언제든 바꿀 수 있어요.',
           )}
           onBack={() => setSub(null)}
         />
@@ -492,46 +492,22 @@ type Opt = {
   desc?: { ja: string; ko: string; en?: string };
 };
 
+/** 평소 이동 수단 = 여행 취향의 '이동할 때 뭐가 좋아요?'와 같은 값 (민 2026-12-17: 하나로 합침) */
 const MOVE_OPTS: Opt[] = [
   {
-    id: 'auto',
-    name: { ja: 'おまかせ', ko: '상황에 맞게', en: 'Whatever fits best' },
-    desc: {
-      ja: '区間ごとに時間と料金のよい方法を先に',
-      ko: '구간마다 시간과 요금이 나은 방법을 먼저',
-      en: 'The best time and price for each leg first',
-    },
-  },
-  {
-    id: 'walk_transit',
-    name: {
-      ja: '徒歩＋電車・バス',
-      ko: '도보 + 대중교통',
-      en: 'Walking + trains and buses',
-    },
-    desc: {
-      ja: '近くは歩いて、あとは地下鉄・バス',
-      ko: '가까운 곳은 걷고 나머지는 지하철·버스',
-      en: 'Walk short distances, subway or bus for the rest',
-    },
-  },
-  {
-    id: 'walk_taxi',
-    name: { ja: '徒歩＋タクシー', ko: '도보 + 택시', en: 'Walking + taxi' },
-    desc: {
-      ja: '15分以上歩くならタクシー',
-      ko: '15분 넘게 걸으면 택시',
-      en: 'Taxi when the walk is over 15 minutes',
-    },
+    id: 'transit',
+    name: { ja: 'バス・地下鉄', ko: '버스·지하철', en: 'Bus and subway' },
+    desc: { ja: '安くて便利', ko: '싸고 편해요', en: 'Cheap and easy' },
   },
   {
     id: 'taxi',
-    name: { ja: 'タクシー中心', ko: '택시 위주', en: 'Mostly taxi' },
-    desc: {
-      ja: '歩く区間を減らしてタクシーを先に',
-      ko: '걷는 구간을 줄이고 택시를 먼저',
-      en: 'Less walking, taxi first',
-    },
+    name: { ja: 'タクシー', ko: '택시', en: 'Taxi' },
+    desc: { ja: '楽に移動', ko: '편하게 이동', en: 'Get around easily' },
+  },
+  {
+    id: 'walk',
+    name: { ja: '歩き', ko: '걸어서', en: 'Walking' },
+    desc: { ja: '近ければ歩く', ko: '가까우면 걸어요', en: 'Walk when it is close' },
   },
 ];
 

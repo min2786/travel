@@ -41,7 +41,7 @@ import { KOREA_AIRPORTS, parseFlights, parseHotel, pickInOut } from '../lib/tick
 import { liveQuery, searchPlaces, type FoundPlace } from '../lib/placeSearch';
 import { fmt as fmtHM, hm } from '../engine';
 import { LIKE_SHORT, MOVE_SHORT, PACE_SHORT, WHO_SHORT, useTaste } from './tasteStore';
-import { useI18n, type Localized } from '../i18n';
+import { toEn, useI18n, type Localized } from '../i18n';
 import { mergeCities, RCBoundary, useRC, type RemoteCity, type Txt } from '../lib/remoteConfig';
 import { ensureCities } from '../lib/cityData';
 import { interMin } from '../lib/cityPlan';
@@ -59,7 +59,7 @@ const REGION_ART: Record<string, number> = {
 /* eslint-enable @typescript-eslint/no-require-imports */
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const TASTE_POP = require('../../assets/taste-pop.jpg');
-const L = (ja: string, ko: string): Localized => ({ ja, ko });
+const L = (ja: string, ko: string, en?: string): Localized => (en === undefined ? { ja, ko } : { ja, ko, en });
 
 export const REGIONS: {
   id: string;
@@ -694,21 +694,21 @@ function Find({ ph, value, onFind, label }: { ph: string; value: string; onFind:
 
 const HEAD: Record<number, [Localized, Localized]> = {
   1: [
-    L('旅行する都市をすべて選んでください', '여행하는 도시를 모두 골라 주세요'),
-    L('選んだ都市は、次の画面で日ごとに分けます。', '고른 도시는 다음 화면에서 날짜마다 나눠요.'),
+    L('旅行する都市をすべて選んでください', '여행하는 도시를 모두 골라 주세요', 'Pick every city on your trip'),
+    L('選んだ都市は、次の画面で日ごとに分けます。', '고른 도시는 다음 화면에서 날짜마다 나눠요.', 'On the next screen you split them by day.'),
   ],
   2: [
-    L('旅行の日程を選んでください', '여행 날짜를 골라 주세요'),
-    L('来る日、帰る日の順にタップしてください。', '오는 날, 가는 날을 차례로 눌러요.'),
+    L('旅行の日程を選んでください', '여행 날짜를 골라 주세요', 'Pick your travel dates'),
+    L('来る日、帰る日の順にタップしてください。', '오는 날, 가는 날을 차례로 눌러요.', 'Tap the day you arrive, then the day you leave.'),
   ],
   // 2단계 뒤쪽: 날짜마다 도시
   20: [
-    L('日ごとに泊まる都市を選んでください', '날짜마다 머무는 도시를 골라 주세요'),
+    L('日ごとに泊まる都市を選んでください', '날짜마다 머무는 도시를 골라 주세요', 'Pick the cities for each day'),
     L('', ''),
   ],
   3: [
-    L('どこに泊まりますか？', '어디서 자요?'),
-    L('夜ごとに宿を検索すると、場所が旅程に入ります。', '밤마다 숙소를 검색하면 위치가 스택에 들어가요.'),
+    L('どこに泊まりますか？', '어디서 자요?', 'Where are you staying?'),
+    L('夜ごとに宿を検索すると、場所が旅程に入ります。', '밤마다 숙소를 검색하면 위치가 스택에 들어가요.', 'Search a hotel for each night and it goes into your plan.'),
   ],
   4: [
     L('どんな旅が好き？', '어떤 여행 좋아하세요?'),
@@ -861,11 +861,12 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   const finish = () => onDone(tripIds.length ? tripIds : sel, setupOut());
 
   // 날짜 글자 (시안 2026-12-17): 12월 21일 (월)
-  const W7 = tx('日月火水木金土', '일월화수목금토');
+  const W7 = lang === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : [...tx('日月火水木金土', '일월화수목금토')];
+  const apNm = (code: string) => pick({ ja: airportName(code).ja, ko: airportName(code).ko });
   const wdOf = (d: number) => W7[(d + 1) % 7];
-  const dLong = (d: number) => tx(`12月${d}日 (${wdOf(d)})`, `12월 ${d}일 (${wdOf(d)})`);
-  const dShort = (d: number) => tx(`${d}日 (${wdOf(d)})`, `${d}일 (${wdOf(d)})`);
-  const nightsLb = nights ? tx(`${nights}泊${nights + 1}日`, `${nights}박 ${nights + 1}일`) : tx('日帰り', '당일치기');
+  const dLong = (d: number) => tx(`12月${d}日 (${wdOf(d)})`, `12월 ${d}일 (${wdOf(d)})`, `${wdOf(d)}, Dec ${d}`);
+  const dShort = (d: number) => tx(`${d}日 (${wdOf(d)})`, `${d}일 (${wdOf(d)})`, `${wdOf(d)} ${d}`);
+  const nightsLb = nights ? tx(`${nights}泊${nights + 1}日`, `${nights}박 ${nights + 1}일`, `${nights + 1} days, ${nights} night${nights > 1 ? 's' : ''}`) : tx('日帰り', '당일치기', 'Day trip');
   // 꼭 지킬 일정(예약)은 시안대로 마지막 스택 화면에서 날짜마다 넣어요 (민 2026-12-17)
   const findFixed = async (q: string) => {
     if (!q.trim()) return;
@@ -1105,13 +1106,12 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         <View style={r.rule} />
       </View>,
     );
-    summary = sel.length ? names.join(' · ') : tx('都市を選んでください', '도시를 골라 주세요');
+    summary = sel.length ? names.join(' · ') : tx('都市を選んでください', '도시를 골라 주세요', 'Pick a city');
     goLabel = tx('次へ ›', '다음 ›');
     goOff = !sel.length;
   } else if (step === 2 && dp === 0) {
     // 날짜 v2 (민 2026-12-15): 흰 달력 카드, 일요일 빨강·토요일 파랑, 시작·끝 코랄 원 + 사이 연한 띠
-    const W = tx('日月火水木金土', '일월화수목금토');
-    const wd = (d: number) => W[(d + 1) % 7];
+    const wd = wdOf;
     const days: React.ReactNode[] = [];
     for (let i = 0; i < 2; i++) days.push(<View key={`e${i}`} style={r.dayCell} />);
     for (let d = 1; d <= 31; d++) {
@@ -1148,7 +1148,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       <View key="cal" style={r.cal}>
         <Text style={r.mTitle}>{tx('2026年12月', '2026년 12월')}</Text>
         <View style={r.grid}>
-          {W.split('').map((w) => (
+          {W7.map((w) => (
             <Text key={w} style={[r.dayCell, r.wk]}>
               {w}
             </Text>
@@ -1158,9 +1158,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       </View>,
       <View key="n" style={r.tipBox}>
         <Text style={r.tipT}>
-          {tx('同じ日を2回タップすると', '같은 날을 두 번 누르면 ')}
-          <Text style={{ fontWeight: '900' }}>{tx('日帰り', '당일치기')}</Text>
-          {tx('です。', '예요.')}
+          {tx('同じ日を2回タップすると', '같은 날을 두 번 누르면 ', 'Tap the same day twice for a ')}
+          <Text style={{ fontWeight: '900' }}>{tx('日帰り', '당일치기', 'day trip')}</Text>
+          {tx('です。', '예요.', '.')}
         </Text>
       </View>,
     ];
@@ -1168,8 +1168,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     goLabel = tx('次へ', '다음');
   } else if (step === 2) {
     // 2단계 뒤쪽 (민 2026-12-17): 화면이 위로 올라가 날짜마다 도시 고르기 + 비행기표 사진 인식
-    const W = tx('日月火水木金土', '일월화수목금토');
-    const wd = (d: number) => W[(d + 1) % 7];
+    const wd = wdOf;
     const def = (k: 'fin' | 'fout'): SetupFlight =>
       ob[k] ?? {
         no: '',
@@ -1262,11 +1261,11 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           <View style={[r.fRow, { alignItems: 'center' }]}>
             <Text style={r.fLab}>{tx('空港', '공항')}</Text>
             <Text style={r.apFixed} testID={`${k}-airport`}>
-              {tx(`${airportName(v.airport).ja}空港`, `${airportName(v.airport).ko}공항`)}
+              {tx(`${airportName(v.airport).ja}空港`, `${airportName(v.airport).ko}공항`, `${apNm(v.airport)} Airport`)}
             </Text>
             {apMore !== k ? (
               <Pressable onPress={() => setApMore(k)} hitSlop={6} testID={`${k}-airport-change`}>
-                <Text style={r.apChg}>{tx('変更', '바꾸기')}</Text>
+                <Text style={r.apChg}>{tx('変更', '바꾸기', 'Change')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -1312,10 +1311,12 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
                   ? tx(
                       `✈ ${v.no ? `${v.no}・` : ''}${airportName(v.airport).ja} ${fmtHM(v.at)}着`,
                       `✈ ${v.no ? `${v.no} · ` : ''}${airportName(v.airport).ko} ${fmtHM(v.at)} 도착`,
+                      `✈ ${v.no ? `${v.no} · ` : ''}${apNm(v.airport)} arrive ${fmtHM(v.at)}`,
                     )
                   : tx(
                       `✈ ${v.no ? `${v.no}・` : ''}${airportName(v.airport).ja} ${fmtHM(v.at)}発`,
                       `✈ ${v.no ? `${v.no} · ` : ''}${airportName(v.airport).ko} ${fmtHM(v.at)} 출발`,
+                      `✈ ${v.no ? `${v.no} · ` : ''}${apNm(v.airport)} leave ${fmtHM(v.at)}`,
                     )
               }
               sub={
@@ -1354,8 +1355,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           />
           <Text style={r.flLineT}>
             {k === 'fin'
-              ? tx(`${fmtHM(f.at)} ${a.ja}空港 到着`, `${fmtHM(f.at)} ${a.ko}공항 도착`)
-              : tx(`${fmtHM(f.at)} ${a.ja}空港 出発`, `${fmtHM(f.at)} ${a.ko}공항 출발`)}
+              ? tx(`${fmtHM(f.at)} ${a.ja}空港 到着`, `${fmtHM(f.at)} ${a.ko}공항 도착`, `${fmtHM(f.at)} arrive at ${pick(a)} Airport`)
+              : tx(`${fmtHM(f.at)} ${a.ja}空港 出発`, `${fmtHM(f.at)} ${a.ko}공항 출발`, `${fmtHM(f.at)} leave from ${pick(a)} Airport`)}
           </Text>
           {f.no ? <Text style={r.flLineS}>{f.no}</Text> : null}
         </View>
@@ -1366,15 +1367,15 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       return (
         <View key={`d${k}`} style={r.dRow} testID={`day-${k}`}>
           <Text style={r.dLab}>
-            {tx(`${d}日`, `${d}일`)}
+            {tx(`${d}日`, `${d}일`, `Dec ${d}`)}
             <Text style={r.dLabS}>
               {`  ${wd(d)}`}
               {!nights
-                ? tx(' · 日帰り', ' · 당일치기')
+                ? tx(' · 日帰り', ' · 당일치기', ' · day trip')
                 : k === 0
-                  ? tx(' · 到着日', ' · 도착일')
+                  ? tx(' · 到着日', ' · 도착일', ' · arrival day')
                   : k === nights
-                    ? tx(' · 帰る日', ' · 가는 날')
+                    ? tx(' · 帰る日', ' · 가는 날', ' · leaving day')
                     : ''}
             </Text>
           </Text>
@@ -1393,9 +1394,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
                   testID={`day-${k}-${c}`}
                 >
                   <Text style={[r.cChipT, on && r.cChipTOn]}>{cityNm(c)}</Text>
-                  {isIn ? <Bubble t={tx('入国都市', '입국 도시')} /> : null}
-                  {isOut && !isIn ? <Bubble t={tx('出国都市', '출국 도시')} out /> : null}
-                  {isOut && isIn ? <Bubble t={tx('入国・出国', '입국·출국')} out /> : null}
+                  {isIn ? <Bubble t={tx('入国都市', '입국 도시', 'Arrival city')} /> : null}
+                  {isOut && !isIn ? <Bubble t={tx('出国都市', '출국 도시', 'Departure city')} out /> : null}
+                  {isOut && isIn ? <Bubble t={tx('入国・出国', '입국·출국', 'Arrive & leave')} out /> : null}
                 </Pressable>
               );
             })}
@@ -1420,8 +1421,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           <Ionicons name={ocr === 'read' ? 'hourglass-outline' : 'camera-outline'} size={20} color="#C43A26" />
           <Text style={r.ocrT}>
             {ocr === 'read'
-              ? tx('読み取り中… 初回は10秒ほど', '읽는 중… 처음엔 10초쯤 걸려요')
-              : tx('航空券の写真をアップ', '비행기표 사진 올리기')}
+              ? tx('読み取り中… 初回は10秒ほど', '읽는 중… 처음엔 10초쯤 걸려요', 'Reading… about 10 seconds the first time')
+              : tx('航空券の写真をアップ', '비행기표 사진 올리기', 'Upload a photo of your ticket')}
           </Text>
         </Pressable>
       ),
@@ -1467,7 +1468,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         <View key="ok" style={r.ocrOk} testID="ticket-done">
           <Ionicons name="checkmark-circle" size={20} color="#1E6B3A" />
           <Text style={r.ocrOkT}>
-            {tx('航空券を読み取りました。時間が合っているか見てください', '비행기표를 읽었어요. 시간이 맞는지 봐 주세요')}
+            {tx('航空券を読み取りました。時間が合っているか見てください', '비행기표를 읽었어요. 시간이 맞는지 봐 주세요', 'We read your ticket. Please check the times.')}
           </Text>
         </View>
       ) : null,
@@ -1479,7 +1480,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         </View>
       ) : (
         <Pressable key="man" style={r.manLink} onPress={() => setFMan(true)} testID="flight-manual">
-          <Text style={r.manLinkT}>{tx('飛行機の時間を手で入れる ›', '비행기 시간 직접 넣기 ›')}</Text>
+          <Text style={r.manLinkT}>{tx('飛行機の時間を手で入れる ›', '비행기 시간 직접 넣기 ›', 'Enter flight times yourself ›')}</Text>
         </Pressable>
       ),
       <Text key="n" style={r.foot2}>
@@ -1491,12 +1492,13 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           : tx(
               '最初に選んだ都市が入国都市、最後に選んだ都市が出国都市です。選んだものをもう一度押すと取り消せます。',
               '처음 고른 도시가 입국 도시, 마지막에 고른 도시가 출국 도시예요. 고른 걸 다시 누르면 취소돼요.',
+              'The first city you pick is where you arrive, the last is where you leave. Tap a picked city again to remove it.',
             )}
       </Text>,
     ].filter(Boolean) as React.ReactNode[];
     summary = '';
     goOff = allDays.some((x) => !x.length);
-    goLabel = goOff ? tx('日ごとに都市を選んでください', '날짜마다 도시를 골라 주세요') : tx('次へ', '다음');
+    goLabel = goOff ? tx('日ごとに都市を選んでください', '날짜마다 도시를 골라 주세요', 'Pick cities for each day') : tx('次へ', '다음', 'Next');
   } else if (step === 3) {
     // 3단계 숙소 (민 2026-12-17): 밤마다 검색창 · '모든 밤 같은 숙소' · '다른 밤도 이 숙소로 통일'. 꼭 지킬 일정은 아래에 그대로
     const findHotel = async (q: string, k: number) => {
@@ -1566,10 +1568,10 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       const h = ob.hotels[k];
       const d = ob.d0 + k;
       const label = sameAll
-        ? tx('すべての夜', '모든 밤')
+        ? tx('すべての夜', '모든 밤', 'Every night')
         : k === 0
-          ? tx('到着日の夜', '도착일 밤')
-          : tx(`${k + 1}日目の夜`, `${k + 1}일차 밤`);
+          ? tx('到着日の夜', '도착일 밤', 'Arrival night')
+          : tx(`${k + 1}日目の夜`, `${k + 1}일차 밤`, `Night ${k + 1}`);
       const sub = sameAll
         ? `${dLong(ob.d0)} → ${dShort(ob.d1 - 1)}`
         : `${dLong(d)} · ${allDays[k].map(cityNm).join('·')}`;
@@ -1599,8 +1601,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
                     <Ionicons name="location-outline" size={13} color="#5B6876" />
                     <Text style={r.hResS} numberOfLines={1}>
                       {h.addr
-                        ? tx(`${h.addr}・旅程に入れました`, `${h.addr} · 스택에 넣었어요`)
-                        : tx('旅程に入れました', '스택에 넣었어요')}
+                        ? tx(`${h.addr}・旅程に入れました`, `${h.addr} · 스택에 넣었어요`, `${h.addr} · added to your plan`)
+                        : tx('旅程に入れました', '스택에 넣었어요', 'Added to your plan')}
                     </Text>
                   </View>
                 </View>
@@ -1619,7 +1621,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
               {nights >= 2 && !sameAll ? (
                 <Check
                   on={uni}
-                  label={tx('ほかの夜もこの宿にそろえる', '다른 밤도 이 숙소로 통일')}
+                  label={tx('ほかの夜もこの宿にそろえる', '다른 밤도 이 숙소로 통일', 'Use this hotel for the other nights too')}
                   onPress={() =>
                     up({
                       hotels: uni
@@ -1663,7 +1665,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     if (!nights)
       body.push(
         <View key="dt" style={r.tipBox}>
-          <Text style={r.tipT}>{tx('日帰りなので宿はいりません。', '당일치기라 숙소가 필요 없어요.')}</Text>
+          <Text style={r.tipT}>{tx('日帰りなので宿はいりません。', '당일치기라 숙소가 필요 없어요.', 'It is a day trip, so no hotel needed.')}</Text>
         </View>,
       );
     else {
@@ -1672,7 +1674,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           <View key="same" style={r.chkCard}>
             <Check
               on={sameAll}
-              label={tx('すべての夜おなじ宿です', '모든 밤 같은 숙소예요')}
+              label={tx('すべての夜おなじ宿です', '모든 밤 같은 숙소예요', 'Same hotel every night')}
               onPress={() => {
                 if (!sameAll && !ob.hotels[0]) {
                   const any = ob.hotels.slice(0, nights).find(Boolean);
@@ -1712,6 +1714,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           {tx(
             '見つからなければ名前だけでも大丈夫です。宿が決まっていなくても次へ進めます。',
             '못 찾으면 이름만 넣어도 괜찮아요. 숙소를 몰라도 다음으로 넘어가도 돼요.',
+            "If you can't find it, just the name is fine. You can go on even without a hotel yet.",
           )}
         </Text>,
       );
@@ -1739,6 +1742,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     const likesKo = taste.likes.map((k) => LIKE_SHORT[k][1]).join('·') || '무난하게';
     const moveJa = MOVE_SHORT[taste.move ?? 'transit'][0];
     const moveKo = MOVE_SHORT[taste.move ?? 'transit'][1];
+    const likesEn = taste.likes.map((k) => toEn(LIKE_SHORT[k][0])).join(' · ') || 'Up to you';
+    const moveEn = toEn(MOVE_SHORT[taste.move ?? 'transit'][0]).toLowerCase();
     type SRow = {
       t: number;
       title: string;
@@ -1758,7 +1763,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         </Text>
         <View style={r.stRoute}>
           <Ionicons name="airplane" size={15} color="#fff" style={{ transform: [{ rotate: '-30deg' }] }} />
-          <Text style={r.stRouteT}>{tx(`${cityNm(entryC)} 入国`, `${cityNm(entryC)} 입국`)}</Text>
+          <Text style={r.stRouteT}>{tx(`${cityNm(entryC)} 入国`, `${cityNm(entryC)} 입국`, `Arrive in ${cityNm(entryC)}`)}</Text>
           {cities
             .filter((c) => c !== entryC && c !== exitC)
             .map((c) => (
@@ -1766,7 +1771,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
             ))}
           <Text style={r.stRouteT}>→</Text>
           <Ionicons name="airplane" size={15} color="#fff" style={{ transform: [{ rotate: '30deg' }] }} />
-          <Text style={r.stRouteT}>{tx(`${cityNm(exitC)} 出国`, `${cityNm(exitC)} 출국`)}</Text>
+          <Text style={r.stRouteT}>{tx(`${cityNm(exitC)} 出国`, `${cityNm(exitC)} 출국`, `Leave from ${cityNm(exitC)}`)}</Text>
         </View>
       </View>,
     ];
@@ -1787,8 +1792,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         rows.push({
           t: at,
           title: ob.fin
-            ? tx(`${airportName(ob.fin.airport).ja}空港 到着`, `${airportName(ob.fin.airport).ko}공항 도착`)
-            : tx(`${cityNm(cs[0])}に到着・時間未定`, `${cityNm(cs[0])} 도착 · 시간 미정`),
+            ? tx(`${airportName(ob.fin.airport).ja}空港 到着`, `${airportName(ob.fin.airport).ko}공항 도착`, `Arrive at ${apNm(ob.fin.airport)} Airport`)
+            : tx(`${cityNm(cs[0])}に到着・時間未定`, `${cityNm(cs[0])} 도착 · 시간 미정`, `Arrive in ${cityNm(cs[0])} · time not set`),
           sub: ob.fin?.no || undefined,
           ic: 'airplane-outline',
           kind: 'n',
@@ -1798,8 +1803,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         if (tonight && (cs.length < 2 || cs[0] === cs[cs.length - 1])) {
           rows.push({
             t: t0 + 30,
-            title: tx('宿に荷物を預ける', '숙소에 짐 맡기기'),
-            sub: tx(`${tonight.name}・チェックイン前なので荷物だけ`, `${tonight.name} · 체크인 전이라 짐만`),
+            title: tx('宿に荷物を預ける', '숙소에 짐 맡기기', 'Drop bags at the hotel'),
+            sub: tx(`${tonight.name}・チェックイン前なので荷物だけ`, `${tonight.name} · 체크인 전이라 짐만`, `${tonight.name} · bags only, before check-in`),
             ic: 'briefcase-outline',
             kind: 'n',
             dur: 20,
@@ -1810,8 +1815,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         const same = tonight && tonight.name === prev.name;
         rows.push({
           t: t0,
-          title: same ? tx('宿から出発', '숙소에서 출발') : tx('チェックアウト・荷物をまとめる', '체크아웃 · 짐 챙기기'),
-          sub: same ? prev.name : tx(`${prev.name}・${fmtHM(prev.checkOut)}まで`, `${prev.name} · ${fmtHM(prev.checkOut)}까지`),
+          title: same ? tx('宿から出発', '숙소에서 출발', 'Leave the hotel') : tx('チェックアウト・荷物をまとめる', '체크아웃 · 짐 챙기기', 'Check out · pack your bags'),
+          sub: same ? prev.name : tx(`${prev.name}・${fmtHM(prev.checkOut)}まで`, `${prev.name} · ${fmtHM(prev.checkOut)}까지`, `${prev.name} · by ${fmtHM(prev.checkOut)}`),
           ic: 'log-out-outline',
           kind: 'n',
           dur: 20,
@@ -1824,10 +1829,11 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         const carry = !first && !!prev && tonight?.name !== prev.name && i === 0;
         rows.push({
           t: mt,
-          title: tx(`${cityNm(cs[i])} → ${cityNm(c)} 移動`, `${cityNm(cs[i])} → ${cityNm(c)} 이동`),
+          title: tx(`${cityNm(cs[i])} → ${cityNm(c)} 移動`, `${cityNm(cs[i])} → ${cityNm(c)} 이동`, `${cityNm(cs[i])} → ${cityNm(c)}`),
           sub: tx(
             `約${Math.max(1, Math.round(m / 60))}時間・${moveJa}${carry ? '・荷物を持って' : ''}`,
             `약 ${Math.max(1, Math.round(m / 60))}시간 · ${moveKo}${carry ? ' · 짐 들고 가요' : ''}`,
+            `About ${Math.max(1, Math.round(m / 60))} h · ${moveEn}${carry ? ' · with your bags' : ''}`,
           ),
           ic: 'train-outline',
           kind: 'mv',
@@ -1840,7 +1846,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         const ci = Math.max(hm('15:00'), tonight.checkIn);
         rows.push({
           t: ci,
-          title: cs.length > 1 ? tx(`${cityNm(cs[cs.length - 1])}の宿にチェックイン`, `${cityNm(cs[cs.length - 1])} 숙소 체크인`) : tx('宿にチェックイン', '숙소 체크인'),
+          title: cs.length > 1 ? tx(`${cityNm(cs[cs.length - 1])}の宿にチェックイン`, `${cityNm(cs[cs.length - 1])} 숙소 체크인`, `Check in to your ${cityNm(cs[cs.length - 1])} hotel`) : tx('宿にチェックイン', '숙소 체크인', 'Check in to the hotel'),
           sub: tonight.name,
           ic: 'bed-outline',
           kind: 'n',
@@ -1850,7 +1856,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       ob.fx
         .filter((f) => f.day === k)
         .forEach((f) =>
-          rows.push({ t: f.at, title: f.name, sub: tx('外せない予定', '꼭 지킬 일정'), ic: 'lock-closed-outline', kind: 'fx', dur: f.dur, fx: f }),
+          rows.push({ t: f.at, title: f.name, sub: tx('外せない予定', '꼭 지킬 일정', 'Must-keep plan'), ic: 'lock-closed-outline', kind: 'fx', dur: f.dur, fx: f }),
         );
       const endAt = last && ob.fout ? ob.fout.at - DEPART_BEFORE : last ? hm('16:30') : hm('21:30');
       if (last)
@@ -1860,8 +1866,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
             ? tx(
                 `${airportName(ob.fout.airport).ja}空港へ・${fmtHM(ob.fout.at)}発`,
                 `${airportName(ob.fout.airport).ko}공항으로 · ${fmtHM(ob.fout.at)} 출발`,
+                `To ${apNm(ob.fout.airport)} Airport · leaves ${fmtHM(ob.fout.at)}`,
               )
-            : tx(`${cityNm(cs[cs.length - 1])}から出国・時間未定`, `${cityNm(cs[cs.length - 1])}에서 출국 · 시간 미정`),
+            : tx(`${cityNm(cs[cs.length - 1])}から出国・時間未定`, `${cityNm(cs[cs.length - 1])}에서 출국 · 시간 미정`, `Leave from ${cityNm(cs[cs.length - 1])} · time not set`),
           sub: ob.fout?.no || undefined,
           ic: 'airplane-outline',
           kind: 'n',
@@ -1877,17 +1884,17 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         const g = en - st;
         if (g < 60) return;
         const h = Math.max(1, Math.round(g / 60));
-        const pre = multi && city !== cs[0] ? tx(`${cityNm(city)}で`, `${cityNm(city)}에서 `) : '';
+        const pre = multi && city !== cs[0] ? tx(`${cityNm(city)}で`, `${cityNm(city)}에서 `, `${cityNm(city)}: `) : '';
         out.push({
           t: st,
           noTime: true,
-          title: tx(`${pre}空き時間 約${h}時間`, `${pre}빈 시간 약 ${h}시간`),
+          title: tx(`${pre}空き時間 約${h}時間`, `${pre}빈 시간 약 ${h}시간`, `${pre}${pre ? 'f' : 'F'}ree time · about ${h} h`),
           sub:
             st >= hm('17:00')
-              ? tx('夕食・夜景', '저녁·야경')
+              ? tx('夕食・夜景', '저녁·야경', 'Dinner · night views')
               : pre
-                ? tx(`${cityNm(city)}の場所で埋めます`, `${cityNm(city)} 장소로 채워요`)
-                : tx('この予定は私たちにおまかせ', '이 일정 저희에게 맡겨 두세요'),
+                ? tx(`${cityNm(city)}の場所で埋めます`, `${cityNm(city)} 장소로 채워요`, `We'll fill it with places in ${cityNm(city)}`)
+                : tx('この予定は私たちにおまかせ', '이 일정 저희에게 맡겨 두세요', 'Leave this time to us'),
           ic: 'sparkles-outline',
           kind: 'free',
           dur: g,
@@ -1903,9 +1910,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       body.push(
         <View key={`d${k}`} style={r.stDay} testID={`stack-day-${k}`}>
           <View style={r.stHead}>
-            <Text style={r.stH}>{tx(`${k + 1}日目`, `${k + 1}일차`)}</Text>
+            <Text style={r.stH}>{tx(`${k + 1}日目`, `${k + 1}일차`, `Day ${k + 1}`)}</Text>
             <Text style={r.stHS} numberOfLines={1}>
-              {tx(`12/${d} ${wdOf(d)}・${cs.map(cityNm).join(' → ')}`, `12/${d} ${wdOf(d)} · ${cs.map(cityNm).join(' → ')}`)}
+              {tx(`12/${d} ${wdOf(d)}・${cs.map(cityNm).join(' → ')}`, `12/${d} ${wdOf(d)} · ${cs.map(cityNm).join(' → ')}`, `${wdOf(d)} 12/${d} · ${cs.map(cityNm).join(' → ')}`)}
             </Text>
             <View style={{ flex: 1 }} />
             <Pressable
@@ -1920,7 +1927,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
               }}
               testID={`stack-add-${k}`}
             >
-              <Text style={r.stAddT}>{tx('+ 予約を入れる', '+ 예약 넣기')}</Text>
+              <Text style={r.stAddT}>{tx('+ 予約を入れる', '+ 예약 넣기', '+ Add a booking')}</Text>
             </Pressable>
           </View>
           {out.map((x, i) =>
@@ -1964,11 +1971,12 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         {tx(
           `${route}・外せない予定だけ先に置きました。空き時間は選んだ好み(${likesJa} · ${PACE_SHORT[taste.pace][0]}${taste.who ? ` · ${WHO_SHORT[taste.who][0]}` : ''})で埋めます。移動は${moveJa}を優先します。`,
           `${route} · 꼭 지킬 일정만 먼저 놓았어요. 빈 시간은 고른 취향(${likesKo} · ${PACE_SHORT[taste.pace][1]}${taste.who ? ` · ${WHO_SHORT[taste.who][1]}` : ''})대로 채워요. 이동은 ${moveKo} 먼저 찾아요.`,
+          `${route} · We placed only your must-keep plans first. We fill the free time to your taste (${likesEn} · ${toEn(PACE_SHORT[taste.pace][0])}${taste.who ? ` · ${toEn(WHO_SHORT[taste.who][0])}` : ''}) and look for ${moveEn} first.`,
         )}
       </Text>,
     );
     summary = '';
-    goLabel = tx('✨ この一日、おまかせください', '✨ 이 하루, 저희에게 맡기기');
+    goLabel = tx('✨ この一日、おまかせください', '✨ 이 하루, 저희에게 맡기기', '✨ Leave this day to us');
   }
 
   const hk = step === 2 && dp === 1 ? 20 : step;

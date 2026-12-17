@@ -10,6 +10,7 @@ import { NEAR, NEAR_KIND, mapLinks, modeOptions, type NearCat, type NearPlace, t
 import { fmt, type Leg } from '../engine';
 import { openNaverRoute, type RoutePoint } from '../lib/route';
 import { transitKind, useTransit, walkMin, type TransitInfo } from '../lib/transit';
+import { usePrefs } from './prefsStore';
 import { useI18n, type Localized } from '../i18n';
 import { Evidence } from '../ui/StopCard';
 import { moveArt } from '../ui/move';
@@ -18,7 +19,6 @@ import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { BrandTile, LineLogo, QrMark } from './Brand';
 import { PrivateBlock } from './Group';
 import { byTaste, useTaste } from './tasteStore';
-import { orderModes, usePrefs } from './prefsStore';
 import { useMoney } from '../lib/fx';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
 
@@ -280,10 +280,10 @@ export function LegSheet({
   const [taste] = useTaste();
   // 이동 취향으로 바꾼 이동이면 원래 이동(base)으로 목록을 만들어요. 첫 줄 = 지금 이동 (기본 버스·지하철 먼저)
   const opts = modeOptions(leg.base ?? leg, toAirport, taste.move ?? 'transit');
-  // 설정 → 평소 이동 수단 · 길찾기 앱 (민 2026-12-17): 고른 쪽을 먼저 보여 줘요. 번호(i)는 원래 순서 그대로
+  // 평소 이동 수단 = 취향의 이동 (민 2026-12-17 하나로 합침): modeOptions가 고른 쪽을 이미 먼저 놓아요. 길찾기 앱은 설정에서
   const [prefs] = usePrefs();
   const money = useMoney();
-  const shown = orderModes(opts, prefs.move);
+  const shown = opts.map((o, i) => ({ o, i }));
   const [sel, setSel] = useState(chosen);
   const mode = opts[sel]?.leg.mode ?? leg.mode;
   const verdict = (t: Tone) =>
