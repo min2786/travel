@@ -154,11 +154,28 @@ async function city(key) {
     }
 
   // 2. 언어끼리 같은 곳 잇기 (좌표 가까움 + 같은 종류)
+  // 일본어 · 영어 이름 괄호 안의 한국어 이름 (예: 景福宮（경복궁） → 경복궁)
+  const koName = (t) => {
+    const ms = [...String(t ?? '').matchAll(/[(（]([^()（）]*[가-힣][^()（）]*)[)）]/g)];
+    return ms.length ? keyName(ms.at(-1)[1]) : null;
+  };
+  const keyName = (x) => plain(String(x ?? '')).replace(/[(（][^)）]*[)）]|\[[^\]]*\]/g, '').replace(/\s+/g, '').toLowerCase();
   const near = (it, pool) => {
+    // 1) 한국어 이름이 같은 곳 (같은 종류, 2km 안)
+    const kn = pool === lists.ko ? koName(it.title) : null;
+    if (kn) {
+      const hit = pool.find((o) => !o._used && o._type.key === it._type.key && keyName(o.title) === kn && meters(pt(it), pt(o)) <= 2000);
+      if (hit) {
+        hit._used = true;
+        return hit;
+      }
+    }
+    // 2) 가까운 곳. 한국어 이름을 아는데 다르면 잇지 않아요 (바로 옆 다른 가게 · 시설이 붙지 않게)
     let best = null;
     let bd = Infinity;
     for (const o of pool) {
       if (o._type.key !== it._type.key || o._used) continue;
+      if (kn && pool === lists.ko && !keyName(o.title).includes(kn) && !kn.includes(keyName(o.title))) continue;
       const d = meters(pt(it), pt(o));
       if (d < bd) [best, bd] = [o, d];
     }
@@ -168,7 +185,33 @@ async function city(key) {
     }
     return null;
   };
-  const groups = lists.ja.map((ja) => ({ type: ja._type, ja, en: near(ja, lists.en), ko: near(ja, lists.ko) }));
+  const nearEn = (ja) => {
+    const kn = koName(ja.title);
+    if (kn) {
+      const hit = lists.en.find((o) => !o._used && o._type.key === ja._type.key && koName(o.title) === kn && meters(pt(ja), pt(o)) <= 2000);
+      if (hit) {
+        hit._used = true;
+        return hit;
+      }
+      // 영어판도 한국어 이름이 있는데 다르면 잇지 않아요
+      let best = null;
+      let bd = Infinity;
+      for (const o of lists.en) {
+        if (o._type.key !== ja._type.key || o._used) continue;
+        const on = koName(o.title);
+        if (on && on !== kn) continue;
+        const d = meters(pt(ja), pt(o));
+        if (d < bd) [best, bd] = [o, d];
+      }
+      if (best && bd <= SAME_PLACE_M) {
+        best._used = true;
+        return best;
+      }
+      return null;
+    }
+    return near(ja, lists.en);
+  };
+  const groups = lists.ja.map((ja) => ({ type: ja._type, ja, en: nearEn(ja), ko: near(ja, lists.ko) }));
   for (const en of lists.en.filter((x) => !x._used)) groups.push({ type: en._type, ja: null, en, ko: near(en, lists.ko) });
   const extra = lists.ko.filter((x) => !x._used && x.firstimage).slice(0, koOnly);
   for (const ko of extra) groups.push({ type: ko._type, ja: null, en: null, ko });
