@@ -282,10 +282,26 @@ const isoDate = (md: string) => {
   return `${m === '1' ? 2027 : 2026}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
 };
 /** 새로 짠 여행 제목: "釜山・慶州 2泊3日" */
-function tripTitle(days: string[][]) {
-  const cs = [...new Set(days.flat())].map((c) => cityLabel(c).ja).join('・');
+function tripTitle(days: string[][]): Localized {
+  const cs = [...new Set(days.flat())].map((c) => cityLabel(c));
   const n = days.length;
-  return n > 1 ? `${cs} ${n - 1}泊${n}日` : `${cs} 日帰り`;
+  const ja = cs.map((c) => c.ja).join('・');
+  const ko = cs.map((c) => c.ko).join(' · ');
+  return n > 1 ? { ja: `${ja} ${n - 1}泊${n}日`, ko: `${ko} ${n - 1}박 ${n}일` } : { ja: `${ja} 日帰り`, ko: `${ko} 당일치기` };
+}
+
+/**
+ * 플로팅 메뉴 알림 (민 2026-12-17 "1,2번만"): 여행 중 안내 · 함께 편집.
+ * 서버에 저장하지 않고 이 화면이 켜져 있는 동안만 모아요. clock = 그때 여행 시계(분)
+ */
+export interface Notice {
+  id: number;
+  kind: 'trip' | 'co';
+  title: Localized;
+  msg?: Localized;
+  clock: number;
+  target?: 'ai' | 'recv';
+  read: boolean;
 }
 
 export function useTrip(baseDates: string[]) {
@@ -311,7 +327,25 @@ export function useTrip(baseDates: string[]) {
   const pushed = useRef('');
   const latePushed = useRef('');
 
-  const emit = useCallback((f: Fx) => setFx({ key: ++fxKey.current, fx: f }), []);
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const noticeKey = useRef(0);
+  const clockRef = useRef(s.now);
+  clockRef.current = s.now;
+  const addNotice = useCallback((n: Omit<Notice, 'id' | 'clock' | 'read'>) => {
+    const id = ++noticeKey.current;
+    setNotices((xs) => [{ ...n, id, clock: clockRef.current, read: false }, ...xs].slice(0, 30));
+  }, []);
+  const readNotices = useCallback((id?: number) => {
+    setNotices((xs) => (xs.some((x) => !x.read && (id == null || x.id === id)) ? xs.map((x) => (id == null || x.id === id ? { ...x, read: true } : x)) : xs));
+  }, []);
+  const emit = useCallback(
+    (f: Fx) => {
+      setFx({ key: ++fxKey.current, fx: f });
+      // 푸시는 알림 목록에도 남겨요: 친구가 열어 봤다(recv)는 함께 편집, 나머지는 여행 중 안내
+      if (f.type === 'push') addNotice({ kind: f.target === 'recv' ? 'co' : 'trip', title: f.title, msg: f.msg, target: f.target });
+    },
+    [addNotice],
+  );
   const later = useCallback((fn: () => void, ms: number) => {
     const t = setTimeout(fn, ms);
     timers.current.push(t);
@@ -802,6 +836,13 @@ export function useTrip(baseDates: string[]) {
           if (known >= 0 && ms.length > known) {
             const nw = ms.filter((m) => !m.me).slice(-1)[0];
             const nm = nw?.name ?? '';
+            addNotice({
+              kind: 'co',
+              title: L(
+                nm ? `${nm}さんが旅程に参加しました` : '友だちが旅程に参加しました',
+                nm ? `${nm} 님이 일정에 합류했어요` : '친구가 일정에 합류했어요',
+              ),
+            });
             emit({
               type: 'snack',
               text: L(
@@ -819,11 +860,12 @@ export function useTrip(baseDates: string[]) {
       onState: (st) => {
         applyRemote(st as Partial<State>);
         emit({ type: 'snack', text: L('一緒に旅する人が旅程を更新しました', '함께 여행하는 사람이 일정을 고쳤어요') });
+        addNotice({ kind: 'co', title: L('一緒に旅する人が旅程を更新しました', '함께 여행하는 사람이 일정을 고쳤어요') });
       },
       onMembers: refresh,
     });
     return stop;
-  }, [tripId, applyRemote, emit]);
+  }, [tripId, applyRemote, emit, addNotice]);
   const saveState = useMemo(() => Object.fromEntries(SAVE_KEYS.map((k) => [k, s[k]])), [s]);
   // 시계(now)만 바뀐 건 저장 이유가 아니에요: now 를 뺀 내용이 바뀌었을 때만
   const saveKey = useMemo(() => JSON.stringify({ ...saveState, now: 0 }), [saveState]);
@@ -858,7 +900,7 @@ export function useTrip(baseDates: string[]) {
       );
       saveMyTrip(
         {
-          title: generated ? tripTitle(s.setup?.days ?? []) : TRIP_TITLE.ja,
+          title: generated ? tripTitle(s.setup?.days ?? []).ja : TRIP_TITLE.ja,
           regions: generated ? [...new Set((s.setup?.days ?? []).flat())] : ['daegu'],
           start_date: isoDate(generated ? dates[0] : TRIP_DATES[0]),
           end_date: isoDate(generated ? dates[dates.length - 1] : TRIP_DATES[TRIP_DATES.length - 1]),
@@ -922,6 +964,10 @@ export function useTrip(baseDates: string[]) {
     stampCount,
     fx,
     emit,
+    notices,
+    addNotice,
+    readNotices,
+    title: generated ? tripTitle(s.setup?.days ?? []) : TRIP_TITLE,
     ask,
     askFor,
     answerAsk,

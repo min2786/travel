@@ -118,6 +118,7 @@ export const defaultNotif = (): NotifPrefs => ({
 
 export function SettingsScreen({
   user,
+  me,
   lang,
   setLang,
   notif,
@@ -149,6 +150,8 @@ export function SettingsScreen({
   tripType: TripType;
   setTripType: (t: TripType) => void;
   user: Provider | null;
+  /** 로그인한 사람의 이름 · 메일 (서버 프로필) */
+  me?: { name: string | null; email: string | null } | null;
   lang: Lang;
   setLang: (l: Lang) => void;
   notif: NotifPrefs;
@@ -179,10 +182,12 @@ export function SettingsScreen({
         <Group top>
           <Pressable style={st.profile} onPress={user ? soon : onLogin}>
             <View style={st.av}>
-              <Text style={st.avText}>{user ? tx('ゆ', '유') : '?'}</Text>
+              <Text style={st.avText}>{user ? (Array.from((me?.name ?? tx('旅人', '여행자')).trim())[0] ?? '?').toUpperCase() : '?'}</Text>
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={st.pName}>{user ? tx('ゆい', '유이') : tx('ゲスト', '게스트')}</Text>
+              <Text style={st.pName} numberOfLines={1}>
+                {user ? (me?.name ?? tx('旅人', '여행자')) : tx('ゲスト', '게스트')}
+              </Text>
               <Text style={st.pSub}>
                 {user ? (
                   <>
@@ -190,6 +195,7 @@ export function SettingsScreen({
                       {user === 'mail' ? tx('メール', '메일') : user}
                     </Text>
                     {tx('でログイン中', '(으)로 로그인 중')}
+                    {me?.email ? ` · ${me.email}` : ''}
                   </>
                 ) : (
                   tx('ログイン・新規登録', '로그인 · 가입')

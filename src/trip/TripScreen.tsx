@@ -80,7 +80,7 @@ import { FoodCard, FoodSheet, FriendsCard, foodState, type FoodState } from './F
 import { MapOverlay } from './MapOverlay';
 import { currentProvider, signIn, signOut } from '../lib/auth';
 import { registerPush } from '../lib/push';
-import { createInvite, loadLang, saveLang } from '../lib/sync';
+import { createInvite, hasMyTrip, loadLang, loadProfile, saveLang, saveTaste, type MyProfile } from '../lib/sync';
 import { supabase } from '../lib/supabase';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
 import {
@@ -96,7 +96,8 @@ import {
 import { useTrip } from './useTrip';
 import { DragGrip, DropSlot, EditSheet, GapCard, MoveDialog, SwapSheet, UndoToast, usePicks } from './EditUI';
 import type { MoveCheck } from './edits';
-import { useTaste } from './tasteStore';
+import { adoptTaste, getTaste, useTaste, type Taste } from './tasteStore';
+import { NoticePanel } from './Notices';
 import { LangSheet } from './LangSheet';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 import { AppGates, TopBanner } from './RemoteBits';
@@ -120,6 +121,8 @@ const ASK_PIC: Record<string, number> = {
 };
 
 const DATES = [...TRIP_DATES, '12.23'];
+/** 프로필 동그라미에 넣을 첫 글자 (이름이 없으면 ?) */
+const initialOf = (name?: string | null) => (name ? Array.from(name.trim())[0]?.toUpperCase() ?? '?' : '?');
 const WEEK: Localized[] = [
   { ja: '月', ko: '월' },
   { ja: '火', ko: '화' },
@@ -192,6 +195,34 @@ export function TripScreen() {
     });
   }, [autoFold]);
   const [menu, setMenu] = useState<Menu>(null);
+  // 종을 누르면 뜨는 알림 창 (민 2026-12-17): 메뉴가 닫히면 같이 닫고, 닫을 때 다 읽음으로
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  useEffect(() => {
+    if (menu !== 'acc') setNoticeOpen(false);
+  }, [menu]);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !noticeOpen) trip.readNotices();
+    wasOpen.current = noticeOpen;
+  }, [noticeOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 로그인하면 프로필을 읽고, 계정에 저장된 취향이 있으면 이 기기로 받아요 (없으면 지금 취향을 계정에 올려요)
+  useEffect(() => {
+    if (!trip.user) return setMe(null);
+    let alive = true;
+    loadProfile()
+      .then((p) => {
+        if (!alive || !p) return;
+        setMe(p);
+        if (p.taste) adoptTaste(p.taste as Partial<Taste>);
+        else saveTaste(getTaste() as unknown as Record<string, unknown>);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [trip.user]);
+  // 로그인한 사람의 프로필 (이름 · 메일). 로그인할 때마다 서버에서 읽어요 (민 2026-12-17 "내 정보랑 연동")
+  const [me, setMe] = useState<MyProfile | null>(null);
   const [viewDay, setViewDay] = useState<number | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [login, setLogin] = useState<string | null>(null);
@@ -247,7 +278,10 @@ export function TripScreen() {
         if (prov) {
           trip.setUser(prov);
           loadLang().then((l) => (l ? setLang(l) : saveLang(lang)));
-          if (v !== '1') {
+          // 저장된 여행이 있으면 지역 고르기를 건너뛰고 그 일정으로 (민 2026-12-17)
+          if (v !== '1' && (await hasMyTrip().catch(() => false))) {
+            AsyncStorage.setItem('firstRunDone', '1').catch(() => {});
+          } else if (v !== '1') {
             firstRun.current = true;
             setRegion(true);
           }
@@ -357,6 +391,11 @@ export function TripScreen() {
       if (!nx) return;
       setFriendAt(nx.stop.id);
       setCoToast(pick(trip.contentOf(nx.stop.id).name));
+      const nm = trip.contentOf(nx.stop.id).name;
+      trip.addNotice({
+        kind: 'co',
+        title: { ja: `ミキが「${nm.ja}」を旅程に入れました`, ko: `미키가 '${nm.ko}'을(를) 일정에 넣었어요` },
+      });
     }, 1800);
   };
 
@@ -1010,7 +1049,7 @@ export function TripScreen() {
           >
             {trip.user ? (
               <>
-                <Text style={styles.accIn}>{tx('ユ', '유')}</Text>
+                <Text style={styles.accIn}>{initialOf(me?.name)}</Text>
                 <View
                   style={[
                     styles.acDot,
@@ -1303,6 +1342,10 @@ export function TripScreen() {
       {menu === 'acc' ? (
         <SafeAreaView edges={['top']} style={styles.menuWrap} pointerEvents="box-none">
           <AccountMenu
+            name={me?.name ?? null}
+            title={trip.title}
+            unread={trip.notices.filter((n) => !n.read).length}
+            onBell={() => setNoticeOpen((o) => !o)}
             user={trip.user as Provider | null}
             food={food}
             crew={crew}
@@ -1341,6 +1384,22 @@ export function TripScreen() {
             onLogout={logout}
           />
         </SafeAreaView>
+      ) : null}
+      {menu === 'acc' && noticeOpen ? (
+        <>
+          <Pressable style={[StyleSheet.absoluteFill, { zIndex: 11 }]} onPress={() => setNoticeOpen(false)} />
+          <SafeAreaView edges={['top']} style={[styles.menuWrap, { top: 118, right: 22, zIndex: 12 }]} pointerEvents="box-none">
+            <NoticePanel
+              notices={trip.notices}
+              onOpen={(n) => {
+                trip.readNotices(n.id);
+                setMenu(null);
+                if (n.target === 'recv') setSheet({ type: 'share', view: 'recv' });
+                else if (n.target === 'ai') openAi();
+              }}
+            />
+          </SafeAreaView>
+        </>
       ) : null}
 
       {/* 시트 */}
@@ -1672,6 +1731,7 @@ export function TripScreen() {
           tripType={tripType}
           setTripType={setTripType}
           user={trip.user as Provider | null}
+          me={me}
           lang={lang}
           setLang={setLang}
           notif={notif}
@@ -1712,6 +1772,12 @@ export function TripScreen() {
             if (relogin.current) {
               relogin.current = false;
               firstRun.current = false;
+            }
+            // 계정에 저장된 여행이 있으면 새 기기 · 새 브라우저여도 지역 고르기 없이 그 일정을 열어요
+            // (지역을 다시 고르면 저장된 일정을 덮어썼어요. 민 2026-12-17 "내 아이디로 접속하면 그 일정이 떠야")
+            if (firstRun.current && !r.demo && (await hasMyTrip().catch(() => false))) {
+              firstRun.current = false;
+              AsyncStorage.setItem('firstRunDone', '1').catch(() => {});
             }
             // 첫 실행: 지역 고르기를 바로 위에 띄우고, 로그인 화면은 그 밑에서 조금 뒤에 닫아요
             // (먼저 닫으면 0.5초 동안 메인 일정 화면이 비쳐 보였어요)
@@ -1900,7 +1966,15 @@ function AccountMenu({
   onShare,
   onSettings,
   onLogout,
+  name,
+  title,
+  unread,
+  onBell,
 }: {
+  name: string | null;
+  title: Localized;
+  unread: number;
+  onBell: () => void;
   user: Provider | null;
   food: FoodState;
   crew: number;
@@ -1914,19 +1988,21 @@ function AccountMenu({
   onSettings: () => void;
   onLogout: () => void;
 }) {
-  const { tx } = useI18n();
+  const { tx, pick } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
   return (
     <View style={[styles.menu, { width: 338, padding: 14, gap: 12, borderRadius: 24 }]}>
       <View style={styles.acP}>
         <View style={styles.acAv}>
-          <Text style={styles.acAvText}>{user ? tx('ユ', '유') : '?'}</Text>
+          <Text style={styles.acAvText}>{user ? initialOf(name ?? tx('旅人', '여행자')) : '?'}</Text>
         </View>
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={styles.acName}>{user ? tx('ユイさん', '유이 님') : tx('ゲスト', '게스트')}</Text>
+          <Text style={styles.acName} numberOfLines={1}>
+            {user ? (name ? tx(`${name}さん`, `${name} 님`) : tx('旅人さん', '여행자 님')) : tx('ゲスト', '게스트')}
+          </Text>
           {user ? (
             <Text style={styles.acBy}>
-              {`${user === 'mail' ? tx('メール', '메일') : user} ${tx('連携', '연동')} · ${tx('大邱 1泊2日', '대구 1박 2일')}`}
+              {`${user === 'mail' ? tx('メール', '메일') : user} ${tx('連携', '연동')} · ${pick(title)}`}
             </Text>
           ) : (
             <Pressable onPress={onLogin} hitSlop={6}>
@@ -1936,9 +2012,9 @@ function AccountMenu({
             </Pressable>
           )}
         </View>
-        <Pressable style={styles.bell} onPress={onSettings} accessibilityLabel={tx('お知らせ', '알림')}>
+        <Pressable style={styles.bell} onPress={onBell} accessibilityLabel={tx('お知らせ', '알림')}>
           <Ionicons name="notifications-outline" size={21} color={colors.navy} />
-          <View style={styles.bellDot} />
+          {unread ? <View style={styles.bellDot} /> : null}
         </Pressable>
       </View>
       {/* A안 (민 2026-12-15 확정): 대구 맛 도감 + 함께 여행 중 친구 / 초대 카드 */}

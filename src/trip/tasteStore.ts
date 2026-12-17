@@ -56,6 +56,14 @@ export function setTaste(t: Taste) {
   subs.forEach((f) => f(t));
 }
 
+/** 로그인했을 때 계정에 저장된 취향을 이 기기에 받아요 (서버로 다시 올리지 않아요) */
+export function adoptTaste(t: Partial<Taste>) {
+  cur = { ...defaultTaste(), ...t };
+  loaded = true;
+  AsyncStorage.setItem('taste', JSON.stringify(cur));
+  subs.forEach((f) => f(cur));
+}
+
 export function useTaste(): [Taste, (t: Taste) => void] {
   const [t, setT] = useState(cur);
   useEffect(() => {

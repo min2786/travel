@@ -199,10 +199,8 @@ export function FoodSheet({ st, onClose }: { st: FoodState; onClose: () => void 
         {FOODS.map((d, i) => (
           <View key={i} style={f.sc}>
             <Image source={ART[d.art]} style={[f.sic, !st.eaten[i] && f.off]} />
+            {/* 이름 밑 "아직 · 먹었어요 ✓" 줄은 뺐어요 (민 2026-12-17). 먹은 건 그림 색으로만 보여요 */}
             <Text style={[f.sn, !st.eaten[i] && { color: '#9aa4ae' }]}>{pick(d.name)}</Text>
-            <Text style={[f.ss, st.eaten[i] && { color: '#0b6e69' }]}>
-              {st.eaten[i] ? tx('食べた ✓', '먹었어요 ✓') : tx('まだ', '아직')}
-            </Text>
           </View>
         ))}
       </View>
@@ -366,7 +364,6 @@ const f = StyleSheet.create({
   sc: { width: '33.33%', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   sic: { width: 62, height: 62, borderRadius: 14 },
   sn: { fontSize: 12, fontWeight: '800', color: '#102F5A', textAlign: 'center' },
-  ss: { fontSize: 10.5, fontWeight: '700', color: '#9aa4ae' },
   fr: { borderWidth: 1.5, borderColor: '#e8ebef', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14 },
   h: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   hText: { fontSize: 15, fontWeight: '900', color: colors.navy },

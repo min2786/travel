@@ -55,6 +55,45 @@ export async function loadLang(): Promise<'ja' | 'ko' | 'en' | null> {
   return data?.lang ?? null;
 }
 
+/** 로그인한 사람의 프로필: 이름 · 메일 · 계정에 저장된 취향 (민 2026-12-17 "내 정보랑 연동") */
+export interface MyProfile {
+  name: string | null;
+  email: string | null;
+  avatar: string | null;
+  taste: Json | null;
+}
+export async function loadProfile(): Promise<MyProfile | null> {
+  const db = await ready();
+  if (!db) return null;
+  const { data: ses } = await db.auth.getSession();
+  const u = ses.session?.user;
+  if (!u) return null;
+  const { data } = await db.from('profiles').select('display_name, avatar_url, taste').eq('id', u.id).maybeSingle();
+  const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  const email = u.email ?? str(meta.email);
+  return {
+    name:
+      str(data?.display_name) ??
+      str(meta.full_name) ??
+      str(meta.name) ??
+      str(meta.nickname) ??
+      str(meta.preferred_username) ??
+      (email ? email.split('@')[0] : null),
+    email,
+    avatar: str(data?.avatar_url) ?? str(meta.avatar_url) ?? str(meta.picture),
+    taste: data?.taste && typeof data.taste === 'object' && Object.keys(data.taste).length ? (data.taste as Json) : null,
+  };
+}
+
+/** 계정에 저장된 여행이 하나라도 있는지 (로그인 뒤 지역 고르기를 건너뛸지 정할 때) */
+export async function hasMyTrip(): Promise<boolean> {
+  const db = await ready();
+  if (!db) return false;
+  const { data } = await db.from('trips').select('id').limit(1);
+  return !!data?.length;
+}
+
 /* ── 여행 · 일정 ────────────────────────────────── */
 export interface TripInput {
   title: string;
@@ -188,7 +227,11 @@ async function doSave(meta: TripInput, state: Json, items: ItemInput[]) {
     if (error || !data) return void console.warn('[sync] new trip:', error?.message);
     serverTrip = data.id;
   } else {
-    const { error } = await db.from('trips').update({ app_state: appState }).eq('id', serverTrip);
+    // 제목 · 날짜도 같이 바꿔요 (처음 만든 대구 샘플 제목이 그대로 남지 않게)
+    const { error } = await db
+      .from('trips')
+      .update({ title: meta.title, start_date: meta.start_date, end_date: meta.end_date, app_state: appState })
+      .eq('id', serverTrip);
     if (error) return void console.warn('[sync] trip state:', error.message);
   }
   const tripId = serverTrip!;
