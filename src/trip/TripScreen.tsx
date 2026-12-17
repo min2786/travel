@@ -97,7 +97,8 @@ import { useTaste } from './tasteStore';
 import { LangSheet } from './LangSheet';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 import { AppGates, TopBanner } from './RemoteBits';
-import { openNaverRoute } from '../lib/route';
+import { openRoute } from '../lib/route';
+import { getPrefs } from './prefsStore';
 import { transitKind, transitLines, useTransit } from '../lib/transit';
 
 // 차례가 된 카드 위 여백: 도착 = 상자 바로 아래 12px, 이동 중 = 위 이동 줄(길찾기)까지 보이게
@@ -761,16 +762,24 @@ export function TripScreen() {
               transit={d === trip.d && actFrom?.from.stop.id === id ? actLines : null}
               toName={pick(trip.contentOf(next.stop.id).name).replace(/^(ランチ|夕食|점심|저녁)\s*[・·]\s*/, '')}
               // 길찾기 = 지도 앱으로 넘기기 (민 2026-12-16). 줄 안 미니 내비(startNav)는 남겨 두지만 여기선 안 불러요
+              // 설정 → 길찾기 앱 (민 2026-12-17): 고른 앱으로 열고, '매번 고르기'면 이동 창을 열어 앱을 고르게 해요
               onNav={() => {
-                openNaverRoute(
+                const app = getPrefs().nav;
+                if (app === 'ask') return setSheet({ type: 'leg', id });
+                openRoute(
+                  app,
                   routePoint(id, trip.contentOf(id).name.ko),
                   routePoint(next.stop.id, trip.contentOf(next.stop.id).name.ko),
                   next.legIn?.leg.mode ?? 'walk',
                 ).then((w) =>
-                  note(
-                    w === 'app' ? 'NAVERマップで道案内を開きました' : 'NAVERマップ(Web)で道案内を開きました',
-                    w === 'app' ? '네이버 지도로 길찾기를 열었어요' : '네이버 지도(웹)로 길찾기를 열었어요',
-                  ),
+                  app === 'naver'
+                    ? note(
+                        w === 'app' ? 'NAVERマップで道案内を開きました' : 'NAVERマップ(Web)で道案内を開きました',
+                        w === 'app' ? '네이버 지도로 길찾기를 열었어요' : '네이버 지도(웹)로 길찾기를 열었어요',
+                      )
+                    : app === 'kakao'
+                      ? note('カカオマップで道案内を開きました', '카카오맵으로 길찾기를 열었어요')
+                      : note('Googleマップで道案内を開きました', 'Google 지도로 길찾기를 열었어요'),
                 );
               }}
               onNavEnd={() => stopNav()}
@@ -1456,6 +1465,7 @@ export function TripScreen() {
           setNotif={setNotif}
           onLogin={() => setLogin('')}
           onLogout={logout}
+          onDeleted={logout}
           onClose={() => setSettings(false)}
           onNote={note}
         />

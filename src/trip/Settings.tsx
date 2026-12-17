@@ -4,7 +4,17 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { Animated, Dimensions, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  Dimensions,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useI18n, type Lang } from '../i18n';
@@ -15,6 +25,10 @@ import { TasteForm } from './Taste';
 import { LANG_NAME, LangSheet } from './LangSheet';
 import { LIKE_SHORT, useTaste } from './tasteStore';
 import { SupportScreen, useNewAnswers } from './Support';
+import { CURRENCIES, currencyFor, usePrefs, type MovePref, type NavApp, type Prefs } from './prefsStore';
+import { CURRENCY_NAME, formatApprox, useRates } from '../lib/fx';
+import { EFFECTIVE, PRIVACY, TERMS, type LegalBlock } from '../data/legal';
+import { deleteAccount } from '../lib/account';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 const IOS_GREEN = '#34c759';
@@ -120,7 +134,10 @@ export function SettingsScreen({
   setLocArr,
   onLocOn,
   onLocOff,
+  onDeleted,
 }: {
+  /** 계정 탈퇴가 끝났을 때 (로그아웃처럼 처음 화면으로) */
+  onDeleted: () => void;
   loc: boolean;
   locEx: boolean;
   locArr: boolean;
@@ -141,7 +158,10 @@ export function SettingsScreen({
   onNote: (ja: string, ko: string) => void;
 }) {
   const { tx } = useI18n();
-  const [sub, setSub] = useState<'notif' | 'lang' | 'tt' | 'loc' | 'taste' | 'help' | null>(null);
+  const [sub, setSub] = useState<
+    'notif' | 'lang' | 'tt' | 'loc' | 'taste' | 'help' | 'move' | 'nav' | 'cur' | 'terms' | 'privacy' | 'delete' | null
+  >(null);
+  const [prefs, setPrefs] = usePrefs();
   const [newAns, setNewAns] = useNewAnswers(!!user);
   const [taste, setTaste] = useTaste();
   const likes = taste.likes.map((k) => tx(LIKE_SHORT[k][0], LIKE_SHORT[k][1]));
@@ -198,15 +218,20 @@ export function SettingsScreen({
           <Row
             icon="walk-outline"
             label={tx('いつもの移動手段', '평소 이동 수단')}
-            value={tx('徒歩＋タクシー', '도보 + 택시')}
-            onPress={soon}
+            value={pick(MOVE_OPTS.find((o) => o.id === prefs.move)!.name)}
+            onPress={() => setSub('move')}
           />
-          <Row icon="map-outline" label={tx('ナビアプリ', '길찾기 앱')} value="NAVER Map" onPress={soon} />
+          <Row
+            icon="map-outline"
+            label={tx('ナビアプリ', '길찾기 앱')}
+            value={pick(NAV_OPTS.find((o) => o.id === prefs.nav)!.name)}
+            onPress={() => setSub('nav')}
+          />
           <Row
             icon="cash-outline"
             label={tx('通貨の表示', '통화 표시')}
-            value={tx('円(¥)', '엔(¥)')}
-            onPress={soon}
+            value={curLabel(prefs, lang, pick)}
+            onPress={() => setSub('cur')}
             last
           />
         </Group>
@@ -259,11 +284,11 @@ export function SettingsScreen({
               ) : undefined
             }
           />
-          <Row icon="document-text-outline" label={tx('利用規約', '이용약관')} onPress={soon} />
+          <Row icon="document-text-outline" label={tx('利用規約', '이용약관')} onPress={() => setSub('terms')} />
           <Row
             icon="shield-checkmark-outline"
             label={tx('プライバシーポリシー', '개인정보 처리방침')}
-            onPress={soon}
+            onPress={() => setSub('privacy')}
             last
           />
         </Group>
@@ -274,6 +299,11 @@ export function SettingsScreen({
               <Text style={st.logoutText}>{tx('ログアウト', '로그아웃')}</Text>
             </Pressable>
           </Group>
+        ) : null}
+        {user ? (
+          <Pressable style={st.deleteLink} onPress={() => setSub('delete')} testID="st-delete">
+            <Text style={st.deleteLinkText}>{tx('アカウントを削除', '계정 탈퇴')}</Text>
+          </Pressable>
         ) : null}
         <Text style={st.version}>{tx('バージョン', '버전')} 1.0.0</Text>
       </Page>
@@ -406,7 +436,387 @@ export function SettingsScreen({
       {sub === 'notif' ? (
         <NotifScreen notif={notif} setNotif={setNotif} onBack={() => setSub(null)} onNote={onNote} />
       ) : null}
+
+      {sub === 'move' ? (
+        <ChoicePage
+          title={tx('いつもの移動手段', '평소 이동 수단')}
+          head={tx('移動手段をえらぶ画面で、先に見せる方法', '이동 방법 고르기 창에서 먼저 보여 줄 방법')}
+          opts={MOVE_OPTS}
+          value={prefs.move}
+          onPick={(id) => setPrefs({ ...prefs, move: id as MovePref })}
+          note={tx(
+            '区間ごとに時間と料金を比べるのはそのままで、選んだ方法を上に並べます。いつでも区間ごとに変えられます。',
+            '구간마다 시간과 요금을 비교하는 건 그대로고, 고른 방법을 위에 놓아요. 구간마다 언제든 바꿀 수 있어요.',
+          )}
+          onBack={() => setSub(null)}
+        />
+      ) : null}
+
+      {sub === 'nav' ? (
+        <ChoicePage
+          title={tx('ナビアプリ', '길찾기 앱')}
+          head={tx('「道案内」で開く地図アプリ', "'길찾기'로 열 지도 앱")}
+          opts={NAV_OPTS}
+          value={prefs.nav}
+          onPick={(id) => setPrefs({ ...prefs, nav: id as NavApp })}
+          note={tx(
+            '出発地・目的地・移動手段を入れた状態で開きます。アプリがなければWebで開きます。',
+            '출발지·도착지·이동 방법을 넣은 채로 열려요. 앱이 없으면 웹으로 열려요.',
+          )}
+          onBack={() => setSub(null)}
+        />
+      ) : null}
+
+      {sub === 'cur' ? <CurrencyPage prefs={prefs} setPrefs={setPrefs} onBack={() => setSub(null)} /> : null}
+
+      {sub === 'terms' ? (
+        <LegalPage title={tx('利用規約', '이용약관')} blocks={TERMS[lang]} onBack={() => setSub(null)} />
+      ) : null}
+      {sub === 'privacy' ? (
+        <LegalPage
+          title={tx('プライバシーポリシー', '개인정보 처리방침')}
+          blocks={PRIVACY[lang]}
+          onBack={() => setSub(null)}
+        />
+      ) : null}
+
+      {sub === 'delete' ? <DeletePage onBack={() => setSub(null)} onDeleted={onDeleted} onNote={onNote} /> : null}
     </>
+  );
+}
+
+type Opt = {
+  id: string;
+  name: { ja: string; ko: string; en?: string };
+  desc?: { ja: string; ko: string; en?: string };
+};
+
+const MOVE_OPTS: Opt[] = [
+  {
+    id: 'auto',
+    name: { ja: 'おまかせ', ko: '상황에 맞게', en: 'Whatever fits best' },
+    desc: {
+      ja: '区間ごとに時間と料金のよい方法を先に',
+      ko: '구간마다 시간과 요금이 나은 방법을 먼저',
+      en: 'The best time and price for each leg first',
+    },
+  },
+  {
+    id: 'walk_transit',
+    name: {
+      ja: '徒歩＋電車・バス',
+      ko: '도보 + 대중교통',
+      en: 'Walking + trains and buses',
+    },
+    desc: {
+      ja: '近くは歩いて、あとは地下鉄・バス',
+      ko: '가까운 곳은 걷고 나머지는 지하철·버스',
+      en: 'Walk short distances, subway or bus for the rest',
+    },
+  },
+  {
+    id: 'walk_taxi',
+    name: { ja: '徒歩＋タクシー', ko: '도보 + 택시', en: 'Walking + taxi' },
+    desc: {
+      ja: '15分以上歩くならタクシー',
+      ko: '15분 넘게 걸으면 택시',
+      en: 'Taxi when the walk is over 15 minutes',
+    },
+  },
+  {
+    id: 'taxi',
+    name: { ja: 'タクシー中心', ko: '택시 위주', en: 'Mostly taxi' },
+    desc: {
+      ja: '歩く区間を減らしてタクシーを先に',
+      ko: '걷는 구간을 줄이고 택시를 먼저',
+      en: 'Less walking, taxi first',
+    },
+  },
+];
+
+const NAV_OPTS: Opt[] = [
+  {
+    id: 'naver',
+    name: { ja: 'NAVER Map', ko: 'NAVER Map', en: 'NAVER Map' },
+    desc: {
+      ja: '日本語対応・おすすめ',
+      ko: '일본어 지원 · 추천',
+      en: 'Japanese and English · recommended',
+    },
+  },
+  {
+    id: 'kakao',
+    name: { ja: 'カカオマップ', ko: '카카오맵', en: 'KakaoMap' },
+    desc: { ja: 'バス到着情報', ko: '버스 도착 정보', en: 'Bus arrival times' },
+  },
+  {
+    id: 'google',
+    name: { ja: 'Googleマップ', ko: 'Google 지도', en: 'Google Maps' },
+    desc: {
+      ja: '公共交通中心',
+      ko: '대중교통 위주',
+      en: 'Mostly public transport',
+    },
+  },
+  {
+    id: 'ask',
+    name: { ja: '毎回えらぶ', ko: '매번 고르기', en: 'Ask every time' },
+    desc: {
+      ja: '移動手段の画面で地図アプリを選びます',
+      ko: '이동 방법 창에서 지도 앱을 골라요',
+      en: 'Pick a map app on the travel options screen',
+    },
+  },
+];
+
+function curLabel(p: Prefs, lang: Lang, pick: (t: { ja: string; ko: string; en?: string }) => string) {
+  const c = currencyFor(p, lang);
+  const won = pick({ ja: 'ウォン', ko: '원', en: 'Won' });
+  return c ? `${won} + ${c}` : won;
+}
+
+function ChoiceRows({ opts, value, onPick }: { opts: Opt[]; value: string; onPick: (id: string) => void }) {
+  const { pick } = useI18n();
+  return (
+    <Group>
+      {opts.map((o, i) => (
+        <Pressable
+          key={o.id}
+          testID={`opt-${o.id}`}
+          style={({ pressed }) => [st.row, pressed && { backgroundColor: '#ececf1' }]}
+          onPress={() => onPick(o.id)}
+        >
+          <View style={[st.rowIn, i < opts.length - 1 && st.rowLine, { paddingVertical: 11 }]}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[st.label, { fontWeight: '800' }]}>{pick(o.name)}</Text>
+              {o.desc ? <Text style={{ fontSize: 12, color: '#8a939c' }}>{pick(o.desc)}</Text> : null}
+            </View>
+            {value === o.id ? <Ionicons name="checkmark" size={20} color="#06c755" /> : null}
+          </View>
+        </Pressable>
+      ))}
+    </Group>
+  );
+}
+
+function ChoicePage({
+  title,
+  head,
+  opts,
+  value,
+  onPick,
+  note,
+  onBack,
+}: {
+  title: string;
+  head: string;
+  opts: Opt[];
+  value: string;
+  onPick: (id: string) => void;
+  note: string;
+  onBack: () => void;
+}) {
+  return (
+    <Page title={title} onBack={onBack}>
+      <Head text={head} />
+      <ChoiceRows opts={opts} value={value} onPick={onPick} />
+      <Note text={note} />
+    </Page>
+  );
+}
+
+/** 통화 표시: 원 옆에 붙는 어림 통화 (민 2026-12-17). 처음 값은 앱 언어를 따라가요 */
+function CurrencyPage({ prefs, setPrefs, onBack }: { prefs: Prefs; setPrefs: (p: Prefs) => void; onBack: () => void }) {
+  const { tx, pick, lang } = useI18n();
+  const fx = useRates();
+  const c = currencyFor(prefs, lang);
+  const sample = 15000;
+  const example =
+    (lang === 'en' ? `₩${sample.toLocaleString('en-US')}` : lang === 'ja' ? '15,000ウォン' : '15,000원') +
+    (c && fx?.rates[c] ? formatApprox(sample * fx.rates[c]!, c, lang) : '');
+  const opts: Opt[] = [
+    {
+      id: 'auto',
+      name: {
+        ja: 'アプリの言語に合わせる',
+        ko: '앱 언어에 맞추기',
+        en: 'Match the app language',
+      },
+      desc: {
+        ja: '日本語なら円、英語なら米ドル、韓国語ならウォンだけ',
+        ko: '일본어면 엔, 영어면 미국 달러, 한국어면 원만',
+        en: 'Yen in Japanese, US dollars in English, won only in Korean',
+      },
+    },
+    ...CURRENCIES.map((k) => ({ id: k, name: CURRENCY_NAME[k] })),
+    { id: 'none', name: { ja: 'ウォンだけ', ko: '원만', en: 'Won only' } },
+  ];
+  const value = prefs.currency ?? 'auto';
+  return (
+    <Page title={tx('通貨の表示', '통화 표시')} onBack={onBack}>
+      <Head text={tx('ウォンの横に出すおおよその金額', '원 옆에 붙일 어림 금액')} />
+      <ChoiceRows
+        opts={opts}
+        value={value}
+        onPick={(id) =>
+          setPrefs({
+            ...prefs,
+            currency: id === 'auto' ? null : (id as Prefs['currency']),
+          })
+        }
+      />
+      <Note text={`${tx('表示の例', '보이는 모양')}: ${example}`} />
+      <Note
+        text={
+          fx?.updated
+            ? tx(
+                `為替レートは1日1回自動で更新します(最終: ${fx.updated.slice(0, 10)})。目安なので、実際の支払額とは違うことがあります。`,
+                `환율은 하루 한 번 자동으로 받아요(마지막: ${fx.updated.slice(0, 10)}). 어림값이라 실제 결제 금액과 다를 수 있어요.`,
+              )
+            : tx(
+                '為替レートを受け取ると、ウォンの横におおよその金額が出ます。それまではウォンだけ表示します。',
+                '환율을 받으면 원 옆에 어림 금액이 붙어요. 그 전에는 원만 보여요.',
+              )
+        }
+      />
+    </Page>
+  );
+}
+
+/** 이용약관 · 개인정보 처리방침 (민 2026-12-17 정한 초안, src/data/legal.ts) */
+function LegalPage({ title, blocks, onBack }: { title: string; blocks: LegalBlock[]; onBack: () => void }) {
+  const { tx, lang } = useI18n();
+  return (
+    <Page title={title} onBack={onBack}>
+      <View style={st.legal}>
+        {EFFECTIVE ? <Text style={st.legalMeta}>{`${tx('施行日', '시행일')}: ${EFFECTIVE[lang]}`}</Text> : null}
+        {blocks.map((b, i) =>
+          'h' in b ? (
+            <Text key={i} style={st.legalH}>
+              {b.h}
+            </Text>
+          ) : 'p' in b ? (
+            <Text key={i} style={st.legalP}>
+              {b.p}
+            </Text>
+          ) : 'li' in b ? (
+            <View key={i} style={st.legalLi}>
+              <Text style={st.legalBullet}>{b.n ? `${b.n}.` : '・'}</Text>
+              <Text style={[st.legalP, { flex: 1, marginTop: 0 }]}>{b.li}</Text>
+            </View>
+          ) : (
+            <View key={i} style={st.legalTable}>
+              {b.table.slice(1).map((row, r) => (
+                <View key={r} style={[st.legalRow, r > 0 && st.rowLine]}>
+                  <Text style={[st.legalP, { fontWeight: '800', marginTop: 0 }]}>{row[0]}</Text>
+                  {row.slice(1).map((cell, c) => (
+                    <Text key={c} style={st.legalCell}>
+                      <Text style={{ color: '#8a8a8e' }}>{`${b.table[0][c + 1]}: `}</Text>
+                      {cell}
+                    </Text>
+                  ))}
+                </View>
+              ))}
+            </View>
+          ),
+        )}
+      </View>
+    </Page>
+  );
+}
+
+/**
+ * 계정 탈퇴 (민 2026-12-17). 무엇이 지워지는지 보여 주고, 한 번 더 확인받은 뒤 지워요.
+ * 애플 심사 규칙: 앱 안에서 탈퇴를 끝까지 할 수 있어야 해요 (src/lib/account.ts).
+ */
+function DeletePage({
+  onBack,
+  onDeleted,
+  onNote,
+}: {
+  onBack: () => void;
+  onDeleted: () => void;
+  onNote: (ja: string, ko: string) => void;
+}) {
+  const { tx } = useI18n();
+  const [step, setStep] = useState<'info' | 'confirm' | 'busy'>('info');
+  const gone = [
+    tx('アカウントとプロフィール', '계정과 프로필'),
+    tx('自分で作った旅行と予定', '내가 만든 여행과 일정'),
+    tx('スタンプ・口コミ・口コミの写真', '도장 · 후기 · 후기 사진'),
+    tx('位置共有・通知の設定', '위치 공유 · 알림 설정'),
+    tx('Apple・カカオなどのログイン連携', 'Apple · 카카오 등 로그인 연결'),
+  ];
+  const stays = [
+    tx(
+      '一緒に使う旅行は、ほかのメンバーに残ります(あなたが作った旅行は、最初に参加したメンバーに引き継ぎます)。',
+      '함께 쓰는 여행은 다른 멤버에게 남아요 (내가 만든 여행은 가장 먼저 들어온 멤버에게 넘겨요).',
+    ),
+    tx(
+      '共有の予定にあなたが追加した内容は、名前を消して残ります。',
+      '함께 쓰는 일정에 내가 넣은 내용은 이름 없이 남아요.',
+    ),
+    tx('お問い合わせの記録は、回答後3年間保管します。', '문의 기록은 답변 후 3년 동안 보관해요.'),
+  ];
+  const run = async () => {
+    setStep('busy');
+    const r = await deleteAccount();
+    if (r.ok) {
+      onNote('アカウントを削除しました。ご利用ありがとうございました', '계정을 지웠어요. 그동안 고마웠어요');
+      onDeleted();
+      return;
+    }
+    setStep('confirm');
+    if ('cancelled' in r && r.cancelled) return;
+    onNote('削除できませんでした。時間をおいてもう一度お試しください', '지우지 못했어요. 잠시 뒤 다시 해 주세요');
+  };
+  return (
+    <Page title={tx('アカウントを削除', '계정 탈퇴')} onBack={onBack}>
+      <Head text={tx('削除されるもの', '지워지는 것')} />
+      <Group>
+        {gone.map((g, i) => (
+          <Row key={g} icon="trash-outline" label={g} last={i === gone.length - 1} />
+        ))}
+      </Group>
+      <Head text={tx('残るもの', '남는 것')} />
+      <View style={st.legal}>
+        {stays.map((x) => (
+          <View key={x} style={st.legalLi}>
+            <Text style={st.legalBullet}>・</Text>
+            <Text style={[st.legalP, { flex: 1, marginTop: 0 }]}>{x}</Text>
+          </View>
+        ))}
+      </View>
+      <Note
+        text={tx(
+          '削除すると元に戻せません。Appleでログインしている場合は、確認のためにもう一度Appleのサインインが出ます。',
+          '지우면 되돌릴 수 없어요. Apple로 로그인했다면 확인을 위해 Apple 로그인 창이 한 번 더 떠요.',
+        )}
+      />
+      <Group top>
+        {step === 'info' ? (
+          <Pressable style={st.logout} onPress={() => setStep('confirm')} testID="del-start">
+            <Text style={st.logoutText}>{tx('アカウントを削除する', '계정 탈퇴하기')}</Text>
+          </Pressable>
+        ) : step === 'busy' ? (
+          <View style={st.logout}>
+            <ActivityIndicator color="#ff3b30" />
+          </View>
+        ) : (
+          <>
+            <Text style={st.confirmText}>
+              {tx('本当に削除しますか？元に戻せません。', '정말 탈퇴할까요? 되돌릴 수 없어요.')}
+            </Text>
+            <Pressable style={[st.logout, st.rowLine]} onPress={run} testID="del-confirm">
+              <Text style={[st.logoutText, { fontWeight: '800' }]}>{tx('削除する', '탈퇴하기')}</Text>
+            </Pressable>
+            <Pressable style={st.logout} onPress={() => setStep('info')}>
+              <Text style={[st.logoutText, { color: colors.navy }]}>{tx('やめる', '그만두기')}</Text>
+            </Pressable>
+          </>
+        )}
+      </Group>
+    </Page>
   );
 }
 
@@ -566,4 +976,42 @@ const st = StyleSheet.create({
   badge: { backgroundColor: colors.coral, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
   badgeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   version: { textAlign: 'center', fontSize: 12, color: '#8a8a8e', marginTop: 18 },
+  deleteLink: { alignSelf: 'center', marginTop: 16, padding: 6 },
+  deleteLinkText: {
+    fontSize: 13,
+    color: '#8a8a8e',
+    textDecorationLine: 'underline',
+  },
+  confirmText: {
+    textAlign: 'center',
+    fontSize: 14,
+    color: colors.navy,
+    paddingTop: 14,
+    paddingBottom: 4,
+  },
+  legal: { paddingHorizontal: 18, paddingTop: 8 },
+  legalMeta: { fontSize: 12.5, color: '#8a8a8e', marginTop: 8 },
+  legalH: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.navy,
+    marginTop: 20,
+  },
+  legalP: { fontSize: 13.5, lineHeight: 20, color: '#3a3a3c', marginTop: 8 },
+  legalLi: { flexDirection: 'row', gap: 6, marginTop: 8 },
+  legalBullet: {
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: '#3a3a3c',
+    minWidth: 14,
+  },
+  legalTable: {
+    marginTop: 10,
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#c6c6c8',
+  },
+  legalRow: { paddingHorizontal: 12, paddingVertical: 10, gap: 3 },
+  legalCell: { fontSize: 13, lineHeight: 19, color: '#3a3a3c' },
 });

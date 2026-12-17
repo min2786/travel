@@ -18,6 +18,8 @@ import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { BrandTile, LineLogo, QrMark } from './Brand';
 import { PrivateBlock } from './Group';
 import { byTaste, useTaste } from './tasteStore';
+import { orderModes, usePrefs } from './prefsStore';
+import { useMoney } from '../lib/fx';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
 
 export const toneColors: Record<Tone, { bg: string; fg: string }> = {
@@ -250,6 +252,9 @@ function LiveBody({ x }: { x: TransitInfo }) {
   );
 }
 
+/** 설정 → 길찾기 앱에서 고른 앱 (mapLinks 의 name) */
+const NAV_NAME: Record<string, string> = { naver: 'NAVER', kakao: 'KakaoMap', google: 'Google' };
+
 export function LegSheet({
   fromName,
   toName,
@@ -273,6 +278,10 @@ export function LegSheet({
 }) {
   const { tx, pick } = useI18n();
   const opts = modeOptions(leg, toAirport);
+  // 설정 → 평소 이동 수단 · 길찾기 앱 (민 2026-12-17): 고른 쪽을 먼저 보여 줘요. 번호(i)는 원래 순서 그대로
+  const [prefs] = usePrefs();
+  const money = useMoney();
+  const shown = orderModes(opts, prefs.move);
   const [sel, setSel] = useState(chosen);
   const mode = opts[sel]?.leg.mode ?? leg.mode;
   const verdict = (t: Tone) =>
@@ -292,7 +301,7 @@ export function LegSheet({
         />
       }
     >
-      {opts.map((m, i) => {
+      {shown.map(({ o: m, i }) => {
         const tc = toneColors[m.tone];
         return (
           <Pressable
@@ -306,7 +315,7 @@ export function LegSheet({
             <Image source={moveArt(m.leg.mode, m.art)} style={s.modeIc} />
             <View style={{ flex: 1 }}>
               <Text style={s.modeName}>{pick(m.name)}</Text>
-              <Text style={s.modeDesc}>{pick(m.desc)}</Text>
+              <Text style={s.modeDesc}>{money(pick(m.desc))}</Text>
             </View>
             <View style={[s.tag, { backgroundColor: tc.bg }]}>
               <Text style={[s.tagText, { color: tc.fg }]}>{verdict(m.tone)}</Text>
@@ -325,6 +334,9 @@ export function LegSheet({
       <View style={s.navs}>
         {mapLinks(from, to, mode)
           .filter((x) => !x.taxiOnly || mode === 'taxi')
+          .map((x, k) => ({ x, k: x.name === NAV_NAME[prefs.nav] ? -1 : k }))
+          .sort((a, b) => a.k - b.k)
+          .map(({ x }) => x)
           .map((x) => (
             <Pressable
               key={x.name}
