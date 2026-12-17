@@ -10,6 +10,8 @@
     // HTML 요청은 Worker 를 먼저 거쳐서 접속 국가(data-geo)를 넣어 줘요. 이미지·스크립트는 바로 나가요.
     "run_worker_first": true
   },
+  // 사업제휴 폼을 받을 곳 (관리자 "제휴문의" 게시판에 저장하는 Supabase 공개 함수)
+  "vars": { "PARTNER_ENDPOINT": "https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/partner-inquiry" },
   // PR/브랜치 미리보기 빌드(npx wrangler preview)에 필요해요 (비어 있어도 돼요)
   "previews": {}
 }
