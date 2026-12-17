@@ -399,7 +399,8 @@ textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
 .am-simh .am-x{width:36px;height:36px;border-radius:50%;border:0;background:var(--sea);font-size:18px;cursor:pointer}
 .am-simbox .am-lang{width:100%;margin:0}.am-simbox .am-lang button{flex:1}
 .am-simfr{margin:0 auto;border-radius:34px;background:#17203a;padding:10px;box-shadow:0 14px 30px -14px rgba(23,32,58,.6);overflow:hidden}
-.am-simfr iframe{display:block;border:0;border-radius:26px;background:#fffaf6;transform-origin:0 0}
+.am-simclip{overflow:hidden;border-radius:26px;background:#fffaf6}
+.am-simfr iframe{display:block;border:0;background:#fffaf6;transform-origin:0 0}
 .am-simst{font-size:13px;font-weight:600;text-align:center;color:var(--ink-2)}.am-simst.ok{color:#1f8a5b}.am-simst.bad{color:var(--coral-d)}
 .am-simnote{font-size:12px;color:var(--ink-2);line-height:1.5;margin:0}
 .am-simbtn{width:44px;padding:0!important;font-size:16px}
@@ -903,7 +904,9 @@ let SIM=null,simT=0;
 function amSimValues(){const o={};Object.keys(AMI).forEach(k=>{if(k in AMS.local||k in AMS.draft||k in AMS.pub)o[k]=clone(amVal(k))});return o}
 function amSimSt(t,c){const e=$('amsimst');if(e){e.textContent=t;e.className='am-simst'+(c?' '+c:'')}}
 function amSimSend(){const f=$('amsimf');if(!SIM||!SIM.ready||!f?.contentWindow)return;f.contentWindow.postMessage({type:'rc-preview',values:amSimValues(),lang:SIM.lang},SIM.origin)}
-function amSimFit(){const f=$('amsimf'),w=f?.parentElement;if(!f)return;const W=375,H=760,s=Math.min(1,(innerHeight-300)/H,(Math.min(440,innerWidth-60))/W);f.style.width=W+'px';f.style.height=H+'px';f.style.transform=`scale(${s})`;w.style.width=W*s+20+'px';w.style.height=H*s+20+'px'}
+/* 폰 화면은 아이폰 기준 390×844. 컴퓨터 브라우저가 그리는 스크롤바는 폰에선 안 보이니, 창을 스크롤바 너비만큼 넓게 열고 그 부분을 잘라서 숨겨요(앱 화면 너비는 390 그대로) */
+let SIMSB=-1;function amSimSB(){if(SIMSB<0){const t=document.createElement('div');t.style.cssText='position:absolute;top:-999px;width:100px;height:100px;overflow:scroll';document.body.appendChild(t);SIMSB=t.offsetWidth-t.clientWidth;t.remove()}return SIMSB}
+function amSimFit(){const f=$('amsimf'),c=f?.parentElement,w=c?.parentElement;if(!f)return;const W=390,H=844,sb=amSimSB(),s=Math.min(1,(innerHeight-300)/H,(Math.min(440,innerWidth-60))/W);f.style.width=W+sb+'px';f.style.height=H+'px';f.style.transform=`scale(${s})`;c.style.width=W*s+'px';c.style.height=H*s+'px';w.style.width=W*s+20+'px';w.style.height=H*s+20+'px'}
 function amSimLoad(){
   const f=$('amsimf');if(!f||!SIM)return;SIM.ready=false;let u;try{u=new URL(amAppUrl())}catch{return amSimSt('앱 주소가 올바르지 않아요','bad')}
   SIM.origin=u.origin;u.searchParams.set('rcpreview','1');f.src=u.toString();amSimSt('앱을 여는 중…');
@@ -918,7 +921,7 @@ function amSim(){
   d.innerHTML=`<div class="dim"></div><div class="am-simbox"><div class="am-simh"><b>미리 실행</b><small>게시 전 값</small><span></span><button class="am-x" id="amSimX" aria-label="닫기">×</button></div>
    <div class="tabs2 am-lang" aria-label="앱 언어">${LANGS.slice().sort((a,b)=>a.k==='ko'?-1:b.k==='ko'?1:0).map(L=>`<button data-siml="${L.k}" class="${SIM.lang===L.k?'on':''}">${L.pv}</button>`).join('')}</div>
    ${bad.length?`<div class="am-note am-bad" role="alert"><b>이대로는 게시할 수 없는 값이 있어요</b><ul>${bad.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
-   <div class="am-simfr"><iframe id="amsimf" title="앱 미리 실행" referrerpolicy="no-referrer"></iframe></div>
+   <div class="am-simfr"><div class="am-simclip"><iframe id="amsimf" title="앱 미리 실행" referrerpolicy="no-referrer"></iframe></div></div>
    <div class="am-simst" id="amsimst" role="status"></div>
    <p class="am-simnote">웹 화면 기준이라 아이폰·안드로이드 앱과 조금 다를 수 있어요. 게시 전 값은 이 창에만 들어가고, 사용자 앱에는 게시해야 보여요. 앱과 연결된 화면(${esc(liveNames())})만 바뀐 값이 보여요. 값을 고치면 이 창에도 바로 반영돼요.</p>
    <details class="am-simnote"><summary>앱 주소</summary><div class="am-row" style="margin-top:6px"><input class="am-in" id="amSimU" value="${esc(amAppUrl())}" aria-label="앱 주소"><button class="btn g s" id="amSimUS">바꾸기</button></div></details>
