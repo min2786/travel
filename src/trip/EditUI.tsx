@@ -9,8 +9,8 @@
  * "AI 추천"은 아직 AI가 연결되지 않아서, 취향 순서 + 지금 영업 중인 곳을 규칙으로 골라요.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useMemo, useRef, type ComponentProps } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
+import { Animated, Image, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { NEAR, type NearPlace } from '../data/scenario';
 import { useI18n, type StringKey } from '../i18n';
@@ -155,29 +155,66 @@ export function usePicks(area: keyof typeof NEAR, skipNames: string[], moment: M
   }, [area, skipNames, taste, moment]);
 }
 
-function PickList({ picks, onAdd, onOpen }: { picks: NearPlace[]; onAdd: (p: NearPlace) => void; onOpen?: (p: NearPlace) => void }) {
+/**
+ * AI 추천 상자: 일정 카드 아래 기존 남색 AI 상자(Inline AiBox)와 같은 모양 (민 2026-12-17: 전 디자인이 더 예뻐요).
+ * 줄을 누르면 넣고, ⓘ 를 누르면 장소 정보를 봐요.
+ */
+function AiPicks({
+  msg,
+  picks,
+  onAdd,
+  onOpen,
+  children,
+}: {
+  msg: string;
+  picks: NearPlace[];
+  onAdd: (p: NearPlace) => void;
+  onOpen?: (p: NearPlace) => void;
+  children?: ReactNode;
+}) {
   const { tx, pick } = useI18n();
   return (
-    <View style={{ gap: 6 }}>
-      {picks.map((p) => (
-        <View key={p.id} style={s.pick}>
-          <Pressable style={{ flex: 1 }} onPress={() => onOpen?.(p)}>
-            <Text style={s.pickT} numberOfLines={1}>
-              {pick(p.name)}
-            </Text>
-            <Text style={s.pickS} numberOfLines={1}>
-              {pick(p.dist)} · {pick(p.hours)}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => onAdd(p)}
-            style={({ pressed }) => [s.pickBtn, depthStyle(CORAL_DEPTH)(pressed)]}
-            testID={`pick-${p.id}`}
-          >
-            <Text style={s.pickBtnT}>{tx('入れる', '넣기', 'Add')}</Text>
-          </Pressable>
+    <View style={s.ai}>
+      <View style={s.aiHead}>
+        <View style={s.spark}>
+          <Image source={require('../../assets/ai-icon.png')} style={{ width: 27, height: 27 }} />
         </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.aiLabel}>{tx('AIが先に準備しました・押すと予定に反映', 'AI가 미리 준비했어요 · 누르면 일정에 반영', 'Prepared by AI · tap to add to your plan')}</Text>
+          <Text style={s.aiMsg}>{msg}</Text>
+        </View>
+      </View>
+      {picks.map((p) => (
+        <Pressable
+          key={p.id}
+          onPress={() => onAdd(p)}
+          style={({ pressed }) => [s.aiOpt, pressed && s.aiOptOn]}
+          testID={`pick-${p.id}`}
+        >
+          {({ pressed }) => (
+            <>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[s.aiOptName, pressed && { color: colors.navy }]} numberOfLines={1}>
+                  {pick(p.name)}
+                </Text>
+                <Text style={[s.aiOptSub, pressed && { color: colors.sub }]} numberOfLines={1}>
+                  {pick(p.dist)} · {pick(p.hours)}
+                </Text>
+              </View>
+              {onOpen ? (
+                <Pressable onPress={() => onOpen(p)} hitSlop={8} testID={`pick-info-${p.id}`}>
+                  <Ionicons name="information-circle-outline" size={20} color={pressed ? colors.sub : 'rgba(255,255,255,0.7)'} />
+                </Pressable>
+              ) : null}
+              <View style={s.aiTag}>
+                <Text style={s.aiTagT}>{tx('入れる', '넣기', 'Add')}</Text>
+              </View>
+            </>
+          )}
+        </Pressable>
       ))}
+      <Text style={s.aiNote}>{AI_NOTE(tx)}</Text>
+      {children}
     </View>
   );
 }
@@ -220,12 +257,12 @@ export function SwapSheet({
         />
       }
     >
-      <View style={s.secH}>
-        <Ionicons name="sparkles-outline" size={15} color={colors.coral} />
-        <Text style={s.secHT}>{tx('AIおすすめ', 'AI 추천', 'AI picks')}</Text>
-      </View>
-      <PickList picks={picks} onAdd={onPick} onOpen={onOpen} />
-      <Text style={s.aiNote}>{AI_NOTE(tx)}</Text>
+      <AiPicks
+        msg={tx(`「${name}」の代わりに、こんな所はどうですか？`, `'${name}' 대신 이런 곳은 어때요?`, `How about one of these instead of ${name}?`)}
+        picks={picks}
+        onAdd={onPick}
+        onOpen={onOpen}
+      />
       <View style={s.sep} />
       <Row icon="locate-outline" title={tx('周辺', '내 주변', 'Nearby')} sub={tx('いま営業中の所', '지금 영업 중인 곳', 'Open now')} onPress={onNear} />
       <Row icon="search-outline" title={tx('直接さがす', '직접 찾기', 'Search')} sub={tx('名前・ジャンルで', '이름·종류로', 'By name or type')} onPress={onSearch} />
@@ -265,34 +302,32 @@ export function GapCard({
       style={[s.gap, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}
       testID="gap-card"
     >
-      <View style={s.gapHead}>
-        <Ionicons name="sparkles" size={16} color={colors.coral} />
-        <Text style={s.gapT}>
-          {tx(`「${name}」を外しました。ここに何を入れますか？`, `'${name}'을 뺐어요. 이 자리에 뭘 넣을까요?`, `Removed ${name}. What goes here instead?`)}
-        </Text>
-      </View>
-      <Text style={s.secHT2}>{tx('AIおすすめ', 'AI 추천', 'AI picks')}</Text>
-      <PickList picks={picks} onAdd={onPick} onOpen={onOpen} />
-      <Text style={s.aiNote}>{AI_NOTE(tx)}</Text>
-      <View style={s.gapBtns}>
-        <Pressable style={s.gapBtn} onPress={onNear} testID="gap-near">
-          <Ionicons name="locate-outline" size={15} color={colors.navy} />
-          <Text style={s.gapBtnT}>{tx('周辺', '내 주변', 'Nearby')}</Text>
-        </Pressable>
-        <Pressable style={s.gapBtn} onPress={onSearch} testID="gap-search">
-          <Ionicons name="search-outline" size={15} color={colors.navy} />
-          <Text style={s.gapBtnT}>{tx('直接さがす', '직접 찾기', 'Search')}</Text>
-        </Pressable>
-        <Pressable style={s.gapBtn} onPress={onLeave} testID="gap-leave">
-          <Ionicons name="cafe-outline" size={15} color={colors.navy} />
-          <Text style={s.gapBtnT}>{tx('空けておく', '그냥 비워 두기', 'Leave it free')}</Text>
-        </Pressable>
-      </View>
-      {canUndo ? (
-        <Pressable onPress={onUndo} hitSlop={8} style={{ alignSelf: 'center', marginTop: 8 }} testID="gap-undo">
-          <Text style={s.undoLink}>{tx('元に戻す', '되돌리기', 'Undo')}</Text>
-        </Pressable>
-      ) : null}
+      <AiPicks
+        msg={tx(`「${name}」を外しました。ここに何を入れますか？`, `'${name}'을 뺐어요. 이 자리에 뭘 넣을까요?`, `Removed ${name}. What goes here instead?`)}
+        picks={picks}
+        onAdd={onPick}
+        onOpen={onOpen}
+      >
+        <View style={s.gapBtns}>
+          <Pressable style={({ pressed }) => [s.gapBtn, pressed && s.aiOptOn]} onPress={onNear} testID="gap-near">
+            <Ionicons name="locate-outline" size={15} color="#fff" />
+            <Text style={s.gapBtnT}>{tx('周辺', '내 주변', 'Nearby')}</Text>
+          </Pressable>
+          <Pressable style={({ pressed }) => [s.gapBtn, pressed && s.aiOptOn]} onPress={onSearch} testID="gap-search">
+            <Ionicons name="search-outline" size={15} color="#fff" />
+            <Text style={s.gapBtnT}>{tx('直接さがす', '직접 찾기', 'Search')}</Text>
+          </Pressable>
+          <Pressable style={({ pressed }) => [s.gapBtn, pressed && s.aiOptOn]} onPress={onLeave} testID="gap-leave">
+            <Ionicons name="cafe-outline" size={15} color="#fff" />
+            <Text style={s.gapBtnT}>{tx('空けておく', '그냥 비워 두기', 'Leave it free')}</Text>
+          </Pressable>
+        </View>
+        {canUndo ? (
+          <Pressable onPress={onUndo} hitSlop={8} style={{ alignSelf: 'center', marginTop: 2 }} testID="gap-undo">
+            <Text style={s.undoLink}>{tx('元に戻す', '되돌리기', 'Undo')}</Text>
+          </Pressable>
+        ) : null}
+      </AiPicks>
     </Animated.View>
   );
 }
@@ -470,37 +505,29 @@ const s = StyleSheet.create({
   rowS: { fontSize: 12, color: colors.sub, marginTop: 2 },
   lockNote: { fontSize: 12, color: colors.sub, marginTop: 6, marginHorizontal: 4, lineHeight: 17 },
   sep: { height: 1, backgroundColor: colors.line, marginVertical: 10 },
-  secH: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, marginTop: 2 },
-  secHT: { fontSize: 14, fontWeight: '900', color: colors.navy },
-  secHT2: { fontSize: 12, fontWeight: '900', color: colors.coral, marginBottom: 6 },
-  aiNote: { fontSize: 11, color: '#8a939c', marginTop: 6, lineHeight: 15 },
-  pick: {
+  aiNote: { fontSize: 11, color: 'rgba(255,255,255,0.6)', lineHeight: 15 },
+  gap: { marginTop: 8, marginBottom: 4 },
+  // 기존 남색 AI 상자(Inline.tsx AiBox)와 같은 값
+  ai: { backgroundColor: colors.navy, borderRadius: 18, padding: 14, gap: 10 },
+  aiHead: { flexDirection: 'row', gap: 10 },
+  spark: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#FFF4E8', alignItems: 'center', justifyContent: 'center' },
+  aiLabel: { color: '#f2b632', fontSize: 11.5, fontWeight: '900' },
+  aiMsg: { color: '#fff', fontSize: 14, lineHeight: 20, marginTop: 3, fontWeight: '700' },
+  aiOpt: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#efe6e1',
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-  },
-  pickT: { fontSize: 14, fontWeight: '800', color: colors.navy },
-  pickS: { fontSize: 11, color: colors.sub, marginTop: 2 },
-  pickBtn: { backgroundColor: '#fc573f', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
-  pickBtnT: { color: '#fff', fontWeight: '900', fontSize: 13 },
-  gap: {
-    marginTop: 8,
-    marginBottom: 4,
-    backgroundColor: '#fff7f2',
-    borderRadius: 16,
+    gap: 8,
+    borderRadius: 14,
+    padding: 11,
+    backgroundColor: 'rgba(255,255,255,0.08)',
     borderWidth: 1.5,
-    borderColor: '#f6c9bb',
-    borderStyle: 'dashed',
-    padding: 14,
+    borderColor: 'rgba(255,255,255,0.18)',
   },
-  gapHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: 10 },
-  gapT: { flex: 1, fontSize: 14, fontWeight: '800', color: colors.navy, lineHeight: 20 },
+  aiOptOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  aiOptName: { color: '#fff', fontSize: 14, fontWeight: '900' },
+  aiOptSub: { color: 'rgba(255,255,255,0.75)', fontSize: 12 },
+  aiTag: { backgroundColor: '#3fae73', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  aiTagT: { color: '#fff', fontSize: 11.5, fontWeight: '900' },
   gapBtns: { flexDirection: 'row', gap: 6, marginTop: 10 },
   gapBtn: {
     flex: 1,
@@ -508,14 +535,14 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.18)',
     paddingVertical: 9,
   },
-  gapBtnT: { fontSize: 12, fontWeight: '800', color: colors.navy },
-  undoLink: { fontSize: 13, fontWeight: '800', color: colors.sub, textDecorationLine: 'underline' },
+  gapBtnT: { fontSize: 12, fontWeight: '800', color: '#fff' },
+  undoLink: { fontSize: 13, fontWeight: '800', color: 'rgba(255,255,255,0.75)', textDecorationLine: 'underline' },
   grip: { width: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginRight: -6 },
   slot: { position: 'absolute', left: 6, right: 6, top: -3, borderRadius: 3 },
   slotTag: { position: 'absolute', right: 10, top: -24, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
