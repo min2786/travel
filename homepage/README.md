@@ -4,3 +4,8 @@
 - 언어: 직접 고른 언어(브라우저에 저장) > 접속 국가(KR·모름 한국어, JP 일본어, 그 밖 영어) > 시간대·브라우저 언어 > 한국어.
 - 사업제휴 폼: `/api/partner` 로 보내면 Worker 가 `PARTNER_ENDPOINT`(Supabase 공개 함수 partner-inquiry)로 넘기고, 관리자 페이지 "제휴문의" 게시판에서 봐요. 함수와 게시판은 관리자 작업에서 만들어요.
 - 배포: Cloudflare → Workers → 새 Worker `travel-home` → 이 저장소 연결, Production branch `claude/project-thread-npi2av` (main 은 비어 있어요), Root directory `homepage`, Build command 비움, Deploy `npx wrangler deploy`, Build watch paths include = homepage/*
+
+## 이용약관 · 개인정보 처리방침
+- `terms.html`, `privacy.html` (App Store 등에 적을 주소: `/terms.html`, `/privacy.html`)
+- 글은 `public/legal-data.js` 에 있어요. 앱의 `src/data/legal.ts` 와 같은 글이니 고칠 때 둘 다 고쳐 주세요.
+- 시행일은 `legal-data.js` 의 `EFFECTIVE` 에 넣으면 제목 아래에 보여요 (비어 있으면 숨겨요).
