@@ -45,6 +45,39 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .adt th[data-sort]{cursor:pointer;white-space:nowrap}.adt th[data-sort]:hover{color:var(--ink)}
 .adt td.n,.adt th.n{text-align:right;font-variant-numeric:tabular-nums}
 .adnote{font-size:13px;color:var(--ink-2);margin:10px 2px 0}
+/* 데이터 (앱 관리 안: 장소 · 후기 표 + 오른쪽 고치기 패널) */
+.dtt td{vertical-align:middle}.dtt tr.rw{cursor:pointer}.dtt tr.rw:hover td,.dtt tr.rw:focus-visible td{background:var(--sea)}.dtt tr.rw:focus-visible{outline:2px solid var(--coral);outline-offset:-2px}
+.dt-th{display:inline-block;vertical-align:middle;width:52px;height:52px;border-radius:10px;object-fit:cover;border:1.5px solid var(--line)}
+.dt-th.no{display:inline-grid;place-items:center;background:var(--sea);color:var(--ink-3);font-size:11px;font-weight:600}
+.dt-id{font-family:ui-monospace,Menlo,monospace;font-size:11px}
+.dt-miss{font-size:12.5px;color:var(--warn);font-weight:600}
+.dt-phs{display:flex;gap:6px}.dt-phs .th img{width:44px;height:44px}
+.dt-body{max-width:340px;white-space:pre-wrap;word-break:break-word}
+.dt-acts{white-space:nowrap}.dtt tr.dt-off td{opacity:.62}.dtt tr.dt-off td.dt-acts{opacity:1}
+.lnk{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;cursor:pointer;text-align:left}.lnk:hover{text-decoration-color:var(--coral)}
+.dt-dim{position:fixed;inset:0;z-index:74;border:0;background:rgba(23,32,58,.35);cursor:default}
+.dt-dr{position:fixed;top:0;right:0;bottom:0;z-index:75;width:min(620px,100%);background:var(--paper);display:flex;flex-direction:column;box-shadow:-24px 0 60px -20px rgba(23,32,58,.45)}
+.dt-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 22px 12px;border-bottom:1px solid var(--line)}.dt-hd h2{margin:2px 0 0;font-size:20px}
+.dt-bd{flex:1;overflow:auto;padding:4px 22px 24px}.dt-bd h3{font-size:14px;margin:22px 0 10px;color:var(--ink-2);letter-spacing:.02em}
+.dt-g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.dt-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}
+.dt-dr .fld select{width:100%;border:1.5px solid var(--line-2);border-radius:var(--r-s);padding:11px 12px;background:#fff;font:inherit}
+.dt-dr .fld input[readonly]{background:var(--sea);color:var(--ink-2)}
+.dt-ck{display:flex;align-items:center;gap:8px;font-weight:600;margin:2px 0 4px;cursor:pointer}.dt-ck input{width:18px;height:18px;accent-color:var(--coral)}
+.dt-tri{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}.dt-lb{display:block;font-size:13px;font-weight:700;color:var(--ink-2);margin-bottom:6px}
+.dt-ln{display:flex;gap:8px;align-items:flex-start;margin-top:6px}.dt-ln i{flex:none;width:44px;font-style:normal;font-size:12px;color:var(--ink-3);padding-top:9px}
+.dt-ln input,.dt-ln textarea{flex:1;min-width:0;border:1.5px solid var(--line-2);border-radius:10px;padding:8px 10px;font:inherit;background:#fff;resize:vertical}
+.dt-ln input:focus,.dt-ln textarea:focus,.dt-dr .fld select:focus,.dt-ft input:focus{outline:none;border-color:var(--coral);box-shadow:0 0 0 3px var(--coral-wash)}
+.dt-ph{display:flex;flex-wrap:wrap;gap:10px}.dt-ph figure{margin:0;position:relative}.dt-ph .th img{width:96px;height:96px}
+.dt-ph em{position:absolute;left:6px;top:6px;background:var(--coral);color:#fff;font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:1px 7px;pointer-events:none}
+.dt-pb{display:flex;gap:3px;justify-content:center;margin-top:4px}.dt-pb button{border:1px solid var(--line-2);background:#fff;border-radius:7px;font-size:11px;padding:2px 6px;cursor:pointer;color:var(--ink-2)}.dt-pb button:hover{border-color:var(--ink-3);color:var(--ink)}
+.dt-up{width:96px;height:96px;border:1.5px dashed var(--line-2);border-radius:10px;display:grid;place-items:center;text-align:center;font-size:13px;font-weight:700;color:var(--ink-2);cursor:pointer;padding:6px}.dt-up:hover,.dt-up:focus-visible{border-color:var(--coral);color:var(--coral);outline:none}.dt-up.busy{pointer-events:none;opacity:.7}
+.dt-adv{margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.dt-adv summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--ink-2)}
+.dt-adv textarea{width:100%;box-sizing:border-box;margin:8px 0;border:1.5px solid var(--line-2);border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,Menlo,monospace;resize:vertical}
+.dt-ft{border-top:1px solid var(--line);padding:12px 22px calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px;background:var(--paper)}
+.dt-ft input{border:1.5px solid var(--line-2);border-radius:10px;padding:9px 11px;font:inherit}.dt-fb{display:flex;gap:8px;align-items:center}.dt-fb .sp{flex:1}
+.dt-rs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.dt-rs .btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.dt-act{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+@media (max-width:620px){.dt-g3{grid-template-columns:1fr}.dt-hd,.dt-bd,.dt-ft{padding-left:16px;padding-right:16px}}
 .gate-art p{position:relative;font-size:clamp(22px,2.6vw,34px);line-height:1.35;font-weight:700;max-width:16em;margin:0}
 .gate-form{display:flex;align-items:center;justify-content:center;padding:32px;background:var(--paper)}
 .gate-box{width:100%;max-width:360px}
@@ -488,14 +521,14 @@ const IC={
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
 /* 현황은 뺐어요 (민 2026-12-17). 로고를 누르면 첫 메뉴(앱 관리)로 가요 */
-const TABS=[['apps','앱 관리'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
-/* 묶음 메뉴: 수정요청·오류 발송건은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
-const PARENT={adsai:'ads',adsnear:'ads',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
+const TABS=[['apps','앱 관리'],['data','데이터'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+/* 묶음 메뉴: 데이터·수정요청·오류 발송건은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
+const PARENT={adsai:'ads',adsnear:'ads',data:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert'};
 const NAV=()=>TABS.filter(([k])=>!PARENT[k]&&k!=='req');
 const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
-const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['apps:ver','버전'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
+const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['apps:ver','버전'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
 const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
 const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}</button>`).join('')}</div>`};
 function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
@@ -630,9 +663,9 @@ const head=(t,s,k)=>{const g=k&&SUBS[top_(k)],c=g&&g.find(x=>x[0]===subKey(k));r
 async function show(k){
   if(k==='req'||window._lastTab==='req')rqCount();window._lastTab=k;
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
-  $('amdock')?.remove();closeAmModal?.();
-  $('main').classList.toggle('wide',k==='apps');$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
-  try{await({dash,ads:adsPick,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  $('amdock')?.remove();closeAmModal?.();dtClose();$('dtmodal')?.remove();
+  $('main').classList.toggle('wide',k==='apps'||k==='data');$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
+  try{await({dash,ads:adsPick,data:dataTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k)+gbar(k)+html};
 
@@ -1199,6 +1232,293 @@ function adsSoon(k){
            adsnear:['주변검색광고','내 주변 둘러보기 목록 맨 위에 광고 장소를 보여줘요.','광고 이름 · 장소 · 노출 반경 · 기간 · 노출 · 클릭 · 일정 추가 · 전환율']}[k];
   put(k,T[1],`<div class="band"><div class="kpi"><div class="n num">0</div><div class="l">진행 중인 광고</div></div><div class="kpi"><div class="n num">-</div><div class="l">노출</div></div><div class="kpi"><div class="n num">-</div><div class="l">클릭</div></div><div class="kpi"><div class="n num">-</div><div class="l">일정에 넣음</div></div></div>
   <div class="pan"><h2>${T[0]} 목록</h2><div class="empty">아직 광고가 없어요. 이 탭은 칸만 먼저 만들어 뒀어요.</div><p class="adnote">표에 들어갈 칸: ${T[2]}</p></div>`);
+}
+/* ── 데이터 (민 2026-12-17): 서버에 있는 장소 · 후기를 표로 보고 바로 고쳐요 ──
+   고친 것은 모두 수정 기록에 남아요. 장소를 고친 것 · 지운 것은 수정 기록에서 되돌릴 수 있어요.
+   사진은 place-photos 저장소에 올라가고(긴 변 1600px로 줄여서), 첫 사진이 대표 사진이에요.
+   숨긴 후기는 앱에서 쓴 사람에게만 보여요. */
+const DT={v:'place',city:'',kind:'',q:'',miss:'',rv:'all',rq:'',P:null,last:{},R:null,L:null};
+const KIND2={...KIND,stay:'숙소',fixed:'고정 일정',end:'마무리'};
+const LN3=[['ko','한국어'],['ja','일본어'],['en','영어']];
+const DT_MISS=[['photo','사진 없음',p=>!(p.photos||[]).length],['ja','일본어 이름 없음',p=>!p.name?.ja],['en','영어 이름 없음',p=>!p.name?.en],
+  ['hours','영업시간 없음',p=>!p.hours&&!p.detail?.info?.hours],['desc','설명 없음',p=>!p.detail?.info?.desc],['unv','확인 필요',p=>(p.detail?.src?.unverified||[]).length>0]];
+const DT_ACT={create:'추가',update:'고침',delete:'지움',restore:'되살림',photo_add:'사진 추가',photo_remove:'사진 뺌',photo_order:'사진 순서',hide:'숨김',unhide:'다시 보임'};
+const DT_COL={region:'도시',kind:'종류',name:'이름',lat:'위도',lng:'경도',hours:'영업시간',curators:'현지인 추천',editor_pick:'에디터 픽',detail:'소개·상세',photos:'사진'};
+const DT_TXT=[['desc','설명',['info','desc'],1],['note','한 줄 소개',['content','note']],['where','어디쯤',['info','where']],['price','가격',['info','price']],['htxt','영업시간 (글)',['info','hours']],['stamp','도장 글',['content','stamp']]];
+const DT_WHY=['악플','광고·스팸','무관한 내용','잘못된 정보','기타'];
+const dtNm=p=>p.name?.ko||p.name?.ja||p.id;
+const dtMiss=p=>DT_MISS.filter(m=>m[2](p)).map(m=>m[1].replace(/ 없음$/,''));
+const dtCp=o=>JSON.parse(JSON.stringify(o??null));
+async function dtLoadP(){const j=await api('data_places');DT.P=j.rows||[];DT.last=j.last||{}}
+async function dtLoadR(){DT.R=(await api('data_reviews')).rows||[]}
+async function dataTab(){
+  await Promise.all([DT.P?0:dtLoadP(),DT.R?0:dtLoadR()]);
+  if(DT.v==='log')DT.L=(await api('data_log')).rows||[];
+  dtDraw();
+}
+function dtDraw(){
+  const P=DT.P,R=DT.R;
+  const seg=`<div class="adbar"><div class="adseg" role="tablist" aria-label="자료 종류">${[['place',`장소 ${P.length}`],['review',`후기 ${R.length}`],['log','수정 기록']].map(([k,l])=>`<button role="tab" data-dv="${k}" class="${DT.v===k?'on':''}" aria-selected="${DT.v===k}">${l}</button>`).join('')}</div>
+    <span class="sp"></span>${DT.v==='place'?'<button class="btn p s" id="dtNew">+ 장소 추가</button>':''}<button class="btn g s" id="dtRe">새로 불러오기</button></div>`;
+  const band=`<div class="band"><div class="kpi"><div class="n num">${P.length}</div><div class="l">장소</div><div class="d">${[...new Set(P.map(x=>x.region))].length}개 도시</div></div>
+    <div class="kpi"><div class="n num">${P.filter(x=>(x.photos||[]).length).length}</div><div class="l">사진 있는 곳</div><div class="d">우리가 올린 사진 ${P.reduce((a,x)=>a+(x.photos||[]).length,0)}장</div></div>
+    <div class="kpi"><div class="n num">${P.filter(x=>dtMiss(x).length).length}</div><div class="l">정보가 빠진 곳</div><div class="d">사진 · 이름 · 영업시간 · 설명 · 확인 필요</div></div>
+    <div class="kpi"><div class="n num">${R.length}</div><div class="l">후기</div><div class="d">숨김 ${R.filter(x=>x.hidden).length}개</div></div></div>`;
+  let body='';
+  if(DT.v==='place')body=dtPlaces();else if(DT.v==='review')body=dtReviews();else body=dtLog();
+  put('data','앱이 쓰는 장소 · 후기 자료를 보고 바로 고쳐요. 고친 건 모두 기록에 남아요',band+`<div class="pan">${seg}${body}</div>`);
+  const m=$('main');
+  m.onclick=async e=>{
+    const t=e.target;
+    const big=t.closest('[data-big]');if(big)return lightbox(big.dataset.big);
+    const dv=t.closest('[data-dv]');if(dv){DT.v=dv.dataset.dv;return dataTab()}
+    if(t.id==='dtNew')return dtEdit(null);
+    if(t.id==='dtRe'){DT.P=DT.R=null;return dataTab()}
+    const rf=t.closest('[data-rf]');if(rf){DT.rv=rf.dataset.rf;return dtDraw()}
+    const hid=t.closest('[data-hide]');if(hid)return dtHide(hid.dataset.hide);
+    const un=t.closest('[data-unhide]');if(un){try{await api('data_review_hide',{id:un.dataset.unhide,hidden:false});toastAm('후기를 다시 보이게 했어요');await dtLoadR();dtDraw()}catch(er){toastAm(er.message)}return}
+    const rd=t.closest('[data-rdel]');if(rd){if(!confirm('이 후기를 완전히 지울까요? 사진은 남고, 글은 수정 기록에만 남아요.'))return;try{await api('data_review_delete',{id:rd.dataset.rdel});toastAm('후기를 지웠어요');await dtLoadR();dtDraw()}catch(er){toastAm(er.message)}return}
+    const ud=t.closest('[data-undo]');if(ud)return dtUndo(ud.dataset.undo);
+    const op=t.closest('[data-open]');if(op&&DT.P.some(x=>x.id===op.dataset.open))return dtEdit(op.dataset.open);
+    const rw=t.closest('tr[data-pid]');if(rw)return dtEdit(rw.dataset.pid);
+  };
+  m.onkeydown=e=>{const rw=e.target.closest&&e.target.closest('tr[data-pid]');if(rw&&(e.key==='Enter'||e.key===' ')){e.preventDefault();dtEdit(rw.dataset.pid)}};
+  const on=(id,k)=>{const el=m.querySelector('#'+id);if(el)el.onchange=e=>{DT[k]=e.target.value;dtDraw()}};
+  on('dtCity','city');on('dtKind','kind');on('dtMissSel','miss');
+  const qi=m.querySelector('#dtQ');if(qi)qi.oninput=e=>{DT[DT.v==='review'?'rq':'q']=e.target.value;clearTimeout(DT.t);DT.t=setTimeout(()=>{dtDraw();const n=$('dtQ');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
+}
+function dtPlaces(){
+  const P=DT.P,q=DT.q.trim().toLowerCase(),mf=DT_MISS.find(x=>x[0]===DT.miss);
+  const L=P.filter(p=>(!DT.city||p.region===DT.city)&&(!DT.kind||p.kind===DT.kind)&&(!mf||mf[2](p))&&(!q||[p.id,p.name?.ko,p.name?.ja,p.name?.en,p.detail?.addr].some(s=>String(s||'').toLowerCase().includes(q))));
+  const cities=[...new Set(P.map(x=>x.region))],kinds=[...new Set(P.map(x=>x.kind))];
+  const dash='<span class="mut">-</span>';
+  const opt=(v,cur,l)=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(l)}</option>`;
+  return `<div class="adbar">
+    <select id="dtCity" aria-label="도시"><option value="">모든 도시</option>${cities.map(c=>opt(c,DT.city,CITY[c]||c)).join('')}</select>
+    <select id="dtKind" aria-label="종류"><option value="">모든 종류</option>${kinds.map(k=>opt(k,DT.kind,KIND2[k]||k)).join('')}</select>
+    <select id="dtMissSel" aria-label="빠진 정보"><option value="">빠진 정보 거르기</option>${DT_MISS.map(([k,l])=>opt(k,DT.miss,l)).join('')}</select>
+    <input id="dtQ" type="search" placeholder="이름 · ID · 주소로 찾기" value="${esc(DT.q)}" aria-label="이름 · ID · 주소로 찾기">
+    <span class="sp"></span><span class="mut">${L.length}곳</span></div>
+  ${L.length?`<div class="tw"><table class="adt dtt"><thead><tr><th>사진</th><th>장소</th><th>도시</th><th>종류</th><th class="n">별점</th><th>에디터 픽</th><th>빠진 정보</th><th>마지막 수정</th></tr></thead><tbody>${L.map(p=>{
+    const ph=(p.photos||[])[0],r=p.detail?.content?.rating,ms=dtMiss(p),ls=DT.last[p.id];
+    return `<tr class="rw" data-pid="${esc(p.id)}" tabindex="0" aria-label="${esc(dtNm(p))} 고치기">
+      <td>${ph?`<img class="dt-th" src="${esc(ph.url)}" alt="" loading="lazy">`:'<span class="dt-th no">없음</span>'}${(p.photos||[]).length>1?`<small class="mut"> +${p.photos.length-1}</small>`:''}</td>
+      <td><b>${esc(dtNm(p))}</b>${p.name?.ja?`<br><small class="mut">${esc(p.name.ja)}</small>`:''}<br><small class="mut dt-id">${esc(p.id)}</small></td>
+      <td>${esc(CITY[p.region]||p.region)}</td><td>${esc(KIND2[p.kind]||p.kind)}</td>
+      <td class="n">${r?.score!=null?`★ ${Number(r.score).toFixed(1)}`:dash}</td>
+      <td>${p.editor_pick?'<span class="chip approved">에디터 픽</span>':dash}</td>
+      <td>${ms.length?`<span class="dt-miss" title="${esc(ms.join(', '))}">${esc(ms.slice(0,2).join(' · '))}${ms.length>2?` 외 ${ms.length-2}`:''}</span>`:'<span class="chip approved">다 있음</span>'}</td>
+      <td>${ls?`${fmtD(ls.at)}<br><small class="mut">${esc(String(ls.actor).split('@')[0])}</small>`:`<small class="mut">${p.updated_at?fmtD(p.updated_at):'-'}</small>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">조건에 맞는 장소가 없어요</div>'}
+  <p class="adnote">줄을 누르면 오른쪽에서 고칠 수 있어요. 일정 · 도장 · 후기에서 쓰는 장소는 지울 수 없어요.</p>`;
+}
+function dtReviews(){
+  const R=DT.R,q=DT.rq.trim().toLowerCase();
+  const F={all:['전체',x=>1],shown:['보이는 것',x=>!x.hidden],hidden:['숨긴 것',x=>x.hidden],low:['2점 이하',x=>x.stars<=2]};
+  const L=R.filter(x=>F[DT.rv][1](x)&&(!q||[x.body,x.email,x.place_id,x.place_name?.ko,x.place_name?.ja].some(s=>String(s||'').toLowerCase().includes(q))));
+  const purl=f=>/^https?:/.test(f)?f:PUB+f;
+  const pnm=x=>x.place_name?.ko||x.place_name?.ja||x.place_id;
+  return `<div class="adbar"><div class="adseg" role="group" aria-label="후기 거르기">${Object.entries(F).map(([k,[l,f]])=>`<button data-rf="${k}" class="${DT.rv===k?'on':''}">${l} ${R.filter(f).length}</button>`).join('')}</div>
+    <input id="dtQ" type="search" placeholder="내용 · 장소 · 이메일로 찾기" value="${esc(DT.rq)}" aria-label="내용 · 장소 · 이메일로 찾기"><span class="sp"></span><span class="mut">${L.length}개</span></div>
+  ${L.length?`<div class="tw"><table class="adt dtt"><thead><tr><th>사진</th><th>장소</th><th>별점</th><th>내용</th><th>쓴 사람</th><th>쓴 날</th><th>상태</th><th></th></tr></thead><tbody>${L.map(x=>`<tr class="${x.hidden?'dt-off':''}">
+    <td><div class="dt-phs">${(x.photos||[]).slice(0,3).map(f=>`<button class="th" data-big="${esc(purl(f))}" aria-label="사진 크게 보기"><img src="${esc(purl(f))}" alt="후기 사진" loading="lazy"></button>`).join('')||'<span class="mut">-</span>'}</div></td>
+    <td><button class="lnk" data-open="${esc(x.place_id)}">${esc(pnm(x))}</button><br><small class="mut">${esc(CITY[x.region]||x.region||'')}</small></td>
+    <td><span class="st">${'★'.repeat(x.stars)||'0점'}</span></td>
+    <td class="dt-body">${esc(x.body)||'<span class="mut">내용 없음</span>'}</td>
+    <td><small>${esc(String(x.email||'').split('@')[0]||'-')}</small>${x.lang?`<br><small class="mut">${esc(x.lang)}</small>`:''}</td>
+    <td><small>${fmtD(x.created_at)}</small></td>
+    <td>${x.hidden?`<span class="chip rejected">숨김</span><br><small class="mut">${esc(x.hidden_reason||'')}</small>`:'<span class="chip approved">보임</span>'}</td>
+    <td class="dt-acts">${x.hidden?`<button class="btn g s" data-unhide="${x.id}">다시 보이기</button>`:`<button class="btn g s" data-hide="${x.id}">숨기기</button>`} <button class="btn d s" data-rdel="${x.id}">지우기</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">조건에 맞는 후기가 없어요</div>'}
+  <p class="adnote">숨긴 후기는 앱에서 쓴 사람에게만 보여요. 지우기는 되돌릴 수 없으니, 애매하면 숨기기를 써 주세요.</p>`;
+}
+function dtLogRows(L,withTarget){
+  const nm=l=>{if(l.target!=='place')return '후기';const p=DT.P?.find(x=>x.id===l.target_id);return p?dtNm(p):(l.before?.name?.ko||l.after?.name?.ko||l.target_id)};
+  const cols=l=>Object.keys(l.action==='update'?(l.after||{}):{}).map(k=>DT_COL[k]||k).join(', ');
+  const can=l=>l.target==='place'&&(l.action==='update'||l.action==='delete');
+  return `<div class="tw"><table class="adt dtt"><thead><tr><th>언제</th><th>누가</th>${withTarget?'<th>대상</th>':''}<th>한 일</th><th>바뀐 칸 · 메모</th><th></th></tr></thead><tbody>${L.map(l=>`<tr>
+    <td><small>${fmtD(l.at)}</small></td><td><small>${esc(String(l.actor).split('@')[0])}</small></td>
+    ${withTarget?`<td>${l.target==='place'?`<button class="lnk" data-open="${esc(l.target_id)}">${esc(nm(l))}</button>`:esc(nm(l))}</td>`:''}
+    <td>${esc(DT_ACT[l.action]||l.action)}</td><td><small>${esc(cols(l))}${l.note?`${cols(l)?' · ':''}<span class="mut">${esc(l.note)}</span>`:''}</small></td>
+    <td>${can(l)?`<button class="btn g s" data-undo="${l.id}">되돌리기</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function dtLog(){
+  const L=DT.L||[];
+  return L.length?dtLogRows(L,1)+'<p class="adnote">장소를 고친 것과 지운 것은 되돌릴 수 있어요. 되돌린 것도 새 기록으로 남아요. 최근 300개까지 보여요.</p>':'<div class="empty">아직 고친 기록이 없어요</div>';
+}
+async function dtUndo(id){
+  if(!confirm('이 기록을 되돌릴까요? 그 칸들이 고치기 전 값으로 돌아가요.'))return;
+  try{await api('data_undo',{log_id:+id});toastAm('되돌렸어요');await dtLoadP();if(DT.v==='log')DT.L=(await api('data_log')).rows||[];dtDraw();if($('dtdr'))dtEdit($('dtdr').dataset.pid||null)}catch(e){toastAm(e.message)}
+}
+function dtModal(html){
+  $('dtmodal')?.remove();const m=document.createElement('div');m.className='am-modal';m.id='dtmodal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
+  m.innerHTML=`<button class="dim" aria-label="닫기" data-x></button><div class="box">${html}</div>`;document.body.appendChild(m);
+  m.addEventListener('click',e=>{if(e.target.closest('[data-x]'))m.remove()});return m;
+}
+function dtHide(id){
+  const m=dtModal(`<h2>후기 숨기기</h2><p class="mut" style="margin:0 0 14px">숨긴 후기는 앱에서 쓴 사람에게만 보여요. 언제든 다시 보이게 할 수 있어요.</p>
+    <div class="dt-rs" role="group" aria-label="숨기는 이유">${DT_WHY.map(r=>`<button class="btn g s" data-why="${r}" aria-pressed="false">${r}</button>`).join('')}</div>
+    <label class="fld"><span>이유 더 쓰기 (선택)</span><input id="dtWhy" maxlength="150"></label>
+    <div class="dt-act"><button class="btn g" data-x>닫기</button><button class="btn p" id="dtWhyGo">숨기기</button></div>`);
+  let why='';
+  m.querySelectorAll('[data-why]').forEach(b=>b.onclick=()=>{why=b.dataset.why;m.querySelectorAll('[data-why]').forEach(x=>{x.setAttribute('aria-pressed',x===b);x.classList.toggle('on',x===b)})});
+  m.querySelector('#dtWhyGo').onclick=async()=>{
+    const more=m.querySelector('#dtWhy').value.trim(),reason=[why,more].filter(Boolean).join(' · ');
+    if(!reason)return toastAm('숨기는 이유를 골라 주세요');
+    try{await api('data_review_hide',{id,hidden:true,reason});m.remove();toastAm('후기를 숨겼어요');await dtLoadR();dtDraw()}catch(e){toastAm(e.message)}
+  };
+}
+/* 장소 고치기 (오른쪽 패널) */
+function dtClose(){$('dtdr')?.remove();$('dtdim')?.remove();document.removeEventListener('keydown',dtEsc)}
+function dtEsc(e){if(e.key==='Escape'&&!$('dtmodal'))dtClose()}
+function dtEdit(id,draft,sc){
+  const src=id?DT.P.find(x=>x.id===id):null;
+  if(id&&!src)return toastAm('그 장소를 찾지 못했어요');
+  const p=draft?dtCp(draft):src?dtCp(src):{id:'',region:DT.city||'daegu',kind:DT.kind||'eat',name:{},lat:'',lng:'',hours:null,curators:0,editor_pick:false,detail:{},photos:[]};
+  p.detail=p.detail&&typeof p.detail==='object'?p.detail:{};
+  dtClose();
+  const dim=document.createElement('button');dim.id='dtdim';dim.className='dt-dim';dim.setAttribute('aria-label','닫기');dim.onclick=dtClose;
+  const d=document.createElement('aside');d.id='dtdr';d.className='dt-dr';d.dataset.pid=id||'';d.setAttribute('role','dialog');d.setAttribute('aria-label',id?`${dtNm(p)} 고치기`:'장소 추가');
+  document.body.append(dim,d);document.addEventListener('keydown',dtEsc);
+  const cities=[...new Set([...Object.keys(CITY),...DT.P.map(x=>x.region)])],kinds=[...new Set([...Object.keys(KIND2).filter(k=>k!=='sight'),...DT.P.map(x=>x.kind)])];
+  const g=(o,a)=>a.reduce((x,k)=>x?.[k],o);
+  const H=p.hours||{};
+  const tri=(key,l,path,big)=>{const v=g(p.detail,path)||{};const val=typeof v==='string'?{ko:v}:v;return `<div class="dt-tri"><span class="dt-lb">${l}</span>${LN3.map(([lg,ln])=>`<label class="dt-ln"><i>${ln}</i>${big?`<textarea data-t="${key}" data-lg="${lg}" rows="3">${esc(val[lg]||'')}</textarea>`:`<input data-t="${key}" data-lg="${lg}" value="${esc(val[lg]||'')}">`}</label>`).join('')}</div>`};
+  const unv=g(p.detail,['src','unverified'])||[],srcs=g(p.detail,['src','sources'])||[],chk=g(p.detail,['src','checked']);
+  const photos=()=>id?`<div class="dt-ph">${(p.photos||[]).map((ph,i)=>`<figure><button class="th" data-big="${esc(ph.url)}" aria-label="사진 크게 보기"><img src="${esc(ph.url)}" alt="${esc(ph.cap||'장소 사진')}" loading="lazy"></button>${i===0?'<em>대표</em>':''}
+      <div class="dt-pb">${i?`<button data-pm="${i}" data-d="-1" aria-label="앞으로">◀</button>`:''}${i<p.photos.length-1?`<button data-pm="${i}" data-d="1" aria-label="뒤로">▶</button>`:''}${i?`<button data-pc="${i}" aria-label="대표로">대표</button>`:''}<button data-px="${i}" aria-label="빼기">✕</button></div></figure>`).join('')}
+      <label class="dt-up" tabindex="0"><input type="file" id="dtFile" accept="image/jpeg,image/png,image/webp" multiple hidden><span>+ 사진 올리기</span></label></div>
+      <p class="adnote">긴 변 1600px로 줄여서 올려요. 첫 사진이 대표예요. 20장까지 넣을 수 있어요.</p>`:'<p class="mut">장소를 먼저 저장하면 사진을 올릴 수 있어요.</p>';
+  d.innerHTML=`<div class="dt-hd"><div><small class="mut">${id?'장소 고치기':'새 장소'}</small><h2>${esc(id?dtNm(p):'장소 추가')}</h2></div><button class="btn g s" id="dtX">닫기</button></div>
+  <div class="dt-bd">
+    <h3>기본</h3>
+    <div class="dt-g2">
+      <label class="fld"><span>장소 ID</span><input id="dtId" value="${esc(p.id)}" ${id?'readonly':''} placeholder="예: se-gyeongbokgung" autocapitalize="off" spellcheck="false"></label>
+      <label class="fld"><span>현지인 추천 수</span><input id="dtCur" type="number" min="0" value="${+p.curators||0}"></label>
+      <label class="fld"><span>도시</span><select id="dtReg">${cities.map(c=>`<option value="${esc(c)}" ${p.region===c?'selected':''}>${esc(CITY[c]||c)}</option>`).join('')}</select></label>
+      <label class="fld"><span>종류</span><select id="dtKnd">${kinds.map(k=>`<option value="${esc(k)}" ${p.kind===k?'selected':''}>${esc(KIND2[k]||k)}</option>`).join('')}</select></label>
+    </div>
+    <label class="dt-ck"><input type="checkbox" id="dtPick" ${p.editor_pick?'checked':''}> 에디터 픽으로 보여 주기</label>
+    <h3>이름</h3>
+    <div class="dt-g3">${LN3.map(([lg,ln])=>`<label class="fld"><span>${ln}${lg==='ko'?' (꼭 필요)':''}</span><input data-nm="${lg}" value="${esc(p.name?.[lg]||'')}"></label>`).join('')}</div>
+    <h3>사진</h3>${photos()}
+    <h3>앱에 보이는 글</h3>
+    ${DT_TXT.map(([k,l,path,big])=>tri(k,l,path,big)).join('')}
+    <h3>위치 · 영업시간</h3>
+    <label class="fld"><span>주소</span><input id="dtAddr" value="${esc(typeof p.detail.addr==='string'?p.detail.addr:'')}"></label>
+    <div class="dt-g2">
+      <label class="fld"><span>위도</span><input id="dtLat" inputmode="decimal" value="${esc(p.lat??'')}"></label>
+      <label class="fld"><span>경도</span><input id="dtLng" inputmode="decimal" value="${esc(p.lng??'')}"></label>
+      <label class="fld"><span>여는 시각</span><input id="dtOpen" placeholder="09:00" value="${esc(H.open||'')}"></label>
+      <label class="fld"><span>닫는 시각</span><input id="dtClose" placeholder="18:00" value="${esc(H.close||'')}"></label>
+      <label class="fld"><span>마지막 입장 · 주문</span><input id="dtLast" placeholder="17:00" value="${esc(H.lastEntry||'')}"></label>
+      <label class="fld"><span>쉬는 요일</span><input id="dtOff" placeholder="월, 화" value="${esc((H.closedDays||[]).join(', '))}"></label>
+    </div>
+    <label class="fld"><span>영업시간 메모</span><input id="dtHNote" value="${esc(H.note||'')}"></label>
+    ${p.lat&&p.lng?`<p class="adnote">지도에서 보기: ${esc(String(p.lat))}, ${esc(String(p.lng))}</p>`:''}
+    <h3>확인</h3>
+    <label class="fld"><span>확인이 필요한 칸 (쉼표로)</span><input id="dtUnv" value="${esc(unv.join(', '))}" placeholder="비우면 다 확인한 거예요"></label>
+    <p class="adnote">${chk?`마지막 확인 ${esc(chk)} · `:''}출처 ${srcs.length}곳</p>
+    <details class="dt-adv"><summary>고급: 상세 정보 JSON 직접 고치기</summary>
+      <p class="adnote">위 칸에 없는 정보(예시 후기 · 태그 · 근처 등)를 고칠 때 써요. 고친 뒤 [적용]을 누르면 위 칸들이 다시 채워져요.</p>
+      <textarea id="dtJson" rows="12" spellcheck="false">${esc(JSON.stringify(p.detail,null,2))}</textarea>
+      <button class="btn g s" id="dtJsonGo">적용</button></details>
+    ${id?'<h3>이 장소 기록</h3><div id="dtHist"><p class="mut">불러오는 중…</p></div>':''}
+  </div>
+  <div class="dt-ft"><input id="dtNote" placeholder="메모 (선택) · 예: 현장 확인, 영업시간 바뀜" maxlength="300">
+    <div class="dt-fb">${id?'<button class="btn d s" id="dtDel">장소 지우기</button>':''}<span class="sp"></span><button class="btn g" id="dtX2">닫기</button><button class="btn p" id="dtSave">${id?'저장':'추가하기'}</button></div></div>`;
+  const q=s=>d.querySelector(s);
+  q('#dtX').onclick=q('#dtX2').onclick=dtClose;
+  // 폼 → p 로 모으기
+  const collect=()=>{
+    const n={...p,detail:dtCp(p.detail)||{}};
+    n.id=q('#dtId').value.trim();n.region=q('#dtReg').value;n.kind=q('#dtKnd').value;n.editor_pick=q('#dtPick').checked;n.curators=Math.max(0,Math.trunc(+q('#dtCur').value||0));
+    n.name={};d.querySelectorAll('[data-nm]').forEach(i=>{const v=i.value.trim();if(v)n.name[i.dataset.nm]=v});
+    n.lat=q('#dtLat').value.trim()===''?null:Number(q('#dtLat').value);n.lng=q('#dtLng').value.trim()===''?null:Number(q('#dtLng').value);
+    for(const [k,,path] of DT_TXT){
+      const o={};d.querySelectorAll(`[data-t="${k}"]`).forEach(i=>{const v=i.value.trim();if(v)o[i.dataset.lg]=v});
+      let par=n.detail;for(const s of path.slice(0,-1)){if(!par[s]||typeof par[s]!=='object')par[s]={};par=par[s]}
+      const last=path[path.length-1];
+      if(Object.keys(o).length)par[last]=o;else delete par[last];
+    }
+    for(const s of ['info','content'])if(n.detail[s]&&!Object.keys(n.detail[s]).length)delete n.detail[s];
+    const addr=q('#dtAddr').value.trim();if(addr)n.detail.addr=addr;else delete n.detail.addr;
+    const uv=q('#dtUnv').value.split(/[,·\s]+/).map(s=>s.trim()).filter(Boolean);
+    if(uv.length||n.detail.src){n.detail.src={...(n.detail.src||{}),unverified:uv}}
+    const h={...(p.hours||{})};
+    const hs=[['open','#dtOpen'],['close','#dtClose'],['lastEntry','#dtLast'],['note','#dtHNote']];
+    for(const [k,s] of hs){const v=q(s).value.trim();if(v)h[k]=v;else delete h[k]}
+    const off=q('#dtOff').value.split(/[,·\s]+/).map(s=>s.trim()).filter(Boolean);if(off.length)h.closedDays=off;else delete h.closedDays;
+    n.hours=Object.keys(h).length?h:null;
+    return n;
+  };
+  q('#dtJsonGo').onclick=()=>{
+    let j;try{j=JSON.parse(q('#dtJson').value)}catch{return toastAm('JSON 형식이 맞지 않아요')}
+    if(!j||typeof j!=='object'||Array.isArray(j))return toastAm('상세 정보는 { } 로 묶인 객체여야 해요');
+    const keep=collect();keep.detail=j;redraw(keep);toastAm('적용했어요. 저장을 눌러야 서버에 들어가요');
+  };
+  // 고치던 내용은 그대로 두고 패널만 다시 그려요 (JSON 적용 · 사진 바꾼 뒤)
+  const redraw=dr=>{const n=dr||collect();const s=id?DT.P.find(x=>x.id===id):null;if(s){n.photos=s.photos;n.updated_at=s.updated_at}dtEdit(id,n,q('.dt-bd').scrollTop)};
+  q('#dtSave').onclick=async()=>{
+    const n=collect();
+    if(!n.name.ko)return toastAm('한국어 이름을 써 주세요');
+    if(!(n.lat>32&&n.lat<39.5&&n.lng>124&&n.lng<132))return toastAm('위도 · 경도를 확인해 주세요 (한국 안이어야 해요)');
+    const btn=q('#dtSave');btn.disabled=true;
+    try{
+      const j=await api('data_place_save',{place:n,create:!id,base:id?src.updated_at:undefined,note:q('#dtNote').value.trim()||undefined});
+      toastAm(!id?'장소를 추가했어요':j.changed?`저장했어요 (${j.changed}칸 바뀜)`:'바뀐 게 없어요');
+      await dtLoadP();dtDraw();dtEdit(n.id);
+    }catch(e){btn.disabled=false;toastAm(e.message)}
+  };
+  if(id){
+    q('#dtDel').onclick=async()=>{
+      if(!confirm(`'${dtNm(p)}' 장소를 지울까요? 수정 기록에서 되살릴 수 있어요.`))return;
+      try{await api('data_place_delete',{id,note:q('#dtNote').value.trim()||undefined});toastAm('장소를 지웠어요');dtClose();await dtLoadP();dtDraw()}catch(e){toastAm(e.message)}
+    };
+    const setPhotos=async list=>{
+      try{await api('data_photos_set',{id,photos:list.map(x=>({path:x.path,by:x.by,at:x.at,cap:x.cap}))});await dtLoadP();dtDraw();redraw()}catch(e){toastAm(e.message)}
+    };
+    d.addEventListener('click',e=>{
+      const big=e.target.closest('[data-big]');if(big)return lightbox(big.dataset.big);
+      const ph=[...(p.photos||[])];
+      const mv=e.target.closest('[data-pm]');if(mv){const i=+mv.dataset.pm,j=i+(+mv.dataset.d);[ph[i],ph[j]]=[ph[j],ph[i]];return setPhotos(ph)}
+      const cv=e.target.closest('[data-pc]');if(cv){const i=+cv.dataset.pc;ph.unshift(...ph.splice(i,1));return setPhotos(ph)}
+      const rx=e.target.closest('[data-px]');if(rx){if(!confirm('이 사진을 뺄까요? 저장소에서도 지워져요.'))return;ph.splice(+rx.dataset.px,1);return setPhotos(ph)}
+    });
+    const up=q('.dt-up');up.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();q('#dtFile').click()}};
+    q('#dtFile').onchange=async e=>{
+      const files=[...e.target.files];if(!files.length)return;
+      if((p.photos||[]).length+files.length>20)return toastAm('사진은 20장까지예요');
+      const add=[];up.classList.add('busy');
+      for(const [i,f] of files.entries()){
+        up.querySelector('span').textContent=`올리는 중 ${i+1}/${files.length}`;
+        try{
+          const b=await dtShrink(f);
+          const u=await api('data_photo_url',{id,type:b.type});
+          const fd=new FormData();fd.append('cacheControl','3600');fd.append('',b);
+          const r=await fetch(u.signedUrl,{method:'PUT',headers:{'x-upsert':'false'},body:fd});
+          if(!r.ok)throw new Error('사진을 올리지 못했어요');
+          add.push({path:u.path});
+        }catch(er){toastAm(`${f.name}: ${er.message}`)}
+      }
+      up.classList.remove('busy');
+      if(add.length)await setPhotos([...(p.photos||[]),...add]);else redraw();
+    };
+    api('data_log',{target:'place',target_id:id}).then(j=>{const h=$('dtHist');if(!h)return;const L=j.rows||[];h.innerHTML=L.length?dtLogRows(L.slice(0,20),0):'<p class="mut">아직 이 장소를 고친 기록이 없어요.</p>';
+      h.onclick=e=>{const ud=e.target.closest('[data-undo]');if(ud)dtUndo(ud.dataset.undo)}}).catch(()=>{const h=$('dtHist');if(h)h.innerHTML='<p class="mut">기록을 불러오지 못했어요.</p>'});
+  }
+  if(sc)q('.dt-bd').scrollTop=sc;else setTimeout(()=>(id?q('[data-nm="ko"]'):q('#dtId'))?.focus(),0);
+  return d;
+}
+/* 사진은 긴 변 1600px JPEG 로 줄여요 (못 읽는 형식이면 그대로 올려요) */
+async function dtShrink(f){
+  if(!/^image\/(jpeg|png|webp)$/.test(f.type))throw new Error('jpg · png · webp 사진만 올릴 수 있어요');
+  if(typeof createImageBitmap!=='function')return f;
+  let bm;try{bm=await createImageBitmap(f)}catch{return f}
+  const s=Math.min(1,1600/Math.max(bm.width,bm.height));
+  if(s===1&&f.size<900e3&&f.type==='image/jpeg')return f;
+  const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);
+  c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+  if(!b)return f;if(b.size>5e6)throw new Error('사진이 너무 커요 (5MB까지)');return b;
 }
 async function dash(){
   const [s,f,rt]=await Promise.all([api('stats'),api('forecast'),api('retention')]);
