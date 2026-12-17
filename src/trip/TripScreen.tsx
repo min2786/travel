@@ -94,6 +94,8 @@ import {
   type ShareRow,
 } from './Sheets';
 import { useTrip } from './useTrip';
+import { DragGrip, DropSlot, EditSheet, GapCard, MoveDialog, SwapSheet, UndoToast, usePicks } from './EditUI';
+import type { MoveCheck } from './edits';
 import { useTaste } from './tasteStore';
 import { LangSheet } from './LangSheet';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
@@ -143,9 +145,13 @@ function doneLabel(kind: StopKind): StringKey {
 }
 
 type Menu = 'days' | 'br' | 'acc' | null;
+/** 내 주변 · 직접 찾기에서 고른 곳을 넣을 자리: 빈 자리 채우기(fill) 또는 바꾸기(swap) */
+type EditTarget = { mode: 'fill' | 'swap'; d: number; id: string };
 type SheetState =
-  | { type: 'near' }
-  | { type: 'search' }
+  | { type: 'near'; target?: EditTarget }
+  | { type: 'search'; target?: EditTarget }
+  | { type: 'edit'; d: number; id: string }
+  | { type: 'swap'; d: number; id: string }
   | { type: 'leg'; id: string }
   | { type: 'share'; view?: 'share' | 'pdf' | 'recv' }
   | { type: 'place'; id: string }
@@ -274,6 +280,21 @@ export function TripScreen() {
   const [taste] = useTaste();
   const [friendAt, setFriendAt] = useState<string | null>(null);
   const [coToast, setCoToast] = useState<string | null>(null);
+  // 만들어진 일정 손보기 (민 2026-12-17): 지운 자리 추천 · 끌어서 옮기기 · 되돌리기
+  const [gap, setGap] = useState<{ d: number; after: string | null; name: string } | null>(null);
+  const [drag, setDrag] = useState<{ d: number; id: string; from: number; dy: number; to: number; checks: MoveCheck[] } | null>(
+    null,
+  );
+  const [moveAsk, setMoveAsk] = useState<{ d: number; id: string; to: number; check: MoveCheck } | null>(null);
+  const [undo, setUndo] = useState<{ text: string; k: number } | null>(null);
+  const showUndo = (ja: string, ko: string, en: string) => setUndo((u) => ({ text: tx(ja, ko, en), k: (u?.k ?? 0) + 1 }));
+  // 추천 3곳 (AI 연결 전: 취향 + 영업 중, 이미 일정에 있는 곳은 빼요)
+  const planNames = useMemo(
+    () => trip.plans.flatMap((p) => p.stops.map((x) => trip.contentOf(x.id).name.ko)),
+    [trip.plans, trip.contentOf],
+  );
+  const gapPicks = usePicks(areaOf(gap?.after ?? 'town'), planNames);
+  const swapPicks = usePicks(areaOf(sheet?.type === 'swap' ? sheet.id : 'town'), planNames);
   const [moreOpen, setMoreOpen] = useState(false);
   const [esDemo, setEsDemo] = useState(false);
   // 나만 일정 + 친구 화면 보기 / 위치 공유 (★ 확정 2026-12-15)
@@ -656,11 +677,92 @@ export function TripScreen() {
   );
   const actLines = actTransit ? transitLines(actTransit, tx) : null;
 
+  // ---- 만들어진 일정 손보기 (민 2026-12-17) ----
+  const dragRef = useRef(drag);
+  dragRef.current = drag;
+  const startDrag = (d: number, id: string) => {
+    const stops = trip.timelines[d]?.stops ?? [];
+    const from = stops.findIndex((x) => x.stop.id === id);
+    if (from < 0) return;
+    // 놓을 수 있는 자리를 미리 다 계산해요 (규칙 엔진: 영업시간 · 고정 시각 · 출국)
+    const checks = stops.map((_, to) => trip.checkMoveAt(d, id, to));
+    setDrag({ d, id, from, dy: 0, to: from, checks });
+  };
+  const moveDrag = (dy: number) =>
+    setDrag((g) => {
+      if (!g) return g;
+      const me = ys.current[`card-${g.id}`];
+      if (!me) return { ...g, dy };
+      const y = me.y + me.h / 2 + dy;
+      let to = 0;
+      for (const x of trip.timelines[g.d]?.stops ?? []) {
+        if (x.stop.id === g.id) continue;
+        const p = ys.current[`card-${x.stop.id}`];
+        if (p && p.y + p.h / 2 < y) to++;
+      }
+      return { ...g, dy, to };
+    });
+  const endDrag = (cancel: boolean) => {
+    const g = dragRef.current;
+    setDrag(null);
+    if (!g || cancel || g.to === g.from) return;
+    setMoveAsk({ d: g.d, id: g.id, to: g.to, check: g.checks[g.to] ?? { ok: false, why: 'locked', shifted: 0 } });
+  };
+  const dropLabel = (c?: MoveCheck) =>
+    !c || c.ok
+      ? tx('ここに入れる', '여기에 넣기', 'Drop here')
+      : c.why === 'time'
+        ? tx('時間が合いません', '시간이 안 맞아요', "Times don't fit")
+        : tx('ここは動かせません', '여기는 안 돼요', 'Not here');
+  const slotFor = (d: number, to: number) => {
+    if (!drag || drag.d !== d || to === drag.from) return null;
+    const c = drag.checks[to];
+    return <DropSlot key={`slot-${to}`} state={c?.ok ? 'ok' : 'bad'} here={drag.to === to} label={dropLabel(c)} />;
+  };
+  const editLocked = (d: number, id: string) => {
+    const k = trip.timelines[d]?.stops.findIndex((x) => x.stop.id === id) ?? -1;
+    const st = k >= 0 ? statusOf(d, k) : 'done';
+    return trip.isLockedAt(d, id) || st === 'done' || (st === 'current' && trip.here) || trip.finished;
+  };
+  const fillGap = (p: NearPlace) => {
+    if (!gap) return;
+    const after = gap.after ?? trip.timelines[gap.d]?.stops[0]?.stop.id;
+    if (!after) return;
+    const nid = trip.addNear(p, { day: gap.d, after });
+    setGap(null);
+    if (nid) pendingScroll.current = `card-${nid}`;
+  };
+  const swapTo = (d: number, id: string, p: NearPlace) => {
+    const was = pick(trip.contentOf(id).name);
+    const nid = trip.replaceAt(d, id, p);
+    setSheet(null);
+    if (!nid) return;
+    pendingScroll.current = `card-${nid}`;
+    showUndo(`「${was}」を「${p.name.ja}」に変えました`, `'${was}' 대신 '${p.name.ko}'(으)로 바꿨어요`, `Swapped ${was} for ${p.name.en ?? p.name.ja}`);
+  };
+
+  /** 내 주변 · 직접 찾기에서 고른 곳: 바꾸기 · 빈 자리 채우기 · 지금 장소 다음에 들르기 */
+  const addPicked = (p: NearPlace, target?: EditTarget) => {
+    if (target?.mode === 'swap') return swapTo(target.d, target.id, p);
+    if (target?.mode === 'fill') {
+      const nid = trip.addNear(p, { day: target.d, after: target.id });
+      setGap(null);
+      setSheet(null);
+      if (nid) pendingScroll.current = `card-${nid}`;
+      return;
+    }
+    setViewDay(null);
+    const id = trip.addNear(p);
+    setSheet(id && crew > 0 ? { type: 'pv', id, isNew: true } : null);
+    if (id) pendingScroll.current = `card-${id}`;
+  };
+
   // ---- 그리기 ----
   const renderDay = (d: number) => {
     const timeline = trip.timelines[d];
     const items: TimelineStop[] = timeline.stops;
-    return items.map((item, k) => {
+    const dragging = drag && drag.d === d ? drag : null;
+    const cards = items.map((item, k) => {
       const id = item.stop.id;
       const st = statusOf(d, k);
       const isCur = st === 'current';
@@ -688,13 +790,49 @@ export function TripScreen() {
           ) : null}
         </>
       );
+      const isDragged = dragging?.id === id;
+      const movable = !asFr && !editLocked(d, id);
       return (
         <Fragment key={id}>
+          {dragging ? slotFor(d, k <= dragging.from ? k : k - 1) : null}
+          {gap && gap.d === d && gap.after === null && k === 0 ? (
+            <GapCard
+              name={gap.name}
+              picks={gapPicks}
+              canUndo={trip.canUndo}
+              onPick={fillGap}
+              onNear={() => setSheet({ type: 'near', target: { mode: 'fill', d, id: items[0].stop.id } })}
+              onSearch={() => setSheet({ type: 'search', target: { mode: 'fill', d, id: items[0].stop.id } })}
+              onOpen={(p) => setSheet({ type: 'nearPlace', p })}
+              onLeave={() => {
+                setGap(null);
+                note('空けておきます・この時間は自由時間です', '비워 둘게요 · 그 시간은 자유 시간이에요');
+              }}
+              onUndo={() => {
+                trip.undoEdit();
+                setGap(null);
+                setUndo(null);
+              }}
+            />
+          ) : null}
           <Pressable
             onLayout={at(`card-${id}`)}
-            onLongPress={() => setSheet({ type: 'pv', id })}
+            onLongPress={() => setSheet({ type: 'edit', d, id })}
             delayLongPress={550}
-            style={({ pressed }) => [{ marginBottom: 0 }, pressed && { transform: [{ scale: 0.99 }] }]}
+            style={({ pressed }) => [
+              { marginBottom: 0 },
+              pressed && !isDragged && { transform: [{ scale: 0.99 }] },
+              isDragged && {
+                transform: [{ translateY: dragging!.dy }, { scale: 1.02 }],
+                zIndex: 50,
+                opacity: 0.95,
+                shadowColor: '#000',
+                shadowOpacity: 0.18,
+                shadowRadius: 12,
+                shadowOffset: { width: 0, height: 6 },
+                elevation: 8,
+              },
+            ]}
           >
             {asFr && pv[id] ? (
               <PrivateBlock time={fmt(item.start)} min={item.stop.stayMin || 40} />
@@ -718,7 +856,12 @@ export function TripScreen() {
                   </>
                 }
                 below={below}
-                onLong={() => setSheet({ type: 'pv', id })}
+                onLong={() => setSheet({ type: 'edit', d, id })}
+                grip={
+                  movable ? (
+                    <DragGrip onStart={() => startDrag(d, id)} onMove={moveDrag} onEnd={endDrag} />
+                  ) : undefined
+                }
                 onOpen={() => {
                   if (!/^(ap|lug|co|h1|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
                 }}
@@ -751,6 +894,26 @@ export function TripScreen() {
                 }}
               />
             </View>
+          ) : null}
+          {gap && gap.d === d && gap.after === id ? (
+            <GapCard
+              name={gap.name}
+              picks={gapPicks}
+              canUndo={trip.canUndo}
+              onPick={fillGap}
+              onNear={() => setSheet({ type: 'near', target: { mode: 'fill', d, id } })}
+              onSearch={() => setSheet({ type: 'search', target: { mode: 'fill', d, id } })}
+              onOpen={(p) => setSheet({ type: 'nearPlace', p })}
+              onLeave={() => {
+                setGap(null);
+                note('空けておきます・この時間は自由時間です', '비워 둘게요 · 그 시간은 자유 시간이에요');
+              }}
+              onUndo={() => {
+                trip.undoEdit();
+                setGap(null);
+                setUndo(null);
+              }}
+            />
           ) : null}
           {next ? (
             <LegRow
@@ -792,6 +955,13 @@ export function TripScreen() {
         </Fragment>
       );
     });
+    // 맨 끝 자리
+    return (
+      <>
+        {cards}
+        {dragging ? slotFor(d, items.length - 1) : null}
+      </>
+    );
   };
 
   const legInfo = sheet?.type === 'leg' ? legSheetFor(sheet.id) : null;
@@ -943,6 +1113,7 @@ export function TripScreen() {
           onScroll={onListScroll}
           scrollEventThrottle={32}
           keyboardShouldPersistTaps="handled"
+          scrollEnabled={!drag}
         >
           {shownDay === D3 ? (
             <Day3List
@@ -1172,29 +1343,62 @@ export function TripScreen() {
 
       {/* 시트 */}
       {sheet?.type === 'food' ? <FoodSheet st={food} onClose={() => setSheet(null)} /> : null}
-      {sheet?.type === 'near' && trip.cur ? (
+      {sheet?.type === 'near' && (sheet.target || trip.cur) ? (
         <NearSheet
-          area={areaOf(trip.cur.id)}
-          hereName={curName}
+          area={areaOf(sheet.target ? sheet.target.id : trip.cur!.id)}
+          hereName={sheet.target ? pick(trip.contentOf(sheet.target.id).name) : curName}
           onClose={() => setSheet(null)}
           onOpen={(p) => setSheet({ type: 'nearPlace', p })}
-          onAdd={(p) => {
-            setViewDay(null);
-            const id = trip.addNear(p);
-            setSheet(id && crew > 0 ? { type: 'pv', id, isNew: true } : null);
-            if (id) pendingScroll.current = `card-${id}`;
-          }}
+          onAdd={(p) => addPicked(p, sheet.target)}
         />
       ) : null}
       {sheet?.type === 'search' ? (
-        <SearchSheet
+        <SearchSheet onClose={() => setSheet(null)} onAdd={(p) => addPicked(p, sheet.target)} />
+      ) : null}
+      {sheet?.type === 'edit'
+        ? (() => {
+            const { d, id } = sheet;
+            const it = trip.timelines[d]?.stops.find((x) => x.stop.id === id);
+            if (!it) return null;
+            const nm = pick(trip.contentOf(id).name);
+            return (
+              <EditSheet
+                name={nm}
+                time={`${dates[d]} · ${fmt(it.start)}`}
+                locked={editLocked(d, id)}
+                rested={id.startsWith('rest-')}
+                onRemove={() => {
+                  const stops = trip.timelines[d].stops;
+                  const k = stops.findIndex((x) => x.stop.id === id);
+                  const prevId = k > 0 ? stops[k - 1].stop.id : null;
+                  if (!trip.removeAt(d, id)) return;
+                  setSheet(null);
+                  setGap({ d, after: prevId, name: nm });
+                  if (prevId) pendingScroll.current = `card-${prevId}`;
+                  showUndo(`「${nm}」を外しました`, `'${nm}' 일정을 뺐어요`, `Removed ${nm}`);
+                }}
+                onRest={() => {
+                  if (!trip.restAt(d, id)) return;
+                  setSheet(null);
+                  pendingScroll.current = `card-rest-${id}`;
+                  showUndo('この時間は宿でひと休みにしました', `'${nm}' 대신 숙소에서 쉬기로 바꿨어요`, `Resting at the hotel instead of ${nm}`);
+                }}
+                onSwap={() => setSheet({ type: 'swap', d, id })}
+                onPrivacy={() => setSheet({ type: 'pv', id })}
+                onClose={() => setSheet(null)}
+              />
+            );
+          })()
+        : null}
+      {sheet?.type === 'swap' ? (
+        <SwapSheet
+          name={pick(trip.contentOf(sheet.id).name)}
+          picks={swapPicks}
+          onPick={(p) => swapTo(sheet.d, sheet.id, p)}
+          onNear={() => setSheet({ type: 'near', target: { mode: 'swap', d: sheet.d, id: sheet.id } })}
+          onSearch={() => setSheet({ type: 'search', target: { mode: 'swap', d: sheet.d, id: sheet.id } })}
+          onOpen={(p) => setSheet({ type: 'nearPlace', p })}
           onClose={() => setSheet(null)}
-          onAdd={(p) => {
-            setViewDay(null);
-            const id = trip.addNear(p);
-            setSheet(id && crew > 0 ? { type: 'pv', id, isNew: true } : null);
-            if (id) pendingScroll.current = `card-${id}`;
-          }}
         />
       ) : null}
       {sheet?.type === 'leg' && legInfo ? (
@@ -1619,6 +1823,41 @@ export function TripScreen() {
             </View>
           </View>
         </View>
+      ) : null}
+      {moveAsk ? (
+        <MoveDialog
+          name={pick(trip.contentOf(moveAsk.id).name)}
+          check={moveAsk.check}
+          badName={moveAsk.check.bad ? pick(trip.contentOf(moveAsk.check.bad.id).name) : undefined}
+          onClose={() => setMoveAsk(null)}
+          onYes={() => {
+            const { d, id, to } = moveAsk;
+            const nm = pick(trip.contentOf(id).name);
+            setMoveAsk(null);
+            const c = trip.moveStopTo(d, id, to);
+            if (!c?.ok) return;
+            setGap(null);
+            pendingScroll.current = `card-${id}`;
+            showUndo(
+              c.shifted ? `「${nm}」を動かし、ほかの予定${c.shifted}件の時間を合わせました` : `「${nm}」を動かしました`,
+              c.shifted ? `'${nm}' 일정을 옮기고 다른 일정 ${c.shifted}개 시간을 맞췄어요` : `'${nm}' 일정을 옮겼어요`,
+              c.shifted ? `Moved ${nm} and adjusted ${c.shifted} other stop${c.shifted > 1 ? 's' : ''}` : `Moved ${nm}`,
+            );
+          }}
+        />
+      ) : null}
+      {undo && trip.canUndo ? (
+        <UndoToast
+          text={undo.text}
+          k={undo.k}
+          onHide={() => setUndo(null)}
+          onUndo={() => {
+            trip.undoEdit();
+            setUndo(null);
+            setGap(null);
+            note('元に戻しました', '되돌렸어요');
+          }}
+        />
       ) : null}
       {coToast ? (
         <CoToast

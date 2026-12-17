@@ -1,0 +1,548 @@
+/**
+ * 만들어진 일정 손보기 화면 조각 (민 2026-12-17)
+ *  - EditSheet: 일정을 길게 누르면 맨 위에 일정 삭제 / 숙소에서 쉬기 / 다른 일정 추천, 아래에 보이는 범위
+ *  - SwapSheet: 다른 일정 추천 → AI 추천 / 내 주변 / 직접 찾기
+ *  - GapCard: 삭제한 자리에 메인 화면에서 바로 뜨는 추천 (AI 추천 · 내 주변 · 직접 찾기 · 그냥 비워 두기)
+ *  - DragGrip: 끌어서 옮기는 손잡이
+ *  - MoveDialog: 옮기기 전 확인 · 시간이 안 맞으면 경고
+ *  - UndoToast: 되돌리기
+ * "AI 추천"은 아직 AI가 연결되지 않아서, 취향 순서 + 지금 영업 중인 곳을 규칙으로 골라요.
+ */
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useMemo, useRef, type ComponentProps } from 'react';
+import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { NEAR, type NearPlace } from '../data/scenario';
+import { useI18n, type StringKey } from '../i18n';
+import { CORAL_DEPTH, depthStyle } from '../ui/depth';
+import { colors } from '../ui/theme';
+import type { MoveCheck } from './edits';
+import { Sheet, SheetHead } from './Sheet';
+import { byTaste, useTaste } from './tasteStore';
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
+
+function Row({
+  icon,
+  title,
+  sub,
+  onPress,
+  tone,
+  off,
+  testID,
+}: {
+  icon: IconName;
+  title: string;
+  sub?: string;
+  onPress: () => void;
+  tone?: 'danger';
+  off?: boolean;
+  testID?: string;
+}) {
+  const c = off ? '#b6bdc5' : tone === 'danger' ? '#c0392b' : colors.coral;
+  return (
+    <Pressable
+      disabled={off}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [s.row, pressed && { backgroundColor: '#f6f2ef' }]}
+    >
+      <View style={[s.rowIcon, { backgroundColor: off ? '#f1f3f5' : tone === 'danger' ? '#fdecea' : '#fff0ea' }]}>
+        <Ionicons name={icon} size={19} color={c} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[s.rowT, off && { color: '#9aa3ad' }, tone === 'danger' && !off && { color: '#b3261e' }]}>{title}</Text>
+        {sub ? <Text style={s.rowS}>{sub}</Text> : null}
+      </View>
+      {!off ? <Ionicons name="chevron-forward" size={16} color="#9aa3ad" /> : null}
+    </Pressable>
+  );
+}
+
+/** 일정을 길게 눌렀을 때 */
+export function EditSheet({
+  name,
+  time,
+  locked,
+  rested,
+  onRemove,
+  onRest,
+  onSwap,
+  onPrivacy,
+  onClose,
+}: {
+  name: string;
+  time: string;
+  /** 공항 · 숙소 · 시간이 정해진 일정, 이미 다녀온 일정 */
+  locked: boolean;
+  /** 이미 숙소에서 쉬기로 바꾼 자리 */
+  rested: boolean;
+  onRemove: () => void;
+  onRest: () => void;
+  onSwap: () => void;
+  onPrivacy: () => void;
+  onClose: () => void;
+}) {
+  const { tx } = useI18n();
+  return (
+    <Sheet
+      onClose={onClose}
+      head={<SheetHead icon="create-outline" title={name} sub={time} onClose={onClose} />}
+    >
+      <Row
+        icon="trash-outline"
+        tone="danger"
+        title={tx('予定を削除', '일정 삭제', 'Remove from plan')}
+        sub={tx('空いた時間におすすめを出します', '빈 시간에 추천을 띄워 드려요', 'We suggest something for the free time')}
+        onPress={onRemove}
+        off={locked}
+        testID="ed-remove"
+      />
+      <Row
+        icon="bed-outline"
+        title={tx('宿でひと休み', '숙소에서 쉬기', 'Rest at the hotel')}
+        sub={tx('この時間は宿で休みます', '이 시간은 숙소에서 쉬어요', 'Spend this time resting at your hotel')}
+        onPress={onRest}
+        off={locked || rested}
+        testID="ed-rest"
+      />
+      <Row
+        icon="swap-horizontal-outline"
+        title={tx('ほかの予定をおすすめ', '다른 일정 추천', 'Suggest something else')}
+        sub={tx('AIおすすめ・周辺・直接さがす', 'AI 추천 · 내 주변 · 직접 찾기', 'AI picks · nearby · search')}
+        onPress={onSwap}
+        off={locked}
+        testID="ed-swap"
+      />
+      {locked ? (
+        <Text style={s.lockNote}>
+          {tx(
+            '空港・宿・時間が決まった予定、もう行った予定はそのままにします。',
+            '공항 · 숙소 · 시간이 정해진 일정과 이미 다녀온 일정은 그대로 둬요.',
+            'Airport, hotel, fixed-time and finished stops stay as they are.',
+          )}
+        </Text>
+      ) : (
+        <Text style={s.lockNote}>
+          {tx('右の ⠿ を押したまま動かすと順番を変えられます。', '오른쪽 ⠿ 을 누른 채로 움직이면 순서를 바꿀 수 있어요.', 'Hold ⠿ on the right and drag to change the order.')}
+        </Text>
+      )}
+      <View style={s.sep} />
+      <Row
+        icon="person-outline"
+        title={tx('だれに見える？', '누구에게 보일까요?', 'Who can see it?')}
+        sub={tx('一緒・自分だけ', '함께 · 나만', 'Together · just me')}
+        onPress={onPrivacy}
+        testID="ed-pv"
+      />
+    </Sheet>
+  );
+}
+
+/** 규칙으로 고른 추천 3곳 (AI 연결 전): 취향 순서, 지금 일정에 없는 곳 */
+export function usePicks(area: keyof typeof NEAR, skipNames: string[]) {
+  const [taste] = useTaste();
+  return useMemo(() => {
+    const skip = new Set(skipNames);
+    return byTaste(
+      NEAR[area].filter((p) => !skip.has(p.name.ko)),
+      (p) => p.cat,
+      taste,
+    ).slice(0, 3);
+  }, [area, skipNames, taste]);
+}
+
+function PickList({ picks, onAdd, onOpen }: { picks: NearPlace[]; onAdd: (p: NearPlace) => void; onOpen?: (p: NearPlace) => void }) {
+  const { tx, pick } = useI18n();
+  return (
+    <View style={{ gap: 6 }}>
+      {picks.map((p) => (
+        <View key={p.id} style={s.pick}>
+          <Pressable style={{ flex: 1 }} onPress={() => onOpen?.(p)}>
+            <Text style={s.pickT} numberOfLines={1}>
+              {pick(p.name)}
+            </Text>
+            <Text style={s.pickS} numberOfLines={1}>
+              {pick(p.dist)} · {pick(p.hours)}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => onAdd(p)}
+            style={({ pressed }) => [s.pickBtn, depthStyle(CORAL_DEPTH)(pressed)]}
+            testID={`pick-${p.id}`}
+          >
+            <Text style={s.pickBtnT}>{tx('入れる', '넣기', 'Add')}</Text>
+          </Pressable>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const AI_NOTE = (tx: ReturnType<typeof useI18n>['tx']) =>
+  tx(
+    'AIはまだつないでいないので、好みと営業時間から選んでいます。',
+    'AI는 아직 연결 전이라, 취향과 영업시간으로 골랐어요.',
+    "AI isn't connected yet, so these are picked from your taste and opening hours.",
+  );
+
+/** 다른 일정 추천: AI 추천(바로 아래) · 내 주변 · 직접 찾기 */
+export function SwapSheet({
+  name,
+  picks,
+  onPick,
+  onNear,
+  onSearch,
+  onOpen,
+  onClose,
+}: {
+  name: string;
+  picks: NearPlace[];
+  onPick: (p: NearPlace) => void;
+  onNear: () => void;
+  onSearch: () => void;
+  onOpen: (p: NearPlace) => void;
+  onClose: () => void;
+}) {
+  const { tx } = useI18n();
+  return (
+    <Sheet
+      onClose={onClose}
+      head={
+        <SheetHead
+          icon="swap-horizontal-outline"
+          title={tx('ほかの予定をおすすめ', '다른 일정 추천', 'Suggest something else')}
+          sub={tx(`「${name}」の代わりに`, `'${name}' 대신`, `Instead of ${name}`)}
+          onClose={onClose}
+        />
+      }
+    >
+      <View style={s.secH}>
+        <Ionicons name="sparkles-outline" size={15} color={colors.coral} />
+        <Text style={s.secHT}>{tx('AIおすすめ', 'AI 추천', 'AI picks')}</Text>
+      </View>
+      <PickList picks={picks} onAdd={onPick} onOpen={onOpen} />
+      <Text style={s.aiNote}>{AI_NOTE(tx)}</Text>
+      <View style={s.sep} />
+      <Row icon="locate-outline" title={tx('周辺', '내 주변', 'Nearby')} sub={tx('いま営業中の所', '지금 영업 중인 곳', 'Open now')} onPress={onNear} />
+      <Row icon="search-outline" title={tx('直接さがす', '직접 찾기', 'Search')} sub={tx('名前・ジャンルで', '이름·종류로', 'By name or type')} onPress={onSearch} />
+    </Sheet>
+  );
+}
+
+/** 삭제한 자리: 메인 화면에 바로 뜨는 추천 */
+export function GapCard({
+  name,
+  picks,
+  canUndo,
+  onPick,
+  onNear,
+  onSearch,
+  onOpen,
+  onLeave,
+  onUndo,
+}: {
+  name: string;
+  picks: NearPlace[];
+  canUndo: boolean;
+  onPick: (p: NearPlace) => void;
+  onNear: () => void;
+  onSearch: () => void;
+  onOpen: (p: NearPlace) => void;
+  onLeave: () => void;
+  onUndo: () => void;
+}) {
+  const { tx } = useI18n();
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 280, useNativeDriver: true }).start();
+  }, [v]);
+  return (
+    <Animated.View
+      style={[s.gap, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}
+      testID="gap-card"
+    >
+      <View style={s.gapHead}>
+        <Ionicons name="sparkles" size={16} color={colors.coral} />
+        <Text style={s.gapT}>
+          {tx(`「${name}」を外しました。ここに何を入れますか？`, `'${name}'을 뺐어요. 이 자리에 뭘 넣을까요?`, `Removed ${name}. What goes here instead?`)}
+        </Text>
+      </View>
+      <Text style={s.secHT2}>{tx('AIおすすめ', 'AI 추천', 'AI picks')}</Text>
+      <PickList picks={picks} onAdd={onPick} onOpen={onOpen} />
+      <Text style={s.aiNote}>{AI_NOTE(tx)}</Text>
+      <View style={s.gapBtns}>
+        <Pressable style={s.gapBtn} onPress={onNear} testID="gap-near">
+          <Ionicons name="locate-outline" size={15} color={colors.navy} />
+          <Text style={s.gapBtnT}>{tx('周辺', '내 주변', 'Nearby')}</Text>
+        </Pressable>
+        <Pressable style={s.gapBtn} onPress={onSearch} testID="gap-search">
+          <Ionicons name="search-outline" size={15} color={colors.navy} />
+          <Text style={s.gapBtnT}>{tx('直接さがす', '직접 찾기', 'Search')}</Text>
+        </Pressable>
+        <Pressable style={s.gapBtn} onPress={onLeave} testID="gap-leave">
+          <Ionicons name="cafe-outline" size={15} color={colors.navy} />
+          <Text style={s.gapBtnT}>{tx('空けておく', '그냥 비워 두기', 'Leave it free')}</Text>
+        </Pressable>
+      </View>
+      {canUndo ? (
+        <Pressable onPress={onUndo} hitSlop={8} style={{ alignSelf: 'center', marginTop: 8 }} testID="gap-undo">
+          <Text style={s.undoLink}>{tx('元に戻す', '되돌리기', 'Undo')}</Text>
+        </Pressable>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+/** 끌어서 옮기는 손잡이. dy 는 누른 곳에서 움직인 거리 */
+export function DragGrip({
+  onStart,
+  onMove,
+  onEnd,
+}: {
+  onStart: () => void;
+  onMove: (dy: number) => void;
+  onEnd: (cancel: boolean) => void;
+}) {
+  const cb = useRef({ onStart, onMove, onEnd });
+  cb.current = { onStart, onMove, onEnd };
+  const pr = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponderCapture: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => cb.current.onStart(),
+      onPanResponderMove: (_e, g) => cb.current.onMove(g.dy),
+      onPanResponderRelease: () => cb.current.onEnd(false),
+      onPanResponderTerminate: () => cb.current.onEnd(true),
+    }),
+  ).current;
+  const { tx } = useI18n();
+  return (
+    <View
+      {...pr.panHandlers}
+      style={s.grip}
+      accessibilityLabel={tx('ドラッグして順番を変える', '끌어서 순서 바꾸기', 'Drag to reorder')}
+      testID="drag-grip"
+    >
+      <Ionicons name="reorder-three" size={22} color="#9aa3ad" />
+    </View>
+  );
+}
+
+/** 끄는 동안 놓을 자리 표시: 놓을 수 없는 자리는 빨강 */
+export function DropSlot({ state, here, label }: { state: 'ok' | 'bad'; here: boolean; label?: string }) {
+  if (state === 'ok' && !here) return <View style={{ height: 0 }} />;
+  const c = state === 'ok' ? '#17a35a' : '#d93a2b';
+  return (
+    <View style={{ height: 0, zIndex: 5 }} pointerEvents="none">
+      <View style={[s.slot, { backgroundColor: c, height: here ? 5 : 3, opacity: here ? 1 : 0.55 }]} />
+      {here && label ? (
+        <View style={[s.slotTag, { backgroundColor: c }]}>
+          <Text style={s.slotTagT}>{label}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** 옮기기 확인 / 경고 */
+export function MoveDialog({
+  name,
+  check,
+  badName,
+  onYes,
+  onClose,
+}: {
+  name: string;
+  check: MoveCheck;
+  badName?: string;
+  onYes: () => void;
+  onClose: () => void;
+}) {
+  const { tx, t } = useI18n();
+  const ok = check.ok;
+  const why = (() => {
+    if (ok) return '';
+    if (check.why === 'past')
+      return tx('もう行った予定・いまいる場所より前には動かせません。', '이미 다녀온 일정이나 지금 있는 곳보다 앞으로는 옮길 수 없어요.', "You can't move it before stops you've already been to.");
+    if (check.why === 'locked')
+      return tx('空港・宿・時間が決まった予定の位置は変えられません。', '공항 · 숙소 · 시간이 정해진 일정의 자리는 바꿀 수 없어요.', "Airport, hotel and fixed-time stops can't change place.");
+    const b = check.bad;
+    const what = b ? t(b.code as StringKey, { n: b.minutes }) : '';
+    return badName
+      ? tx(`この位置だと「${badName}」が${what}`, `이 자리로 옮기면 '${badName}' 일정이 ${what}`, `In this spot, ${badName}: ${what}`)
+      : tx(`この位置だと時間が合いません。${what}`, `이 자리로 옮기면 시간이 안 맞아요. ${what}`, `The times don't work in this spot. ${what}`);
+  })();
+  return (
+    <View style={[StyleSheet.absoluteFill, s.dimWrap]}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+      <View style={s.dlg} testID={ok ? 'move-confirm' : 'move-warn'}>
+        <View style={[s.dlgIcon, { backgroundColor: ok ? '#fff0ea' : '#fdecea' }]}>
+          <Ionicons name={ok ? 'swap-vertical' : 'warning-outline'} size={22} color={ok ? colors.coral : '#c0392b'} />
+        </View>
+        <Text style={s.dlgT}>
+          {ok ? tx(`「${name}」を動かしますか？`, `'${name}' 일정을 옮길까요?`, `Move ${name}?`) : tx('ここには動かせません', '이 자리로는 옮길 수 없어요', "It can't go here")}
+        </Text>
+        <Text style={s.dlgB}>
+          {ok
+            ? tx(
+                'この予定を動かすと、それに合わせてほかの予定を調整します。',
+                '해당 일정을 변경하면 이 일정에 맞게 다른 일정을 조정합니다.',
+                "If you move this, we'll adjust the other stops to fit.",
+              )
+            : why}
+        </Text>
+        {ok && check.shifted > 0 ? (
+          <Text style={s.dlgS}>
+            {tx(`ほかの予定${check.shifted}件の時間が変わります。`, `다른 일정 ${check.shifted}개의 시간이 바뀌어요.`, `${check.shifted} other stop${check.shifted > 1 ? 's' : ''} will change time.`)}
+          </Text>
+        ) : null}
+        {ok ? (
+          <Text style={s.dlgS}>
+            {tx(
+              'AIはまだつないでいないので、営業時間と移動時間のルールで計算し直します。',
+              'AI는 아직 연결 전이라, 영업시간과 이동 시간 규칙으로 다시 계산해요.',
+              "AI isn't connected yet, so we recalculate with opening hours and travel times.",
+            )}
+          </Text>
+        ) : null}
+        <View style={s.dlgBtns}>
+          {ok ? (
+            <>
+              <Pressable style={[s.dlgBtn, s.dlgNo]} onPress={onClose} testID="move-no">
+                <Text style={s.dlgNoT}>{tx('やめる', '취소', 'Cancel')}</Text>
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [s.dlgBtn, s.dlgYes, depthStyle(CORAL_DEPTH)(pressed)]}
+                onPress={onYes}
+                testID="move-yes"
+              >
+                <Text style={s.dlgYesT}>{tx('動かす', '옮기기', 'Move')}</Text>
+              </Pressable>
+            </>
+          ) : (
+            <Pressable style={[s.dlgBtn, s.dlgNo]} onPress={onClose} testID="move-ok">
+              <Text style={s.dlgNoT}>{tx('わかりました', '알겠어요', 'Got it')}</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** 손본 뒤 되돌리기 (6초) */
+export function UndoToast({ text, k, onUndo, onHide }: { text: string; k: number; onUndo: () => void; onHide: () => void }) {
+  const { tx } = useI18n();
+  const v = useRef(new Animated.Value(0)).current;
+  const hide = useRef(onHide);
+  hide.current = onHide;
+  useEffect(() => {
+    v.setValue(0);
+    Animated.timing(v, { toValue: 1, duration: 260, useNativeDriver: true }).start();
+    const id = setTimeout(() => hide.current(), 6000);
+    return () => clearTimeout(id);
+  }, [v, k]);
+  return (
+    <Animated.View
+      style={[s.toast, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}
+      testID="undo-toast"
+    >
+      <Text style={s.toastT} numberOfLines={2}>
+        {text}
+      </Text>
+      <Pressable onPress={onUndo} hitSlop={10} testID="undo-btn">
+        <Text style={s.toastU}>{tx('元に戻す', '되돌리기', 'Undo')}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+const s = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 4, borderRadius: 12 },
+  rowIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  rowT: { fontSize: 15, fontWeight: '800', color: colors.navy },
+  rowS: { fontSize: 12, color: colors.sub, marginTop: 2 },
+  lockNote: { fontSize: 12, color: colors.sub, marginTop: 6, marginHorizontal: 4, lineHeight: 17 },
+  sep: { height: 1, backgroundColor: colors.line, marginVertical: 10 },
+  secH: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, marginTop: 2 },
+  secHT: { fontSize: 14, fontWeight: '900', color: colors.navy },
+  secHT2: { fontSize: 12, fontWeight: '900', color: colors.coral, marginBottom: 6 },
+  aiNote: { fontSize: 11, color: '#8a939c', marginTop: 6, lineHeight: 15 },
+  pick: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#efe6e1',
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+  },
+  pickT: { fontSize: 14, fontWeight: '800', color: colors.navy },
+  pickS: { fontSize: 11, color: colors.sub, marginTop: 2 },
+  pickBtn: { backgroundColor: '#fc573f', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
+  pickBtnT: { color: '#fff', fontWeight: '900', fontSize: 13 },
+  gap: {
+    marginTop: 8,
+    marginBottom: 4,
+    backgroundColor: '#fff7f2',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#f6c9bb',
+    borderStyle: 'dashed',
+    padding: 14,
+  },
+  gapHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: 10 },
+  gapT: { flex: 1, fontSize: 14, fontWeight: '800', color: colors.navy, lineHeight: 20 },
+  gapBtns: { flexDirection: 'row', gap: 6, marginTop: 10 },
+  gapBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingVertical: 9,
+  },
+  gapBtnT: { fontSize: 12, fontWeight: '800', color: colors.navy },
+  undoLink: { fontSize: 13, fontWeight: '800', color: colors.sub, textDecorationLine: 'underline' },
+  grip: { width: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginRight: -6 },
+  slot: { position: 'absolute', left: 6, right: 6, top: -3, borderRadius: 3 },
+  slotTag: { position: 'absolute', right: 10, top: -24, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  slotTagT: { color: '#fff', fontSize: 11, fontWeight: '900' },
+  dimWrap: { backgroundColor: 'rgba(20,28,38,0.45)', alignItems: 'center', justifyContent: 'center', zIndex: 120, padding: 24 },
+  dlg: { width: '100%', maxWidth: 360, backgroundColor: '#fff', borderRadius: 20, padding: 20, alignItems: 'center' },
+  dlgIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  dlgT: { fontSize: 17, fontWeight: '900', color: colors.navy, textAlign: 'center' },
+  dlgB: { fontSize: 14, color: colors.navy, textAlign: 'center', marginTop: 8, lineHeight: 20 },
+  dlgS: { fontSize: 12, color: colors.sub, textAlign: 'center', marginTop: 6, lineHeight: 17 },
+  dlgBtns: { flexDirection: 'row', gap: 8, marginTop: 16, alignSelf: 'stretch' },
+  dlgBtn: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
+  dlgNo: { backgroundColor: '#f1f3f5' },
+  dlgNoT: { fontSize: 15, fontWeight: '800', color: colors.navy },
+  dlgYes: { backgroundColor: '#fc573f' },
+  dlgYesT: { fontSize: 15, fontWeight: '900', color: '#fff' },
+  toast: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 110,
+    zIndex: 75,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#1f2d3d',
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  toastT: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '700' },
+  toastU: { color: '#ffb59f', fontSize: 14, fontWeight: '900' },
+});

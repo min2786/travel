@@ -284,6 +284,8 @@ interface Props {
   mine?: boolean;
   /** ⋯ 메뉴로 건너뛴 장소: 도장 대신 회색 "건너뜀" */
   skipped?: boolean;
+  /** 끌어서 옮기는 손잡이 (오른쪽 끝) */
+  grip?: ReactNode;
 }
 
 /** 에디터 픽 + 현지인 추천 아바타 + 언급 매체 */
@@ -334,6 +336,7 @@ export function StopCard({
   below,
   mine,
   skipped,
+  grip,
 }: Props) {
   const { t, pick, tx } = useI18n();
   const { stop } = item;
@@ -488,6 +491,7 @@ export function StopCard({
               />
             </Animated.View>
           ) : null}
+          {grip}
         </Pressable>
         {footer}
       </Animated.View>

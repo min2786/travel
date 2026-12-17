@@ -29,6 +29,7 @@ import { buildCityPlans, cityLabel, isGenerated } from '../lib/cityPlan';
 import { CONTENT, PLANS, TRIP_DATES, TRIP_TITLE, type StopContent } from '../data/daegu';
 import { applyFlights, fixedContent, hotelContent, insertFixed, type TripSetup } from './setup';
 import { getTaste, useTaste } from './tasteStore';
+import { applyEdits, checkMove, editKey, editScope, isLocked, movedIds, noEdits, restId, type Edits, type MoveCheck } from './edits';
 import {
   ASK,
   CTX,
@@ -97,6 +98,12 @@ interface State {
   d3: D3State;
   /** 온보딩 숙소 · 꼭 지킬 일정 */
   setup: TripSetup | null;
+  /** 만들어진 일정 손보기: 삭제 · 숙소에서 쉬기 · 순서 옮기기 (민 2026-12-17) */
+  edits: Edits;
+  /** 바로 전 손보기 (되돌리기용 · 서버에 저장 안 해요). 바꾸기는 extra 도 바꾸니 같이 남겨요 */
+  prevEdits: { edits: Edits; extra: Extra[] } | null;
+  /** 마지막으로 손본 날 (다시 짤 범위 계산용) */
+  editDay: number | null;
 }
 
 const initial = (): State => ({
@@ -116,6 +123,9 @@ const initial = (): State => ({
   skipped: {},
   d3: { items: [], locked: false, editingAgain: false },
   setup: null,
+  edits: noEdits(),
+  prevEdits: null,
+  editDay: null,
 });
 
 export type Fx =
@@ -129,7 +139,7 @@ export interface FxEvent {
   fx: Fx;
 }
 
-const L = (ja: string, ko: string): Localized => ({ ja, ko });
+const L = (ja: string, ko: string, en?: string): Localized => (en ? { ja, ko, en } : { ja, ko });
 
 export function optionOf(ctxId: string, v: string): Suggestion | undefined {
   const [gi, oi] = v.split('-').map(Number);
@@ -137,7 +147,7 @@ export function optionOf(ctxId: string, v: string): Suggestion | undefined {
 }
 
 /** 기본 계획 + AI 선택 + 들르기 + 이동 수단 바꾸기 → 실제 일정 */
-function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup'>) {
+function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup' | 'edits'>) {
   let content: Record<string, StopContent> = { ...CONTENT };
   let plans: DayPlan[] = PLANS.map((p) => ({ ...p, stops: [...p.stops] }));
   // 대구 말고 다른 도시가 들어간 여행: 고른 도시의 서버 장소로 날짜마다 일정을 새로 짜요 (민 2026-12-17)
@@ -188,6 +198,20 @@ function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup'>) {
       content[x.block.id] = x.block.content;
     }
   }
+  // 만들어진 일정 손보기 (민 2026-12-17): 순서 · 숙소에서 쉬기 · 삭제
+  const ed = s.edits ?? noEdits();
+  for (const [k] of Object.entries(ed.rested)) {
+    const id = k.slice(k.indexOf(':') + 1);
+    const was = content[id];
+    content[restId(id)] = {
+      name: L('宿でひと休み', '숙소에서 쉬기'),
+      note: was ? L(`「${was.name.ja}」の代わりに`, `'${was.name.ko}' 대신`) : L('', ''),
+      stamp: L('ひと休み', '쉬었다!'),
+      stampColor: '#7a8794',
+      art: 'stay',
+    };
+  }
+  plans = applyEdits(plans, ed);
   // 이동 취향 (민 2026-12-17): 기본은 시내버스·지하철 먼저. 직접 고른 이동(legOv)이 이보다 앞서요
   // (새로 짠 일정은 이미 취향대로 이동을 넣어서 건너뛰어요)
   const move = getTaste().move ?? 'transit';
@@ -246,6 +270,7 @@ const SAVE_KEYS = [
   'skipped',
   'd3',
   'setup',
+  'edits',
 ] as const;
 const isoDate = (md: string) => {
   const [m, d] = md.split('.');
@@ -297,7 +322,7 @@ export function useTrip(baseDates: string[]) {
   // 서버에서 도시 장소 자료를 새로 받으면(cityRev) 카드 글·좌표를 다시 만들어요
   const cityRev = useCityRev();
   const [taste] = useTaste();
-  const { plans, content } = useMemo(() => buildPlans(s), [s.sel, s.extra, s.legOv, s.setup, cityRev, taste]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { plans, content } = useMemo(() => buildPlans(s), [s.sel, s.extra, s.legOv, s.setup, s.edits, cityRev, taste]); // eslint-disable-line react-hooks/exhaustive-deps
   const contentOf = useCallback(
     (id: string): StopContent => {
       const c = content[id] ?? CONTENT[id];
@@ -526,8 +551,8 @@ export function useTrip(baseDates: string[]) {
 
   /** 내 주변 · 직접 찾기에서 고른 곳을 지금 장소 바로 다음에 넣기 */
   const addNear = useCallback(
-    (p: NearPlace) => {
-      if (!curId) return null;
+    (p: NearPlace, at?: { day: number; after: string }) => {
+      if (!at && !curId) return null;
       const id = `near-${Date.now()}`;
       const block: NewBlock = {
         id,
@@ -541,12 +566,117 @@ export function useTrip(baseDates: string[]) {
         },
         legIn: p.leg,
       };
-      setS((x) => ({ ...x, extra: [...x.extra, { day: x.d, after: curId, block }], flash: id }));
+      setS((x) => {
+        // 빈 자리 채우기: 쉬기로 바꾼 자리(rest-x)는 원래 id(x) 뒤에 넣어요
+        const after = at ? (at.after.startsWith('rest-') ? at.after.slice(5) : at.after) : curId!;
+        return { ...x, extra: [...x.extra, { day: at ? at.day : x.d, after, block }], flash: id };
+      });
       emit({ type: 'snack', text: L(`「${p.name.ja}」を寄り道に追加しました`, `'${p.name.ko}' 들르기로 넣었어요`) });
       return id;
     },
     [curId, emit],
   );
+
+  // ── 만들어진 일정 손보기 (민 2026-12-17): 길게 눌러 삭제 · 숙소에서 쉬기 · 바꾸기, 끌어서 옮기기 ──
+  /** 손보기 전 상태를 남기고 바꿔요 (되돌리기 한 번) */
+  const editWith = useCallback((d: number, fn: (e: Edits, x: State) => Partial<State> & { edits: Edits }) => {
+    setS((x) => {
+      const r = fn(x.edits ?? noEdits(), x);
+      return { ...x, ...r, prevEdits: { edits: x.edits ?? noEdits(), extra: x.extra }, editDay: d };
+    });
+  }, []);
+  /** 다시 짤 범위: 손본 그날의 몇 번째 일정부터 (나머지 날 · 앞쪽 일정은 그대로) */
+  const replanScope = useMemo(() => {
+    const d = s.editDay;
+    if (d == null || !s.prevEdits) return null;
+    const before = buildPlans({ ...s, edits: s.prevEdits.edits, extra: s.prevEdits.extra }).plans[d];
+    const after = plans[d];
+    if (!before || !after) return null;
+    const from = editScope(before, after);
+    return from < 0 ? null : { day: d, from };
+  }, [s.editDay, s.prevEdits, plans]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** 일정 지우기 */
+  const removeAt = useCallback(
+    (d: number, id: string) => {
+      const p = plans[d];
+      if (!p || isLocked(p, id)) return false;
+      const base = id.startsWith('rest-') ? id.slice(5) : id;
+      editWith(d, (e) => ({ edits: { ...e, removed: { ...e.removed, [editKey(d, base)]: true } } }));
+      return true;
+    },
+    [plans, editWith],
+  );
+
+  /** 그 시간에 숙소에서 쉬기 */
+  const restAt = useCallback(
+    (d: number, id: string) => {
+      const p = plans[d];
+      if (!p || isLocked(p, id) || id.startsWith('rest-')) return false;
+      editWith(d, (e) => ({ edits: { ...e, rested: { ...e.rested, [editKey(d, id)]: true } } }));
+      return true;
+    },
+    [plans, editWith],
+  );
+
+  /** 끌어서 옮기기 전에: 옮겨도 되는지 (규칙 엔진) */
+  const checkMoveAt = useCallback(
+    (d: number, id: string, to: number): MoveCheck => {
+      const p = plans[d];
+      if (!p) return { ok: false, why: 'locked', shifted: 0 };
+      return checkMove(p, s.actuals[d], d === s.d && s.here ? s.now : undefined, id, to);
+    },
+    [plans, s.actuals, s.d, s.here, s.now],
+  );
+
+  /** 끌어서 옮기기: 되는 자리면 옮기고, 바뀐 일정 수를 돌려줘요 */
+  const moveStopTo = useCallback(
+    (d: number, id: string, to: number) => {
+      const p = plans[d];
+      if (!p) return null;
+      const c = checkMoveAt(d, id, to);
+      if (!c.ok) return c;
+      const ids = movedIds(p, id, to);
+      if (ids.every((x, i) => x === p.stops[i].id)) return c;
+      editWith(d, (e) => ({ edits: { ...e, order: { ...e.order, [String(d)]: ids } }, flash: id }));
+      return c;
+    },
+    [plans, checkMoveAt, editWith],
+  );
+
+  /** 다른 일정으로 바꾸기: 고른 곳을 그 자리에 넣고 원래 일정은 빼요 */
+  const replaceAt = useCallback(
+    (d: number, id: string, p: NearPlace) => {
+      const plan = plans[d];
+      if (!plan || isLocked(plan, id)) return null;
+      const nid = `near-${Date.now()}`;
+      const block: NewBlock = {
+        id: nid,
+        stop: { kind: NEAR_KIND[p.cat], stayMin: 45, hours: p.close ? { close: p.close } : undefined },
+        content: {
+          name: p.name,
+          note: L(`${p.dist.ja}・${p.hours.ja}`, `${p.dist.ko} · ${p.hours.ko}`),
+          stamp: L('寄った！', '들렀다!'),
+          stampColor: '#0b6e69',
+          evidence: p.curators ? { curators: p.curators, editorPick: false, media: ['blog'] } : undefined,
+        },
+        legIn: p.leg,
+      };
+      const base = id.startsWith('rest-') ? id.slice(5) : id;
+      editWith(d, (e, x) => ({
+        edits: { ...e, removed: { ...e.removed, [editKey(d, base)]: true } },
+        extra: [...x.extra, { day: d, after: id.startsWith('rest-') ? base : id, block }],
+        flash: nid,
+      }));
+      return nid;
+    },
+    [plans, editWith],
+  );
+
+  /** 바로 전 손보기 되돌리기 */
+  const undoEdit = useCallback(() => {
+    setS((x) => (x.prevEdits ? { ...x, edits: x.prevEdits.edits, extra: x.prevEdits.extra, prevEdits: null } : x));
+  }, []);
 
   const setLeg = useCallback(
     (id: string, leg: Leg, name: Localized) => {
@@ -765,6 +895,15 @@ export function useTrip(baseDates: string[]) {
     arrive,
     choose,
     addNear,
+    removeAt,
+    restAt,
+    checkMoveAt,
+    moveStopTo,
+    replaceAt,
+    undoEdit,
+    canUndo: !!s.prevEdits,
+    replanScope,
+    isLockedAt: (d: number, id: string) => !plans[d] || isLocked(plans[d], id),
     setLeg,
     setD3,
     reset,
