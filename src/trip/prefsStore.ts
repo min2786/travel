@@ -3,6 +3,7 @@
  * 기기 안(AsyncStorage 'prefs')에 저장해요. 모양은 tasteStore 와 같아요.
  *  - 이동 수단은 여행 취향(tasteStore의 move)으로 옮겼어요 (민 2026-12-17: 설정과 취향 카드를 하나로)
  *  - 길찾기 앱: NAVER Map(기본) · KakaoMap · Google 지도 · 매번 고르기 → "길찾기"가 여는 앱
+ *  - 맛 도감 보기: 끄면 프로필 창에서 맛 도감 카드가 빠져요
  *  - 통화: 원 옆에 붙는 어림 통화. null 이면 앱 언어를 따라요 (일본어 → 엔, 영어 → 달러, 한국어 → 없음)
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -17,11 +18,17 @@ export interface Prefs {
   nav: NavApp;
   /** null = 앱 언어 따라가기, 'none' = 원만 */
   currency: Currency | 'none' | null;
+  /** 프로필 창(계정 메뉴)에 맛 도감 카드를 보일지 (민 2026-12-17) */
+  showFood: boolean;
+  /** 메인 화면을 왼쪽으로 밀면 지도가 열릴지 (민 2026-12-17). 꺼도 지도 버튼으로는 열려요 */
+  swipeMap: boolean;
 }
 
 export const defaultPrefs = (): Prefs => ({
   nav: 'naver',
   currency: null,
+  showFood: true,
+  swipeMap: true,
 });
 
 export const CURRENCIES: Currency[] = ['JPY', 'USD', 'CNY', 'HKD', 'TWD', 'EUR'];

@@ -771,6 +771,7 @@ export function useTrip(baseDates: string[]) {
   // 함께 편집 (민 2026-12-16): 초대 링크로 들어온 여행도 같은 방법으로 열고, 다른 사람이 고치면 실시간으로 받아요
   const [synced, setSynced] = useState(false);
   const [tripId, setTripId] = useState<string | null>(null);
+  const [ownerId, setOwnerId] = useState<string | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   // 서버에서 받은 내용의 저장 열쇠: 이것과 같으면 다시 올리지 않아요 (주고받기 반복 방지)
   const remoteKey = useRef('');
@@ -788,6 +789,7 @@ export function useTrip(baseDates: string[]) {
       const t = await loadMyTrip(prefer);
       if (!t) return null;
       setTripId(t.id);
+      setOwnerId(t.owner_id);
       await AsyncStorage.setItem('activeTrip', t.id).catch(() => {});
       if (t.app_state) {
         applyRemote(t.app_state as Partial<State>);
@@ -802,6 +804,7 @@ export function useTrip(baseDates: string[]) {
       forgetServerTrip();
       setSynced(false);
       setTripId(null);
+      setOwnerId(null);
       setMembers([]);
       return;
     }
@@ -912,6 +915,22 @@ export function useTrip(baseDates: string[]) {
     return () => clearTimeout(t);
   }, [saveKey, synced]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /**
+   * 여행을 지운 뒤: 화면을 빈 처음 상태로 돌리고 서버 여행과 끊어요.
+   * 처음 상태는 다시 올리지 않고, 새 여행을 만들면 그때 새로 저장돼요.
+   */
+  const clearTrip = useCallback(() => {
+    forgetServerTrip();
+    AsyncStorage.removeItem('activeTrip').catch(() => {});
+    setTripId(null);
+    setOwnerId(null);
+    setMembers([]);
+    const fresh = initial();
+    remoteKey.current = JSON.stringify({ ...Object.fromEntries(SAVE_KEYS.map((k) => [k, fresh[k]])), now: 0 });
+    setS(fresh);
+    setNotices([]);
+  }, []);
+
   const setD3 = useCallback((fn: (d: D3State) => D3State) => setS((x) => ({ ...x, d3: fn(x.d3) })), []);
 
   const reset = useCallback(() => {
@@ -974,6 +993,8 @@ export function useTrip(baseDates: string[]) {
     user,
     setUser,
     tripId,
+    ownerId,
+    clearTrip,
     members,
     joinByToken,
     applySetup,

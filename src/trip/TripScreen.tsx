@@ -80,7 +80,7 @@ import { FoodCard, FoodSheet, FriendsCard, foodState, type FoodState } from './F
 import { MapOverlay } from './MapOverlay';
 import { currentProvider, signIn, signOut } from '../lib/auth';
 import { registerPush } from '../lib/push';
-import { createInvite, hasMyTrip, loadLang, loadProfile, saveLang, saveTaste, type MyProfile } from '../lib/sync';
+import { createInvite, deleteOrLeaveTrip, hasMyTrip, loadLang, loadProfile, saveLang, saveTaste, type MyProfile } from '../lib/sync';
 import { supabase } from '../lib/supabase';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
 import {
@@ -102,7 +102,7 @@ import { LangSheet } from './LangSheet';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 import { AppGates, TopBanner } from './RemoteBits';
 import { openRoute } from '../lib/route';
-import { getPrefs } from './prefsStore';
+import { getPrefs, usePrefs } from './prefsStore';
 import { transitKind, transitLines, useTransit } from '../lib/transit';
 
 // 차례가 된 카드 위 여백: 도착 = 상자 바로 아래 12px, 이동 중 = 위 이동 줄(길찾기)까지 보이게
@@ -339,6 +339,9 @@ export function TripScreen() {
   const [locArr, setLocArr] = useState(true);
   const [lpAlert, setLpAlert] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  // 설정 → 이 여행 삭제 / 여행에서 나가기 (민 2026-12-17)
+  const [confirmTrip, setConfirmTrip] = useState(false);
+  const [prefs] = usePrefs();
   // 줄 안 미니 길 안내 (민 2026-12-15): 한 번에 한 구간만, 안내 중엔 화면이 꺼지지 않게
   const [nav, setNav] = useState<{ id: string; k: number; n: number } | null>(null);
   const startNav = (id: string, mode: string) => {
@@ -1103,7 +1106,7 @@ export function TripScreen() {
         ) : null}
       </SafeAreaView>
 
-      <View style={{ flex: 1 }} {...swipe.panHandlers}>
+      <View style={{ flex: 1 }} {...(prefs.swipeMap ? swipe.panHandlers : {})}>
         {live && crew > 0 && loc && trip.cur ? (
           <FriendLocLine
             where={
@@ -1182,7 +1185,7 @@ export function TripScreen() {
           )}
         </ScrollView>
 
-        {!mapOpen ? (
+        {!mapOpen && prefs.swipeMap ? (
           <Pressable style={styles.edgeHint} onPress={openMap} accessibilityLabel="map">
             <Ionicons name="chevron-back" size={14} color={colors.navy} />
             <Ionicons name="map-outline" size={16} color={colors.navy} />
@@ -1347,7 +1350,7 @@ export function TripScreen() {
             unread={trip.notices.filter((n) => !n.read).length}
             onBell={() => setNoticeOpen((o) => !o)}
             user={trip.user as Provider | null}
-            food={food}
+            food={prefs.showFood ? food : null}
             crew={crew}
             loc={loc}
             lang={lang}
@@ -1739,6 +1742,12 @@ export function TripScreen() {
           onLogin={() => setLogin('')}
           onLogout={logout}
           onDeleted={logout}
+          trip={
+            trip.user && trip.tripId
+              ? { name: pick(trip.title), role: !trip.ownerId || !me || trip.ownerId === me.id ? 'owner' : 'member' }
+              : null
+          }
+          onTrip={() => setConfirmTrip(true)}
           onClose={() => setSettings(false)}
           onNote={note}
         />
@@ -1893,6 +1902,73 @@ export function TripScreen() {
           </View>
         </View>
       ) : null}
+      {confirmTrip ? (
+        <View style={[styles.cfWrap, { zIndex: 60 }]}>
+          <View style={styles.cfBox}>
+            {(() => {
+              const own = !trip.ownerId || !me || trip.ownerId === me.id;
+              const nm = pick(trip.title);
+              return (
+                <>
+                  <Text style={styles.cfTitle}>
+                    {own ? tx(`「${nm}」を削除しますか？`, `'${nm}' 여행을 지울까요?`) : tx('この旅から抜けますか？', '이 여행에서 나갈까요?')}
+                  </Text>
+                  <Text style={styles.cfBody}>
+                    {own
+                      ? tx(
+                          '旅程とこの旅で押したスタンプが消え、元に戻せません。一緒に旅する人の旅程からも消えます。',
+                          '일정과 이 여행에서 찍은 도장이 지워지고 되돌릴 수 없어요. 함께 여행하는 사람의 일정에서도 사라져요.',
+                        )
+                      : tx(
+                          '自分の画面からだけ消えます。友だちの旅程はそのまま残ります。',
+                          '내 화면에서만 사라지고 친구 일정은 그대로 남아요.',
+                        )}
+                  </Text>
+                  <View style={styles.cfBtns}>
+                    <Pressable
+                      style={({ pressed }) => [styles.cfBtn, styles.cfBtnNo, depthStyle(NAVY_DEPTH, 4, 1)(pressed)]}
+                      onPress={() => setConfirmTrip(false)}
+                    >
+                      <Text style={styles.cfNo}>{tx('キャンセル', '취소')}</Text>
+                    </Pressable>
+                    <Pressable
+                      style={({ pressed }) => [styles.cfBtn, styles.cfBtnYes, depthStyle(CORAL_DEPTH)(pressed)]}
+                      testID="trip-del-yes"
+                      onPress={async () => {
+                        const id = trip.tripId;
+                        setConfirmTrip(false);
+                        if (!id) return;
+                        const r = await deleteOrLeaveTrip(id).catch(() => null);
+                        if (!r) {
+                          note('うまくいきませんでした・もう一度お試しください', '지우지 못했어요 · 다시 시도해 주세요');
+                          return;
+                        }
+                        setSettings(false);
+                        setMenu(null);
+                        trip.clearTrip();
+                        setViewDay(null);
+                        setRv({ open: {}, mine: {} });
+                        setLegPick({});
+                        setFriendAt(null);
+                        scroll.current?.scrollTo({ y: 0, animated: false });
+                        // 새 여행 만들기: 어디로 가요부터
+                        firstRun.current = true;
+                        setRegion(true);
+                        note(
+                          r === 'deleted' ? `「${nm}」を削除しました` : '旅から抜けました',
+                          r === 'deleted' ? `'${nm}' 여행을 지웠어요` : '여행에서 나왔어요',
+                        );
+                      }}
+                    >
+                      <Text style={styles.cfYes}>{own ? tx('削除', '삭제') : tx('抜ける', '나가기')}</Text>
+                    </Pressable>
+                  </View>
+                </>
+              );
+            })()}
+          </View>
+        </View>
+      ) : null}
       {moveAsk ? (
         <MoveDialog
           name={pick(trip.contentOf(moveAsk.id).name)}
@@ -1976,7 +2052,8 @@ function AccountMenu({
   unread: number;
   onBell: () => void;
   user: Provider | null;
-  food: FoodState;
+  /** null = 설정에서 맛 도감 보기를 끔 */
+  food: FoodState | null;
   crew: number;
   loc: boolean;
   lang: Lang;
@@ -2018,7 +2095,7 @@ function AccountMenu({
         </Pressable>
       </View>
       {/* A안 (민 2026-12-15 확정): 대구 맛 도감 + 함께 여행 중 친구 / 초대 카드 */}
-      <FoodCard st={food} onOpen={onFood} />
+      {food ? <FoodCard st={food} onOpen={onFood} /> : null}
       <FriendsCard crew={crew} loc={loc} onMap={onMap} onInvite={onShare} />
       <View style={styles.acG}>
         {(

@@ -57,6 +57,7 @@ export async function loadLang(): Promise<'ja' | 'ko' | 'en' | null> {
 
 /** 로그인한 사람의 프로필: 이름 · 메일 · 계정에 저장된 취향 (민 2026-12-17 "내 정보랑 연동") */
 export interface MyProfile {
+  id: string;
   name: string | null;
   email: string | null;
   avatar: string | null;
@@ -73,6 +74,7 @@ export async function loadProfile(): Promise<MyProfile | null> {
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
   const email = u.email ?? str(meta.email);
   return {
+    id: u.id,
     name:
       str(data?.display_name) ??
       str(meta.full_name) ??
@@ -156,6 +158,31 @@ export async function loadMyTrip(preferId?: string | null): Promise<LoadedTrip |
   }
   if (data) serverTrip = data.id;
   return data;
+}
+
+/**
+ * 여행 지우기 (민 2026-12-17, 설정): 내가 만든 여행이면 통째로 지워요 (일정 · 멤버 · 초대 · 위치 공유는 서버가 같이 지움).
+ * 이 여행에서 찍은 내 도장도 지워요. 장소 후기는 여행이 아니라 장소에 달린 글이라 남겨요.
+ * 친구가 초대한 여행이면 나만 빠져요 (친구 일정은 그대로).
+ */
+export async function deleteOrLeaveTrip(tripId: string): Promise<'deleted' | 'left' | null> {
+  const db = await ready();
+  if (!db) return null;
+  const uid = await currentUserId();
+  if (!uid) return null;
+  const { data: t } = await db.from('trips').select('owner_id').eq('id', tripId).maybeSingle();
+  if (!t) return null;
+  if (t.owner_id === uid) {
+    await db.from('stamps').delete().eq('trip_id', tripId).eq('user_id', uid);
+    const { error } = await db.from('trips').delete().eq('id', tripId);
+    if (error) return void console.warn('[sync] delete trip:', error.message), null;
+    if (serverTrip === tripId) serverTrip = null;
+    return 'deleted';
+  }
+  const { error } = await db.from('trip_members').delete().eq('trip_id', tripId).eq('user_id', uid);
+  if (error) return void console.warn('[sync] leave trip:', error.message), null;
+  if (serverTrip === tripId) serverTrip = null;
+  return 'left';
 }
 
 /** 함께 여행하는 사람들 (나 포함). 이름은 프로필에서 */

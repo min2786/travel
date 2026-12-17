@@ -137,7 +137,13 @@ export function SettingsScreen({
   onLocOn,
   onLocOff,
   onDeleted,
+  trip,
+  onTrip,
 }: {
+  /** 지금 여행 (서버에 있는 여행만). owner = 내가 만든 여행, member = 초대받은 여행 */
+  trip?: { name: string; role: 'owner' | 'member' } | null;
+  /** 이 여행 삭제 / 여행에서 나가기 */
+  onTrip?: () => void;
   /** 계정 탈퇴가 끝났을 때 (로그아웃처럼 처음 화면으로) */
   onDeleted: () => void;
   loc: boolean;
@@ -239,6 +245,20 @@ export function SettingsScreen({
             label={tx('通貨の表示', '통화 표시')}
             value={curLabel(prefs, lang, pick)}
             onPress={() => setSub('cur')}
+          />
+          <Row
+            icon="restaurant-outline"
+            label={tx('グルメ図鑑を表示', '맛 도감 보기')}
+            right={
+              <Toggle testID="st-food" on={prefs.showFood} fn={(v) => setPrefs({ ...prefs, showFood: v })} />
+            }
+          />
+          <Row
+            icon="map-outline"
+            label={tx('スワイプで地図を表示', '밀어서 지도 보기')}
+            right={
+              <Toggle testID="st-swipemap" on={prefs.swipeMap} fn={(v) => setPrefs({ ...prefs, swipeMap: v })} />
+            }
             last
           />
         </Group>
@@ -300,6 +320,18 @@ export function SettingsScreen({
           />
         </Group>
 
+        {user && trip && onTrip ? (
+          <>
+            <Head text={tx('この旅', '이 여행')} />
+            <Group>
+              <Pressable style={st.logout} onPress={onTrip} testID="st-trip-del">
+                <Text style={st.logoutText}>
+                  {trip.role === 'owner' ? tx('この旅を削除', '이 여행 삭제') : tx('旅から抜ける', '여행에서 나가기')}
+                </Text>
+              </Pressable>
+            </Group>
+          </>
+        ) : null}
         {user ? (
           <Group top>
             <Pressable style={st.logout} onPress={onLogout}>
