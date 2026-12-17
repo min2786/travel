@@ -88,7 +88,19 @@ const FOOD_BG = require('../../assets/food-bg-daegu.jpg');
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 /** 계정 메뉴 안 남색 카드 (민 2026-12-15 새 템플릿): 83타워 그림, 가로로 넘기는 음식 카드, 다음 코스 알약 */
-export function FoodCard({ st, onOpen }: { st: FoodState; onOpen: () => void }) {
+export function FoodCard({
+  st,
+  onOpen,
+  onLongPress,
+  editMode = false,
+  onDelete,
+}: {
+  st: FoodState;
+  onOpen: () => void;
+  onLongPress?: () => void;
+  editMode?: boolean;
+  onDelete?: () => void;
+}) {
   const { pick, tx } = useI18n();
   const n = st.eaten.filter(Boolean).length;
   const nx = st.next?.i;
@@ -103,7 +115,7 @@ export function FoodCard({ st, onOpen }: { st: FoodState; onOpen: () => void }) 
       <View style={f.bg} pointerEvents="none">
         <Image source={FOOD_BG} style={{ width: '100%', height: '100%' }} />
       </View>
-      <Pressable onPress={onOpen} testID="acc-food" style={{ gap: 10 }}>
+      <Pressable onPress={onOpen} onLongPress={onLongPress} delayLongPress={550} testID="acc-food" style={{ gap: 10 }}>
         <View style={f.t}>
           <View style={f.tic}>
             <Ionicons name="restaurant" size={17} color="#fff" />
@@ -111,6 +123,20 @@ export function FoodCard({ st, onOpen }: { st: FoodState; onOpen: () => void }) 
           <Text style={f.tText}>
             {tx('大邱グルメ図鑑', '대구 맛 도감')} {n} / 10
           </Text>
+          {editMode ? (
+            <Pressable
+              onPress={(event) => {
+                event.stopPropagation();
+                onDelete?.();
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={tx('削除', '삭제')}
+              style={f.deleteBtn}
+            >
+              <Ionicons name="close" size={14} color="#fff" />
+            </Pressable>
+          ) : null}
         </View>
         <View style={f.row2}>
           <View style={f.bar}>
@@ -125,7 +151,13 @@ export function FoodCard({ st, onOpen }: { st: FoodState; onOpen: () => void }) 
           const eaten = st.eaten[i];
           const next = i === nx;
           return (
-            <Pressable key={i} onPress={onOpen} style={[f.dish, eaten ? f.dEat : next ? f.dNext : f.dLock]}>
+            <Pressable
+              key={i}
+              onPress={onOpen}
+              onLongPress={onLongPress}
+              delayLongPress={550}
+              style={[f.dish, eaten ? f.dEat : next ? f.dNext : f.dLock]}
+            >
               {next ? (
                 <View style={f.spark} pointerEvents="none">
                   {[-1, 0, 1].map((k) => (
@@ -299,6 +331,15 @@ const f = StyleSheet.create({
     justifyContent: 'center',
   },
   tText: { color: '#fff', fontSize: 17, fontWeight: '900' },
+  deleteBtn: {
+    marginLeft: 'auto',
+    width: 25,
+    height: 25,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#e54f43',
+  },
   row2: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bar: { flex: 1, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: '#FC573F', borderRadius: 4 },

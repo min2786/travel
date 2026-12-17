@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { StopContent } from '../data/daegu';
@@ -31,6 +32,17 @@ interface Props {
 export function PlaceSheet({ visible, kind, content, detail, onClose, mine, photos = [] }: Props) {
   const { t, tx, pick, lang } = useI18n();
   const money = useMoney();
+  const motion = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    motion.setValue(0);
+    Animated.timing(motion, {
+      toValue: 1,
+      duration: 300,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [motion]);
+  const lift = motion.interpolate({ inputRange: [0, 1], outputRange: [480, 0] });
   const naverUrl = `https://map.naver.com/p/search/${encodeURIComponent(content.name.ko)}`;
   const other = lang === 'ko' ? 'ja' : 'ko';
   const rows: [string, string | undefined][] = [
@@ -41,9 +53,11 @@ export function PlaceSheet({ visible, kind, content, detail, onClose, mine, phot
   const shown = rows.filter((r): r is [string, string] => !!r[1]);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={styles.sheet}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: motion }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+      </Animated.View>
+      <Animated.View style={[styles.sheet, { transform: [{ translateY: lift }] }]}>
         {photos.length ? (
           <PhotoHead photos={photos} closeLabel={t('close')} onClose={onClose} />
         ) : (
@@ -132,13 +146,13 @@ export function PlaceSheet({ visible, kind, content, detail, onClose, mine, phot
           <Text style={styles.note}>{t('sampleInfo')}</Text>
           <SafeAreaView edges={['bottom']} />
         </ScrollView>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(15,22,32,0.45)' },
+  backdrop: { backgroundColor: 'rgba(15,22,32,0.45)' },
   sheet: {
     position: 'absolute',
     left: 0,

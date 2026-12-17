@@ -98,7 +98,6 @@ import { DragGrip, DropSlot, EditSheet, GapCard, MoveDialog, SwapSheet, UndoToas
 import type { MoveCheck } from './edits';
 import { adoptTaste, getTaste, useTaste, type Taste } from './tasteStore';
 import { NoticePanel } from './Notices';
-import { LangSheet } from './LangSheet';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 import { AppGates, TopBanner } from './RemoteBits';
 import { openRoute } from '../lib/route';
@@ -351,7 +350,7 @@ export function TripScreen() {
   useEffect(() => {
     if (menu !== 'days') setDayAct(null);
   }, [menu]);
-  const [prefs] = usePrefs();
+  const [prefs, setPrefs] = usePrefs();
   // 줄 안 미니 길 안내 (민 2026-12-15): 한 번에 한 구간만, 안내 중엔 화면이 꺼지지 않게
   const [nav, setNav] = useState<{ id: string; k: number; n: number } | null>(null);
   const startNav = (id: string, mode: string) => {
@@ -842,6 +841,13 @@ export function TripScreen() {
       const isCur = st === 'current';
       const done = st === 'done';
       const c = trip.contentOf(id);
+      const isAiAdded = Object.entries(trip.sel).some(([ctxId, selected]) => {
+        if (!selected) return false;
+        const [group, option] = selected.split('-').map(Number);
+        const action = CTX[ctxId]?.ai?.groups[group]?.options[option]?.action;
+        return action?.kind === 'insert' && action.block.id === id;
+      });
+      const isExtraAdded = trip.extra.some((entry) => entry.block.id === id);
       const ctx = isCur && trip.here ? CTX[id] : undefined;
       const next = items[k + 1];
       const plain = /^(ap|lug|co|h1|bag|fly)$/.test(id);
@@ -920,7 +926,8 @@ export function TripScreen() {
                 moving={isCur && !trip.here}
                 popped={trip.popped === `${d}-${id}`}
                 flash={trip.flash === id}
-                branch={/^(near-|museum|hanokcafe|rest|chungna)/.test(id)}
+                modified={isExtraAdded || isAiAdded}
+                aiAdded={isAiAdded || trip.extra.some((entry) => entry.block.id === id && entry.block.origin === 'ai')}
                 mine={mine || !!pv[id]}
                 skipped={!!trip.skipped[`${d}-${id}`]}
                 nameTag={
@@ -938,10 +945,10 @@ export function TripScreen() {
                   ) : undefined
                 }
                 onOpen={() => {
-                  if (!/^(ap|lug|co|h1|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
+                  if (!/^(ap|lug|co|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
                 }}
                 footer={
-                  (done || isCur) && !/^(ap|lug|co|h1|bag|fly)$/.test(id) ? (
+                  (done || isCur) && !/^(ap|lug|co|bag|fly)$/.test(id) ? (
                     <Reviews
                       id={id}
                       content={c}
@@ -1420,6 +1427,7 @@ export function TripScreen() {
             onBell={() => setNoticeOpen((o) => !o)}
             user={trip.user as Provider | null}
             food={prefs.showFood ? food : null}
+            onFoodDismiss={() => setPrefs({ ...prefs, showFood: false })}
             crew={crew}
             loc={loc}
             lang={lang}
@@ -2168,6 +2176,7 @@ function AccountMenu({
   setLang,
   onLogin,
   onFood,
+  onFoodDismiss,
   onMap,
   onShare,
   onSettings,
@@ -2184,6 +2193,7 @@ function AccountMenu({
   user: Provider | null;
   /** null = 설정에서 맛 도감 보기를 끔 */
   food: FoodState | null;
+  onFoodDismiss: () => void;
   crew: number;
   loc: boolean;
   lang: Lang;
@@ -2197,8 +2207,9 @@ function AccountMenu({
 }) {
   const { tx, pick } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
+  const [foodEdit, setFoodEdit] = useState(false);
   return (
-    <View style={[styles.menu, { width: 338, padding: 14, gap: 12, borderRadius: 24 }]}>
+    <View style={[styles.menu, styles.accountMenu, { width: 338, padding: 14, gap: 12, borderRadius: 24 }]}>
       <View style={styles.acP}>
         <View style={styles.acAv}>
           <Text style={styles.acAvText}>{user ? initialOf(name ?? tx('旅人', '여행자')) : '?'}</Text>
@@ -2225,7 +2236,9 @@ function AccountMenu({
         </Pressable>
       </View>
       {/* A안 (민 2026-12-15 확정): 대구 맛 도감 + 함께 여행 중 친구 / 초대 카드 */}
-      {food ? <FoodCard st={food} onOpen={onFood} /> : null}
+      {food ? (
+        <FoodCard st={food} onOpen={onFood} onLongPress={() => setFoodEdit(true)} editMode={foodEdit} onDelete={onFoodDismiss} />
+      ) : null}
       <FriendsCard crew={crew} loc={loc} onMap={onMap} onInvite={onShare} />
       <View style={styles.acG}>
         {(
@@ -2249,7 +2262,30 @@ function AccountMenu({
           </Pressable>
         ))}
       </View>
-      {langOpen ? <LangSheet onClose={() => setLangOpen(false)} /> : null}
+      {langOpen ? (
+        <View style={styles.langPanel}>
+          <View style={styles.langPanelHead}>
+            <Text style={styles.langPanelTitle}>{tx('言語', '언어')}</Text>
+            <Text style={styles.langPanelHint}>{tx('表示言語を選択', '앱에서 사용할 언어')}</Text>
+          </View>
+          <View style={styles.langChoices}>
+            {([
+              ['ja', '日本語'], ['ko', '한국어'], ['en', 'English'], ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文'],
+            ] as [Lang, string][]).map(([value, label]) => (
+              <Pressable
+                key={value}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: lang === value }}
+                onPress={() => setLang(value)}
+                style={[styles.langChoice, lang === value && styles.langChoiceOn]}
+              >
+                <Text style={[styles.langChoiceText, lang === value && styles.langChoiceTextOn]}>{label}</Text>
+                {lang === value ? <Ionicons name="checkmark-circle" size={16} color="#2f6fd6" /> : null}
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
       {user ? (
         <Pressable
           onPress={onLogout}
@@ -2763,6 +2799,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   },
+  accountMenu: {
+    shadowOpacity: 0.34,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 14,
+  },
   brItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2873,6 +2915,35 @@ const styles = StyleSheet.create({
   langOn: { backgroundColor: colors.navy },
   langText: { fontSize: 13, fontWeight: '800', color: colors.navy },
   langTextOn: { color: '#fff' },
+  langPanel: {
+    padding: 11,
+    gap: 9,
+    borderRadius: 16,
+    backgroundColor: '#f5f8fc',
+    borderWidth: 1,
+    borderColor: '#e6edf5',
+  },
+  langPanelHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  langPanelTitle: { fontSize: 14, fontWeight: '900', color: colors.navy },
+  langPanelHint: { fontSize: 11, color: colors.sub },
+  langChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  langChoice: {
+    minWidth: '31%',
+    flexGrow: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    borderRadius: 11,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e7ebf0',
+  },
+  langChoiceOn: { borderColor: '#8eb5ef', backgroundColor: '#eaf2fd' },
+  langChoiceText: { fontSize: 12, fontWeight: '800', color: colors.navy },
+  langChoiceTextOn: { color: '#2f6fd6' },
   // 시안 .now 최신값 (2026-12-15 02:01): padding 32/22/34, gap 14, 위 줄 17px(오른쪽 15px), 머문 시간 50px, 진행바 9px, 힌트 14.5px
   now: { backgroundColor: colors.teal, paddingTop: 32, paddingHorizontal: 22, paddingBottom: 34, gap: 14 },
   nowLate: { backgroundColor: '#8a5f00' },

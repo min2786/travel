@@ -17,6 +17,8 @@ export type Tone = 'g' | 'y' | 'r';
 /** 일정에 새로 들어가는 블록 (AI 제안·들르기) */
 export interface NewBlock {
   id: string;
+  /** 추천 메뉴에서 추가한 일정 표시 */
+  origin?: 'ai';
   stop: Omit<PlanStop, 'id' | 'legToNext'>;
   content: StopContent;
   /** 앞 블록에서 이 블록까지 이동 */
@@ -55,6 +57,7 @@ const block = (
   hours?: PlanStop['hours'],
 ): NewBlock => ({
   id,
+  origin: 'ai',
   stop: { kind, stayMin, hours },
   content: { name, note, stamp, stampColor, ...extra },
   legIn,

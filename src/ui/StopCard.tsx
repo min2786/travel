@@ -268,6 +268,10 @@ interface Props {
   popped?: boolean;
   /** 방금 추가된 카드 */
   flash?: boolean;
+  /** 기존 계획에 추가·변경된 일정 */
+  modified?: boolean;
+  /** AI 추천으로 추가된 일정 */
+  aiAdded?: boolean;
   /** 들르기로 끼워 넣은 카드 (들여쓰기 + 점선) */
   branch?: boolean;
   /** 장소 이름을 누르면 세부창 */
@@ -328,6 +332,8 @@ export function StopCard({
   moving,
   popped,
   flash,
+  modified,
+  aiAdded,
   branch,
   onOpen,
   onLong,
@@ -431,10 +437,18 @@ export function StopCard({
                 </Text>
               </View>
             ) : null}
-            <Text style={[styles.name, past && styles.namePast]} numberOfLines={past ? 1 : 2} suppressHighlighting>
-              {pick(content.name)}
-              {flash ? <Text style={styles.flashTag}> {tx(' いま追加 ', ' 방금 추가 ')} </Text> : null}
-            </Text>
+            <View style={styles.nameRow}>
+              <Text style={[styles.name, styles.nameFlex, past && styles.namePast]} numberOfLines={past ? 1 : 2} suppressHighlighting>
+                {pick(content.name)}
+                {flash ? <Text style={styles.flashTag}> {tx(' いま追加 ', ' 방금 추가 ')} </Text> : null}
+              </Text>
+              {modified ? (
+                <View style={styles.modifiedMark} accessibilityLabel={tx('変更した予定', '변경된 일정')}>
+                  <Ionicons name="pencil" size={10} color="#8b6a22" />
+                  {aiAdded ? <Ionicons name="sparkles" size={10} color="#8b6a22" /> : null}
+                </View>
+              ) : null}
+            </View>
             {nameTag}
             <Text style={[styles.note, past && styles.textPast]} numberOfLines={past ? 1 : 2}>
               {pick(content.note)}
@@ -610,6 +624,17 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 10,
   },
   branchTag: { fontSize: 9, fontWeight: '900', color: colors.coral, marginTop: 1 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  nameFlex: { flexShrink: 1 },
+  modifiedMark: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    borderRadius: 999,
+    paddingHorizontal: 5,
+    paddingVertical: 3,
+    backgroundColor: '#f7f0df',
+  },
   stampInner: {
     flex: 1,
     borderRadius: 30,
