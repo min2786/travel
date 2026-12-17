@@ -34,6 +34,17 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .brand{display:flex;align-items:baseline;gap:8px;position:relative}
 .brand b{font-size:26px;letter-spacing:-.02em}.brand b i{font-style:normal;color:var(--coral)}
 .brand span{opacity:.6;font-size:14px}
+.brand.home{cursor:pointer}.brand.home:focus-visible{outline:2px solid var(--coral);outline-offset:4px;border-radius:8px}
+/* 앱광고 (키워드 광고 센터 느낌: 요약 숫자 · 거르기 · 표) */
+.adbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.adbar select,.adbar input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;background:var(--paper)}
+.adbar input{min-width:200px}.adbar .sp{flex:1}
+.adseg{display:inline-flex;background:var(--sea);border-radius:10px;padding:3px}
+.adseg button{border:0;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;color:var(--ink-2);font-weight:600}
+.adseg button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(23,32,58,.12)}
+.adt th[data-sort]{cursor:pointer;white-space:nowrap}.adt th[data-sort]:hover{color:var(--ink)}
+.adt td.n,.adt th.n{text-align:right;font-variant-numeric:tabular-nums}
+.adnote{font-size:13px;color:var(--ink-2);margin:10px 2px 0}
 .gate-art p{position:relative;font-size:clamp(22px,2.6vw,34px);line-height:1.35;font-weight:700;max-width:16em;margin:0}
 .gate-form{display:flex;align-items:center;justify-content:center;padding:32px;background:var(--paper)}
 .gate-box{width:100%;max-width:360px}
@@ -454,10 +465,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmtB=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':Math.round(n/1e3)+' KB';
 const fmtD=s=>s?new Date(s).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
 const app=$('app');
-let token=sessionStorage.getItem('at')||'',me=null,tab='dash',pend=0;
+let token=sessionStorage.getItem('at')||'',me=null,tab='apps',pend=0;
 
 const IC={
   dash:'<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>',
+  ads:'<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/>',
+  adsai:'<path d="M4 10v4h3l6 4V6L7 10z"/>',adsnear:'<path d="M4 10v4h3l6 4V6L7 10z"/>',
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18 14.8c2 .6 3.2 2.3 3.5 5.2"/>',
   reviews:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9L3.5 9.7l5.9-.8z"/>',
   screens:'<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10 18h4"/>',
@@ -474,14 +487,15 @@ const IC={
   set:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>',
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
-const TABS=[['dash','현황'],['apps','앱 관리'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+/* 현황은 뺐어요 (민 2026-12-17). 로고를 누르면 첫 메뉴(앱 관리)로 가요 */
+const TABS=[['apps','앱 관리'],['ads','앱광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 수정요청은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
-const PARENT={tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
+const PARENT={adsai:'ads',adsnear:'ads',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert'};
 const NAV=()=>TABS.filter(([k])=>!PARENT[k]&&k!=='req');
 const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
-const SUBS={apps:[['apps:scr','화면 편집'],['apps:ver','버전']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
+const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['apps:ver','버전']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
 const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
 const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}</button>`).join('')}</div>`};
 function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
@@ -545,7 +559,7 @@ function changeView(){
 /* ── 셸 ── */
 function start(){
   if(me.must_change)return changeView();
-  app.innerHTML=`<div class="shell"><aside class="side"><div class="brand"><b>ミチクサ<i>韓国</i></b></div><nav id="nav" style="display:contents"></nav><button class="rqb" id="rqb" data-k="req"></button><div class="sp"></div>
+  app.innerHTML=`<div class="shell"><aside class="side"><div class="brand home" role="button" tabindex="0" title="첫 메뉴로" onclick="goHome()"><b>ミチクサ<i>韓国</i></b></div><nav id="nav" style="display:contents"></nav><button class="rqb" id="rqb" data-k="req"></button><div class="sp"></div>
   <button class="ustat" id="ustat" aria-label="앱 사용자 통계, 누르면 사용자 탭으로 가요"></button>
   <div class="me"><span class="mut">로그인 중</span><b>${esc(me.name||me.email)}</b><button id="out">로그아웃</button></div></aside><main class="main" id="main"></main></div>
   <nav class="mnav" id="mnav" aria-label="관리 메뉴"></nav>
@@ -569,7 +583,7 @@ function drawRq(){[$('rqb'),$('rqb2')].forEach(b=>{if(!b)return;b.classList.togg
   b.onclick=()=>{closeSheet();if(tab==='req')return scrollTo(0,0);tab='req';drawNav();show('req');scrollTo(0,0)}})}
 async function rqCount(){try{const R=await api('list',{table:'admin_requests'});rqNew=R.rows.filter(x=>x.status==='접수').length;drawRq()}catch{}}
 /* 폰 탭바: 현황·앱 관리·앱 분석 + 전체(지금 탭이 이 3개 밖이면 그 이름으로) */
-const MAIN4=['dash','apps','screens'];
+const MAIN4=['apps','ads','screens'];
 const IC_ALL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>';
 const SHORT={errors:'오류',req:'수정요청'};
 function drawMob(){
@@ -610,7 +624,7 @@ function labelTables(){
   });
   new MutationObserver(run).observe(main,{childList:true,subtree:true});run();
 }
-const mob=()=>`<div class="mobtop"><div class="brand"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
+const mob=()=>`<div class="mobtop"><div class="brand home" role="button" tabindex="0" title="첫 메뉴로" onclick="goHome()"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
 /* 제목: 하위 메뉴가 있는 묶음이면 위에 묶음 이름을 작게, 제목은 지금 보는 메뉴 이름 */
 const head=(t,s,k)=>{const g=k&&SUBS[top_(k)],c=g&&g.find(x=>x[0]===subKey(k));return `${mob()}<div class="top"><div>${c?`<div class="crumb">${t}</div>`:''}<h1>${c?c[1]:t}</h1>${s?`<p>${s}</p>`:''}</div></div>`};
 async function show(k){
@@ -618,7 +632,7 @@ async function show(k){
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();
   $('main').classList.toggle('wide',k==='apps');$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
-  try{await({dash,apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  try{await({dash,ads:adsPick,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k)+gbar(k)+html};
 
@@ -1126,6 +1140,65 @@ function stackSeg(obj,names){
   if(!parts.length)return '<p class="mut">아직 없어요</p>';
   return `<div class="seg" role="img">${parts.map(p=>`<i style="flex:${p.v};background:${p.c}" data-tip="${esc(p.n)} ${p.v}명 (${Math.round(p.v/tot*100)}%)"></i>`).join('')}</div>
   <div class="lg">${parts.map(p=>`<span style="--c:${p.c}">${esc(p.n)} <b class="num">${p.v}</b> <span class="mut" style="--c:transparent;margin:0">${Math.round(p.v/tot*100)}%</span></span>`).join('')}</div>`;
+}
+/* ── 앱광고 (민 2026-12-17): 에디터 픽 · AI 자동노출광고 · 주변검색광고 ──
+   지금은 보기 전용이에요. 장소 자료는 앱이 읽는 공개 장소 표(places)를 그대로 읽어요.
+   노출 · 클릭 · 일정 추가 숫자는 앱이 그 기록을 서버에 남기기 시작하면 채워요. */
+const SB='https://pmxvusgfgrkopwblrrpo.supabase.co',SBKEY='sb_publishable_yHiAgH0Dz11VHCUMk5klxw_mOwjpt7X';
+const CITY={daegu:'대구',seoul:'서울',busan:'부산',gyeongju:'경주',daejeon:'대전'};
+const KIND={eat:'식당',cafe:'카페',must:'관광',sight:'관광',shop:'쇼핑',night:'밤'};
+const ADS={city:'',st:'',q:'',sort:'pick',asc:false,range:'7'};
+function goHome(){closeSheet?.();tab='apps';drawNav();show('apps');scrollTo(0,0)}
+async function adsRows(){
+  if(ADS.rows)return ADS.rows;
+  const r=await fetch(`${SB}/rest/v1/places?select=id,region,kind,name,curators,editor_pick,rating:detail->content->rating&order=region`,{headers:{apikey:SBKEY,authorization:`Bearer ${SBKEY}`}});
+  if(!r.ok)throw new Error('장소 자료를 불러오지 못했어요');
+  const all=await r.json();
+  // 숙소 · 공항 · 체크아웃 같은 일정 칸은 광고 대상이 아니라 빼요
+  ADS.rows=all.filter(x=>KIND[x.kind]).map(x=>({id:x.id,city:x.region,kind:x.kind,name:x.name?.ko||x.name?.ja||x.id,ja:x.name?.ja||'',cur:x.curators||0,pick:!!x.editor_pick,star:x.rating?.score??null,stars:x.rating?.count??0}));
+  return ADS.rows;
+}
+async function adsPick(){
+  const rows=await adsRows();
+  const draw=()=>{
+    const q=ADS.q.trim().toLowerCase();
+    let L=rows.filter(x=>(!ADS.city||x.city===ADS.city)&&(!ADS.st||(ADS.st==='on'?x.pick:!x.pick))&&(!q||x.name.toLowerCase().includes(q)||x.ja.toLowerCase().includes(q)));
+    const key={pick:x=>x.pick?1:0,name:x=>x.name,city:x=>CITY[x.city]||x.city,kind:x=>KIND[x.kind],cur:x=>x.cur,star:x=>x.star??-1}[ADS.sort];
+    L=[...L].sort((a,b)=>{const A=key(a),B=key(b);const c=A<B?-1:A>B?1:0;return (ADS.asc?c:-c)||b.cur-a.cur});
+    const on=rows.filter(x=>x.pick),cities=[...new Set(rows.map(x=>x.city))];
+    const byCity=cities.map(c=>{const r=rows.filter(x=>x.city===c);return [c,r.length,r.filter(x=>x.pick).length,r.filter(x=>x.star!=null).length]});
+    const th=(k,l,n)=>`<th data-sort="${k}" class="${n?'n':''}" aria-sort="${ADS.sort===k?(ADS.asc?'ascending':'descending'):'none'}">${l}${ADS.sort===k?(ADS.asc?' ▲':' ▼'):''}</th>`;
+    const dash='<span class="mut">-</span>';
+    put('ads','에디터가 고른 장소를 광고처럼 한눈에 봐요',`
+    <div class="adbar"><div class="adseg" role="group" aria-label="기간">${[['1','오늘'],['7','최근 7일'],['30','최근 30일']].map(([k,l])=>`<button data-range="${k}" class="${ADS.range===k?'on':''}">${l}</button>`).join('')}</div></div>
+    <div class="band"><div class="kpi"><div class="n num">${on.length}</div><div class="l">노출 중인 에디터 픽</div><div class="d">전체 장소 ${rows.length}곳</div></div>
+      <div class="kpi"><div class="n num">-</div><div class="l">노출</div><div class="d">기록 준비 중</div></div>
+      <div class="kpi"><div class="n num">-</div><div class="l">클릭</div><div class="d">기록 준비 중</div></div>
+      <div class="kpi"><div class="n num">-</div><div class="l">일정에 넣음</div><div class="d">전환율 -</div></div></div>
+    <div class="pan"><h2>도시별 현황</h2><div class="tw"><table><thead><tr><th>도시</th><th class="n">장소</th><th class="n">에디터 픽</th><th class="n">별점 있는 곳</th></tr></thead><tbody>${byCity.map(([c,n,p,r])=>`<tr><td><b>${CITY[c]||esc(c)}</b></td><td class="n">${n}</td><td class="n">${p||dash}</td><td class="n">${r||dash}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="pan"><h2>에디터 픽 목록</h2>
+      <div class="adbar">
+        <select id="adCity" aria-label="도시"><option value="">모든 도시</option>${cities.map(c=>`<option value="${c}" ${ADS.city===c?'selected':''}>${CITY[c]||esc(c)}</option>`).join('')}</select>
+        <select id="adSt" aria-label="상태"><option value="">모든 상태</option><option value="on" ${ADS.st==='on'?'selected':''}>노출 중</option><option value="off" ${ADS.st==='off'?'selected':''}>후보</option></select>
+        <input id="adQ" type="search" placeholder="장소 이름으로 찾기" value="${esc(ADS.q)}" aria-label="장소 이름으로 찾기">
+        <span class="sp"></span><span class="mut">${L.length}곳</span>
+      </div>
+      ${L.length?`<div class="tw"><table class="adt"><thead><tr>${th('pick','상태')}${th('name','장소')}${th('city','도시')}${th('kind','종류')}${th('cur','현지인 추천',1)}${th('star','별점',1)}<th class="n">노출</th><th class="n">클릭</th><th class="n">일정 추가</th><th class="n">전환율</th></tr></thead><tbody>${L.map(x=>`<tr><td>${x.pick?'<span class="chip approved">노출 중</span>':'<span class="chip">후보</span>'}</td><td><b>${esc(x.name)}</b>${x.ja?`<br><small class="mut">${esc(x.ja)}</small>`:''}</td><td>${CITY[x.city]||esc(x.city)}</td><td>${KIND[x.kind]}</td><td class="n">${x.cur||dash}</td><td class="n">${x.star!=null?`★ ${x.star.toFixed(1)} <small class="mut">(${x.stars})</small>`:dash}</td><td class="n">${dash}</td><td class="n">${dash}</td><td class="n">${dash}</td><td class="n">${dash}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">조건에 맞는 장소가 없어요</div>'}
+      <p class="adnote">노출 · 클릭 · 일정 추가 숫자는 앱이 그 기록을 서버에 남기기 시작하면 채워져요. 에디터 픽 켜고 끄기도 그때 함께 붙여요.</p></div>`);
+    const m=$('main');
+    m.querySelector('#adCity').onchange=e=>{ADS.city=e.target.value;draw()};
+    m.querySelector('#adSt').onchange=e=>{ADS.st=e.target.value;draw()};
+    const qi=m.querySelector('#adQ');qi.oninput=e=>{ADS.q=e.target.value;clearTimeout(ADS.t);ADS.t=setTimeout(()=>{draw();const n=$('adQ');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
+    m.querySelectorAll('[data-sort]').forEach(h=>h.onclick=()=>{const k=h.dataset.sort;if(ADS.sort===k)ADS.asc=!ADS.asc;else{ADS.sort=k;ADS.asc=k==='name'||k==='city'||k==='kind'}draw()});
+    m.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{ADS.range=b.dataset.range;draw()});
+  };
+  draw();
+}
+function adsSoon(k){
+  const T={adsai:['AI 자동노출광고','AI가 일정을 채우거나 다음 장소를 추천할 때 광고 장소를 먼저 보여줘요.','광고 이름 · 장소 · 노출 도시 · 기간 · 노출 · 클릭 · 일정 추가 · 전환율'],
+           adsnear:['주변검색광고','내 주변 둘러보기 목록 맨 위에 광고 장소를 보여줘요.','광고 이름 · 장소 · 노출 반경 · 기간 · 노출 · 클릭 · 일정 추가 · 전환율']}[k];
+  put(k,T[1],`<div class="band"><div class="kpi"><div class="n num">0</div><div class="l">진행 중인 광고</div></div><div class="kpi"><div class="n num">-</div><div class="l">노출</div></div><div class="kpi"><div class="n num">-</div><div class="l">클릭</div></div><div class="kpi"><div class="n num">-</div><div class="l">일정에 넣음</div></div></div>
+  <div class="pan"><h2>${T[0]} 목록</h2><div class="empty">아직 광고가 없어요. 이 탭은 칸만 먼저 만들어 뒀어요.</div><p class="adnote">표에 들어갈 칸: ${T[2]}</p></div>`);
 }
 async function dash(){
   const [s,f,rt]=await Promise.all([api('stats'),api('forecast'),api('retention')]);
