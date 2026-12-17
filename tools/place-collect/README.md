@@ -70,7 +70,7 @@ node collect.mjs changes busan --since 20261210
 
 ## 파일
 
-- `config.mjs` 도시 코드 · 타입 · 태그 · 그림 목록
+- `config.mjs` 도시 코드 · 타입 · 태그 · 그림 목록 · 도시마다 먼저 받을 이름난 곳(FAMOUS)
 - `collect.mjs` 공공데이터 받기 (내 컴퓨터)
 - `match.mjs` 서버 장소와 맞추기 · 빈칸 목록
 - `check-fill.mjs` 채우기 파일 검사 (모르는 태그, 빠진 언어, 링크, 시간 · 금액 숫자 불일치)

@@ -12,7 +12,7 @@
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
-import { API_BASE, SERVICES, CITIES, TYPES, DEFAULT_TYPES, CAFE_WORDS, SAME_PLACE_M } from './config.mjs';
+import { API_BASE, SERVICES, CITIES, TYPES, DEFAULT_TYPES, CAFE_WORDS, SAME_PLACE_M, FAMOUS } from './config.mjs';
 import { argv, meters, plain, readJson, writeJson, today } from './lib.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -177,9 +177,35 @@ async function city(key) {
   // 세 언어 모두 있는 곳을 먼저 (큰 관광지일 가능성이 높아요)
   const langs = (g) => !!g.ja + !!g.en + !!g.ko;
   groups.sort((a, b) => (!!b.ja - !!a.ja) || (langs(b) - langs(a)) || (!!(b.ja ?? b.en ?? b.ko).firstimage - !!(a.ja ?? a.en ?? a.ko).firstimage));
-  // 종류마다 돌아가며 골라요 (관광지만 max 곳을 다 채우지 않게)
-  const byType = types.map((t) => groups.filter((g) => g.type.key === t.key));
-  const picked = [];
+  // 이름난 곳(config FAMOUS + 서버에 이미 있는 그 도시 장소)을 먼저 골라요
+  const norm = (x) => plain(String(x ?? '')).replace(/[\[(（【][^\])）】]*[\])）】]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  const snapNames = readJson(`${HERE}data/places.snapshot.json`, [])
+    .filter((p) => p.region === key)
+    .map((p) => p.name?.ko);
+  const wanted = [...new Set([...(FAMOUS[key] ?? []), ...snapNames].filter(Boolean).map(norm))];
+  const nameHit = (g) => {
+    const titles = ['ko', 'en', 'ja'].map((l) => g[l]?.title).filter(Boolean);
+    // 일본어 · 영어 이름 괄호 안에 한국어가 있으면 그것도 봐요
+    for (const t of [...titles]) for (const m of String(t).matchAll(/[(（]([^)）]*[가-힣][^)）]*)[)）]/g)) titles.push(m[1]);
+    const ns = titles.map(norm);
+    return wanted.find((w) => ns.some((n) => n === w || (w.length >= 4 && n.startsWith(w + ' '))));
+  };
+  const found = new Set();
+  const famous = [];
+  for (const g of groups) {
+    const w = nameHit(g);
+    if (w && !found.has(w)) {
+      found.add(w);
+      famous.push(g);
+    }
+  }
+  console.log(`이름난 곳 ${famous.length}곳 찾음 (목록 ${wanted.length}개 중)`);
+  if (wanted.length - found.size) console.log(`못 찾은 이름: ${wanted.filter((w) => !found.has(w)).join(', ')}`);
+
+  // 남은 자리는 종류마다 돌아가며 골라요 (관광지만 max 곳을 다 채우지 않게)
+  const rest = groups.filter((g) => !famous.includes(g));
+  const byType = types.map((t) => rest.filter((g) => g.type.key === t.key));
+  const picked = famous.slice(0, max);
   for (let i = 0; picked.length < max && byType.some((b) => i < b.length); i++)
     for (const b of byType) if (i < b.length && picked.length < max) picked.push(b[i]);
   console.log(`같은 곳 묶음 ${groups.length}개 중 ${picked.length}곳 상세 받기 (일본어판 ${groups.filter((g) => g.ja).length}곳)`);
@@ -211,7 +237,7 @@ async function city(key) {
     });
   }
   const out = `${HERE}out/${key}/kto.json`;
-  writeJson(out, { city: key, fetched: today(), services: SERVICES, places });
+  writeJson(out, { city: key, fetched: today(), services: SERVICES, famous: { found: [...found], missing: wanted.filter((w) => !found.has(w)) }, places });
   console.log(`저장: out/${key}/kto.json (${places.length}곳)`);
 }
 
