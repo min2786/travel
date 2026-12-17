@@ -15,7 +15,6 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
-  LayoutAnimation,
   Dimensions,
   Image,
   PanResponder,
@@ -455,42 +454,9 @@ export function TripScreen() {
   };
   const pendingScroll = useRef<string | null>(null);
   const lastY = useRef(0);
-  const stayPanelHeight = useRef<number | null>(null);
-  const stayScrollAdjustment = useRef(new Animated.Value(0)).current;
-  const stayScrollBase = useRef(0);
-  useEffect(() => {
-    const listener = stayScrollAdjustment.addListener(({ value }) => {
-      const y = Math.max(0, stayScrollBase.current + value);
-      lastY.current = y;
-      scroll.current?.scrollTo({ y, animated: false });
-    });
-    return () => stayScrollAdjustment.removeListener(listener);
-  }, [stayScrollAdjustment]);
   const suppressAutoFoldUntil = useRef(0);
-  const onStayPanelLayout = useCallback((e: LayoutChangeEvent) => {
-    const height = e.nativeEvent.layout.height;
-    const previous = stayPanelHeight.current;
-    stayPanelHeight.current = height;
-    if (previous === null || Math.abs(height - previous) < 1 || lastY.current <= 0) return;
-
-    // The panel is above the ScrollView. Its height animation moves the viewport's top edge,
-    // so compensate the content offset to keep the visible itinerary anchored.
-    const delta = height - previous;
-    stayScrollAdjustment.stopAnimation();
-    stayScrollBase.current = lastY.current;
-    stayScrollAdjustment.setValue(0);
-    // LayoutAnimation changes the panel over 520ms; smoothly follow it so list items
-    // stay at the same screen position instead of applying the full offset at once.
-    suppressAutoFoldUntil.current = Date.now() + 950;
-    Animated.timing(stayScrollAdjustment, {
-      toValue: delta,
-      duration: 520,
-      easing: Easing.out(Easing.ease),
-      useNativeDriver: false,
-    }).start();
-  }, [stayScrollAdjustment]);
   const beginStayPanelTransition = useCallback(() => {
-    // The outgoing text animation runs before the panel's layout transition starts.
+    // Ignore the panel's own animated layout changes so they don't trigger auto-fold again.
     suppressAutoFoldUntil.current = Date.now() + 1400;
   }, []);
   const onListScroll = useCallback(
@@ -516,9 +482,6 @@ export function TripScreen() {
   // 도착해서 머문 시간 상자가 나오면 지금 카드를 상자 바로 아래로 (민 2026-12-15 스크린샷)
   const stayShown = live && trip.here && !trip.finished && !trip.askPending;
   const curCardId = trip.cur?.id;
-  useEffect(() => {
-    if (!stayShown) stayPanelHeight.current = null;
-  }, [stayShown]);
   useEffect(() => {
     if (!stayShown || !curCardId) return;
     const id = setTimeout(() => scrollTo(`card-${curCardId}`, CARD_GAP_HERE), 450);
@@ -1272,7 +1235,6 @@ export function TripScreen() {
             trip={trip}
             collapsed={nowFolded || autoFold}
             onToggle={toggleNow}
-            onLayout={onStayPanelLayout}
             onTransitionStart={beginStayPanelTransition}
           />
         ) : null}
@@ -1393,27 +1355,14 @@ export function TripScreen() {
             testID="main"
             onPress={onMain}
             style={({ pressed }) => [
-              styles.primaryStackBtn,
+              styles.btn,
               mainDisabled ? [styles.btnOff, { boxShadow: '0 5px 0 #9aa1a9' }] : depthStyle(CORAL_DEPTH)(pressed),
             ]}
             disabled={mainDisabled}
           >
-            <View style={styles.stackMark} accessibilityElementsHidden>
-              <View style={styles.stackCardBack} />
-              <View style={styles.stackCardMid} />
-              <View style={styles.stackCardFront}>
-                <View style={styles.stackCardDot} />
-                <View style={styles.stackCardLine} />
-                <View style={[styles.stackCardLine, { width: 11, opacity: 0.65 }]} />
-              </View>
-            </View>
-            <View style={styles.primaryStackCopy}>
-              <Text style={styles.primaryStackEyebrow}>{tx('旅の一段を重ねる', '여행의 한 칸을 쌓아요')}</Text>
-              <Text style={styles.btnText} numberOfLines={1} adjustsFontSizeToFit>
-                {mainLabel}
-              </Text>
-            </View>
-            <Ionicons name="arrow-forward" size={20} color="#fff" />
+            <Text style={styles.btnText} numberOfLines={1} adjustsFontSizeToFit>
+              {mainLabel}
+            </Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -2356,13 +2305,11 @@ function NowPanel({
   trip,
   collapsed,
   onToggle,
-  onLayout,
   onTransitionStart,
 }: {
   trip: ReturnType<typeof useTrip>;
   collapsed: boolean;
   onToggle: () => void;
-  onLayout: (e: LayoutChangeEvent) => void;
   onTransitionStart: () => void;
 }) {
   const { t, pick, lang } = useI18n();
@@ -2373,6 +2320,31 @@ function NowPanel({
   // 진행 막대는 200ms 뒤 700ms 동안 scaleX 0→1. 움직이는 동안 탭 무시, 동작 줄이기 설정 존중.
   const out = useRef(new Animated.Value(0)).current;
   const inn = useRef(new Animated.Value(1)).current;
+  const panelHeight = useRef(new Animated.Value(0)).current;
+  const panelMode = useRef<boolean | null>(null);
+  const [panelMeasured, setPanelMeasured] = useState(false);
+  const onPanelContentLayout = (e: LayoutChangeEvent, folded: boolean) => {
+    const height = e.nativeEvent.layout.height;
+    if (height <= 0) return;
+    if (!panelMeasured) {
+      panelHeight.setValue(height);
+      panelMode.current = folded;
+      setPanelMeasured(true);
+      return;
+    }
+    if (panelMode.current === folded) {
+      panelHeight.setValue(height);
+      return;
+    }
+    panelMode.current = folded;
+    panelHeight.stopAnimation();
+    Animated.timing(panelHeight, {
+      toValue: height,
+      duration: reduce.current ? 0 : 520,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  };
   // 도착 때 등장 (민 2026-12-15): 박스가 아래로 750ms 펼쳐지고, 그림은 위에서 -35%·1.15배·0에서 900ms,
   // 줄은 -16px 위에서 500ms (180/260/340/420ms), 막대는 450ms 뒤 700ms.
   const drop = useRef(new Animated.Value(0)).current;
@@ -2427,7 +2399,6 @@ function NowPanel({
       return;
     }
     Animated.timing(out, { toValue: 1, duration: OUT_MS, easing: Easing.linear, useNativeDriver: true }).start(() => {
-      LayoutAnimation.configureNext(LayoutAnimation.create(520, 'easeOut', 'scaleY'));
       onToggle();
     });
   };
@@ -2586,13 +2557,13 @@ function NowPanel({
   const units = durParts(trip.stayed, lang);
   if (collapsed && !peek) {
     return (
-      <Animated.View style={dropStyle} onLayout={onLayout}>
+      <Animated.View style={[dropStyle, panelMeasured && { height: panelHeight }]}>
         <Pressable
+          onLayout={(e) => { setBoxW(e.nativeEvent.layout.width); onPanelContentLayout(e, true); }}
           onPress={animToggle}
           accessibilityRole="button"
           style={styles.artMini}
           testID="now-expand"
-          onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}
         >
           <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
           <LinearGradient
@@ -2629,8 +2600,8 @@ function NowPanel({
     );
   }
   return (
-    <Animated.View style={dropStyle} onLayout={onLayout}>
-      <View style={styles.art} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
+    <Animated.View style={[dropStyle, panelMeasured && { height: panelHeight }]}>
+      <View style={styles.art} onLayout={(e) => { setBoxW(e.nativeEvent.layout.width); onPanelContentLayout(e, false); }}>
         {/* 머문 시간 박스 일러스트 배경 (민 2026-12-15): 장소 종류별 그림, 오른쪽 기준 cover + 왼쪽 크림 워시 */}
         <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
         <LinearGradient
@@ -3256,36 +3227,15 @@ const styles = StyleSheet.create({
     color: colors.navy,
     fontVariant: ['tabular-nums'],
   },
-  primaryStackBtn: {
+  btn: {
     flex: 1,
-    minHeight: 62,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 13,
-    borderRadius: 21,
+    paddingVertical: 16,
+    paddingHorizontal: 10,
+    borderRadius: 28,
     backgroundColor: colors.coral,
+    alignItems: 'center',
     marginBottom: 5,
   },
-  stackMark: { width: 40, height: 40, position: 'relative' },
-  stackCardBack: {
-    position: 'absolute', left: 8, top: 3, width: 27, height: 29, borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.4)', transform: [{ rotate: '12deg' }],
-  },
-  stackCardMid: {
-    position: 'absolute', left: 4, top: 7, width: 29, height: 30, borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.68)', transform: [{ rotate: '-7deg' }],
-  },
-  stackCardFront: {
-    position: 'absolute', left: 3, top: 10, width: 29, height: 30, borderRadius: 8,
-    backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', gap: 3,
-    transform: [{ rotate: '-1deg' }],
-  },
-  stackCardDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.coral },
-  stackCardLine: { width: 17, height: 2.5, borderRadius: 2, backgroundColor: '#e8b0a3' },
-  primaryStackCopy: { flex: 1, minWidth: 0, gap: 1 },
-  primaryStackEyebrow: { fontSize: 10.5, fontWeight: '800', color: 'rgba(255,255,255,0.85)' },
   btnOff: { backgroundColor: '#b9c0c8' },
   btnText: { fontSize: 16, fontWeight: '900', color: '#fff' },
 });
