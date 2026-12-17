@@ -250,6 +250,12 @@ interface OB {
   fx: SetupFixed[];
 }
 
+/** 달력(2026년 12월 샘플)에서 오늘 날짜. 다른 달이면 15일 */
+const TODAY_D = (() => {
+  const n = new Date();
+  return n.getFullYear() === 2026 && n.getMonth() === 11 ? n.getDate() : 15;
+})();
+
 /** 비행기표 공항 → 도시 (첫날·마지막 날 도시를 비어 있으면 채워요) */
 const AP_CITY: Record<string, string> = { TAE: 'daegu', PUS: 'busan', ICN: 'seoul', GMP: 'seoul' };
 /** 입국·출국 도시 → 기본 국제선 공항 (직접 넣기에서 미리 골라 둬요 · 민 2026-12-17) */
@@ -736,7 +742,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   const [step, setStep] = useState(1);
   const [toast, setToast] = useState('');
   const [sel, setSel] = useState<string[]>([]);
-  const [ob, setOb] = useState<OB>({ d0: 21, d1: 22, pick: 1, days: [], hotels: [], fx: [] });
+  // 여행 날짜는 처음엔 오늘 하루만 골라 둬요 (민 2026-12-17). 달력은 아직 2026년 12월 샘플이에요
+  const [ob, setOb] = useState<OB>(() => ({ d0: TODAY_D, d1: TODAY_D, pick: 0, days: [], hotels: [], fx: [] }));
   /** 2단계: 0 달력 · 1 날짜마다 도시 (화면이 위로 올라가요) */
   const [dp, setDp] = useState<0 | 1>(0);
   /** 2단계 안에서 다음을 누르면 화면이 위로 슈르륵 올라가고 아래 내용이 올라와요 (민 2026-12-17) */
@@ -1119,7 +1126,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       const st = d === ob.d0;
       const en = d === ob.d1;
       const ed = st || en;
-      const past = d < 15;
+      const past = d < TODAY_D;
       days.push(
         <Pressable
           key={d}
@@ -1888,13 +1895,18 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         out.push({
           t: st,
           noTime: true,
-          title: tx(`${pre}空き時間 約${h}時間`, `${pre}빈 시간 약 ${h}시간`, `${pre}${pre ? 'f' : 'F'}ree time · about ${h} h`),
+          // 빈 시간 칸 (민 2026-12-17): 제목이 곧 안내라서 아래 '맡겨 두세요' 줄은 빼요
+          title: tx(
+            `${pre}この${h}時間の予定、私たちにおまかせください`,
+            `${pre}이 ${h}시간의 일정, 저희에게 맡겨 두세요`,
+            `${pre}${pre ? 'l' : 'L'}eave these ${h} hour${h > 1 ? 's' : ''} to us`,
+          ),
           sub:
             st >= hm('17:00')
               ? tx('夕食・夜景', '저녁·야경', 'Dinner · night views')
               : pre
                 ? tx(`${cityNm(city)}の場所で埋めます`, `${cityNm(city)} 장소로 채워요`, `We'll fill it with places in ${cityNm(city)}`)
-                : tx('この予定は私たちにおまかせ', '이 일정 저희에게 맡겨 두세요', 'Leave this time to us'),
+                : undefined,
           ic: 'sparkles-outline',
           kind: 'free',
           dur: g,

@@ -319,7 +319,12 @@ export function SettingsScreen({
         <SupportScreen loggedIn={!!user} onBack={() => setSub(null)} onLogin={onLogin} onSeen={setNewAns} />
       ) : null}
 
-      {sub === 'lang' ? <LangSheet onClose={() => setSub(null)} onNote={onNote} /> : null}
+      {/* 설정 화면(zIndex 92) 위로 올려야 언어 시트가 보여요. 전에는 화면 뒤에 열려서 눌러도 반응이 없어 보였어요 (민 2026-12-17) */}
+      {sub === 'lang' ? (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 95 }]}>
+          <LangSheet onClose={() => setSub(null)} onNote={onNote} />
+        </View>
+      ) : null}
 
       {sub === 'loc' ? (
         <Page title={tx('位置情報', '위치 정보')} onBack={() => setSub(null)}>

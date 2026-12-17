@@ -34,7 +34,8 @@ export interface Taste {
 export const defaultTaste = (): Taste => ({
   who: null,
   expect: null,
-  likes: ['food', 'cafe'],
+  // 좋아하는 것은 처음엔 아무것도 안 골라 둬요 (민 2026-12-17)
+  likes: [],
   pace: 1,
   avoid: [],
   budget: 1,

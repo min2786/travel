@@ -139,10 +139,11 @@ const MOVE: [Move, string, string, string, string, React.ComponentProps<typeof I
   ['walk', '歩き', '近ければ歩く', '걸어서', '가까우면 걸어요', 'walk-outline'],
 ];
 
-const BUDGET: [string, string, string][] = [
-  ['節約派', '아끼면서', '₩'],
-  ['ふつう', '보통', '₩₩'],
-  ['使うときは使う', '여기선 써요', '₩₩₩'],
+// 원화 표시는 빼요 (민 2026-12-17)
+const BUDGET: [string, string][] = [
+  ['節約派', '아끼면서'],
+  ['ふつう', '보통'],
+  ['使うときは使う', '여기선 써요'],
 ];
 
 function Card({
@@ -293,12 +294,11 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
         })}
       </View>
     </Card>,
-    <Card key="bd" icon={<Wallet />} title={tx('予算のイメージ', '예산 느낌')}>
+    <Card key="bd" icon={<Wallet />} title={tx('予算', '예산', 'Budget')}>
       <View style={s.seg}>
-        {BUDGET.map(([j, ko, w], i) => (
+        {BUDGET.map(([j, ko], i) => (
           <Pressable key={i} style={[s.segB, t.budget === i && s.on]} onPress={() => up({ budget: i })}>
             <Text style={s.segT}>{tx(j, ko)}</Text>
-            <Text style={[s.segS, t.budget === i && { color: '#e5533d' }]}>{w}</Text>
           </Pressable>
         ))}
       </View>
