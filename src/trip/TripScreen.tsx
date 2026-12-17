@@ -2333,7 +2333,6 @@ function NowPanel({
       return;
     }
     if (panelMode.current === folded) {
-      panelHeight.setValue(height);
       return;
     }
     panelMode.current = folded;
