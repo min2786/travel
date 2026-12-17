@@ -374,11 +374,20 @@ export function StopCard({
   }, [popped, pop, shake]);
   // 방금 추가: 코랄 테두리가 퍼졌다 사라짐
   const fl = useRef(new Animated.Value(flash ? 0 : 1)).current;
+  const enter = useRef(new Animated.Value(flash ? 0 : 1)).current;
   useEffect(() => {
     if (!flash) return;
     fl.setValue(0);
     Animated.timing(fl, { toValue: 1, duration: 1600, useNativeDriver: true }).start();
-  }, [flash, fl]);
+    enter.setValue(0);
+    Animated.spring(enter, {
+      toValue: 1,
+      stiffness: 210,
+      damping: 13,
+      mass: 0.72,
+      useNativeDriver: true,
+    }).start();
+  }, [flash, fl, enter]);
   const rot = ((pick(content.name).length * 37) % 24) - 12;
 
   return (
@@ -391,9 +400,16 @@ export function StopCard({
           mine && !current && styles.cardMine,
           flash && styles.cardFlash,
           {
+            opacity: enter.interpolate({ inputRange: [0, 1], outputRange: [0.65, 1] }),
             transform: [
               { translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-3, 3] }) },
-              { scale: fl.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0.96, 1.01, 1] }) },
+              { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) },
+              {
+                scale: Animated.multiply(
+                  fl.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0.96, 1.01, 1] }),
+                  enter.interpolate({ inputRange: [0, 0.72, 1], outputRange: [0.86, 1.035, 1] }),
+                ),
+              },
             ],
           },
         ]}
@@ -607,7 +623,7 @@ const styles = StyleSheet.create({
     right: 8,
     top: 4,
   },
-  cardFlash: { borderColor: colors.coral },
+  cardFlash: { borderColor: colors.coral, backgroundColor: '#fff9f6' },
   flashTag: { fontSize: 10, fontWeight: '900', color: '#fff', backgroundColor: colors.coral },
   movingPill: { backgroundColor: '#fdf1d6' },
   branchWrap: { paddingLeft: 22 },

@@ -85,12 +85,29 @@ export function EditSheet({
   onPrivacy: () => void;
   onClose: () => void;
 }) {
-  const { tx } = useI18n();
   return (
     <Sheet
       onClose={onClose}
       head={<SheetHead icon="create-outline" title={name} sub={time} onClose={onClose} />}
     >
+      <EditActions locked={locked} rested={rested} onRemove={onRemove} onRest={onRest} onSwap={onSwap} onPrivacy={onPrivacy} />
+    </Sheet>
+  );
+}
+
+type EditActionsProps = {
+  locked: boolean;
+  rested: boolean;
+  onRemove: () => void;
+  onRest: () => void;
+  onSwap: () => void;
+  onPrivacy: () => void;
+};
+
+function EditActions({ locked, rested, onRemove, onRest, onSwap, onPrivacy }: EditActionsProps) {
+  const { tx } = useI18n();
+  return (
+    <>
       <Row
         icon="trash-outline"
         tone="danger"
@@ -116,19 +133,15 @@ export function EditSheet({
         off={locked}
         testID="ed-swap"
       />
-      {locked ? (
-        <Text style={s.lockNote}>
-          {tx(
-            '空港・宿・時間が決まった予定、もう行った予定はそのままにします。',
-            '공항 · 숙소 · 시간이 정해진 일정과 이미 다녀온 일정은 그대로 둬요.',
-            'Airport, hotel, fixed-time and finished stops stay as they are.',
-          )}
-        </Text>
-      ) : (
-        <Text style={s.lockNote}>
-          {tx('右の ⠿ を押したまま動かすと順番を変えられます。', '오른쪽 ⠿ 을 누른 채로 움직이면 순서를 바꿀 수 있어요.', 'Hold ⠿ on the right and drag to change the order.')}
-        </Text>
-      )}
+      <Text style={s.lockNote}>
+        {locked
+          ? tx(
+              '空港・宿・時間が決まった予定、もう行った予定はそのままにします。',
+              '공항 · 숙소 · 시간이 정해진 일정과 이미 다녀온 일정은 그대로 둬요.',
+              'Airport, hotel, fixed-time and finished stops stay as they are.',
+            )
+          : tx('右の ⠿ を押したまま動かすと順番を変えられます。', '오른쪽 ⠿ 을 누른 채로 움직이면 순서를 바꿀 수 있어요.', 'Hold ⠿ on the right and drag to change the order.')}
+      </Text>
       <View style={s.sep} />
       <Row
         icon="person-outline"
@@ -137,9 +150,49 @@ export function EditSheet({
         onPress={onPrivacy}
         testID="ed-pv"
       />
-    </Sheet>
+    </>
   );
 }
+
+/** 길게 누른 일정 바로 아래에 펼쳐지는 설정 패널 */
+export function InlineEditPanel({
+  name,
+  time,
+  locked,
+  rested,
+  onRemove,
+  onRest,
+  onSwap,
+  onPrivacy,
+  onClose,
+}: EditSheetProps) {
+  const { tx } = useI18n();
+  return (
+    <View style={s.inlineEdit} testID="inline-edit">
+      <View style={s.inlineHead}>
+        <View style={s.inlineIcon}>
+          <Ionicons name="options-outline" size={17} color={colors.coralDark} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={s.inlineTitle}>{tx('予定の設定', '일정 설정', 'Stop options')}</Text>
+          <Text style={s.inlineSub} numberOfLines={1}>{name} · {time}</Text>
+        </View>
+        <Pressable onPress={onClose} hitSlop={8} style={s.inlineClose} accessibilityLabel={tx('閉じる', '닫기', 'Close')}>
+          <Ionicons name="chevron-up" size={17} color={colors.navy} />
+        </Pressable>
+      </View>
+      <View style={s.inlineRows}>
+        <EditActions locked={locked} rested={rested} onRemove={onRemove} onRest={onRest} onSwap={onSwap} onPrivacy={onPrivacy} />
+      </View>
+    </View>
+  );
+}
+
+type EditSheetProps = EditActionsProps & {
+  name: string;
+  time: string;
+  onClose: () => void;
+};
 
 /** 규칙으로 고른 추천 3곳 (AI 연결 전): 취향 순서, 지금 일정에 없는 곳 */
 /**
@@ -596,4 +649,24 @@ const s = StyleSheet.create({
   },
   toastT: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '700' },
   toastU: { color: '#ffb59f', fontSize: 14, fontWeight: '900' },
+  inlineEdit: {
+    marginTop: 8,
+    marginBottom: 10,
+    padding: 12,
+    borderRadius: 18,
+    backgroundColor: '#fffaf7',
+    borderWidth: 1,
+    borderColor: '#f2ddd5',
+    shadowColor: '#493126',
+    shadowOpacity: 0.09,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 3,
+  },
+  inlineHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 2, paddingBottom: 8 },
+  inlineIcon: { width: 32, height: 32, borderRadius: 11, backgroundColor: '#ffebe4', alignItems: 'center', justifyContent: 'center' },
+  inlineTitle: { fontSize: 13.5, fontWeight: '900', color: colors.navy },
+  inlineSub: { fontSize: 11.5, color: colors.sub, marginTop: 2 },
+  inlineClose: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#f1f3f5', alignItems: 'center', justifyContent: 'center' },
+  inlineRows: { paddingHorizontal: 2, borderTopWidth: 1, borderTopColor: '#f1e8e3', paddingTop: 4 },
 });

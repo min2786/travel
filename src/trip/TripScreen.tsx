@@ -94,7 +94,7 @@ import {
   type ShareRow,
 } from './Sheets';
 import { useTrip } from './useTrip';
-import { DragGrip, DropSlot, EditSheet, GapCard, MoveDialog, SwapSheet, UndoToast, usePicks } from './EditUI';
+import { DragGrip, DropSlot, GapCard, InlineEditPanel, MoveDialog, SwapSheet, UndoToast, usePicks } from './EditUI';
 import type { MoveCheck } from './edits';
 import { adoptTaste, getTaste, useTaste, type Taste } from './tasteStore';
 import { NoticePanel } from './Notices';
@@ -157,7 +157,6 @@ type EditTarget = { mode: 'fill' | 'swap'; d: number; id: string };
 type SheetState =
   | { type: 'near'; target?: EditTarget }
   | { type: 'search'; target?: EditTarget }
-  | { type: 'edit'; d: number; id: string }
   | { type: 'swap'; d: number; id: string }
   | { type: 'leg'; id: string }
   | { type: 'share'; view?: 'share' | 'pdf' | 'recv' }
@@ -229,6 +228,7 @@ export function TripScreen() {
   const [me, setMe] = useState<MyProfile | null>(null);
   const [viewDay, setViewDay] = useState<number | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
+  const [editingStack, setEditingStack] = useState<{ d: number; id: string } | null>(null);
   const [login, setLogin] = useState<string | null>(null);
   // 첫 실행: 로그인(또는 둘러보기) → 1단계 여행 지역 고르기 (민 2026-12-15)
   const [region, setRegion] = useState(false);
@@ -413,7 +413,7 @@ export function TripScreen() {
 
   const shownDay = viewDay ?? trip.d;
   const live = shownDay === trip.d;
-  const busy = !!sheet || login !== null || region || trip.passport || mapOpen || settings;
+  const busy = !!sheet || editingStack !== null || login !== null || region || trip.passport || mapOpen || settings;
   // 대구 맛 도감: 일정 순서대로, 마친 음식점은 먹었어요
   const food = useMemo(
     () =>
@@ -456,6 +456,16 @@ export function TripScreen() {
   const pendingScroll = useRef<string | null>(null);
   const lastY = useRef(0);
   const stayPanelHeight = useRef<number | null>(null);
+  const stayScrollAdjustment = useRef(new Animated.Value(0)).current;
+  const stayScrollBase = useRef(0);
+  useEffect(() => {
+    const listener = stayScrollAdjustment.addListener(({ value }) => {
+      const y = Math.max(0, stayScrollBase.current + value);
+      lastY.current = y;
+      scroll.current?.scrollTo({ y, animated: false });
+    });
+    return () => stayScrollAdjustment.removeListener(listener);
+  }, [stayScrollAdjustment]);
   const suppressAutoFoldUntil = useRef(0);
   const onStayPanelLayout = useCallback((e: LayoutChangeEvent) => {
     const height = e.nativeEvent.layout.height;
@@ -465,10 +475,23 @@ export function TripScreen() {
 
     // The panel is above the ScrollView. Its height animation moves the viewport's top edge,
     // so compensate the content offset to keep the visible itinerary anchored.
-    const nextY = Math.max(0, lastY.current + height - previous);
-    suppressAutoFoldUntil.current = Date.now() + 120;
-    lastY.current = nextY;
-    scroll.current?.scrollTo({ y: nextY, animated: false });
+    const delta = height - previous;
+    stayScrollAdjustment.stopAnimation();
+    stayScrollBase.current = lastY.current;
+    stayScrollAdjustment.setValue(0);
+    // LayoutAnimation changes the panel over 520ms; smoothly follow it so list items
+    // stay at the same screen position instead of applying the full offset at once.
+    suppressAutoFoldUntil.current = Date.now() + 950;
+    Animated.timing(stayScrollAdjustment, {
+      toValue: delta,
+      duration: 520,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: false,
+    }).start();
+  }, [stayScrollAdjustment]);
+  const beginStayPanelTransition = useCallback(() => {
+    // The outgoing text animation runs before the panel's layout transition starts.
+    suppressAutoFoldUntil.current = Date.now() + 1400;
   }, []);
   const onListScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -797,6 +820,8 @@ export function TripScreen() {
     const st = k >= 0 ? statusOf(d, k) : 'done';
     return trip.isLockedAt(d, id) || st === 'done' || (st === 'current' && trip.here) || trip.finished;
   };
+  const toggleInlineEdit = (d: number, id: string) =>
+    setEditingStack((open) => (open?.d === d && open.id === id ? null : { d, id }));
   const fillGap = (p: NearPlace) => {
     if (!gap) return;
     const after = gap.after ?? trip.timelines[gap.d]?.stops[0]?.stop.id;
@@ -898,8 +923,6 @@ export function TripScreen() {
           ) : null}
           <Pressable
             onLayout={at(`card-${id}`)}
-            onLongPress={() => setSheet({ type: 'edit', d, id })}
-            delayLongPress={550}
             style={({ pressed }) => [
               { marginBottom: 0 },
               pressed && !isDragged && { transform: [{ scale: 0.99 }] },
@@ -938,7 +961,7 @@ export function TripScreen() {
                   </>
                 }
                 below={below}
-                onLong={() => setSheet({ type: 'edit', d, id })}
+                onLong={() => toggleInlineEdit(d, id)}
                 grip={
                   movable ? (
                     <DragGrip onStart={() => startDrag(d, id)} onMove={moveDrag} onEnd={endDrag} />
@@ -964,6 +987,38 @@ export function TripScreen() {
               />
             )}
           </Pressable>
+          {editingStack?.d === d && editingStack.id === id ? (
+            <InlineEditPanel
+              name={pick(c.name)}
+              time={`${dates[d]} · ${fmt(item.start)}`}
+              locked={editLocked(d, id)}
+              rested={id.startsWith('rest-')}
+              onClose={() => setEditingStack(null)}
+              onRemove={() => {
+                const k = items.findIndex((x) => x.stop.id === id);
+                const prevId = k > 0 ? items[k - 1].stop.id : null;
+                if (!trip.removeAt(d, id)) return;
+                setEditingStack(null);
+                setGap({ d, after: prevId, name: pick(c.name), id });
+                if (prevId) pendingScroll.current = `card-${prevId}`;
+                showUndo(`「${c.name.ja}」を外しました`, `'${c.name.ko}' 일정을 뺐어요`, `Removed ${pick(c.name)}`);
+              }}
+              onRest={() => {
+                if (!trip.restAt(d, id)) return;
+                setEditingStack(null);
+                pendingScroll.current = `card-rest-${id}`;
+                showUndo('この時間は宿でひと休みにしました', `'${pick(c.name)}' 대신 숙소에서 쉬기로 바꿨어요`, `Resting at the hotel instead of ${pick(c.name)}`);
+              }}
+              onSwap={() => {
+                setEditingStack(null);
+                setSheet({ type: 'swap', d, id });
+              }}
+              onPrivacy={() => {
+                setEditingStack(null);
+                setSheet({ type: 'pv', id });
+              }}
+            />
+          ) : null}
           {ctx && !asFr ? (
             <View onLayout={at('ai')}>
               <AlertBox ctx={ctx} />
@@ -1213,7 +1268,13 @@ export function TripScreen() {
           />
         ) : null}
         {live && trip.here && !trip.finished && !trip.askPending ? (
-          <NowPanel trip={trip} collapsed={nowFolded || autoFold} onToggle={toggleNow} onLayout={onStayPanelLayout} />
+          <NowPanel
+            trip={trip}
+            collapsed={nowFolded || autoFold}
+            onToggle={toggleNow}
+            onLayout={onStayPanelLayout}
+            onTransitionStart={beginStayPanelTransition}
+          />
         ) : null}
         {live && trip.finished ? (
           <View style={styles.now}>
@@ -1332,14 +1393,27 @@ export function TripScreen() {
             testID="main"
             onPress={onMain}
             style={({ pressed }) => [
-              styles.btn,
+              styles.primaryStackBtn,
               mainDisabled ? [styles.btnOff, { boxShadow: '0 5px 0 #9aa1a9' }] : depthStyle(CORAL_DEPTH)(pressed),
             ]}
             disabled={mainDisabled}
           >
-            <Text style={styles.btnText} numberOfLines={1} adjustsFontSizeToFit>
-              {mainLabel}
-            </Text>
+            <View style={styles.stackMark} accessibilityElementsHidden>
+              <View style={styles.stackCardBack} />
+              <View style={styles.stackCardMid} />
+              <View style={styles.stackCardFront}>
+                <View style={styles.stackCardDot} />
+                <View style={styles.stackCardLine} />
+                <View style={[styles.stackCardLine, { width: 11, opacity: 0.65 }]} />
+              </View>
+            </View>
+            <View style={styles.primaryStackCopy}>
+              <Text style={styles.primaryStackEyebrow}>{tx('旅の一段を重ねる', '여행의 한 칸을 쌓아요')}</Text>
+              <Text style={styles.btnText} numberOfLines={1} adjustsFontSizeToFit>
+                {mainLabel}
+              </Text>
+            </View>
+            <Ionicons name="arrow-forward" size={20} color="#fff" />
           </Pressable>
         </View>
       </SafeAreaView>
@@ -1379,17 +1453,26 @@ export function TripScreen() {
       ) : null}
       {menu === 'br' ? (
         <SafeAreaView edges={['top']} style={styles.menuWrap} pointerEvents="box-none">
-          <View style={styles.menu}>
+          <View style={[styles.menu, styles.quickMenu]}>
+            <View style={styles.quickHead}>
+              <View style={styles.quickBadge}>
+                <Image source={require('../../assets/ai-icon.png')} style={{ width: 25, height: 25 }} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.quickTitle}>{tx('旅をお手伝い', '여행 도우미')}</Text>
+                <Text style={styles.quickSub}>{tx('今の旅程から選べます', '지금 일정에 맞춰 찾아볼게요')}</Text>
+              </View>
+            </View>
             {(
               [
-                ['ai', 'sparkles-outline', tx('AIおすすめ', 'AI 추천'), tx('いまの状況に合わせて', '지금 상황에 맞춰')],
-                ['near', 'locate-outline', tx('周辺', '내 주변'), tx('いま営業中の所', '지금 영업 중인 곳')],
-                ['search', 'search-outline', tx('直接さがす', '직접 찾기'), tx('名前・ジャンルで', '이름·종류로')],
+                ['ai', 'sparkles-outline', tx('AIおすすめ', 'AI 추천'), tx('いまの状況に合わせて', '현재 일정과 취향에 맞춰'), '#fff0e9', colors.coralDark],
+                ['near', 'locate-outline', tx('周辺から探す', '주변에서 찾기'), tx('今いる場所の近く', '지금 위치 가까운 곳'), '#eaf4f3', '#237b73'],
+                ['search', 'search-outline', tx('名前で探す', '이름으로 찾기'), tx('場所やジャンルから', '장소명이나 종류로'), '#eef2fb', '#456ba5'],
               ] as const
-            ).map(([k, icon, label, sub]) => (
+            ).map(([k, icon, label, sub, bg, fg]) => (
               <Pressable
                 key={k}
-                style={styles.brItem}
+                style={({ pressed }) => [styles.quickRow, pressed && styles.quickRowPressed]}
                 onPress={() => {
                   setMenu(null);
                   if (k === 'near') setSheet({ type: 'near' });
@@ -1407,12 +1490,17 @@ export function TripScreen() {
                   }
                 }}
               >
-                <Ionicons name={icon} size={19} color={colors.coral} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.menuItemText}>{label}</Text>
-                  <Text style={styles.menuItemSub}>{sub}</Text>
+                <View style={[styles.quickIcon, { backgroundColor: bg }]}>
+                  <Ionicons name={icon} size={19} color={fg} />
                 </View>
-                <Ionicons name="chevron-forward" size={16} color="#9aa3ad" />
+                <View style={styles.quickCopy}>
+                  <Text style={styles.quickLabel}>{label}</Text>
+                  <Text style={styles.quickDetail}>{sub}</Text>
+                </View>
+                {k === 'ai' ? (
+                  <View style={styles.quickAiTag}><Text style={styles.quickAiTagText}>AI</Text></View>
+                ) : null}
+                <Ionicons name="chevron-forward" size={17} color="#a4adb7" />
               </Pressable>
             ))}
           </View>
@@ -1496,41 +1584,6 @@ export function TripScreen() {
       {sheet?.type === 'search' ? (
         <SearchSheet onClose={() => setSheet(null)} onAdd={(p) => addPicked(p, sheet.target)} />
       ) : null}
-      {sheet?.type === 'edit'
-        ? (() => {
-            const { d, id } = sheet;
-            const it = trip.timelines[d]?.stops.find((x) => x.stop.id === id);
-            if (!it) return null;
-            const nm = pick(trip.contentOf(id).name);
-            return (
-              <EditSheet
-                name={nm}
-                time={`${dates[d]} · ${fmt(it.start)}`}
-                locked={editLocked(d, id)}
-                rested={id.startsWith('rest-')}
-                onRemove={() => {
-                  const stops = trip.timelines[d].stops;
-                  const k = stops.findIndex((x) => x.stop.id === id);
-                  const prevId = k > 0 ? stops[k - 1].stop.id : null;
-                  if (!trip.removeAt(d, id)) return;
-                  setSheet(null);
-                  setGap({ d, after: prevId, name: nm, id });
-                  if (prevId) pendingScroll.current = `card-${prevId}`;
-                  showUndo(`「${nm}」を外しました`, `'${nm}' 일정을 뺐어요`, `Removed ${nm}`);
-                }}
-                onRest={() => {
-                  if (!trip.restAt(d, id)) return;
-                  setSheet(null);
-                  pendingScroll.current = `card-rest-${id}`;
-                  showUndo('この時間は宿でひと休みにしました', `'${nm}' 대신 숙소에서 쉬기로 바꿨어요`, `Resting at the hotel instead of ${nm}`);
-                }}
-                onSwap={() => setSheet({ type: 'swap', d, id })}
-                onPrivacy={() => setSheet({ type: 'pv', id })}
-                onClose={() => setSheet(null)}
-              />
-            );
-          })()
-        : null}
       {sheet?.type === 'swap' ? (
         <SwapSheet
           moment={trip.moment}
@@ -2304,11 +2357,13 @@ function NowPanel({
   collapsed,
   onToggle,
   onLayout,
+  onTransitionStart,
 }: {
   trip: ReturnType<typeof useTrip>;
   collapsed: boolean;
   onToggle: () => void;
   onLayout: (e: LayoutChangeEvent) => void;
+  onTransitionStart: () => void;
 }) {
   const { t, pick, lang } = useI18n();
   const cur = trip.cur!;
@@ -2365,6 +2420,7 @@ function NowPanel({
   const animToggle = () => {
     if (busy.current) return;
     busy.current = true;
+    onTransitionStart();
     if (reduce.current) {
       onToggle();
       busy.current = false;
@@ -2799,6 +2855,30 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   },
+  quickMenu: { width: 304, padding: 13, gap: 7, borderRadius: 22 },
+  quickHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 3, paddingVertical: 3, marginBottom: 2 },
+  quickBadge: { width: 38, height: 38, borderRadius: 14, backgroundColor: '#fff0e9', alignItems: 'center', justifyContent: 'center' },
+  quickTitle: { fontSize: 15, fontWeight: '900', color: colors.navy },
+  quickSub: { fontSize: 11.5, color: colors.sub, marginTop: 2 },
+  quickRow: {
+    minHeight: 62,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    borderRadius: 15,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#eef0f3',
+  },
+  quickRowPressed: { backgroundColor: '#f8f9fb', transform: [{ scale: 0.985 }] },
+  quickIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  quickCopy: { flex: 1, gap: 3 },
+  quickLabel: { fontSize: 13.5, fontWeight: '900', color: colors.navy },
+  quickDetail: { fontSize: 11, color: colors.sub },
+  quickAiTag: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3, backgroundColor: '#fff0e9' },
+  quickAiTagText: { fontSize: 9, fontWeight: '900', color: colors.coralDark },
   accountMenu: {
     shadowOpacity: 0.34,
     shadowRadius: 24,
@@ -3176,15 +3256,36 @@ const styles = StyleSheet.create({
     color: colors.navy,
     fontVariant: ['tabular-nums'],
   },
-  btn: {
+  primaryStackBtn: {
     flex: 1,
-    paddingVertical: 16,
-    paddingHorizontal: 10,
-    borderRadius: 28,
-    backgroundColor: colors.coral,
+    minHeight: 62,
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 13,
+    borderRadius: 21,
+    backgroundColor: colors.coral,
     marginBottom: 5,
   },
+  stackMark: { width: 40, height: 40, position: 'relative' },
+  stackCardBack: {
+    position: 'absolute', left: 8, top: 3, width: 27, height: 29, borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.4)', transform: [{ rotate: '12deg' }],
+  },
+  stackCardMid: {
+    position: 'absolute', left: 4, top: 7, width: 29, height: 30, borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.68)', transform: [{ rotate: '-7deg' }],
+  },
+  stackCardFront: {
+    position: 'absolute', left: 3, top: 10, width: 29, height: 30, borderRadius: 8,
+    backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', gap: 3,
+    transform: [{ rotate: '-1deg' }],
+  },
+  stackCardDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.coral },
+  stackCardLine: { width: 17, height: 2.5, borderRadius: 2, backgroundColor: '#e8b0a3' },
+  primaryStackCopy: { flex: 1, minWidth: 0, gap: 1 },
+  primaryStackEyebrow: { fontSize: 10.5, fontWeight: '800', color: 'rgba(255,255,255,0.85)' },
   btnOff: { backgroundColor: '#b9c0c8' },
   btnText: { fontSize: 16, fontWeight: '900', color: '#fff' },
 });

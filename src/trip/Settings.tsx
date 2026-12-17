@@ -33,7 +33,7 @@ import { deleteAccount } from '../lib/account';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 const IOS_GREEN = '#34c759';
-const BG = '#f2f2f7';
+const BG = '#f5f6f8';
 
 export function Page({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
   const insets = useSafeAreaInsets();
@@ -90,7 +90,11 @@ function Row({
       onPress={onPress}
       disabled={!onPress}
     >
-      {icon ? <Ionicons name={icon} size={20} color={colors.navy} style={{ width: 26 }} /> : null}
+      {icon ? (
+        <View style={st.rowIcon}>
+          <Ionicons name={icon} size={17} color={colors.navy} />
+        </View>
+      ) : null}
       <View style={[st.rowIn, !last && st.rowLine]}>
         <Text style={st.label}>{label}</Text>
         {value ? <Text style={st.value}>{value}</Text> : null}
@@ -943,36 +947,46 @@ const st = StyleSheet.create({
   nav: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingBottom: 10,
-    backgroundColor: '#f9f9fb',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#c6c6c8',
+    paddingHorizontal: 14,
+    paddingBottom: 12,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#edf0f3',
   },
-  navBack: { width: 40, alignItems: 'flex-start' },
-  navTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700', color: colors.navy },
-  head: { fontSize: 12.5, color: '#8a8a8e', marginTop: 26, marginBottom: 7, marginHorizontal: 18 },
+  navBack: { width: 40, height: 36, alignItems: 'flex-start', justifyContent: 'center' },
+  navTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '900', color: colors.navy },
+  head: { fontSize: 11.5, fontWeight: '900', letterSpacing: 0.45, color: '#7e8995', marginTop: 22, marginBottom: 8, marginHorizontal: 20 },
   group: {
     backgroundColor: '#fff',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: '#c6c6c8',
+    marginHorizontal: 14,
+    borderRadius: 18,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#e9edf1',
   },
-  row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, backgroundColor: '#fff' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, paddingRight: 2, backgroundColor: '#fff' },
+  rowIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f0f4f8',
+  },
   rowIn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 48,
+    minHeight: 56,
     paddingRight: 14,
-    marginLeft: 4,
+    marginLeft: 0,
   },
-  rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#c6c6c8' },
-  label: { flex: 1, fontSize: 16, color: colors.navy },
-  value: { fontSize: 15, color: '#8a8a8e' },
-  note: { fontSize: 12.5, color: '#8a8a8e', marginHorizontal: 18, marginTop: 7, lineHeight: 18 },
-  profile: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  rowLine: { borderBottomWidth: 1, borderBottomColor: '#f0f2f4' },
+  label: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.navy },
+  value: { fontSize: 13, color: '#7d8995' },
+  note: { fontSize: 12, color: '#77838f', marginHorizontal: 20, marginTop: 8, lineHeight: 18 },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 14 },
   av: {
     width: 52,
     height: 52,
@@ -982,8 +996,8 @@ const st = StyleSheet.create({
     justifyContent: 'center',
   },
   avText: { fontSize: 20, fontWeight: '900', color: colors.coral },
-  pName: { fontSize: 18, fontWeight: '800', color: colors.navy },
-  pSub: { fontSize: 12.5, color: '#8a8a8e' },
+  pName: { fontSize: 17, fontWeight: '900', color: colors.navy },
+  pSub: { fontSize: 12, color: '#7d8995' },
   logout: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   logoutText: { fontSize: 16, color: '#ff3b30' },
   locOn: {
