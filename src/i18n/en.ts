@@ -679,8 +679,8 @@ export const EN: Record<string, string> = {
   'いくつか選ぶだけで、空き時間を好みに合わせて埋めます。':
     "Pick a few and we'll fill your free time to match your taste.",
   旅のブロックができました: 'Your trip blocks are ready',
-  '外せない予定だけ先に置きました。空き時間は好みに合わせてAIが埋めます。':
-    'We placed only your must-keep plans first. AI fills the free time to match your taste.',
+  '外せない予定だけ先に置きました。空き時間は好みに合わせて、私たちにおまかせください。':
+    'We placed only your must-keep plans first. Leave the free time to us, matched to your taste.',
   '{}はまもなく追加・少々お待ちください': '{0} is coming soon · please wait a little',
   '全州・済州もまもなく追加': 'Jeonju · Jeju coming soon',
   地域を選んでください: 'Pick a region',
@@ -733,11 +733,11 @@ export const EN: Record<string, string> = {
   '大邱空港・18:30発': 'Daegu Airport · departs 18:30',
   '空港・時間未定': 'Airport · time not set',
   '{}日目・12/{}': 'Day {0} · 12.{1}',
-  '✨ 空き時間 約6時間・AIが埋める場所': '✨ About 6 h free · AI fills this',
+  '✨ 空き時間 約6時間・この予定は私たちにおまかせ': '✨ About 6 h free · leave this to us',
   '{}・外せない予定だけ先に置きました。空き時間は選んだ好み({} · {}{})で埋めます。':
     '{0} · We placed only your must-keep plans first. Free time is filled with your picks ({1} · {2}{3}).',
   '空き時間 約{}時間': 'About {0} h free',
-  '✨ AIで空き時間を埋める': '✨ Fill free time with AI',
+  '✨ この一日、おまかせください': '✨ Leave this day to us',
   確認: 'Review',
   まだあなたの旅の: "We don't know your travel ",
   好み: 'taste',

@@ -692,8 +692,8 @@ const HEAD: Record<number, [Localized, Localized]> = {
   6: [
     L('旅のブロックができました', '여행 스택이 생겼어요'),
     L(
-      '外せない予定だけ先に置きました。空き時間は好みに合わせてAIが埋めます。',
-      '꼭 지킬 일정만 먼저 놓았어요. 빈 시간은 취향대로 AI가 채워 드릴게요.',
+      '外せない予定だけ先に置きました。空き時間は好みに合わせて、私たちにおまかせください。',
+      '꼭 지킬 일정만 먼저 놓았어요. 빈 시간은 취향대로, 저희에게 맡겨 주세요.',
     ),
   ],
 };
@@ -1622,7 +1622,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
               <Text style={r.rowL}>{label}</Text>
             </View>
           ))}
-          <Text style={r.gap}>{tx('✨ 空き時間 約6時間・AIが埋める場所', '✨ 빈 시간 약 6시간 · AI가 채울 자리')}</Text>
+          <Text style={r.gap}>{tx('✨ 空き時間 約6時間・この予定は私たちにおまかせ', '✨ 빈 시간 약 6시간 · 이 일정 저희에게 맡겨 두세요')}</Text>
         </View>
       );
     });
@@ -1635,7 +1635,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       </Text>,
     );
     summary = tx(`空き時間 約${n * 6}時間`, `빈 시간 약 ${n * 6}시간`);
-    goLabel = tx('✨ AIで空き時間を埋める', '✨ AI로 빈 시간 채우기');
+    goLabel = tx('✨ この一日、おまかせください', '✨ 이 하루, 저희에게 맡기기');
   }
 
   return (
