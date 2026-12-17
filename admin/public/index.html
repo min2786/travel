@@ -319,6 +319,7 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .pv-logo{font-size:17px;font-weight:800;text-align:center;margin-top:30px}.pv-logo i{font-style:normal;color:#FC573F}
 .pv-gap{flex:1}
 .pv-btn{background:#FC573F;color:#fff;border-radius:9px;text-align:center;padding:7px;font-weight:700}.pv-btn.o{background:#fff;color:#102F5A;border:1px solid #e3e6ee}
+.pv-faq{border:1px solid var(--line,#e5e5e5);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:12px;text-align:left}.pv-faq b{display:block;font-weight:600}.pv-faq small{display:block;margin-top:4px;color:#777;line-height:1.45}
 .pv-link{text-align:center;color:#6b7389;text-decoration:underline;padding:4px}
 .pv-city{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #f0e4dc;border-radius:9px;padding:7px 8px}.pv-city i{width:26px;height:16px;border-radius:5px;background:linear-gradient(135deg,#FC573F,#ffd0bf)}
 .pv-city.soon{opacity:.5}.pv-city em{font-style:normal;color:#6b7389}
@@ -604,7 +605,7 @@ const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub)+gbar(k)+html
 /* ── 앱 관리: 앱 화면별 미리보기 + 고칠 수 있는 항목 ──
    고친 값은 1.5초 뒤 임시본으로 자동 저장 → [저장하기] → [업데이트 게시]로 게시본이 돼요.
    앱과 연결한 화면만 LIVE 에 넣어 '앱 연결 전' 표시를 풀어요 (앱 연동 ①: 첫 화면·로그인, 앱 전체). */
-const LIVE=new Set(['login','region','global']);
+const LIVE=new Set(['login','region','help','global']);
 const liveNames=()=>AM.filter(s=>LIVE.has(s.id)).map(s=>s.name).join(', ');
 const J=(ja,ko)=>({ja,ko});
 const PV={
@@ -680,6 +681,12 @@ const AM=[
      tripdone:E4(['旅が終わりました','여행이 끝났어요'],['大邱の旅は楽しかったですか？\nパスポートのスタンプと写真をふり返りましょう。','즐거운 대구 여행이었나요?\n여권 도장과 사진을 돌아봐요.'],['旅をふり返る','여행 돌아보기'],['次の旅を計画する','다음 여행 계획하기']),
    }},
   ],pv:g=>{const c=g('copy').noplan;return `<div class="pv-empty">🗺️</div>${PV.t(T(c.title))}${PV.s(T(c.body))}<div class="pv-gap"></div>${PV.btn(T(c.main))}<div class="pv-link">${esc(T(c.sub))}</div>`}},
+ {id:'help',name:'도움말 · 문의',where:'설정 → 도움말 · 문의',items:[
+   {k:'faq',l:'자주 묻는 질문',d:'도움말 화면 위쪽에 나오는 질문과 답이에요. 누르면 답이 펼쳐져요. 30개까지 넣을 수 있어요.',t:'faq',def:[
+     {id:'login',q:{ja:'ログインすると何ができますか？',ko:'로그인하면 뭐가 좋아요?',en:'What do I get by logging in?'},a:{ja:'旅程が保存され、スマホを替えても同じアカウントで続きから見られます。旅程の共有もログイン後に使えます。',ko:'일정이 저장되고, 휴대폰을 바꿔도 같은 계정으로 이어서 볼 수 있어요. 일정 공유도 로그인 후에 쓸 수 있어요.',en:'Your plans are saved, and you can pick up where you left off on a new phone with the same account. Sharing a plan also needs you to log in.'},hide:false},
+     {id:'reply',q:{ja:'お問い合わせの返事はどこで見られますか？',ko:'문의 답변은 어디서 보나요?',en:'Where can I read your reply?'},a:{ja:'この画面の「自分のお問い合わせ」で見られます。返事が届くと、設定の「ヘルプ・お問い合わせ」に「新しい回答」と表示されます。',ko:'이 화면의 "내 문의 내역"에서 볼 수 있어요. 답변이 오면 설정의 "도움말 · 문의" 줄에 "새 답변"이 표시돼요.',en:'Under "My messages" on this screen. When we reply, "New reply" shows next to Help · contact in Settings.'},hide:false},
+   ]},
+  ],pv:g=>{const f=vis(g('faq')).filter(x=>String(x.q?.ja||'').trim());return `${PV.t(L3('ヘルプ・お問い合わせ','도움말 · 문의'))}${PV.s(L3('よくある質問','자주 묻는 질문'))}${f.length?f.slice(0,6).map((x,i)=>`<div class="pv-faq${i?'':' on'}"><b>${esc(T(x.q))}</b>${i?'':`<small>${esc(T(x.a))}</small>`}</div>`).join(''):`<div class="pv-s">${L3('質問がありません','질문이 없으면 이 칸은 앱에서 안 보여요')}</div>`}<div class="pv-gap"></div>${PV.btn(L3('問い合わせる','문의하기'),1)}`}},
  {id:'global',name:'앱 전체',where:'모든 화면에 공통',items:[
    {k:'banner',l:'공지·이벤트 배너',d:'앱 위쪽에 띄울 배너예요. 기간을 정하면 그때만 보여요.',t:'notice',period:1,def:{on:false,ja:'',ko:'',from:'',to:''}},
    {k:'maint',l:'점검 안내',d:'켜 두면 앱을 열 때 점검 중 안내가 나와요.',t:'notice',def:{on:false,ja:'',ko:''}},
@@ -752,6 +759,10 @@ function amCtl(key){
       <div class="am-row">${CK(i+'.soon',c.soon,'곧 추가 (못 고름)')}${CK(i+'.hide',c.hide,'숨기기')}<label class="am-up"><input type="file" accept="image/jpeg,image/png,image/webp" data-upl="${i}.img"><span>${c.img?'사진 바꾸기':'대표 사진 올리기'}</span></label>${c.img?`<button type="button" class="btn g s" data-act="noimg" data-i="${i}">사진 빼기</button>`:''}</div>
       <div class="am-row mut" style="font-size:12px">도시 코드 <b>${esc(c.id)}</b>${AMI[key].it.def.some(d=>d.id===c.id)?'':` · 앱에 이 도시 자료가 아직 없어서, 앱에서는 '곧 추가'로만 보여요 · <button type="button" class="btn d s" data-act="del" data-i="${i}">이 도시 지우기</button>`}</div></div></details>`).join('')}
       <div class="am-row"><input class="am-in am-sm" data-new placeholder="새 도시 코드 (영문, 예: jeonju)" aria-label="새 도시 코드"><button type="button" class="btn g s" data-act="add">＋ 도시 추가</button></div></div>`;
+    case 'faq':return `<div class="am-cities">${v.map((f,i)=>`<details class="am-city${f.hide?' off':''}"><summary><div><b>${esc(T(f.q)||'(질문 없음)')}</b>${f.hide?' <span class="chip">숨김</span>':''}<small>${esc(T(f.a)||'답 없음')}</small></div>${MV(i,v.length)}</summary>
+      <div class="am-cbody"><div class="am-f"><span>질문</span>${LJ(i+'.q',f.q)}</div><div class="am-f"><span>답</span>${LJ(i+'.a',f.a,1)}</div>
+      <div class="am-row">${CK(i+'.hide',f.hide,'숨기기')}<span class="mut" style="font-size:12px">코드 <b>${esc(f.id)}</b></span><button type="button" class="btn d s" data-act="del" data-i="${i}">이 질문 지우기</button></div></div></details>`).join('')}
+      <div class="am-row"><input class="am-in am-sm" data-new placeholder="새 질문 코드 (영문, 예: refund)" aria-label="새 질문 코드"><button type="button" class="btn g s" data-act="add">＋ 질문 추가</button></div></div>`;
     case 'empty':return `<div class="am-cities">${EMPTY_K.map(([k,l])=>`<details class="am-city"><summary><div><b>${l}</b><small>${esc(T(v[k]?.title))}</small></div></summary><div class="am-cbody">${[['title','제목'],['body','설명'],['main','큰 버튼'],['sub','작은 버튼']].map(([f,fl])=>`<div class="am-f"><span>${fl}</span>${LJ(k+'.'+f,v[k]?.[f],f==='body')}</div>`).join('')}</div></details>`).join('')}</div>`;
     case 'version':return `<div class="am-row"><label class="am-lj"><i>최신</i><input class="am-in am-sm" data-p="latest" placeholder="1.2.0" value="${esc(v.latest||'')}"></label><label class="am-lj"><i>최소</i><input class="am-in am-sm" data-p="min" placeholder="1.0.0" value="${esc(v.min||'')}"></label></div><div class="am-f"><span>안내 문구 (비우면 기본 문구)</span>${LJ('msg',v.msg)}</div>`;
   }
@@ -797,17 +808,18 @@ async function amClick(e){
   e.preventDefault();
   const key=li.dataset.key,{it}=AMI[key],v=clone(amVal(key)),i=+b.dataset.i,act=b.dataset.act;
   if(act==='up'||act==='dn'){const j=act==='up'?i-1:i+1;if(j<0||j>=v.length)return;[v[i],v[j]]=[v[j],v[i]]}
-  else if(act==='del'){if(it.t==='cities'&&!confirm(`${v[i].ko||v[i].id} 도시를 지울까요? 게시하기 전까지는 앱에 영향이 없어요.`))return;v.splice(i,1)}
+  else if(act==='del'){if(it.t==='faq'&&!confirm(`'${T(v[i].q)||v[i].id}' 질문을 지울까요? 게시하기 전까지는 앱에 영향이 없어요.`))return;if(it.t==='cities'&&!confirm(`${v[i].ko||v[i].id} 도시를 지울까요? 게시하기 전까지는 앱에 영향이 없어요.`))return;v.splice(i,1)}
   else if(act==='noimg'){v[i].img=''}
   else if(act==='add'){
     const inp=li.querySelector('[data-new]');
     if(it.t==='times'){const x=inp.value;if(!/^\d{2}:\d{2}$/.test(x))return toastAm('시각을 골라 주세요');if(v.includes(x))return toastAm('이미 있는 시각이에요');v.push(x);v.sort()}
     else if(it.t==='mins'){const x=Math.round(+inp.value);if(!(x>0&&x<=600))return toastAm('1~600분 사이로 넣어 주세요');if(v.includes(x))return toastAm('이미 있는 시간이에요');v.push(x);v.sort((a,b)=>a-b)}
     else if(it.t==='airports'){v.push({code:'',ja:'',ko:'',hide:false})}
+    else if(it.t==='faq'){const id=String(inp.value||'').trim().toLowerCase();if(!/^[a-z0-9_-]{1,30}$/.test(id))return toastAm('질문 코드는 영문 소문자·숫자로 넣어 주세요 (예: refund)');if(v.some(f=>f.id===id))return toastAm('이미 있는 질문 코드예요');if(v.length>=30)return toastAm('질문은 30개까지예요');v.push({id,q:{ja:'',ko:'',en:''},a:{ja:'',ko:'',en:''},hide:false})}
     else if(it.t==='cities'){const id=String(inp.value||'').trim().toLowerCase();if(!/^[a-z][a-z0-9_]{1,23}$/.test(id))return toastAm('도시 코드는 영문 소문자로 넣어 주세요 (예: jeonju)');if(v.some(c=>c.id===id))return toastAm('이미 있는 도시 코드예요');v.push({id,ja:'',ko:'',d1:J('',''),d2:J('',''),chip:J('',''),soon:true,hide:false,img:''})}
   }else return;
   amTouch(key,v);amRedraw(key,true);
-  if(act==='add'&&it.t==='cities'){const ds=li.querySelectorAll('details');ds[ds.length-1]?.setAttribute('open','')}
+  if(act==='add'&&(it.t==='cities'||it.t==='faq')){const ds=li.querySelectorAll('details');ds[ds.length-1]?.setAttribute('open','')}
 }
 async function amUpload(e){
   const el=e.target;if(!el.dataset.upl||!el.files?.[0])return;
@@ -868,6 +880,17 @@ function amCheck(key,v){
       if(['ja','ko','en'].some(k=>String(c[k]||'').length>40))out.push(`${L}: ${nm(c)}의 이름은 40자까지예요`);
       if(['d1','d2','chip'].some(k=>long(c[k])))out.push(`${L}: ${nm(c)}의 설명은 600자까지예요`);
       if(c.img&&!/^https:\/\/[^\s"'()<>]+$/.test(c.img))out.push(`${L}: ${nm(c)}의 사진 주소가 올바르지 않아요. 다시 올려 주세요`);
+    });
+  }
+  if(key==='help.faq'&&Array.isArray(v)){
+    const nm=(f,i)=>T(f.q)||f.id||`${i+1}번`;
+    if(v.length>30)out.push(`${L}: 질문은 30개까지예요`);
+    if(new Set(v.map(f=>f.id)).size!==v.length)out.push(`${L}: 같은 질문 코드가 두 번 있어요`);
+    v.forEach((f,i)=>{
+      if(!/^[a-z0-9_-]{1,30}$/.test(String(f.id||'')))out.push(`${L}: ${nm(f,i)}의 코드는 영문 소문자·숫자로 30자까지예요`);
+      if(!f.hide&&(!String(f.q?.ja||'').trim()||!String(f.a?.ja||'').trim()))out.push(`${L}: ${nm(f,i)}의 일본어 질문과 답을 넣어 주세요 (숨기면 비워 둬도 돼요)`);
+      if(LANGS.some(x=>String(f.q?.[x.k]||'').length>200))out.push(`${L}: ${nm(f,i)}의 질문은 200자까지예요`);
+      if(LANGS.some(x=>String(f.a?.[x.k]||'').length>2000))out.push(`${L}: ${nm(f,i)}의 답은 2000자까지예요`);
     });
   }
   return out;
