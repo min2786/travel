@@ -9,7 +9,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { useI18n } from '../i18n';
 import { ART } from '../ui/art';
-import type { Avoid, Expect, Like, Taste, Who } from './tasteStore';
+import type { Avoid, Expect, Like, Move, Taste, Who } from './tasteStore';
 
 const NAVY = '#102F5A';
 const CORAL = '#FC573F';
@@ -132,6 +132,13 @@ const AVOID: [Avoid, string, string][] = [
   ['meat', '肉', '고기'],
   ['none', '特になし', '특별히 없음'],
 ];
+/** 이동할 때 (민 2026-12-17): 기본은 버스·지하철 */
+const MOVE: [Move, string, string, string, string, React.ComponentProps<typeof Ionicons>['name']][] = [
+  ['transit', 'バス・地下鉄', '安くて便利', '버스·지하철', '싸고 편해요', 'bus-outline'],
+  ['taxi', 'タクシー', '楽に移動', '택시', '편하게 이동', 'car-outline'],
+  ['walk', '歩き', '近ければ歩く', '걸어서', '가까우면 걸어요', 'walk-outline'],
+];
+
 const BUDGET: [string, string, string][] = [
   ['節約派', '아끼면서', '₩'],
   ['ふつう', '보통', '₩₩'],
@@ -244,6 +251,20 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
         ))}
       </View>
     </Card>,
+    <Card key="mv" icon={<View style={s.mvIc}><Ionicons name="bus" size={18} color={CORAL} /></View>} title={tx('移動はどれがいい？', '이동할 때 뭐가 좋아요?')}>
+      <View style={s.seg}>
+        {MOVE.map(([k, j, js, ko, ks, ic]) => {
+          const on = (t.move ?? 'transit') === k;
+          return (
+            <Pressable key={k} style={[s.segB, on && s.on]} onPress={() => up({ move: k })} testID={`mv-${k}`}>
+              <Ionicons name={ic} size={20} color={on ? CORAL : NAVY} />
+              <Text style={s.segT}>{tx(j, ko)}</Text>
+              <Text style={[s.segS, on && { color: '#e5533d' }]}>{tx(js, ks)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Card>,
     <Card
       key="fd"
       icon={<Pepper w={20} h={20} />}
@@ -298,6 +319,7 @@ export function TasteForm({ t, set }: { t: Taste; set: (t: Taste) => void }) {
 }
 
 const s = StyleSheet.create({
+  mvIc: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   fc: {
     backgroundColor: '#fff',
     borderRadius: 22,

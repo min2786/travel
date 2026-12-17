@@ -7,6 +7,7 @@ import { hm, type Leg, type PlanStop, type StopKind } from '../engine';
 import { cleanPlaceName, googleWebUrl, kakaoWebUrl, naverWebUrl, type RoutePoint } from '../lib/route';
 import type { Localized } from '../i18n';
 import type { Media, StopContent } from './daegu';
+import type { Move } from '../trip/tasteStore';
 
 const L = (ja: string, ko: string): Localized => ({ ja, ko });
 
@@ -620,7 +621,20 @@ export interface ModeOption {
   leg: Leg;
 }
 
-export function modeOptions(leg: Leg, toAirport: boolean): ModeOption[] {
+/**
+ * 이동 취향이 먼저 오게 줄 세워요 (민 2026-12-17: 시내버스·지하철 같은 대중교통 먼저).
+ * 맞는 게 없으면 원래 순서 그대로 (가까운 거리는 도보가 먼저).
+ */
+export function modeOptions(leg: Leg, toAirport: boolean, move: Move = 'transit'): ModeOption[] {
+  const kind = (o: ModeOption) => (o.leg.mode === 'walk' ? 'walk' : o.leg.mode === 'taxi' ? 'taxi' : 'transit');
+  const rank = (o: ModeOption) => (kind(o) === move && !(move === 'walk' && o.tone === 'r') ? 0 : 1);
+  return baseModeOptions(leg, toAirport)
+    .map((o, i) => ({ o, i }))
+    .sort((a, b) => rank(a.o) - rank(b.o) || a.i - b.i)
+    .map((x) => x.o);
+}
+
+function baseModeOptions(leg: Leg, toAirport: boolean): ModeOption[] {
   const m = leg.minutes;
   if (toAirport)
     return [

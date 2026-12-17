@@ -27,12 +27,14 @@ import { isServerPlace, useCityRev } from '../lib/cityData';
 
 import { CONTENT, PLANS, TRIP_DATES, TRIP_TITLE, type StopContent } from '../data/daegu';
 import { applyFlights, fixedContent, hotelContent, insertFixed, type TripSetup } from './setup';
+import { getTaste, useTaste } from './tasteStore';
 import {
   ASK,
   CTX,
   GEO,
   NEAR,
   NEAR_KIND,
+  modeOptions,
   setHotelPlace,
   type NearPlace,
   type NewBlock,
@@ -168,6 +170,21 @@ function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup'>) {
       content[x.block.id] = x.block.content;
     }
   }
+  // 이동 취향 (민 2026-12-17): 기본은 시내버스·지하철 먼저. 직접 고른 이동(legOv)이 이보다 앞서요
+  const move = getTaste().move ?? 'transit';
+  plans.forEach((p, d) => {
+    plans[d] = {
+      ...p,
+      stops: p.stops.map((x, i) => {
+        const leg = x.legToNext;
+        if (!leg) return x;
+        const toAirport = x.id === 'ap' || p.stops[i + 1]?.id === 'fly';
+        const first = modeOptions(leg, toAirport, move)[0]?.leg;
+        if (!first || (first.mode === leg.mode && first.minutes === leg.minutes)) return x;
+        return { ...x, legToNext: { ...first, base: leg } };
+      }),
+    };
+  });
   for (const [id, leg] of Object.entries(s.legOv)) {
     plans.forEach((p, d) => {
       if (p.stops.some((x) => x.id === id)) plans[d] = replaceStop(p, id, { legToNext: leg });
@@ -238,7 +255,8 @@ export function useTrip(dates: string[]) {
 
   // 서버에서 도시 장소 자료를 새로 받으면(cityRev) 카드 글·좌표를 다시 만들어요
   const cityRev = useCityRev();
-  const { plans, content } = useMemo(() => buildPlans(s), [s.sel, s.extra, s.legOv, s.setup, cityRev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [taste] = useTaste();
+  const { plans, content } = useMemo(() => buildPlans(s), [s.sel, s.extra, s.legOv, s.setup, cityRev, taste.move]); // eslint-disable-line react-hooks/exhaustive-deps
   const contentOf = useCallback(
     (id: string): StopContent => {
       const c = content[id] ?? CONTENT[id];

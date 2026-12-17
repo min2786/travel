@@ -272,7 +272,9 @@ export function LegSheet({
   onClose: () => void;
 }) {
   const { tx, pick } = useI18n();
-  const opts = modeOptions(leg, toAirport);
+  const [taste] = useTaste();
+  // 이동 취향으로 바꾼 이동이면 원래 이동(base)으로 목록을 만들어요. 첫 줄 = 지금 이동
+  const opts = modeOptions(leg.base ?? leg, toAirport, taste.move ?? 'transit');
   const [sel, setSel] = useState(chosen);
   const mode = opts[sel]?.leg.mode ?? leg.mode;
   const verdict = (t: Tone) =>
