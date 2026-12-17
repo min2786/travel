@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { cmpVer, kst, mergeCities, noticeLive, refresh, validate, type RcClient, type Stored } from '../../lib/rcCore';
+import {
+  cmpVer,
+  isFaq,
+  kst,
+  mergeCities,
+  noticeLive,
+  refresh,
+  validate,
+  type RcClient,
+  type Stored,
+} from '../../lib/rcCore';
 
 const fake = (v: unknown, rows: unknown[] | null, err?: string): RcClient => ({
   rpc: () => Promise.resolve({ data: v, error: null }),
@@ -128,4 +138,19 @@ test('도시 목록 합치기', () => {
   );
   // 이상한 값이면 앱 기본 목록
   assert.equal(mergeCities(base, 'x', mk), base);
+});
+
+test('isFaq: 자주 묻는 질문 목록 검사', () => {
+  const ok = { id: 'login', q: { ja: 'Q', ko: '질문' }, a: { ja: 'A' } };
+  assert.equal(isFaq([ok]), true);
+  assert.equal(isFaq([]), true);
+  // 같은 id 두 번
+  assert.equal(isFaq([ok, ok]), false);
+  // 답이 너무 김
+  assert.equal(isFaq([{ ...ok, a: { ja: 'x'.repeat(2001) } }]), false);
+  // id 형식
+  assert.equal(isFaq([{ ...ok, id: 'Bad Id' }]), false);
+  // 일본어 질문 없음
+  assert.equal(isFaq([{ ...ok, q: { ko: '질문' } }]), false);
+  assert.equal(isFaq('x'), false);
 });

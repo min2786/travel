@@ -121,6 +121,27 @@ export function mergeCities<B extends { id: string; soon?: boolean }>(
   return out.some((x) => !x.soon) ? out : base;
 }
 
+/* 도움말 · 자주 묻는 질문 (설정 → 도움말 · 문의 맨 위) */
+export type FaqItem = { id: string; q: Txt; a: Txt; hide?: boolean };
+const isFaqItem = (v: unknown): v is FaqItem =>
+  isObj(v) &&
+  typeof v.id === 'string' &&
+  CITY_ID.test(v.id) &&
+  isObj(v.q) &&
+  isStr(v.q.ja, 200) &&
+  optStr(v.q.ko, 200) &&
+  optStr(v.q.en, 200) &&
+  isObj(v.a) &&
+  isStr(v.a.ja, 2000) &&
+  optStr(v.a.ko, 2000) &&
+  optStr(v.a.en, 2000) &&
+  optBool(v.hide);
+export const isFaq = (v: unknown): v is FaqItem[] =>
+  Array.isArray(v) &&
+  v.length <= 30 &&
+  v.every(isFaqItem) &&
+  new Set(v.map((f) => (f as FaqItem).id)).size === v.length;
+
 /** 앱이 쓰는 항목만 검사해요. 다른 항목(다음 단계 화면)은 받아 두기만 하고 안 써요. */
 const CHECK: Record<string, (v: unknown) => boolean> = {
   'login.intro': isTxt,
@@ -132,6 +153,7 @@ const CHECK: Record<string, (v: unknown) => boolean> = {
   'region.head': isHead,
   'region.cities': isCities,
   'region.soon_line': isTxt,
+  'help.faq': isFaq,
 };
 
 export function validate(values: Values): string | null {
