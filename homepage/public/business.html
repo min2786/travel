@@ -127,6 +127,31 @@ header .btn{min-height:44px;padding:0 16px;font-size:15px}
 .ind li{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:99px;background:#fff;border:1px solid var(--line);font-weight:700}
 .ind li:last-child{background:var(--n);color:#fff;border-color:var(--n)}
 
+/* festivals */
+.fest{background:var(--nd);color:#fff}
+.fest .eyebrow{color:#7fd3cc}
+.fest .lead{color:#c3cdd8}
+.fw{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(28px,5vw,64px);align-items:center;margin-top:8px}
+@media(max-width:900px){.fw{grid-template-columns:1fr}}
+.fp{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:12px}
+.fp li{display:grid;grid-template-columns:40px 1fr;gap:14px;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.06)}
+.fp .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(11,110,105,.35);color:#9fe3dc}
+.fp .ic svg{width:22px;height:22px}
+.fp b{display:block;font-size:18px;line-height:1.35;margin-bottom:2px}
+.fp span{color:#c3cdd8;font-size:15px}
+.fx{border-radius:28px;background:#fff;color:var(--n);padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.3);max-width:380px;justify-self:center;width:100%}
+.fx .k{font-size:12.5px;font-weight:800;color:var(--sub);margin-bottom:10px}
+.fx .t{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;margin-bottom:12px}
+.fx .t::before{content:"";width:10px;height:10px;border-radius:99px;background:var(--t);box-shadow:0 0 0 5px var(--ts)}
+.fx .card{border-radius:20px;background:linear-gradient(135deg,#fff3ee,#e2f1f0);padding:18px}
+.fx .ad{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;background:var(--n);color:#fff;margin-bottom:8px}
+.fx h3{font-size:21px;margin-bottom:4px}
+.fx p{color:var(--sub);font-size:14.5px}
+.fx .go{margin-top:14px;display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:99px;background:var(--c);color:#fff;font-weight:800}
+.fs{margin-top:clamp(28px,4vw,40px);display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:22px;background:var(--t)}
+.fs svg{width:30px;height:30px;flex:none}
+.fs b{font-size:clamp(17px,2.4vw,20px);line-height:1.4}
+
 /* loop */
 .loop{margin-top:40px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
 @media(max-width:900px){.loop{grid-template-columns:1fr 1fr}}
@@ -170,8 +195,8 @@ footer .cp{margin-left:auto}
   <div class="w">
     <a class="brand" href="index.html"><img src="img/icon.png" alt=""><span><b>ミチクサ韓国</b><small>FOR BUSINESS</small></span></a>
     <a class="home" href="index.html" data-t="home">← 홈으로</a>
-    <select class="lang" id="lang-biz" aria-label="언어 / 言語 / Language"><option value="ko">한국어</option><option value="ja">日本語</option><option value="en">English</option></select>
     <button class="btn c" type="button" data-open-partner><span class="l" data-t="hq">제휴 문의</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></button>
+    <select class="lang" id="lang-biz" aria-label="언어 / 言語 / Language"><option value="ko">한국어</option><option value="ja">日本語</option><option value="en">English</option></select>
   </div>
 </header>
 
@@ -265,8 +290,31 @@ footer .cp{margin-left:auto}
     <span class="eyebrow" data-t="ik">업종</span>
     <h2 data-t="ih">업종 상관없이 광고할 수 있어요</h2>
     <ul class="ind">
-      <li data-t="ii1">음식점</li><li data-t="ii2">카페·디저트</li><li data-t="ii3">숙박</li><li data-t="ii4">체험·투어</li><li data-t="ii5">쇼핑·기념품</li><li data-t="ii6">뷰티·헤어</li><li data-t="ii7">공연·전시</li><li data-t="ii8">그 밖의 모든 업종</li>
+      <li data-t="ii1">음식점</li><li data-t="ii2">카페·디저트</li><li data-t="ii3">숙박</li><li data-t="ii4">체험·투어</li><li data-t="ii5">쇼핑·기념품</li><li data-t="ii6">뷰티·헤어</li><li data-t="ii7">축제·공연·전시</li><li data-t="ii8">그 밖의 모든 업종</li>
     </ul>
+  </div>
+</section>
+
+<section class="band fest" id="festival">
+  <div class="w">
+    <div class="fw">
+      <div>
+        <span class="eyebrow" data-t="vfk">지역 축제 · 소규모 공연 · 이벤트</span>
+        <h2 data-t="vfh">늘 노출이 고민이셨죠?<br>명확한 타깃에게 광고하세요</h2>
+        <p class="lead" data-t="vfl">유명하지 않은 지역, 작은 축제와 공연일수록 알리기가 어려워요. 미치쿠사는 근처 지역을 여행하고 있는 여행자에게 직접 보여 줘요.</p>
+        <ul class="fp">
+          <li><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div><b data-t="vf1">유명한 곳에 가려지지 않아요</b><span data-t="vf1p">큰 관광지 광고와 경쟁하지 않고, 축제가 열리는 곳 가까이에 있는 여행자에게만 보여요.</span></div></li>
+          <li><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div><div><b data-t="vf2">열리는 날, 그 시간에 맞춰요</b><span data-t="vf2p">축제 기간이나 공연 시작 전에, 일정 사이에 시간이 비는 여행자에게 알려요.</span></div></li>
+          <li><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M10 15l2 2 4-4"/></svg></div><div><b data-t="vf3">보고 바로 일정에 넣어요</b><span data-t="vf3p">여행자는 소개를 보고 일정에 넣고, 가는 길까지 앱에서 바로 찾아요.</span></div></li>
+        </ul>
+      </div>
+      <div class="fx" aria-label="예시 화면" data-ta="aria-label:vfxk">
+        <div class="k" data-t="vfxk">예시 화면</div>
+        <div class="t" data-t="vfxt">근처에서 오늘 열려요</div>
+        <div class="card"><span class="ad" data-t="vfxa">광고</span><h3 data-t="vfxn">예시 마을 축제</h3><p data-t="vfxd">지금 있는 곳에서 버스 20분 · 18:00 작은 공연</p><div class="go" data-t="vfxb">일정에 넣기</div></div>
+      </div>
+    </div>
+    <div class="fs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><b data-t="vfs">효과적인 광고를 위한 해결책: 근처를 여행 중인 사람에게, 열리는 바로 그 시간에.</b></div>
   </div>
 </section>
 
@@ -321,19 +369,19 @@ footer .cp{margin-left:auto}
 <script src="i18n.js"></script>
 <script>
 mkI18n({
-ja:{home:'← ホームへ',hq:'提携のお問い合わせ',kick:'ミチクサ ビジネス · AI おすすめ広告',h1:'旅行者が「次はどこへ？」と思ったその瞬間、<br><em>あなたのお店が答えになります。</em>',lead:'ミチクサの AI は、日本の旅行者に「今いる場所」と「今の状況」に合う次の行き先をおすすめします。そのおすすめ枠で、業種を問わずお店を紹介できます。',c1:'広告・提携のお問い合わせ',c2:'表示のしくみ',p1:'場所・状況でターゲティング',p2:'1〜3位の入札',p3:'おすすめ1回に1店舗だけ',
+ja:{vfk:'地域のお祭り · 小さな公演 · イベント',vfh:'いつも集客に悩んでいませんか？<br>はっきりしたターゲットに届けましょう',vfl:'有名ではない地域や、小さなお祭り・公演ほど知ってもらうのは大変です。ミチクサは、近くの地域を旅行している旅行者に直接お知らせします。',vf1:'有名スポットに埋もれません',vf1p:'大きな観光地の広告と競わず、会場の近くにいる旅行者だけに表示します。',vf2:'開催日、その時間に合わせて',vf2p:'開催期間や公演が始まる前に、予定の合間に時間がある旅行者へお知らせします。',vf3:'見てすぐ予定に追加',vf3p:'旅行者は紹介を見て予定に入れ、行き方までアプリですぐ調べられます。',vfxk:'画面の例',vfxt:'近くで今日開催',vfxa:'広告',vfxn:'サンプルのまちのお祭り',vfxd:'今いる場所からバスで20分 · 18:00 小さな公演',vfxb:'予定に入れる',vfs:'効果的な広告のための答え：近くを旅している人に、開催しているその時間に。',home:'← ホームへ',hq:'提携のお問い合わせ',kick:'ミチクサ ビジネス · AI おすすめ広告',h1:'旅行者が「次はどこへ？」と思ったその瞬間、<br><em>あなたのお店が答えになります。</em>',lead:'ミチクサの AI は、日本の旅行者に「今いる場所」と「今の状況」に合う次の行き先をおすすめします。そのおすすめ枠で、業種を問わずお店を紹介できます。',c1:'広告・提携のお問い合わせ',c2:'表示のしくみ',p1:'場所・状況でターゲティング',p2:'1〜3位の入札',p3:'おすすめ1回に1店舗だけ',
  phl:'アプリのおすすめ画面のイメージ',m0:'AI おすすめ',m00:'2日目 · 午後',m1:'聖水の近く',m2:'午後3時',m3:'雨です',m4:'静かに休みたい',m5:'雨宿りしながら1時間ほど休める場所です。次の予定まで歩いて行けます。',m6:'広告',m7:'サンプルカフェ',m8:'徒歩4分 · 営業中 · 日本語メニューあり',m9:'旅程に追加',m10:'道順',m11:'ほかのおすすめを見る',cap:'アプリ画面と店名はイメージです。',
  tk:'ミチクサ広告が選ばれる理由',th:'行きたい場所と、したいことまで<br>ぴったり合わせます',tl:'旅行者はアプリに旅程や行きたい場所、今したいことを伝えています。だから広告も、その瞬間にぴったりの人にだけ届きます。',g1:'場所',g1p:'旅行者が今いるエリアと、旅程でこれから向かうエリアをもとに表示します。',g2:'状況',g2p:'時間帯、天気、予定の合間の空き時間、ひとり旅か家族旅かまで考えます。',g3:'したいこと',g3p:'食べたい、休みたい、買いたいなど、旅行者が今求めていることに合わせます。',v1:'一般的な広告',v1b:'検索ワードや興味をもとに、いつか来るかもしれない人に表示します。',v2:'ミチクサの広告',v2b:'近くで今すぐ行き先を探している旅行者に、理由と一緒に表示します。',
  hk:'表示のしくみ',hh:'1〜3位の入札、おすすめごとに1店舗だけ',hl:'広告がいくつも並ぶことはありません。旅行者はおすすめを信頼でき、お店はしっかり目立ちます。',s1:'ビジネス広告ツールにお店を登録',s1p:'業種、場所、営業時間、写真と紹介文を登録します。業種の制限はありません。',s2:'表示する枠を選ぶ',s2p:'エリアと状況（例：弘大 · 夜 · 友だちと）を選んで広告枠を決めます。',s3:'1〜3位を入札',s3p:'同じ枠を希望するお店どうしで入札し、1位から3位までが決まります。',s4:'順位に応じて表示量を配分',s4p:'おすすめ1回に表示されるのは1店舗だけ。順位が高いほど多く表示されます。',sl:'広告枠ひとつの表示イメージ',sld:'弘大 · 夜 · 友だちと',one:'おすすめ1回に表示されるのは1店舗だけ',r1:'1位',r1b:'いちばん多く',r2:'2位',r2b:'その次',r3:'3位',r3b:'ときどき',fn:'バーの長さはイメージです。順位ごとの表示比率は運営しながら決めます。',
- ik:'業種',ih:'業種を問わず広告を出せます',ii1:'飲食店',ii2:'カフェ・スイーツ',ii3:'宿泊',ii4:'体験・ツアー',ii5:'ショッピング・お土産',ii6:'美容・ヘア',ii7:'公演・展示',ii8:'そのほかすべての業種',
+ ik:'業種',ih:'業種を問わず広告を出せます',ii1:'飲食店',ii2:'カフェ・スイーツ',ii3:'宿泊',ii4:'体験・ツアー',ii5:'ショッピング・お土産',ii6:'美容・ヘア',ii7:'お祭り・公演・展示',ii8:'そのほかすべての業種',
  ek:'期待できる効果',eh:'ひとつのおすすめが続いていく好循環',e1:'外国人客の新規獲得',e1p:'韓国の地図アプリではお店を見つけにくかった日本の旅行者が、新しく訪れます。',e2:'クリックと来店の増加',e2p:'今すぐ行ける人に表示されるので、実際の来店につながりやすくなります。',e3:'レビューの増加',e3p:'訪れた旅行者がアプリや地図にレビューを残し、スタンプや写真もシェアします。',e4:'検索での価値が上がる',e4p:'クリックとレビューが積み重なり、検索やおすすめでさらに見つけてもらいやすくなります。',eb:'表示が増えるほど、またお客さんが増えるしくみができます。',
  mk:'広告と一緒に運営する事業モデル',mh:'広告のほかに、こんな提携もしています',ml:'アプリにすでにある機能をそのまま生かしたモデルです。ご希望の形でお問い合わせください。',fit:'つながる機能',x1:'スポンサースタンプ・クーポン',x1p:'お店に立ち寄るともらえる限定スタンプとクーポンです。来店が確認できたときだけ費用をいただく方式にもできます。',x1f:'パスポートスタンプ',x2:'地域おすすめコース提携',x2p:'自治体や観光機関が、都市のおすすめコースやお祭りをアプリ内で紹介できます。新しい都市の公開に合わせるのに向いています。',x2f:'行き先・旅程づくり',x3:'予約連携の手数料',x3p:'ツアー、体験、公演、レストランの予約を旅程から直接つなぎ、予約が成立したら手数料をいただきます。',x3f:'旅程に追加',x4:'旅行者の動向レポート',x4p:'個人が特定できない形でまとめたエリアごとの訪問の流れや人気の状況を、お店や商店街にレポートします。',x4f:'旅程・おすすめのデータ',x5:'旅行者プレミアムプラン',x5p:'オフライン地図、旅程の組み直し無制限、同行者の追加などを旅行期間中に有料で使えるようにします。',x5f:'旅程の組み直し・友だちと一緒に',mn:'各モデルの価格や細かな条件はまだ決まっていません。',
  zh:'日本の旅行者の「次の行き先」を<br>一緒につくりましょう',zp:'広告、提携、地域との協業など、お気軽にお問い合わせください。広告ツールはアプリの公開に合わせて開く予定です。',z1:'事業提携のお問い合わせ',z2:'ビジネス広告ツール',z3:'準備中',fh:'ミチクサ韓国 ホーム',fq:'事業提携のお問い合わせ',cp:'© 2026 ミチクサ韓国 · このページはデザイン案です。'},
-en:{home:'← Home',hq:'Contact us',kick:'Michikusa Business · AI recommendation ads',h1:'The moment a traveler asks “where next?”,<br><em>your place becomes the answer.</em>',lead:'Michikusa’s AI recommends the next stop for Japanese travelers based on where they are and what is going on. Businesses of any kind can appear in that recommendation.',c1:'Ask about ads and partnerships',c2:'How ads are shown',p1:'Location and situation targeting',p2:'Bids for rank 1 to 3',p3:'One business per recommendation',
+en:{vfk:'Local festivals · small shows · events',vfh:'Always struggling to get noticed?<br>Reach a clear target instead',vfl:'Lesser-known towns, small festivals and shows are the hardest to promote. Michikusa shows them directly to travelers exploring the area nearby.',vf1:'Not buried under famous spots',vf1p:'You don’t compete with big-attraction ads. Only travelers near the venue see you.',vf2:'Timed to the day and hour',vf2p:'Before the festival or show starts, we tell travelers who have a gap in their plans.',vf3:'Seen, then added to the plan',vf3p:'Travelers read about it, add it to their day, and find the way there in the app.',vfxk:'Example screen',vfxt:'Happening near you today',vfxa:'Ad',vfxn:'Sample town festival',vfxd:'20 min by bus from where you are · small show at 18:00',vfxb:'Add to plan',vfs:'The answer to effective ads: people traveling nearby, right when it’s on.',home:'← Home',hq:'Contact us',kick:'Michikusa Business · AI recommendation ads',h1:'The moment a traveler asks “where next?”,<br><em>your place becomes the answer.</em>',lead:'Michikusa’s AI recommends the next stop for Japanese travelers based on where they are and what is going on. Businesses of any kind can appear in that recommendation.',c1:'Ask about ads and partnerships',c2:'How ads are shown',p1:'Location and situation targeting',p2:'Bids for rank 1 to 3',p3:'One business per recommendation',
  phl:'Sample recommendation screen',m0:'AI picks',m00:'Day 2 · Afternoon',m1:'Near Seongsu',m2:'3 PM',m3:'Raining',m4:'Want a quiet rest',m5:'A good place to wait out the rain for about an hour. You can walk to your next stop from here.',m6:'Ad',m7:'Sample Cafe',m8:'4 min walk · Open now · Japanese menu',m9:'Add to plan',m10:'Directions',m11:'See other picks',cap:'The app screen and shop name are examples.',
  tk:'Why Michikusa ads',th:'Matched to where they are going<br>and what they want to do',tl:'Travelers tell the app their plans, the places they want to visit and what they feel like doing now. So your ad reaches only the people it fits, at the right moment.',g1:'Location',g1p:'Based on the area a traveler is in now and the area their plan takes them to next.',g2:'Situation',g2p:'Time of day, weather, free time between plans, and whether they travel alone or with family.',g3:'What they want',g3p:'Eat, rest, shop: matched to what the traveler wants right now.',v1:'Typical ads',v1b:'Shown from keywords or interests, to people who might come someday.',v2:'Michikusa ads',v2b:'Shown with a reason, to travelers nearby looking for somewhere to go right now.',
  hk:'How it works',hh:'Bid for rank 1 to 3, one business per recommendation',hl:'Ads never pile up on screen. Travelers can trust the picks, and your business stands out.',s1:'Register in the business ad tool',s1p:'Add your category, location, hours, photos and description. Any kind of business is welcome.',s2:'Choose a slot',s2p:'Pick an area and a situation, such as Hongdae · evening · with friends.',s3:'Bid for rank 1 to 3',s3p:'Businesses that want the same slot bid, and ranks 1 to 3 are set.',s4:'Exposure follows rank',s4p:'Each recommendation shows only one business, and higher ranks are shown more often.',sl:'How one ad slot is shown',sld:'Hongdae · Evening · With friends',one:'Each recommendation shows only one business',r1:'Rank 1',r1b:'Most often',r2:'Rank 2',r2b:'Next',r3:'Rank 3',r3b:'Sometimes',fn:'Bar lengths are illustrative. The share per rank will be set as the service runs.',
- ik:'Industries',ih:'Any kind of business can advertise',ii1:'Restaurants',ii2:'Cafes & desserts',ii3:'Stays',ii4:'Experiences & tours',ii5:'Shopping & souvenirs',ii6:'Beauty & hair',ii7:'Shows & exhibitions',ii8:'Every other business',
+ ik:'Industries',ih:'Any kind of business can advertise',ii1:'Restaurants',ii2:'Cafes & desserts',ii3:'Stays',ii4:'Experiences & tours',ii5:'Shopping & souvenirs',ii6:'Beauty & hair',ii7:'Festivals, shows & exhibitions',ii8:'Every other business',
  ek:'Expected results',eh:'One recommendation that keeps paying off',e1:'New foreign visitors',e1p:'Japanese travelers who could not easily find you on Korean map apps come in for the first time.',e2:'More clicks and visits',e2p:'You are shown to people who can go now, so views turn into visits more easily.',e3:'More reviews',e3p:'Visitors leave reviews in the app and on maps, and share stamps and photos.',e4:'Higher search value',e4p:'As clicks and reviews build up, your business shows up more in search and recommendations.',eb:'The more you are seen, the more customers you get, and the cycle continues.',
  mk:'Business models we run alongside ads',mh:'Beyond ads, we also partner like this',ml:'Models built on features the app already has. Ask about whichever fits you.',fit:'Built on',x1:'Sponsored stamps & coupons',x1p:'Limited stamps and coupons travelers get by visiting a shop. Can be charged only when a visit is confirmed.',x1f:'Passport stamps',x2:'Regional route partnerships',x2p:'Local governments and tourism bodies promote city routes and festivals in the app. A good fit when a new city opens.',x2f:'Destinations & trip planning',x3:'Booking commissions',x3p:'Connect tours, experiences, shows and restaurant bookings right from the plan, and earn a commission per booking.',x3f:'Add to plan',x4:'Traveler flow reports',x4p:'Reports for shops and districts on visit patterns and popular situations by area, grouped so no one can be identified.',x4f:'Plan & recommendation data',x5:'Traveler premium plan',x5p:'Paid features for the length of a trip, such as offline maps, unlimited re-planning and more travel companions.',x5f:'Re-planning · Travel with friends',mn:'Prices and terms for each model have not been set.',
  zh:'Let’s shape the next stop<br>for Japanese travelers together',zp:'Ads, partnerships or regional projects: get in touch any time. The ad tool will open around the app launch.',z1:'Partnership inquiry',z2:'Business ad tool',z3:'Coming soon',fh:'ミチクサ韓国 Home',fq:'Partnership inquiry',cp:'© 2026 ミチクサ韓国 · This page is a design draft.'}

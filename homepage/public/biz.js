@@ -140,7 +140,7 @@ const openPartner=()=>{menu&&close();if(typeof dlg.showModal==='function')dlg.sh
 document.addEventListener('click',e=>{if(e.target.closest('[data-open-partner]')){e.preventDefault();openPartner()}});
 
 let menu=null,btn=null;
-const anchor=document.getElementById('lang-top');
+const anchor=document.querySelector('header .pill')||document.getElementById('lang-top');
 if(anchor){
  const w=document.createElement('div');w.className='mkb';
  w.innerHTML=`<button type="button" class="mkb-btn" aria-expanded="false" aria-controls="mkb-menu" aria-haspopup="true">${I.bag}<span data-b="biz"></span></button>`;
