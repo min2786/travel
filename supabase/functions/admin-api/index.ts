@@ -378,6 +378,60 @@ Deno.serve(async (req) => {
     return error ? fail(error.message, 500) : json({ ok: true });
   }
 
+  // ── 고객문의 답변 틀 (support_reply_templates) ──
+  if (a === 'tpl_list') {
+    const { data, error } = await db.from('support_reply_templates').select('*').order('sort').order('created_at');
+    return error ? fail(error.message, 500) : json({ rows: data });
+  }
+  if (a === 'tpl_save') {
+    const t = (v: unknown, n: number) => { const s = String(v ?? '').trim(); return s ? s.slice(0, n) : null; };
+    const title = t(b.title, 60);
+    const row = { title, body_ko: t(b.body_ko, 4000), body_ja: t(b.body_ja, 4000), body_en: t(b.body_en, 4000), sort: Number.isFinite(+b.sort) ? Math.trunc(+b.sort) : 0, updated_by: String(me.email) };
+    if (!title) return fail('제목을 써 주세요');
+    if (!row.body_ko && !row.body_ja && !row.body_en) return fail('한 언어 이상 내용을 써 주세요');
+    const id = String(b.id ?? '');
+    if (id && !/^[0-9a-f-]{36}$/.test(id)) return fail('bad id');
+    const q = id ? db.from('support_reply_templates').update(row).eq('id', id) : db.from('support_reply_templates').insert(row);
+    const { error } = await q;
+    return error ? fail(error.message, 500) : json({ ok: true });
+  }
+  if (a === 'tpl_delete') {
+    const id = String(b.id ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(id)) return fail('bad id');
+    const { error } = await db.from('support_reply_templates').delete().eq('id', id);
+    return error ? fail(error.message, 500) : json({ ok: true });
+  }
+
+  // ── 제휴문의 (공식 홈페이지 사업제휴 폼 → partner_inquiries) ──
+  if (a === 'pi_list') {
+    const { data, error } = await db.from('partner_inquiries')
+      .select('id,company,name,email,phone,industry,kind,message,lang,country,status,memo,handled_by,created_at,updated_at')
+      .order('created_at', { ascending: false }).limit(500);
+    return error ? fail(error.message, 500) : json({ rows: data });
+  }
+  if (a === 'pi_update') {
+    const id = String(b.id ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(id)) return fail('bad id');
+    const row: Record<string, unknown> = { handled_by: String(me.email) };
+    if (b.status !== undefined) {
+      if (!['new', 'checking', 'done'].includes(String(b.status))) return fail('bad status');
+      row.status = String(b.status);
+    }
+    if (b.memo !== undefined) {
+      const m = String(b.memo ?? '').trim();
+      if (m.length > 2000) return fail('메모는 2000자까지예요');
+      row.memo = m || null;
+    }
+    const { error } = await db.from('partner_inquiries').update(row).eq('id', id);
+    return error ? fail(error.message, 500) : json({ ok: true });
+  }
+  if (a === 'pi_delete') {
+    const id = String(b.id ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(id)) return fail('bad id');
+    const { error } = await db.from('partner_inquiries').delete().eq('id', id);
+    return error ? fail(error.message, 500) : json({ ok: true });
+  }
+
   // ── 앱 관리: 임시본(자동 저장) → 게시본, 게시 기록·되돌리기·변경 로그 (앱은 게시본만 읽어요) ──
   if (a.startsWith('app_cfg_')) {
     const actor = String(me.email);

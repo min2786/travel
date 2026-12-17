@@ -72,6 +72,9 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .sup-meta{font-size:12px;margin:6px 0 12px}.sup-body{white-space:pre-wrap;line-height:1.6;background:var(--sea);border-radius:12px;padding:14px}
 .sup-st{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.sup-d textarea{width:100%;box-sizing:border-box}
 .sup-act{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sup-tpl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 8px;font-size:13px}.sup-tpl select{max-width:280px}
+.tpl-top{display:flex;justify-content:flex-end;margin-bottom:12px}.tpl-f{margin-top:18px}.tpl-h{margin:0 0 12px;font-size:17px}.tpl-f textarea{width:100%;box-sizing:border-box}.tpl-sort input{width:110px}.tpl-del{color:var(--bad)}
+.pi-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0 12px;font-size:14px}.pi-kv dt{color:var(--ink-2);font-weight:700}.pi-kv dd{margin:0;word-break:break-all}
 .rqb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;margin:8px 2px 0;padding:10px 12px;border-radius:12px;border:1px dashed rgba(255,255,255,.22);color:#dfe4f1;font-size:12px}
 .rqb:hover,.rqb.on{background:rgba(255,255,255,.08);border-style:solid}.rqb:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
 .rqb:empty{display:none}
@@ -446,17 +449,19 @@ const IC={
   apps:'<rect x="3" y="4" width="8" height="16" rx="2"/><path d="M14 6h7M14 10h7M14 14h5M14 18h7"/>',
   todo:'<path d="M5 6h2M5 12h2M5 18h2M10 6h9M10 12h9M10 18h9"/>',
   support:'<path d="M4 5.5h16v10.5H10l-4.5 3.5V16H4z"/><path d="M10 9.3a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.3M12 14.2v.1"/>',
+  partner:'<rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3 12.5h18M11 12.5v2h2v-2"/>',
+  tpl:'<path d="M5 4h14v16H5z"/><path d="M8 8h8M8 11.5h8M8 15h5"/>',
   set:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>',
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
-const TABS=[['dash','현황'],['apps','앱 관리'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','현황'],['apps','앱 관리'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 수정요청은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
-const PARENT={users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
+const PARENT={tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert'};
 const NAV=()=>TABS.filter(([k])=>!PARENT[k]&&k!=='req');
 const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
-const SUBS={apps:[['apps:scr','화면 편집'],['apps:ver','버전']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
+const SUBS={apps:[['apps:scr','화면 편집'],['apps:ver','버전']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
 const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
 const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="tabs2 gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}</button>`).join('')}</div>`};
 function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
@@ -528,12 +533,12 @@ function start(){
   labelTables();
   $('out').onclick=()=>logout();
   $('main').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;e.stopPropagation();e.preventDefault();if(b.dataset.g!==subKey(tab))goSub(b.dataset.g)},true);
-  drawNav();show(tab);ustat();rqCount();supCount();amAlertCheck();setInterval(()=>{ustat();rqCount();supCount();amAlertCheck()},300000);
+  drawNav();show(tab);ustat();rqCount();supCount();piCount();amAlertCheck();setInterval(()=>{ustat();rqCount();supCount();piCount();amAlertCheck()},300000);
   api('accounts').then(j=>{pend=j.rows.filter(x=>x.status==='pending').length;drawNav()}).catch(()=>{});
 }
 function drawNav(){
   const T0=top_(tab);
-  $('nav').innerHTML=NAV().map(([k,l])=>`<button class="nv ${k===T0?'on':''}" data-k="${k}" ${k===T0?'aria-current="page"':''}>${ico(k)}<span>${l}</span>${k==='set'&&pend?`<i class="bd">${pend}</i>`:''}${k==='support'&&supNew?`<i class="bd">${supNew}</i>`:''}${k==='apps'&&amBad?'<i class="bd" title="게시 후 문제가 있어요">!</i>':''}</button>`).join('');
+  $('nav').innerHTML=NAV().map(([k,l])=>`<button class="nv ${k===T0?'on':''}" data-k="${k}" ${k===T0?'aria-current="page"':''}>${ico(k)}<span>${l}</span>${k==='set'&&pend?`<i class="bd">${pend}</i>`:''}${k==='support'&&supNew?`<i class="bd">${supNew}</i>`:''}${k==='partner'&&piNew?`<i class="bd">${piNew}</i>`:''}${k==='apps'&&amBad?'<i class="bd" title="게시 후 문제가 있어요">!</i>':''}</button>`).join('');
   $('nav').onclick=e=>{let k=e.target.closest('button')?.dataset.k;if(k){k=ENTRY[k]||k;tab=k;drawNav();show(k);scrollTo(0,0)}};
   drawMob();drawRq();
 }
@@ -549,7 +554,7 @@ const IC_ALL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" widt
 const SHORT={errors:'오류',req:'수정요청'};
 function drawMob(){
   const m=$('mnav'),g=$('mgrid');if(!m)return;
-  const bd=k=>k==='set'&&pend?`<i class="bd">${pend}</i>`:k==='support'&&supNew?`<i class="bd">${supNew}</i>`:'';
+  const bd=k=>k==='set'&&pend?`<i class="bd">${pend}</i>`:k==='support'&&supNew?`<i class="bd">${supNew}</i>`:k==='partner'&&piNew?`<i class="bd">${piNew}</i>`:'';
   const T0=top_(tab),inMain=MAIN4.includes(T0),cur=TABS.find(x=>x[0]===T0);
   m.innerHTML=MAIN4.map(k=>{const l=TABS.find(x=>x[0]===k)[1];return `<button data-k="${k}" class="${k===T0?'on':''}" ${k===T0?'aria-current="page"':''}>${ico(k)}<span>${SHORT[k]||l}</span>${k==='apps'&&amBad?'<i class="bd">!</i>':''}</button>`}).join('')
     +`<button data-all="1" class="${inMain?'':'on'}" aria-haspopup="dialog">${inMain?IC_ALL:ico(T0)}<span>${inMain?'전체':(SHORT[T0]||cur[1])}</span>${pend&&!MAIN4.includes('set')?`<i class="bd">${pend}</i>`:''}</button>`;
@@ -592,7 +597,7 @@ async function show(k){
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();
   $('main').classList.toggle('wide',k==='apps');$('main').innerHTML=head(LBL(top_(k)))+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
-  try{await({dash,apps,users,reviews,screens,support,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  try{await({dash,apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub)+gbar(k)+html};
 
@@ -1107,7 +1112,7 @@ const SUP={received:['접수됨','pending'],checking:['확인 중',''],answered:
 let supNew=0;
 async function supCount(){try{const j=await api('sup_list');const n=j.rows.filter(x=>x.status!=='answered').length;if(n!==supNew){supNew=n;drawNav()}}catch{}}
 async function support(){
-  const rows=(await api('sup_list')).rows;supNew=rows.filter(x=>x.status!=='answered').length;drawNav();
+  const [{rows},tj]=await Promise.all([api('sup_list'),api('tpl_list').catch(()=>({rows:[]}))]);TPL=tj.rows||[];supNew=rows.filter(x=>x.status!=='answered').length;drawNav();
   const flt=window._sf||'open',sel=window._ss;
   const cnt={open:supNew,received:0,checking:0,answered:0,all:rows.length};rows.forEach(x=>cnt[x.status]++);
   const shown=rows.filter(x=>flt==='all'?1:flt==='open'?x.status!=='answered':x.status===flt);
@@ -1118,7 +1123,7 @@ async function support(){
     <div class="mut sup-meta">${who(cur)} · ${esc(cur.email||'')} · ${fmtD(cur.created_at)}${cur.lang?` · ${LN[cur.lang]||esc(cur.lang)}`:''}${cur.platform?` · ${esc(cur.platform)}`:''}${cur.app_version?` · 앱 ${esc(cur.app_version)}`:''}</div>
     <div class="sup-body">${esc(cur.body)}</div>
     <div class="sup-st" role="group" aria-label="상태 바꾸기">${Object.entries(SUP).map(([k,[l]])=>`<button class="btn ${cur.status===k?'p':'g'} s" data-st2="${k}" ${cur.status===k?'aria-pressed="true"':''}>${l}</button>`).join('')}</div>
-    <label class="fld"><span>${cur.answer?'답변 고치기':'답변 쓰기'} <small class="mut">보내면 '답변 완료'가 되고, 사용자가 앱의 내 문의 내역에서 봐요</small></span><textarea id="supa" rows="6" maxlength="4000" placeholder="${cur.lang==='ja'?'일본어 사용자예요. 일본어로 쓰면 좋아요':'답변을 써 주세요'}">${esc(cur.answer||'')}</textarea></label>
+    <label class="fld"><span>${cur.answer?'답변 고치기':'답변 쓰기'} <small class="mut">보내면 '답변 완료'가 되고, 사용자가 앱의 내 문의 내역에서 봐요</small></span>${TPL.length?`<div class="sup-tpl"><select id="suptpl" aria-label="답변 틀 넣기"><option value="">답변 틀 넣기…</option>${TPL.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join('')}</select><small class="mut">${LN[cur.lang]||'한국어'} 내용이 있으면 그걸 넣어요</small></div>`:`<div class="mut sup-tpl">자주 쓰는 답변은 위 '답변 틀' 탭에 만들어 두면 여기서 골라 넣을 수 있어요</div>`}<textarea id="supa" rows="6" maxlength="4000" placeholder="${cur.lang==='ja'?'일본어 사용자예요. 일본어로 쓰면 좋아요':'답변을 써 주세요'}">${esc(cur.answer||'')}</textarea></label>
     <div class="sup-act"><button class="btn p" id="supsend">${cur.answer?'답변 고쳐 보내기':'답변 보내기'}</button>${cur.answered_at?`<span class="mut">마지막 답변 ${fmtD(cur.answered_at)} · ${esc((cur.answered_by||'').split('@')[0])}${cur.user_seen_at&&cur.user_seen_at>cur.answered_at?' · 사용자가 읽음':' · 아직 안 읽음'}</span>`:''}</div></div>`:'';
   put('support',`앱에서 사용자가 보낸 문의예요. 답이 필요한 문의 ${supNew}건`,`<div class="pan"><div class="tabs2 sup-f">${[['open','답변 전'],['received','접수됨'],['checking','확인 중'],['answered','답변 완료'],['all','전체']].map(([k,l])=>`<button data-sf="${k}" class="${flt===k?'on':''}">${l} ${cnt[k]}</button>`).join('')}</div>
    ${shown.length?`<div class="tw"><table class="sup-t"><thead><tr><th>상태</th><th>제목</th><th>보낸 사람</th><th>받은 때</th></tr></thead><tbody>${shown.map(x=>`<tr data-id="${x.id}" class="${x.id===sel?'on':''}" tabindex="0"><td><span class="chip ${SUP[x.status][1]}">${SUP[x.status][0]}</span></td><td><b>${esc(x.title)}</b><div class="mut sup-pre">${esc(x.body.slice(0,80))}</div></td><td>${who(x)}</td><td>${fmtD(x.created_at)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${rows.length?'이 조건의 문의가 없어요.':'아직 받은 문의가 없어요. 앱의 설정 → 문의에서 보낸 글이 여기에 쌓여요.'}</div>`}</div>${detail}`);
@@ -1131,6 +1136,69 @@ async function support(){
     if(e.target.id==='supsend'&&cur){const v=$('supa').value.trim();if(!v)return $('supa').focus();e.target.disabled=true;try{await api('sup_reply',{id:cur.id,answer:v});support()}catch(err){e.target.disabled=false;alert(err.message)}}
   };
   M.onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('tr[data-id]'))e.target.click()};
+  M.onchange=e=>{if(e.target.id!=='suptpl'||!cur)return;const t=TPL.find(x=>x.id===e.target.value);e.target.value='';if(!t)return;
+    const body=(cur.lang&&t['body_'+cur.lang])||t.body_ko||t.body_ja||t.body_en||'';const a=$('supa');a.value=a.value.trim()?a.value.replace(/\s+$/,'')+'\n\n'+body:body;a.focus()};
+}
+
+/* ── 답변 틀: 고객문의 답변에 골라 넣는 자주 쓰는 문장 (한국어·일본어·영어) ── */
+let TPL=[];
+async function tplTab(){
+  TPL=(await api('tpl_list')).rows||[];
+  const ed=window._te,cur=ed&&ed!=='new'?TPL.find(x=>x.id===ed):null,open=ed==='new'||cur;
+  const form=open?`<div class="pan tpl-f" id="tplf"><h2 class="tpl-h">${cur?'답변 틀 고치기':'새 답변 틀'}</h2>
+    <label class="fld"><span>제목 <small class="mut">목록에서 고를 때 보이는 이름이에요</small></span><input id="tpt" maxlength="60" value="${esc(cur?.title||'')}" placeholder="예: 환불 문의 안내"></label>
+    ${[['ko','한국어'],['ja','일본어'],['en','영어']].map(([k,l])=>`<label class="fld"><span>${l}</span><textarea id="tpb_${k}" rows="4" maxlength="4000">${esc(cur?.['body_'+k]||'')}</textarea></label>`).join('')}
+    <label class="fld tpl-sort"><span>순서 <small class="mut">작은 숫자가 위로 와요</small></span><input id="tps" type="number" value="${cur?.sort??0}"></label>
+    <p class="mut">문의한 사람의 앱 언어로 된 내용이 들어가고, 그 언어가 비어 있으면 한국어 → 일본어 → 영어 순으로 넣어요.</p>
+    <div class="sup-act"><button class="btn p" id="tpsave">저장하기</button><button class="btn g" data-tclose>닫기</button>${cur?'<button class="btn g tpl-del" id="tpdel">지우기</button>':''}<span class="msg err" id="tperr"></span></div></div>`:'';
+  put('tpl',`고객문의에 답할 때 골라 넣는 문장이에요. ${TPL.length}개`,`<div class="pan"><div class="tpl-top"><button class="btn p s" data-tnew>+ 새 답변 틀</button></div>
+   ${TPL.length?`<div class="tw"><table class="sup-t"><thead><tr><th>제목</th><th>언어</th><th>고친 때</th></tr></thead><tbody>${TPL.map(t=>`<tr data-tid="${t.id}" class="${t.id===ed?'on':''}" tabindex="0"><td><b>${esc(t.title)}</b><div class="mut sup-pre">${esc((t.body_ko||t.body_ja||t.body_en||'').slice(0,80))}</div></td><td>${[['ko','한'],['ja','日'],['en','EN']].map(([k,l])=>`<span class="chip ${t['body_'+k]?'approved':''}">${l}</span>`).join(' ')}</td><td>${fmtD(t.updated_at)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">아직 답변 틀이 없어요. 자주 쓰는 답변을 만들어 두면 고객문의 답변 칸에서 바로 골라 넣을 수 있어요.</div>`}</div>${form}`);
+  const M=$('main');
+  M.onclick=async e=>{
+    if(e.target.closest('[data-tnew]')){window._te='new';await tplTab();$('tpt')?.focus();return}
+    if(e.target.closest('[data-tclose]')){window._te=null;return tplTab()}
+    const tr=e.target.closest('tr[data-tid]');if(tr){window._te=tr.dataset.tid;await tplTab();$('tplf')?.scrollIntoView({behavior:'smooth',block:'start'});return}
+    if(e.target.id==='tpsave'){const b={id:cur?.id,title:$('tpt').value,body_ko:$('tpb_ko').value,body_ja:$('tpb_ja').value,body_en:$('tpb_en').value,sort:$('tps').value};
+      if(!b.title.trim()){$('tperr').textContent='제목을 써 주세요';return $('tpt').focus()}
+      if(!b.body_ko.trim()&&!b.body_ja.trim()&&!b.body_en.trim()){$('tperr').textContent='한 언어 이상 내용을 써 주세요';return}
+      e.target.disabled=true;try{await api('tpl_save',b);window._te=null;tplTab()}catch(err){e.target.disabled=false;$('tperr').textContent=err.message}return}
+    if(e.target.id==='tpdel'&&cur&&confirm(`'${cur.title}' 답변 틀을 지울까요?`)){try{await api('tpl_delete',{id:cur.id});window._te=null;tplTab()}catch(err){$('tperr').textContent=err.message}}
+  };
+  M.onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('tr[data-tid]'))e.target.click()};
+}
+
+/* ── 제휴문의: 공식 홈페이지 사업제휴 폼으로 들어온 문의 (새 문의 → 확인 중 → 처리 완료) ── */
+const PIS={new:['새 문의','pending'],checking:['확인 중',''],done:['처리 완료','approved']};
+const PIK={ad:'광고',partner:'제휴',etc:'기타'};
+const PII={i1:'음식점',i2:'카페·디저트',i3:'숙박',i4:'체험·투어',i5:'쇼핑',i6:'뷰티·건강',i7:'지자체·관광기관',i8:'기타'};
+let piNew=0;
+async function piCount(){try{const j=await api('pi_list');const n=j.rows.filter(x=>x.status==='new').length;if(n!==piNew){piNew=n;drawNav()}}catch{}}
+async function partner(){
+  const rows=(await api('pi_list')).rows||[];piNew=rows.filter(x=>x.status==='new').length;drawNav();
+  const flt=window._pf||'open',sel=window._ps;
+  const cnt={open:0,new:0,checking:0,done:0,all:rows.length};rows.forEach(x=>{cnt[x.status]++;if(x.status!=='done')cnt.open++});
+  const shown=rows.filter(x=>flt==='all'?1:flt==='open'?x.status!=='done':x.status===flt);
+  const LN={ja:'일본어',ko:'한국어',en:'영어'};
+  const cur=rows.find(x=>x.id===sel);
+  const kv=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:'';
+  const detail=cur?`<div class="pan sup-d" id="pid"><div class="sup-dh"><div><span class="chip ${PIS[cur.status][1]}">${PIS[cur.status][0]}</span> <span class="chip">${PIK[cur.kind]||esc(cur.kind)}</span> <b class="sup-tt">${esc(cur.company)}</b></div><button class="btn g s" data-close>닫기</button></div>
+    <dl class="pi-kv">${kv('담당자',esc(cur.name))}${kv('이메일',`<a href="mailto:${encodeURIComponent(cur.email).replace(/%40/,'@')}">${esc(cur.email)}</a>`)}${kv('전화',esc(cur.phone||''))}${kv('업종',PII[cur.industry]||'')}${kv('받은 때',fmtD(cur.created_at))}${kv('접수 언어',LN[cur.lang]||'')}${kv('접속 나라',esc(cur.country||''))}</dl>
+    <div class="sup-body">${esc(cur.message)}</div>
+    <div class="sup-st" role="group" aria-label="상태 바꾸기">${Object.entries(PIS).map(([k,[l]])=>`<button class="btn ${cur.status===k?'p':'g'} s" data-pst="${k}" ${cur.status===k?'aria-pressed="true"':''}>${l}</button>`).join('')}</div>
+    <label class="fld"><span>내부 메모 <small class="mut">관리자끼리만 봐요. 문의한 사람에게는 보내지지 않아요</small></span><textarea id="pimemo" rows="3" maxlength="2000">${esc(cur.memo||'')}</textarea></label>
+    <div class="sup-act"><button class="btn p" id="pisave">메모 저장</button><button class="btn g tpl-del" id="pidel">문의 지우기</button>${cur.handled_by?`<span class="mut">마지막 처리 ${fmtD(cur.updated_at)} · ${esc(cur.handled_by.split('@')[0])}</span>`:''}<span class="msg err" id="pierr"></span></div></div>`:'';
+  put('partner',`공식 홈페이지 사업제휴 폼으로 들어온 문의예요. 새 문의 ${piNew}건`,`<div class="pan"><div class="tabs2 sup-f">${[['open','처리 전'],['new','새 문의'],['checking','확인 중'],['done','처리 완료'],['all','전체']].map(([k,l])=>`<button data-pf="${k}" class="${flt===k?'on':''}">${l} ${cnt[k]}</button>`).join('')}</div>
+   ${shown.length?`<div class="tw"><table class="sup-t"><thead><tr><th>상태</th><th>회사·가게</th><th>종류</th><th>담당자</th><th>받은 때</th></tr></thead><tbody>${shown.map(x=>`<tr data-pid="${x.id}" class="${x.id===sel?'on':''}" tabindex="0"><td><span class="chip ${PIS[x.status][1]}">${PIS[x.status][0]}</span></td><td><b>${esc(x.company)}</b><div class="mut sup-pre">${esc(x.message.slice(0,80))}</div></td><td>${PIK[x.kind]||esc(x.kind)}${x.industry&&PII[x.industry]?`<div class="mut sup-pre">${PII[x.industry]}</div>`:''}</td><td>${esc(x.name)}</td><td>${fmtD(x.created_at)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${rows.length?'이 조건의 문의가 없어요.':'아직 받은 제휴문의가 없어요. 홈페이지의 사업제휴 폼으로 보낸 문의가 여기에 쌓여요.'}</div>`}</div>${detail}`);
+  const M=$('main');
+  M.onclick=async e=>{
+    const f=e.target.closest('[data-pf]');if(f){window._pf=f.dataset.pf;return partner()}
+    if(e.target.closest('[data-close]')){window._ps=null;return partner()}
+    const tr=e.target.closest('tr[data-pid]');if(tr){window._ps=tr.dataset.pid;await partner();$('pid')?.scrollIntoView({behavior:'smooth',block:'start'});return}
+    const st=e.target.closest('[data-pst]');if(st&&cur&&st.dataset.pst!==cur.status){try{await api('pi_update',{id:cur.id,status:st.dataset.pst});partner()}catch(err){$('pierr').textContent=err.message}return}
+    if(e.target.id==='pisave'&&cur){e.target.disabled=true;try{await api('pi_update',{id:cur.id,memo:$('pimemo').value});partner()}catch(err){e.target.disabled=false;$('pierr').textContent=err.message}return}
+    if(e.target.id==='pidel'&&cur&&confirm(`${cur.company}의 제휴문의를 지울까요? 되돌릴 수 없어요.`)){try{await api('pi_delete',{id:cur.id});window._ps=null;partner()}catch(err){$('pierr').textContent=err.message}}
+  };
+  M.onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('tr[data-pid]'))e.target.click()};
 }
 
 /* ── 사용자 ── */
