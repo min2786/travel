@@ -55,6 +55,7 @@ dialog.mkp::backdrop{background:rgba(23,33,46,.5);backdrop-filter:blur(3px);-web
 .mkp-top p{margin:0;color:#5b6876;font-size:15px}
 .mkp-x{margin-left:auto;flex:none;width:44px;height:44px;border-radius:99px;border:0;background:#f3f1ef;color:#1f2d3d;font-size:22px;line-height:1;cursor:pointer}
 .mkp form{display:grid;gap:14px}
+.mkp form[hidden],.mkp-done[hidden]{display:none}
 .mkp .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:480px){.mkp .two{grid-template-columns:1fr}}
 .mkp label{display:grid;gap:6px;font-size:14px;font-weight:700}
