@@ -42,6 +42,7 @@ import { fmt as fmtHM, hm } from '../engine';
 import { LIKE_SHORT, PACE_SHORT, WHO_SHORT, useTaste } from './tasteStore';
 import { useI18n, type Localized } from '../i18n';
 import { mergeCities, RCBoundary, useRC, type RemoteCity, type Txt } from '../lib/remoteConfig';
+import { ensureCities } from '../lib/cityData';
 
 const NAVY = '#102F5A';
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -738,6 +739,10 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     scroll.current?.scrollTo({ y: 0, animated: false });
     setToast('');
   }, [step, bar]);
+  // 도시를 고르고 다음 단계로 넘어가면 그 도시 장소 자료를 미리 받아 둬요 (고른 도시만 · 서버에서)
+  useEffect(() => {
+    if (step === 2 && sel.length) ensureCities(sel);
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(''), 2400);

@@ -801,6 +801,12 @@ export const GEO: Record<string, [number, number]> = {
   fly: [128.6589, 35.8941],
 };
 const GEO_DEFAULT: Record<string, [number, number]> = { ...GEO };
+/** 서버에서 받은 장소 좌표를 넣어요 (lib/cityData). 숙소 자리는 온보딩 숙소가 있으면 그걸 그대로 둬요 */
+export function applyGeo(id: string, ll: [number, number]) {
+  const hotel = (HOTEL_IDS as readonly string[]).includes(id);
+  GEO_DEFAULT[id] = ll;
+  if (!hotel || ROUTE_NAME[id] === HOTEL_DEFAULT.name) GEO[id] = ll;
+}
 
 /** 3일차: 입국·출국 기준 가능 여부 판정 */
 export interface Verdict {

@@ -23,6 +23,7 @@ import {
 } from '../lib/sync';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { stampKindOf, type StampKind } from '../ui/StampArt';
+import { isServerPlace, useCityRev } from '../lib/cityData';
 
 import { CONTENT, PLANS, TRIP_DATES, TRIP_TITLE, type StopContent } from '../data/daegu';
 import { applyFlights, fixedContent, hotelContent, insertFixed, type TripSetup } from './setup';
@@ -187,8 +188,9 @@ function nextDayAt(p: DayPlan) {
   return { now: dayStartNow(p), arriveAt: startsAtHotel(p) ? null : p.startAt };
 }
 
-/** 서버 places 에 들어 있는 장소 id (seed_daegu_places) */
-const KNOWN_PLACES = new Set([...Object.keys(CONTENT), ...Object.values(NEAR).flatMap((xs) => xs.map((p) => p.id))]);
+/** 서버 places 에 들어 있는 장소 id (seed_daegu_places + 서버에서 받은 도시 장소) */
+const SEED_PLACES = new Set([...Object.keys(CONTENT), ...Object.values(NEAR).flatMap((xs) => xs.map((p) => p.id))]);
+const KNOWN_PLACES = { has: (id: string) => SEED_PLACES.has(id) || isServerPlace(id) };
 
 /** 서버에 저장·복원하는 진행 상태 (화면 효과용 popped/flash 는 빼요) */
 const SAVE_KEYS = [
@@ -234,7 +236,9 @@ export function useTrip(dates: string[]) {
   }, []);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  const { plans, content } = useMemo(() => buildPlans(s), [s.sel, s.extra, s.legOv, s.setup]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 서버에서 도시 장소 자료를 새로 받으면(cityRev) 카드 글·좌표를 다시 만들어요
+  const cityRev = useCityRev();
+  const { plans, content } = useMemo(() => buildPlans(s), [s.sel, s.extra, s.legOv, s.setup, cityRev]); // eslint-disable-line react-hooks/exhaustive-deps
   const contentOf = useCallback(
     (id: string): StopContent => {
       const c = content[id] ?? CONTENT[id];
