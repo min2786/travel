@@ -233,6 +233,19 @@ async function main() {
     return;
   }
 
+  // 키를 먼저 확인해요: 잘못된 키로 32번을 다 돌리지 않도록
+  const rawKey = process.env.ANTHROPIC_API_KEY;
+  if (rawKey !== undefined) {
+    const key = rawKey.trim();
+    if (!/^sk-ant-[\x21-\x7e]+$/.test(key)) {
+      console.error(
+        'ANTHROPIC_API_KEY 값이 API 키 모양이 아니에요 (sk-ant- 로 시작하는 영문·숫자여야 해요).\n' +
+          '안내 문구("Console에서 만든 키")를 그대로 넣었거나 따옴표·공백·줄바꿈이 섞였을 수 있어요. 다시 넣고 실행해 주세요.',
+      );
+      process.exit(1);
+    }
+    process.env.ANTHROPIC_API_KEY = key;
+  }
   const client = new Anthropic();
   let done = 0;
   const runs = await pool(
@@ -266,7 +279,10 @@ async function main() {
                 ? `API ${e.status}: ${e.message}`
                 : `${(e as Error).name}: ${(e as Error).message}`;
         console.log(`[${++done}/${jobs.length}] ${j.c.id} ${j.mode} ${j.model}#${j.rep} 실패: ${err}`);
-        if (e instanceof Anthropic.AuthenticationError) process.exit(1);
+        if (e instanceof Anthropic.AuthenticationError || /header/i.test((e as Error).message)) {
+          console.error('로그인 정보에 문제가 있어서 멈췄어요. 키를 다시 넣거나 ant auth login 후 실행해 주세요.');
+          process.exit(1);
+        }
         return { ...base, ok: false, error: err, inTok: 0, outTok: 0, ms: Date.now() - t0, usd: 0 };
       }
     }),
@@ -298,7 +314,7 @@ function report(all: RunResult[], cases: TestCase[], source: string, spent: numb
     `- 장소 자료: ${source}`,
     `- 조건: ${cases.map((c) => c.title).join(' / ')}`,
     `- 생각 깊이(effort): ${EFFORT} · 같은 조건 반복: ${REPEATS}번 · 환율 ${KRW}원`,
-    spent ? `- 이번에 쓴 비용: $${spent.toFixed(3)} (약 ${Math.round(spent * KRW).toLocaleString()}원)` : `- API는 부르지 않았어요 (--dry)`,
+    DRY ? `- API는 부르지 않았어요 (--dry)` : `- 이번에 쓴 비용: $${spent.toFixed(3)} (약 ${Math.round(spent * KRW).toLocaleString()}원)`,
     ``,
     `## 한눈에 (한 번 만들 때 평균, 작을수록 좋은 칸은 ↓)`,
     ``,
