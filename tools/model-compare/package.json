@@ -1,0 +1,15 @@
+{
+  "name": "model-compare",
+  "private": true,
+  "type": "module",
+  "description": "Haiku 5.5 vs Sonnet 5.5 전체 일정 비교 (앱 코드와 따로 돌려요)",
+  "scripts": {
+    "dry": "tsx run.ts --dry",
+    "compare": "tsx run.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1",
+    "tsx": "^4.23.16",
+    "zod": "^4"
+  }
+}
