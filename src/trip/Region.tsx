@@ -1793,7 +1793,10 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     body = Array.from({ length: n }, (_, k) => {
       const first = k === 0;
       const last = k === n - 1;
-      const cs = allDays[k] ?? [];
+      const cs0 = allDays[k] ?? [];
+      // 전날 밤 머문 도시에서 아침을 시작해요 (다르면 아침 이동을 넣어요)
+      const from = k > 0 ? allDays[k - 1][allDays[k - 1].length - 1] : undefined;
+      const cs = from && cs0.length && cs0[0] !== from ? [from, ...cs0] : cs0;
       const rows: [string, string, string][] = [];
       if (first)
         rows.push(
@@ -1820,7 +1823,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         rows.push(['13:10', tx(`${tonight.name}に荷物を預ける`, `${tonight.name}에 짐 맡기기`), '#2f6f9f']);
       cs.slice(1).forEach((c, i) =>
         rows.push([
-          i === 0 ? '14:00' : '17:00',
+          ['10:30', '14:00', '17:00'][Math.min(i + (cs.length > 2 ? 0 : 1), 2)],
           tx(`${cityNm(cs[i])} → ${cityNm(c)} 移動 (${moveJa})`, `${cityNm(cs[i])} → ${cityNm(c)} 이동 (${moveKo})`),
           '#5a6b7d',
         ]),
