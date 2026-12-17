@@ -2617,7 +2617,11 @@ const r = StyleSheet.create({
     alignItems: 'flex-start',
     zIndex: 2,
   },
+  // 아이콘과 글씨를 한 줄에 나란히 (세로로 쌓이면 말풍선이 깨져 보여요 · 민 2026-12-17)
   bub: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     borderRadius: 14,
     paddingHorizontal: 10,
     paddingVertical: 4,
