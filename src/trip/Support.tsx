@@ -10,6 +10,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, Vi
 
 import { useI18n, type Lang } from '../i18n';
 import { currentUserId } from '../lib/auth';
+import { isFaq, RCBoundary, useRC, type FaqItem, type Txt } from '../lib/remoteConfig';
 import { supabase } from '../lib/supabase';
 import { colors } from '../ui/theme';
 import { Group, Head, Note, Page } from './Settings';
@@ -87,6 +88,71 @@ function StatusPill({ t }: { t: Ticket }) {
   );
 }
 
+/** 관리자 사이트에서 아직 게시한 질문이 없을 때 보이는 기본 질문 (앱 관리 → 도움말 · 문의와 같아요) */
+export const DEFAULT_FAQ: FaqItem[] = [
+  {
+    id: 'login',
+    q: { ja: 'ログインすると何ができますか？', ko: '로그인하면 뭐가 좋아요?', en: 'What do I get by logging in?' },
+    a: {
+      ja: '旅程が保存され、スマホを替えても同じアカウントで続きから見られます。旅程の共有もログイン後に使えます。',
+      ko: '일정이 저장되고, 휴대폰을 바꿔도 같은 계정으로 이어서 볼 수 있어요. 일정 공유도 로그인 후에 쓸 수 있어요.',
+      en: 'Your plans are saved, and you can pick up where you left off on a new phone with the same account. Sharing a plan also needs you to log in.',
+    },
+  },
+  {
+    id: 'reply',
+    q: {
+      ja: 'お問い合わせの返事はどこで見られますか？',
+      ko: '문의 답변은 어디서 보나요?',
+      en: 'Where can I read your reply?',
+    },
+    a: {
+      ja: 'この画面の「自分のお問い合わせ」で見られます。返事が届くと、設定の「ヘルプ・お問い合わせ」に「新しい回答」と表示されます。',
+      ko: '이 화면의 "내 문의 내역"에서 볼 수 있어요. 답변이 오면 설정의 "도움말 · 문의" 줄에 "새 답변"이 표시돼요.',
+      en: 'Under "My messages" on this screen. When we reply, "New reply" shows next to Help · contact in Settings.',
+    },
+  },
+];
+const loc = (t: Txt) => ({ ja: t.ja, ko: t.ko || t.ja, en: t.en || undefined });
+
+/** 자주 묻는 질문: 누르면 답이 펼쳐져요. 관리자 게시본(help.faq)이 있으면 그걸 써요 */
+export function Faq() {
+  const { tx, pick } = useI18n();
+  const rc = useRC<unknown>('help.faq');
+  const list = (isFaq(rc) ? rc : DEFAULT_FAQ).filter((f) => !f.hide && f.q.ja.trim() && f.a.ja.trim());
+  const [open, setOpen] = useState<string | null>(null);
+  if (!list.length) return null;
+  return (
+    <>
+      <Head text={tx('よくある質問', '자주 묻는 질문', 'FAQ')} />
+      <Group>
+        {list.map((f, i) => {
+          const on = open === f.id;
+          return (
+            <View key={f.id} style={s.item}>
+              <Pressable
+                onPress={() => setOpen(on ? null : f.id)}
+                style={[s.itemIn, !on && i < list.length - 1 && s.line]}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: on }}
+                testID={`faq-${i}`}
+              >
+                <Text style={[s.faqQ, on && { color: colors.coral }]}>{pick(loc(f.q))}</Text>
+                <Ionicons name={on ? 'chevron-up' : 'chevron-down'} size={17} color="#a0a0a6" />
+              </Pressable>
+              {on ? (
+                <Text style={[s.faqA, i < list.length - 1 && s.line]} testID={`faq-a-${i}`}>
+                  {pick(loc(f.a))}
+                </Text>
+              ) : null}
+            </View>
+          );
+        })}
+      </Group>
+    </>
+  );
+}
+
 export function SupportScreen({
   loggedIn,
   onBack,
@@ -137,6 +203,9 @@ export function SupportScreen({
   return (
     <>
       <Page title={tx('ヘルプ・お問い合わせ', '도움말 · 문의', 'Help · contact')} onBack={onBack}>
+        <RCBoundary name="help">
+          <Faq />
+        </RCBoundary>
         {!loggedIn ? (
           <>
             <View style={s.guest}>
@@ -460,6 +529,8 @@ const s = StyleSheet.create({
     color: colors.navy,
   },
   itemSub: { fontSize: 12.5, color: '#8a8a8e' },
+  faqQ: { flex: 1, fontSize: 15.5, fontWeight: '700', color: colors.navy, lineHeight: 21 },
+  faqA: { fontSize: 14.5, lineHeight: 21, color: '#4a4a50', paddingRight: 16, paddingBottom: 14 },
   newMark: { color: colors.coral, fontWeight: '800' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.coral },
   pill: {
