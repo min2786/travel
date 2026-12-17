@@ -180,7 +180,7 @@ async function city(key) {
   // 이름난 곳(config FAMOUS + 서버에 이미 있는 그 도시 장소)을 먼저 골라요
   const norm = (x) => plain(String(x ?? '')).replace(/[\[(（【][^\])）】]*[\])）】]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
   const snapNames = readJson(`${HERE}data/places.snapshot.json`, [])
-    .filter((p) => p.region === key)
+    .filter((p) => p.region === key && ['must', 'eat', 'cafe', 'shop'].includes(p.kind))
     .map((p) => p.name?.ko);
   const wanted = [...new Set([...(FAMOUS[key] ?? []), ...snapNames].filter(Boolean).map(norm))];
   const nameHit = (g) => {
@@ -197,6 +197,38 @@ async function city(key) {
     if (w && !found.has(w)) {
       found.add(w);
       famous.push(g);
+    }
+  }
+  // 못 찾은 이름은 언어별 목록에서 바로 찾아요 (일본어 · 영어 이름에 한국어가 없고, 한국어판이 근처 다른 곳과 이어진 경우)
+  const titleHit = (it, w) => {
+    const n = norm(it.title);
+    return n === w || (w.length >= 4 && n.startsWith(w + ' '));
+  };
+  for (const w of wanted) {
+    if (found.has(w)) continue;
+    for (const lang of ['ko', 'ja', 'en']) {
+      const it = lists[lang].find((x) => titleHit(x, w));
+      if (!it) continue;
+      let g = groups.find((x) => x[lang] === it);
+      if (!g && lang === 'ko') {
+        // 근처 같은 종류의 일본어 · 영어 묶음에 한국어판이 다른 곳으로 잘못 붙어 있으면 바로잡아요
+        let bd = Infinity;
+        for (const x of groups) {
+          if (x.type.key !== it._type.key || famous.includes(x)) continue;
+          const b = x.ja ?? x.en;
+          if (!b) continue;
+          const d = meters(pt(b), pt(it));
+          if (d <= SAME_PLACE_M && d < bd) [g, bd] = [x, d];
+        }
+        if (g) g.ko = it;
+      }
+      if (!g) {
+        g = { type: it._type, ja: null, en: null, ko: null, [lang]: it };
+        groups.push(g);
+      }
+      if (!famous.includes(g)) famous.push(g);
+      found.add(w);
+      break;
     }
   }
   console.log(`이름난 곳 ${famous.length}곳 찾음 (목록 ${wanted.length}개 중)`);
