@@ -1,7 +1,7 @@
-/* 이용약관 · 개인정보 처리방침 본문. 앱(src/data/legal.ts)과 같은 글이에요. 시행일은 EFFECTIVE 에 넣으면 맨 위에 보여요. */
+/* 이용약관 · 개인정보 처리방침 본문. 앱(src/data/legal.ts)과 같은 글이에요. 시행일 = 홈페이지에 처음 올린 날(2026-12-17, 한국 시간). */
 
 
-const EFFECTIVE = null;
+const EFFECTIVE = { ja: '2026年12月17日', ko: '2026년 12월 17일', en: 'December 17, 2026' };
 
 const PRIVACY = {
   ja: [
@@ -94,6 +94,7 @@ const PRIVACY = {
     { li: '運営者：イ・スンフン' },
     { li: '個人情報の責任者：イ・スンフン' },
     { li: '連絡先：info@sid4d.com' },
+    { li: '住所：大韓民国 大邱広域市 公平路12 10階 SID' },
     { h: '10. 改定' },
     {
       p: '本ポリシーを変更するときは、施行の7日前までにアプリ内でお知らせします。利用者に不利な変更は30日前までにお知らせします。',
@@ -183,6 +184,7 @@ const PRIVACY = {
     { h: '9. 개인정보 보호책임자' },
     { li: '이름: 이승훈' },
     { li: '연락처: info@sid4d.com' },
+    { li: '주소: 대구광역시 공평로 12, 10F SID' },
     {
       p: '개인정보 침해 신고·상담은 개인정보침해신고센터(국번 없이 118), 개인정보분쟁조정위원회(1833-6972)에 할 수 있습니다.',
     },
@@ -299,6 +301,7 @@ const PRIVACY = {
     { li: 'Operator: Seunghoon Lee' },
     { li: 'Privacy officer: Seunghoon Lee' },
     { li: 'Email: info@sid4d.com' },
+    { li: 'Address: SID, 10F, 12 Gongpyeong-ro, Daegu, Republic of Korea' },
     { h: '10. Changes' },
     {
       p: 'We announce changes in the app at least 7 days before they take effect, or 30 days before for changes that are less favorable to you.',
@@ -397,7 +400,7 @@ const TERMS = {
       p: '本規約は大韓民国法に準拠し、紛争はソウル中央地方法院で解決します。ただし、利用者がお住まいの国の消費者保護法令が利用者にとってより有利な場合は、その法令が優先します。',
     },
     { h: '第12条（お問い合わせ）' },
-    { p: 'イ・スンフン・info@sid4d.com・アプリ設定の「ヘルプ・お問い合わせ」' },
+    { p: 'イ・スンフン・大韓民国 大邱広域市 公平路12 10階 SID・info@sid4d.com・アプリ設定の「ヘルプ・お問い合わせ」' },
   ],
   ko: [
     { h: '제1조 (목적)' },
@@ -486,7 +489,7 @@ const TERMS = {
       p: '이 약관은 대한민국 법을 따르며, 분쟁은 서울중앙지방법원에서 다룹니다. 다만 이용자가 사는 나라의 소비자 보호 법령이 이용자에게 더 유리하면 그 법령이 우선합니다.',
     },
     { h: '제12조 (문의)' },
-    { p: '이승훈 · info@sid4d.com · 앱 설정의 "도움말 · 문의"' },
+    { p: '이승훈 · 대구광역시 공평로 12, 10F SID · info@sid4d.com · 앱 설정의 "도움말 · 문의"' },
   ],
   en: [
     { h: '1. Purpose' },
@@ -586,7 +589,7 @@ const TERMS = {
     },
     { h: '12. Contact' },
     {
-      p: 'Seunghoon Lee · info@sid4d.com · “Help & Contact” in the app’s settings',
+      p: 'Seunghoon Lee · SID, 10F, 12 Gongpyeong-ro, Daegu, Republic of Korea · info@sid4d.com · “Help & Contact” in the app’s settings',
     },
   ],
 };

@@ -8,4 +8,4 @@
 ## 이용약관 · 개인정보 처리방침
 - `terms.html`, `privacy.html` (App Store 등에 적을 주소: `/terms.html`, `/privacy.html`)
 - 글은 `public/legal-data.js` 에 있어요. 앱의 `src/data/legal.ts` 와 같은 글이니 고칠 때 둘 다 고쳐 주세요.
-- 시행일은 `legal-data.js` 의 `EFFECTIVE` 에 넣으면 제목 아래에 보여요 (비어 있으면 숨겨요).
+- 시행일은 `legal-data.js` 의 `EFFECTIVE` (지금 2026년 12월 17일, 페이지를 처음 올린 날). 비우면 줄을 숨겨요.
