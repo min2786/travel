@@ -16,7 +16,7 @@ async function call<T>(name: string, body: Record<string, unknown>): Promise<T |
 
 export type Localized3 = { ja: string; ko: string; en: string };
 
-export type FillLang = 'ja' | 'ko' | 'en';
+export type FillLang = 'ja' | 'ko' | 'en' | 'zh-Hans' | 'zh-Hant';
 /** basis: 이유가 짚은 행동 기록 번호 (요청의 behavior 안, 없으면 null) */
 export type FillPick = { id: string; stay_min: number; reason: string; basis: number | null };
 

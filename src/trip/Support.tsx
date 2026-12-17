@@ -67,6 +67,7 @@ function when(iso: string, lang: Lang) {
   const p = (x: number) => String(x).padStart(2, '0');
   const time = `${p(d.getHours())}:${p(d.getMinutes())}`;
   if (lang === 'ko') return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} ${time}`;
+  if (lang === 'zh-Hans' || lang === 'zh-Hant') return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${time}`;
   if (lang === 'en')
     return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} ${time}`;
   return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${time}`;

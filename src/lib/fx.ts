@@ -80,13 +80,13 @@ export function useRates(): Saved | null {
   return s;
 }
 
-const UNIT: Record<Currency, { ja: string; ko: string; en: string }> = {
-  JPY: { ja: '円', ko: '엔', en: '¥' },
-  USD: { ja: 'ドル', ko: '달러', en: '$' },
-  CNY: { ja: '元', ko: '위안', en: 'CN¥' },
-  HKD: { ja: '香港ドル', ko: '홍콩 달러', en: 'HK$' },
-  TWD: { ja: '台湾ドル', ko: '대만 달러', en: 'NT$' },
-  EUR: { ja: 'ユーロ', ko: '유로', en: '€' },
+const UNIT: Record<Currency, { ja: string; ko: string; en: string; zh: string; zt: string }> = {
+  JPY: { ja: '円', ko: '엔', en: '¥', zh: '日元', zt: '日圓' },
+  USD: { ja: 'ドル', ko: '달러', en: '$', zh: '美元', zt: '美元' },
+  CNY: { ja: '元', ko: '위안', en: 'CN¥', zh: '元', zt: '人民幣' },
+  HKD: { ja: '香港ドル', ko: '홍콩 달러', en: 'HK$', zh: '港元', zt: '港幣' },
+  TWD: { ja: '台湾ドル', ko: '대만 달러', en: 'NT$', zh: '新台币', zt: '元' },
+  EUR: { ja: 'ユーロ', ko: '유로', en: '€', zh: '欧元', zt: '歐元' },
 };
 
 /** 설정 화면에 쓰는 이름 */
@@ -118,6 +118,8 @@ export function formatApprox(v: number, c: Currency, lang: Lang): string {
   const u = UNIT[c];
   if (lang === 'en') return ` (≈${u.en}${n})`;
   if (lang === 'ja') return `（約${n}${u.ja}）`;
+  if (lang === 'zh-Hans') return `（约${n}${u.zh}）`;
+  if (lang === 'zh-Hant') return `（約${n}${u.zt}）`;
   return ` (약 ${n}${c === 'HKD' || c === 'TWD' ? ' ' : ''}${u.ko})`;
 }
 
@@ -127,7 +129,7 @@ export function addApprox(text: string, rate: number | undefined, c: Currency | 
   const won = (s: string) => Number(s.replace(/,/g, ''));
   const ok = (n: number) => Number.isFinite(n) && n > 0;
   return text
-    .replace(/(\d[\d,]*)\s*(원|ウォン)(\s*(안팎|前後))?/g, (m, a: string) =>
+    .replace(/(\d[\d,]*)\s*(원|ウォン|韩元|韓元)(\s*(안팎|前後|左右))?/g, (m, a: string) =>
       ok(won(a)) ? m + formatApprox(won(a) * rate, c, lang) : m,
     )
     .replace(/₩\s?(\d[\d,]*)/g, (m, a: string) => (ok(won(a)) ? m + formatApprox(won(a) * rate, c, lang) : m));

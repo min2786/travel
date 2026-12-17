@@ -1232,4 +1232,6 @@ export const EN: Record<string, string> = {
   '{}の旅程を一緒に見よう！ミチクサ韓国で開く→ {}': "Let's look at the {0} trip together! Open it in Michikusa Korea → {1}",
   自分で作った旅行と予定: 'Trips and plans you created',
   表示の例: 'Example',
+  中国大陸の旅行者向け: 'For travelers from mainland China',
+  '台湾・香港の旅行者向け': 'For travelers from Taiwan and Hong Kong',
 };

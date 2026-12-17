@@ -7,6 +7,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { currentUserId } from './auth';
+import { isLang, type Lang } from '../i18n/lookup';
 
 type Json = Record<string, unknown>;
 
@@ -31,7 +32,7 @@ export async function saveTaste(taste: Json) {
   );
 }
 
-export async function saveLang(lang: 'ja' | 'ko' | 'en') {
+export async function saveLang(lang: Lang) {
   const db = await ready();
   if (!db) return;
   quiet(
@@ -44,7 +45,7 @@ export async function saveLang(lang: 'ja' | 'ko' | 'en') {
 }
 
 /** 로그인 직후: 계정에 저장된 언어 (처음 가입이면 null) */
-export async function loadLang(): Promise<'ja' | 'ko' | 'en' | null> {
+export async function loadLang(): Promise<Lang | null> {
   const db = await ready();
   if (!db) return null;
   const { data } = await db
@@ -52,7 +53,7 @@ export async function loadLang(): Promise<'ja' | 'ko' | 'en' | null> {
     .select('lang')
     .eq('id', (await currentUserId())!)
     .single();
-  return data?.lang ?? null;
+  return isLang(data?.lang) ? data.lang : null;
 }
 
 /** 로그인한 사람의 프로필: 이름 · 메일 · 계정에 저장된 취향 (민 2026-12-17 "내 정보랑 연동") */

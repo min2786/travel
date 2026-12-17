@@ -1,11 +1,11 @@
 /**
  * 앱 연동의 순수한 부분 (React Native 없이 테스트할 수 있게 따로 · remoteConfig.tsx 가 써요).
  */
-type Lang = 'ja' | 'ko' | 'en';
+import { zhLookup, type Lang } from '../i18n/lookup';
 
 export const MAX_TXT = 600;
 
-export type Txt = { ja: string; ko?: string; en?: string };
+export type Txt = { ja: string; ko?: string; en?: string; 'zh-Hans'?: string; 'zh-Hant'?: string };
 export type Notice = Txt & { on: boolean; from?: string; to?: string };
 /** 비어 있으면 그 확인은 안 해요 */
 export type Version = { latest: string; min: string; msg?: Txt };
@@ -33,7 +33,8 @@ export interface RcEvent {
 const isStr = (v: unknown, max = MAX_TXT) => typeof v === 'string' && v.length <= max;
 const optStr = (v: unknown, max = MAX_TXT) => v === undefined || v === null || isStr(v, max);
 export const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const isTxt = (v: unknown): v is Txt => isObj(v) && isStr(v.ja) && optStr(v.ko) && optStr(v.en);
+const isTxt = (v: unknown): v is Txt =>
+  isObj(v) && isStr(v.ja) && optStr(v.ko) && optStr(v.en) && optStr(v['zh-Hans']) && optStr(v['zh-Hant']);
 const isWhen = (v: unknown) => v === undefined || v === '' || (typeof v === 'string' && !isNaN(Date.parse(kst(v))));
 const isNotice = (v: unknown): v is Notice =>
   isObj(v) &&
@@ -191,7 +192,9 @@ export function inPeriod(n: Notice | undefined, now = Date.now()): boolean {
 }
 export function pickTxt(v: Partial<Txt> | undefined, lang: Lang): string {
   if (!v) return '';
-  return (v[lang] || v.ja || '').trim();
+  // 중국어 칸이 비어 있으면 영어, 그다음 일본어
+  const zh = lang === 'zh-Hans' || lang === 'zh-Hant';
+  return (v[lang] || (zh && v.ja ? zhLookup(v.ja, lang === 'zh-Hans' ? 0 : 1) : '') || (zh ? v.en : '') || v.ja || '').trim();
 }
 
 /* ---------- 받기 ---------- */

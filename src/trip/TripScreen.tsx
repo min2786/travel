@@ -2590,8 +2590,9 @@ function stayBgOf(kind: StopKind, names: string): keyof typeof STAY_BG {
 }
 /** 숫자와 단위를 나눠요: 12 시간 59 분 */
 function durParts(m: number, lang: string): [string, string][] {
-  const H = lang === 'ja' ? '時間' : lang === 'en' ? 'h' : '시간';
-  const M = lang === 'ja' ? '分' : lang === 'en' ? 'min' : '분';
+  const zh = lang === 'zh-Hans' || lang === 'zh-Hant';
+  const H = lang === 'ja' ? '時間' : lang === 'en' ? 'h' : zh ? (lang === 'zh-Hans' ? '小时' : '小時') : '시간';
+  const M = lang === 'ja' ? '分' : lang === 'en' ? 'min' : zh ? (lang === 'zh-Hans' ? '分钟' : '分鐘') : '분';
   const h = Math.floor(m / 60);
   const mm = m % 60;
   if (!h) return [[String(mm), M]];
