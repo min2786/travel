@@ -899,7 +899,7 @@ const o = StyleSheet.create({
   lgMark: { color: '#fff', fontWeight: '900', fontSize: 13 },
   lgText: { color: '#fff', fontSize: 15, fontWeight: '900' },
   lgSkip: { fontSize: 13, fontWeight: '800', color: colors.sub, textDecorationLine: 'underline' },
-  lgSkipBtn: { alignSelf: 'center', minHeight: 48, paddingHorizontal: 24, justifyContent: 'center', marginTop: 6 },
+  lgSkipBtn: { alignSelf: 'center', minHeight: 48, paddingHorizontal: 24, justifyContent: 'center', marginTop: 14 },
   lgTos: { fontSize: 11, color: colors.sub, textAlign: 'center', lineHeight: 16, marginTop: 22 },
   pp: { backgroundColor: '#1b2430', zIndex: 95 },
   ppTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

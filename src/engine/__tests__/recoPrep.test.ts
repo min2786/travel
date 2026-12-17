@@ -101,3 +101,28 @@ test('AI 요청: 이름은 설정 언어 하나, 태그 · 행동 · 지금 때�
   const ok: Parameters<typeof aiFill>[0] = req;
   assert.ok(ok);
 });
+
+test('서버 장소 전체 태그(detail.tags)를 읽고, 같은 도시 장소로 가까운 추천을 만들어요', async () => {
+  const { cityNear } = await import('../../lib/cityCore');
+  const { tagLine } = await import('../../trip/recoPrep');
+  const row = (id: string, kind: string, lat: number, lng: number, tags?: string[]) =>
+    parsePlace({ id, kind, name: { ja: id, ko: id }, lat, lng, detail: { ...(tags ? { tags } : {}), info: { desc: { ja: 'd' }, hours: { ja: '9-18', ko: '9-18' } } } })!;
+  const places = [
+    row('a', 'must', 35.1, 129.0),
+    row('cafe', 'cafe', 35.101, 129.0, ['indoor', 'seated', 'window', 'nope']),
+    row('far', 'eat', 35.2, 129.0, ['locals']),
+    row('hotel', 'stay', 35.1005, 129.0),
+  ];
+  assert.deepEqual(places[1].tags, ['indoor', 'seated', 'window']);
+  const near = cityNear(places, 'a', new Set());
+  assert.deepEqual(near.map((p) => p.id), ['cafe', 'far']); // 숙소는 빼요
+  assert.equal(near[0].leg.mode, 'walk');
+  assert.equal(near[1].leg.mode, 'taxi');
+  assert.deepEqual(near[0].tags, ['indoor', 'seated', 'window']);
+  assert.equal(near[0].hours.ko, '9-18');
+  assert.deepEqual(cityNear(places, 'nowhere', new Set()), []);
+  // 추천 줄 이유: 지금 때에 맞는 태그 먼저, 짐작 태그는 말 안 해요
+  assert.equal(tagLine(near[0].tags, ['tired'], 'ko'), '앉아 쉬기 좋음 · 실내');
+  assert.equal(tagLine(near[0].tags, [], 'en'), 'Indoors · Seats to rest');
+  assert.equal(tagLine(undefined, ['tired'], 'ko'), '');
+});

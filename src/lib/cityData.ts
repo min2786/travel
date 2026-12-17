@@ -21,7 +21,7 @@ import { AppState } from 'react-native';
 import { CONTENT } from '../data/daegu';
 import { DETAILS } from '../data/daeguDetails';
 import { applyGeo, NEAR, type NearPlace } from '../data/scenario';
-import { isStr, parsePlace, type CityPlace } from './cityCore';
+import { cityNear, isStr, parsePlace, type CityPlace } from './cityCore';
 import { supabase } from './supabase';
 
 export * from './cityCore';
@@ -44,6 +44,14 @@ const bump = () => {
 
 /** 이 도시 장소 자료 (받아 둔 것만). 여러 도시 일정 작업에서 그날 도시 장소를 고를 때 써요 */
 export const cityPlaces = (city: string): CityPlace[] => packs.get(city)?.places ?? [];
+
+/** 기준 일정이 서버 도시 장소면, 같은 도시 장소로 추천 후보를 만들어요 (없으면 빈 목록 → 샘플을 써요) */
+export function nearFromCity(anchorId: string, skipNames: Set<string>): NearPlace[] {
+  for (const s of packs.values()) {
+    if (s.places.some((p) => p.id === anchorId)) return cityNear(s.places, anchorId, skipNames);
+  }
+  return [];
+}
 
 /** 서버에 있는 장소 id 인지 (일정 저장 때 places 참조 칸에 넣어도 되는지) */
 export const isServerPlace = (id: string) => [...packs.values()].some((p) => p.places.some((x) => x.id === id));

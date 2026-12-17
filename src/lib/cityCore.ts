@@ -1,7 +1,7 @@
 /**
  * 도시 장소 자료 모양 검사 (lib/cityData 가 써요). React Native 를 안 불러서 테스트에서 바로 돌려요.
  */
-import { parseTags } from '../trip/recoPrep';
+import { parseTags, type PlaceTag } from '../trip/recoPrep';
 import type { Media, StopContent } from '../data/daegu';
 import type { PlaceDetail, Review } from '../data/daeguDetails';
 import type { NearCat, NearPlace, Tone } from '../data/scenario';
@@ -44,6 +44,8 @@ export interface CityPlace {
   content?: StopContent;
   info?: PlaceDetail;
   near?: { area: string; order: number; place: NearPlace };
+  /** 분위기 태그 (서버 detail.tags: 조용함 · 현지인 · 실내 · 창가 · 노을 …) */
+  tags?: PlaceTag[];
 }
 
 function toContent(r: PlaceRow, c: unknown): StopContent | undefined {
@@ -112,7 +114,8 @@ function toNear(r: PlaceRow, n: unknown): CityPlace['near'] {
       curators: r.curators,
       leg,
       ...(isStr(n.close) && /^\d{1,2}:\d{2}$/.test(n.close) ? { close: hm(n.close) } : {}),
-      ...(parseTags(n.tags) ? { tags: parseTags(n.tags) } : {}),
+      // 장소 태그: near.tags 가 있으면 그걸, 없으면 장소 전체 태그(detail.tags)
+      ...((parseTags(n.tags) ?? parseTags(r.detail.tags)) ? { tags: parseTags(n.tags) ?? parseTags(r.detail.tags) } : {}),
     },
   };
 }
@@ -140,6 +143,53 @@ export function parsePlace(x: unknown): CityPlace | null {
     content: toContent(r, r.detail.content),
     info: toInfo(r.detail.info),
     near: toNear(r, r.detail.near),
+    ...(parseTags(r.detail.tags) ? { tags: parseTags(r.detail.tags) } : {}),
   };
+}
+
+/* ---------- 도시 장소로 추천 후보 만들기 ---------- */
+const KIND_CAT: Record<string, NearCat> = { eat: 'eat', cafe: 'cafe', shop: 'shop', must: 'see' };
+
+/** 두 좌표 사이 거리 (km) */
+function km(a: [number, number], b: [number, number]) {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const dLat = r(b[1] - a[1]);
+  const dLng = r(b[0] - a[0]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[1])) * Math.cos(r(b[1])) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * 같은 도시 서버 장소를 "내 주변" 모양으로: 기준 장소(뺀 · 바꿀 일정)에서 가까운 순서.
+ * 1.5km 안은 걷기(분속 70m), 그보다 멀면 택시(어림). 태그는 그대로 넘겨 추천 순서 · 이유에 써요.
+ */
+export function cityNear(places: CityPlace[], anchorId: string, skipNames: Set<string>, max = 8): NearPlace[] {
+  const anchor = places.find((p) => p.id === anchorId);
+  if (!anchor?.geo) return [];
+  const from = anchor.geo;
+  return places
+    .filter((p) => p.id !== anchorId && p.geo && KIND_CAT[p.kind] && !skipNames.has(p.name.ko))
+    .map((p) => ({ p, d: km(from, p.geo!) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, max)
+    .map(({ p, d }) => {
+      const walk = d <= 1.5;
+      const m = walk ? Math.max(3, Math.round((d * 1000) / 70)) : Math.round(d * 2.5 + 5);
+      const leg: Leg = { mode: walk ? 'walk' : 'taxi', minutes: m };
+      const dist: Localized = walk
+        ? { ja: `徒歩${m}分`, ko: `도보 ${m}분`, en: `${m} min walk` }
+        : { ja: `タクシー${m}分`, ko: `택시 ${m}분`, en: `${m} min by taxi` };
+      return {
+        id: p.id,
+        cat: KIND_CAT[p.kind],
+        name: p.name,
+        dist,
+        hours: p.info?.hours ?? { ja: '', ko: '' },
+        tone: 'g' as Tone,
+        curators: p.content?.evidence?.curators ?? 0,
+        leg,
+        ...(p.tags ? { tags: p.tags } : {}),
+      };
+    });
 }
 

@@ -19,7 +19,8 @@ import { colors } from '../ui/theme';
 import type { MoveCheck } from './edits';
 import { Sheet, SheetHead } from './Sheet';
 import { byTaste, useTaste } from './tasteStore';
-import { byMoment, type MomentTag } from './recoPrep';
+import { byMoment, tagLine, type MomentTag } from './recoPrep';
+import { nearFromCity, useCityRev } from '../lib/cityData';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -141,18 +142,24 @@ export function EditSheet({
 }
 
 /** 규칙으로 고른 추천 3곳 (AI 연결 전): 취향 순서, 지금 일정에 없는 곳 */
-/** 추천 3곳: 취향 순서 → 지금 때(많이 걸은 오후 · 노을 · 밤)에 맞는 곳을 앞으로. AI 연결 전 규칙이에요 */
-export function usePicks(area: keyof typeof NEAR, skipNames: string[], moment: MomentTag[] = []) {
+/**
+ * 추천 3곳: 취향 순서 → 지금 때(많이 걸은 오후 · 노을 · 밤)에 맞는 곳을 앞으로. AI 연결 전 규칙이에요.
+ * 기준 일정(anchorId)이 서버 도시 장소면 같은 도시 장소(가까운 순 · 태그 포함)에서 골라요. 아니면 샘플(NEAR).
+ */
+export function usePicks(area: keyof typeof NEAR, skipNames: string[], moment: MomentTag[] = [], anchorId?: string | null) {
   const [taste] = useTaste();
+  const cityRev = useCityRev();
   return useMemo(() => {
     const skip = new Set(skipNames);
+    const base = anchorId ? anchorId.replace(/^rest-/, '') : null;
+    const city = base ? nearFromCity(base, skip) : [];
     const list = byTaste(
-      NEAR[area].filter((p) => !skip.has(p.name.ko)),
+      city.length ? city : NEAR[area].filter((p) => !skip.has(p.name.ko)),
       (p) => p.cat,
       taste,
     );
     return byMoment(list, moment).slice(0, 3);
-  }, [area, skipNames, taste, moment]);
+  }, [area, skipNames, taste, moment, anchorId, cityRev]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /**
@@ -164,15 +171,17 @@ function AiPicks({
   picks,
   onAdd,
   onOpen,
+  moment = [],
   children,
 }: {
   msg: string;
   picks: NearPlace[];
   onAdd: (p: NearPlace) => void;
   onOpen?: (p: NearPlace) => void;
+  moment?: MomentTag[];
   children?: ReactNode;
 }) {
-  const { tx, pick } = useI18n();
+  const { tx, pick, lang } = useI18n();
   return (
     <View style={s.ai}>
       <View style={s.aiHead}>
@@ -198,8 +207,13 @@ function AiPicks({
                   {pick(p.name)}
                 </Text>
                 <Text style={[s.aiOptSub, pressed && { color: colors.sub }]} numberOfLines={1}>
-                  {pick(p.dist)} · {pick(p.hours)}
+                  {[pick(p.dist), pick(p.hours)].filter(Boolean).join(' · ')}
                 </Text>
+                {tagLine(p.tags, moment, lang) ? (
+                  <Text style={[s.aiOptTag, pressed && { color: colors.coralDark }]} numberOfLines={1}>
+                    {tagLine(p.tags, moment, lang)}
+                  </Text>
+                ) : null}
               </View>
               {onOpen ? (
                 <Pressable onPress={() => onOpen(p)} hitSlop={8} testID={`pick-info-${p.id}`}>
@@ -228,6 +242,7 @@ const AI_NOTE = (tx: ReturnType<typeof useI18n>['tx']) =>
 
 /** 다른 일정 추천: AI 추천(바로 아래) · 내 주변 · 직접 찾기 */
 export function SwapSheet({
+  moment,
   name,
   picks,
   onPick,
@@ -236,6 +251,7 @@ export function SwapSheet({
   onOpen,
   onClose,
 }: {
+  moment?: MomentTag[];
   name: string;
   picks: NearPlace[];
   onPick: (p: NearPlace) => void;
@@ -262,6 +278,7 @@ export function SwapSheet({
         picks={picks}
         onAdd={onPick}
         onOpen={onOpen}
+        moment={moment}
       />
       <View style={s.sep} />
       <Row icon="locate-outline" title={tx('周辺', '내 주변', 'Nearby')} sub={tx('いま営業中の所', '지금 영업 중인 곳', 'Open now')} onPress={onNear} />
@@ -272,6 +289,7 @@ export function SwapSheet({
 
 /** 삭제한 자리: 메인 화면에 바로 뜨는 추천 */
 export function GapCard({
+  moment,
   name,
   picks,
   canUndo,
@@ -282,6 +300,7 @@ export function GapCard({
   onLeave,
   onUndo,
 }: {
+  moment?: MomentTag[];
   name: string;
   picks: NearPlace[];
   canUndo: boolean;
@@ -307,6 +326,7 @@ export function GapCard({
         picks={picks}
         onAdd={onPick}
         onOpen={onOpen}
+        moment={moment}
       >
         <View style={s.gapBtns}>
           <Pressable style={({ pressed }) => [s.gapBtn, pressed && s.aiOptOn]} onPress={onNear} testID="gap-near">
@@ -323,7 +343,7 @@ export function GapCard({
           </Pressable>
         </View>
         {canUndo ? (
-          <Pressable onPress={onUndo} hitSlop={8} style={{ alignSelf: 'center', marginTop: 2 }} testID="gap-undo">
+          <Pressable onPress={onUndo} hitSlop={8} style={{ alignSelf: 'center', marginTop: 14 }} testID="gap-undo">
             <Text style={s.undoLink}>{tx('元に戻す', '되돌리기', 'Undo')}</Text>
           </Pressable>
         ) : null}
@@ -526,6 +546,7 @@ const s = StyleSheet.create({
   aiOptOn: { backgroundColor: '#fff', borderColor: '#fff' },
   aiOptName: { color: '#fff', fontSize: 14, fontWeight: '900' },
   aiOptSub: { color: 'rgba(255,255,255,0.75)', fontSize: 12 },
+  aiOptTag: { color: '#f2b632', fontSize: 11.5, fontWeight: '800' },
   aiTag: { backgroundColor: '#3fae73', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   aiTagT: { color: '#fff', fontSize: 11.5, fontWeight: '900' },
   gapBtns: { flexDirection: 'row', gap: 6, marginTop: 10 },

@@ -2214,7 +2214,7 @@ const r = StyleSheet.create({
     borderColor: '#aab4c0',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 4,
+    marginTop: 12,
   },
   tpSkT: { fontSize: 13.5, fontWeight: '800', color: '#5b6876' },
   wrap: { backgroundColor: '#fff7f2', zIndex: 89 },

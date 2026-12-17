@@ -42,6 +42,38 @@ export function tagsOf(p: { cat: string; tags?: PlaceTag[] }): PlaceTag[] {
   return [];
 }
 
+/** 태그 짧은 말 (추천 줄에 보여 줘요) */
+const TAG_WORD: Record<PlaceTag, Localized & { en: string }> = {
+  indoor: { ja: '屋内', ko: '실내', en: 'Indoors' },
+  outdoor: { ja: '屋外', ko: '야외', en: 'Outdoors' },
+  seated: { ja: '座って休める', ko: '앉아 쉬기 좋음', en: 'Seats to rest' },
+  quiet: { ja: '静か', ko: '조용함', en: 'Quiet' },
+  lively: { ja: 'にぎやか', ko: '활기참', en: 'Lively' },
+  locals: { ja: '地元の人が多い', ko: '현지인 많음', en: 'Popular with locals' },
+  view: { ja: '眺めがいい', ko: '전망 좋음', en: 'Great view' },
+  sunset: { ja: '夕日が見える', ko: '노을 보임', en: 'Sunset view' },
+  window: { ja: '窓際の席', ko: '창가 자리', en: 'Window seats' },
+  night: { ja: '夜がきれい', ko: '밤에 좋음', en: 'Nice at night' },
+};
+/** 지금 때에 먼저 말할 태그 */
+const MOMENT_FIRST: Record<MomentTag, PlaceTag[]> = {
+  tired: ['seated', 'quiet'],
+  rain: ['indoor'],
+  golden: ['sunset', 'view'],
+  night: ['night', 'view'],
+};
+
+/**
+ * 추천 줄의 짧은 이유: 장소에 실제 태그가 있을 때만 (짐작한 태그는 말하지 않아요).
+ * 지금 때에 맞는 태그를 먼저, 많아야 max 개. 예: "창가 자리 · 현지인 많음"
+ */
+export function tagLine(tags: PlaceTag[] | undefined, moment: MomentTag[], lang: Lang, max = 2): string {
+  if (!tags?.length) return '';
+  const first = moment.flatMap((m) => MOMENT_FIRST[m]).filter((t) => tags.includes(t));
+  const order = [...new Set([...first, ...tags])].slice(0, max);
+  return order.map((t) => TAG_WORD[t][lang]).join(' · ');
+}
+
 // ── 1. 행동 기억 ─────────────────────────────────────────────
 /** 손보기 기록 (useTrip 이 남겨요) */
 export interface Act {

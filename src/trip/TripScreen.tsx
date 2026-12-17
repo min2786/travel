@@ -281,7 +281,7 @@ export function TripScreen() {
   const [friendAt, setFriendAt] = useState<string | null>(null);
   const [coToast, setCoToast] = useState<string | null>(null);
   // 만들어진 일정 손보기 (민 2026-12-17): 지운 자리 추천 · 끌어서 옮기기 · 되돌리기
-  const [gap, setGap] = useState<{ d: number; after: string | null; name: string } | null>(null);
+  const [gap, setGap] = useState<{ d: number; after: string | null; name: string; id?: string } | null>(null);
   const [drag, setDrag] = useState<{ d: number; id: string; from: number; dy: number; to: number; checks: MoveCheck[] } | null>(
     null,
   );
@@ -293,8 +293,8 @@ export function TripScreen() {
     () => trip.plans.flatMap((p) => p.stops.map((x) => trip.contentOf(x.id).name.ko)),
     [trip.plans, trip.contentOf],
   );
-  const gapPicks = usePicks(areaOf(gap?.after ?? 'town'), planNames, trip.moment);
-  const swapPicks = usePicks(areaOf(sheet?.type === 'swap' ? sheet.id : 'town'), planNames, trip.moment);
+  const gapPicks = usePicks(areaOf(gap?.after ?? 'town'), planNames, trip.moment, gap?.id ?? gap?.after);
+  const swapPicks = usePicks(areaOf(sheet?.type === 'swap' ? sheet.id : 'town'), planNames, trip.moment, sheet?.type === 'swap' ? sheet.id : null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [esDemo, setEsDemo] = useState(false);
   // 나만 일정 + 친구 화면 보기 / 위치 공유 (★ 확정 2026-12-15)
@@ -797,6 +797,7 @@ export function TripScreen() {
           {dragging ? slotFor(d, k <= dragging.from ? k : k - 1) : null}
           {gap && gap.d === d && gap.after === null && k === 0 ? (
             <GapCard
+              moment={trip.moment}
               name={gap.name}
               picks={gapPicks}
               canUndo={trip.canUndo}
@@ -897,6 +898,7 @@ export function TripScreen() {
           ) : null}
           {gap && gap.d === d && gap.after === id ? (
             <GapCard
+              moment={trip.moment}
               name={gap.name}
               picks={gapPicks}
               canUndo={trip.canUndo}
@@ -1373,7 +1375,7 @@ export function TripScreen() {
                   const prevId = k > 0 ? stops[k - 1].stop.id : null;
                   if (!trip.removeAt(d, id)) return;
                   setSheet(null);
-                  setGap({ d, after: prevId, name: nm });
+                  setGap({ d, after: prevId, name: nm, id });
                   if (prevId) pendingScroll.current = `card-${prevId}`;
                   showUndo(`「${nm}」を外しました`, `'${nm}' 일정을 뺐어요`, `Removed ${nm}`);
                 }}
@@ -1392,6 +1394,7 @@ export function TripScreen() {
         : null}
       {sheet?.type === 'swap' ? (
         <SwapSheet
+          moment={trip.moment}
           name={pick(trip.contentOf(sheet.id).name)}
           picks={swapPicks}
           onPick={(p) => swapTo(sheet.d, sheet.id, p)}

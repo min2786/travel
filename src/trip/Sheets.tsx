@@ -911,7 +911,7 @@ export function JoinSheet({ onStart, onLater }: { onStart: (p: JoinPrefs) => voi
       >
         <Text style={s.getAppText}>{tx('共有をはじめる', '공유 시작하기')}</Text>
       </Pressable>
-      <Pressable onPress={onLater} style={{ alignSelf: 'center', padding: 10, marginTop: 2 }}>
+      <Pressable onPress={onLater} style={{ alignSelf: 'center', padding: 10, marginTop: 12 }}>
         <Text style={{ fontSize: 13, fontWeight: '800', color: colors.sub }}>{tx('あとで', '나중에 할게요')}</Text>
       </Pressable>
     </Sheet>
