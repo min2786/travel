@@ -1201,8 +1201,8 @@ export function TripScreen() {
         <View style={styles.footRow}>
           <Pressable
             onPress={() => setMoreOpen((o) => !o)}
-            // 시연용: 길게 누르면 빈 화면 · 오류 화면 6종
-            onLongPress={() => setEsDemo(true)}
+            // 개발용: 길게 누르면 빈 화면 · 오류 화면 6종. 출시용 빌드에서는 숨겨요 (민 2026-12-17)
+            onLongPress={__DEV__ ? () => setEsDemo(true) : undefined}
             delayLongPress={600}
             style={({ pressed }) => [styles.moreBtn, depthStyle(NAVY_DEPTH, 3, 1)(pressed)]}
             accessibilityLabel={tx('その他', '더보기')}
@@ -1881,7 +1881,7 @@ export function TripScreen() {
           else if (target === 'ai') openAi();
         }}
       />
-      {esDemo ? <EmptyGallery onClose={() => setEsDemo(false)} /> : null}
+      {__DEV__ && esDemo ? <EmptyGallery onClose={() => setEsDemo(false)} /> : null}
     </View>
   );
 }
