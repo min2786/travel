@@ -24,7 +24,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { stampKindOf, type StampKind } from '../ui/StampArt';
 import { cityPlaces, ensureCities, isServerPlace, useCityRev } from '../lib/cityData';
-import { buildCityPlans, cityLabel, isGenerated } from '../lib/cityPlan';
+import { buildCityPlans, cityLabel, isGenerated, shiftMD } from '../lib/cityPlan';
 
 import { CONTENT, PLANS, TRIP_DATES, TRIP_TITLE, type StopContent } from '../data/daegu';
 import { applyFlights, fixedContent, hotelContent, insertFixed, type TripSetup } from './setup';
@@ -155,7 +155,7 @@ function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup' | 'edits'
   let content: Record<string, StopContent> = { ...CONTENT };
   let plans: DayPlan[] = PLANS.map((p) => ({ ...p, stops: [...p.stops] }));
   // 대구 말고 다른 도시가 들어간 여행: 고른 도시의 서버 장소로 날짜마다 일정을 새로 짜요 (민 2026-12-17)
-  const gen = isGenerated(s.setup?.days);
+  const gen = !!s.setup?.gen || isGenerated(s.setup?.days);
   if (gen && s.setup?.days) {
     const out = buildCityPlans({
       days: s.setup.days,
@@ -307,7 +307,7 @@ export interface Notice {
 export function useTrip(baseDates: string[]) {
   const [s, setS] = useState<State>(initial);
   // 새로 짠 여행이면 고른 날짜를, 아니면 샘플 날짜를 써요
-  const generated = isGenerated(s.setup?.days);
+  const generated = !!s.setup?.gen || isGenerated(s.setup?.days);
   const dates = useMemo(
     () => (generated && s.setup?.dates?.length ? s.setup.dates : baseDates),
     [generated, s.setup?.dates, baseDates],
@@ -961,6 +961,59 @@ export function useTrip(baseDates: string[]) {
     [],
   );
 
+  /**
+   * 날짜 메뉴에서 날 지우기 · 다음 날 더하기 (민 2026-12-17).
+   * 바뀐 날부터 뒤는 새로 짜요: 그 뒤 날의 손보기 · 들르기 · 건너뛰기는 지워요. 앞날은 그대로예요.
+   * 이미 지난 날과 오늘은 지울 수 없어요 (여행 시작 전이면 첫날도 지울 수 있어요).
+   */
+  const changeDay = useCallback(
+    (kind: 'del' | 'add', k: number): boolean => {
+      const n0 = dates.length;
+      const started = s.d > 0 || s.i > 0 || s.finished;
+      if (kind === 'del' && (n0 <= 1 || (started && k <= s.d))) return false;
+      if (kind === 'add' && started && k < s.d) return false;
+      setS((x) => {
+        const st: TripSetup = x.setup ?? { fixed: [] };
+        const days0 = st.days?.length === n0 ? st.days : dates.map(() => ['daegu']);
+        const n = days0.length;
+        const days =
+          kind === 'del'
+            ? days0.filter((_, i) => i !== k)
+            : [...days0.slice(0, k + 1), [days0[k][days0[k].length - 1]], ...days0.slice(k + 1)];
+        const start = kind === 'del' && k === 0 ? dates[1] : dates[0];
+        const nd = days.map((_, i) => shiftMD(start, i));
+        // 밤마다 숙소 (밤 i = i일과 i+1일 사이)
+        const h0 = [...(st.hotels ?? Array.from({ length: n - 1 }, () => st.hotel ?? null))];
+        if (kind === 'del') h0.splice(k === n - 1 ? k - 1 : k, 1);
+        else h0.splice(Math.min(k, h0.length), 0, h0[k] ?? h0[k - 1] ?? st.hotel ?? null);
+        const fixed = st.fixed
+          .filter((f) => !(kind === 'del' && f.day === k))
+          .map((f) => (f.day > k ? { ...f, day: f.day + (kind === 'del' ? -1 : 1) } : f));
+        // 바뀐 날부터 새로 짜요
+        const m = kind === 'del' ? k : k + 1;
+        const keep = (key: string, sep: string) => Number(key.split(sep)[0]) < m;
+        const pickKeys = <T,>(r: Record<string, T>, sep: string) =>
+          Object.fromEntries(Object.entries(r).filter(([key]) => keep(key, sep)));
+        return {
+          ...x,
+          setup: { ...st, days, dates: nd, hotels: h0, fixed, gen: true },
+          extra: x.extra.filter((e) => e.day < m),
+          skipped: pickKeys(x.skipped, '-'),
+          edits: {
+            removed: pickKeys(x.edits.removed, ':'),
+            rested: pickKeys(x.edits.rested, ':'),
+            order: Object.fromEntries(Object.entries(x.edits.order).filter(([key]) => Number(key) < m)),
+          },
+          actuals: x.actuals.slice(0, Math.max(m, x.d + 1)),
+          prevEdits: null,
+          editDay: null,
+        };
+      });
+      return true;
+    },
+    [dates, s.d, s.i, s.finished],
+  );
+
   const clearFlash = useCallback(() => setS((x) => (x.flash ? { ...x, flash: null } : x)), []);
 
   const stampCount = plans.reduce(
@@ -994,6 +1047,7 @@ export function useTrip(baseDates: string[]) {
     setUser,
     tripId,
     ownerId,
+    changeDay,
     clearTrip,
     members,
     joinByToken,

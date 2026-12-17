@@ -51,7 +51,7 @@ import { PlaceSheet } from '../ui/PlaceSheet';
 import { LegRow, StopCard, navStepCount } from '../ui/StopCard';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Onboarding, REGIONS, regionName } from './Region';
-import { isGenerated } from '../lib/cityPlan';
+import { cityLabel, isGenerated, weekdayOf } from '../lib/cityPlan';
 import { colors } from '../ui/theme';
 import { Day3List, Day3Picker } from './Day3';
 import { FxLayer } from './Feedback';
@@ -123,10 +123,15 @@ const ASK_PIC: Record<string, number> = {
 const DATES = [...TRIP_DATES, '12.23'];
 /** 프로필 동그라미에 넣을 첫 글자 (이름이 없으면 ?) */
 const initialOf = (name?: string | null) => (name ? Array.from(name.trim())[0]?.toUpperCase() ?? '?' : '?');
+/** 요일 (일요일부터) · 날짜로 계산해요 (날을 더하고 지울 수 있어서) */
 const WEEK: Localized[] = [
+  { ja: '日', ko: '일' },
   { ja: '月', ko: '월' },
   { ja: '火', ko: '화' },
   { ja: '水', ko: '수' },
+  { ja: '木', ko: '목' },
+  { ja: '金', ko: '금' },
+  { ja: '土', ko: '토' },
 ];
 
 /** 지금 있는 곳을 마칠 때 버튼 문구 (시안 규칙) */
@@ -341,6 +346,11 @@ export function TripScreen() {
   const [confirmReset, setConfirmReset] = useState(false);
   // 설정 → 이 여행 삭제 / 여행에서 나가기 (민 2026-12-17)
   const [confirmTrip, setConfirmTrip] = useState(false);
+  // 날짜 메뉴에서 꾹 누른 날 → 지우기 · 다음 날 더하기 (민 2026-12-17)
+  const [dayAct, setDayAct] = useState<number | null>(null);
+  useEffect(() => {
+    if (menu !== 'days') setDayAct(null);
+  }, [menu]);
   const [prefs] = usePrefs();
   // 줄 안 미니 길 안내 (민 2026-12-15): 한 번에 한 구간만, 안내 중엔 화면이 꺼지지 않게
   const [nav, setNav] = useState<{ id: string; k: number; n: number } | null>(null);
@@ -1081,18 +1091,33 @@ export function TripScreen() {
               return (
                 <Pressable
                   key={date}
-                  style={[styles.dch, on && styles.dchOn, empty && !on && styles.dchEmpty]}
+                  testID={`dch-${d}`}
+                  style={[
+                    styles.dch,
+                    on && styles.dchOn,
+                    empty && !on && styles.dchEmpty,
+                    dayAct === d && { borderColor: colors.coral, borderWidth: 2 },
+                  ]}
+                  delayLongPress={450}
+                  onLongPress={() => setDayAct(d)}
                   onPress={() => {
+                    if (dayAct !== null) return setDayAct(null);
                     setViewDay(d === trip.d ? null : d);
                     setMenu(null);
                     scroll.current?.scrollTo({ y: 0, animated: false });
                   }}
                 >
-                  <Text style={[styles.dchW, on && { color: '#fff' }]}>{pick(WEEK[d])}</Text>
+                  <Text style={[styles.dchW, on && { color: '#fff' }]}>{pick(WEEK[weekdayOf(date)])}</Text>
                   <Text style={[styles.dchD, on && { color: '#fff' }, past && !on && { color: '#9aa3ad' }]}>
                     {date.split('.')[1]}
                   </Text>
-                  <Text style={[styles.dchA, on && { color: '#fff' }]}>{empty ? '+' : tx('大邱', '대구')}</Text>
+                  <Text style={[styles.dchA, on && { color: '#fff' }]} numberOfLines={1}>
+                    {empty
+                      ? '+'
+                      : trip.generated && trip.setup?.days?.[d]?.length
+                        ? pick(cityLabel(trip.setup.days[d][0]))
+                        : tx('大邱', '대구')}
+                  </Text>
                   {d === trip.d ? (
                     <View style={styles.today}>
                       <Text style={styles.todayText}>{tx('今日', '오늘')}</Text>
@@ -1103,6 +1128,28 @@ export function TripScreen() {
               );
             })}
           </View>
+        ) : null}
+        {menu === 'days' && dayAct !== null && dates[dayAct] ? (
+          <DayActions
+            date={dates[dayAct]}
+            canDel={dates.length > 1 && !((trip.d > 0 || trip.i > 0 || trip.finished) && dayAct <= trip.d)}
+            canAdd={!((trip.d > 0 || trip.i > 0 || trip.finished) && dayAct < trip.d)}
+            onClose={() => setDayAct(null)}
+            onDel={() => {
+              const k = dayAct;
+              const date = dates[k];
+              if (!trip.changeDay('del', k)) return;
+              setDayAct(null);
+              setViewDay(null);
+              note(`${date}を旅程から削除しました`, `${date} 일정을 지웠어요`);
+            }}
+            onAdd={() => {
+              const k = dayAct;
+              if (!trip.changeDay('add', k)) return;
+              setDayAct(null);
+              note('次の日を追加して、その日から旅程を作り直しました', '다음 날을 더하고 그날부터 일정을 새로 짰어요');
+            }}
+          />
         ) : null}
       </SafeAreaView>
 
@@ -2029,6 +2076,67 @@ export function TripScreen() {
 }
 
 /** 사람 아이콘 메뉴 (B안 프로필 카드, 민 2026-12-15 확정) */
+/** 날짜 메뉴에서 꾹 누른 날: 이 날 지우기 · 다음 날 더하기 */
+function DayActions({
+  date,
+  canDel,
+  canAdd,
+  onDel,
+  onAdd,
+  onClose,
+}: {
+  date: string;
+  canDel: boolean;
+  canAdd: boolean;
+  onDel: () => void;
+  onAdd: () => void;
+  onClose: () => void;
+}) {
+  const { tx, pick } = useI18n();
+  const [m, d] = date.split('.');
+  return (
+    <View style={styles.dayAct}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={styles.dayActT}>
+          {tx(`${m}月${d}日(${pick(WEEK[weekdayOf(date)])})`, `${m}월 ${d}일 (${pick(WEEK[weekdayOf(date)])})`)}
+        </Text>
+        <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={tx('閉じる', '닫기')}>
+          <Ionicons name="close" size={18} color={colors.sub} />
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Pressable
+          testID="day-add"
+          style={[styles.dayActB, !canAdd && { opacity: 0.4 }]}
+          disabled={!canAdd}
+          onPress={onAdd}
+        >
+          <Ionicons name="add-circle-outline" size={17} color={colors.navy} />
+          <Text style={styles.dayActBT}>{tx('次の日を追加', '다음 날 추가')}</Text>
+        </Pressable>
+        <Pressable
+          testID="day-del"
+          style={[styles.dayActB, { borderColor: '#f3c9c4' }, !canDel && { opacity: 0.4 }]}
+          disabled={!canDel}
+          onPress={onDel}
+        >
+          <Ionicons name="trash-outline" size={16} color="#d8453b" />
+          <Text style={[styles.dayActBT, { color: '#d8453b' }]}>{tx('この日を削除', '이 날 삭제')}</Text>
+        </Pressable>
+      </View>
+      {!canDel ? (
+        <Text style={styles.dayActS}>
+          {tx('過ぎた日と今日は削除できません', '지난 날과 오늘은 지울 수 없어요')}
+        </Text>
+      ) : (
+        <Text style={styles.dayActS}>
+          {tx('変えた日から後ろの旅程は作り直します', '바꾼 날부터 뒤 일정은 새로 짜요')}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 function AccountMenu({
   user,
   food,
@@ -2543,6 +2651,31 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
   accIn: { color: '#fff', fontWeight: '900', fontSize: 14 },
+  dayAct: {
+    marginHorizontal: 14,
+    marginTop: 8,
+    padding: 12,
+    gap: 10,
+    borderRadius: 16,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#ece6de',
+  },
+  dayActT: { flex: 1, fontSize: 14, fontWeight: '900', color: colors.navy },
+  dayActB: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    minHeight: 40,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#dfe3e8',
+    backgroundColor: '#fff',
+  },
+  dayActBT: { fontSize: 13.5, fontWeight: '800', color: colors.navy },
+  dayActS: { fontSize: 11.5, color: colors.sub },
   dayStrip: {
     flexDirection: 'row',
     gap: 8,

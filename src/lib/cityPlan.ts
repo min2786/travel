@@ -57,6 +57,17 @@ export interface CityPlanOut {
 
 /** 대구만 고른 여행은 다듬은 샘플 일정을 그대로 써요. 다른 도시가 들어가면 새로 짜요 */
 export const isGenerated = (days?: string[][]) => !!days?.some((d) => d.some((c) => c !== 'daegu'));
+/** 'MM.DD' 날짜를 k일 옮겨요 (12월 다음은 1월) */
+export function shiftMD(md: string, k: number) {
+  const [m, d] = md.split('.').map(Number);
+  const t = new Date(Date.UTC(m === 1 ? 2027 : 2026, m - 1, d + k));
+  return `${t.getUTCMonth() + 1}.${t.getUTCDate()}`;
+}
+/** 'MM.DD' 날짜의 요일 (0 = 일요일) */
+export function weekdayOf(md: string) {
+  const [m, d] = md.split('.').map(Number);
+  return new Date(Date.UTC(m === 1 ? 2027 : 2026, m - 1, d)).getUTCDay();
+}
 
 const CITY_NAME: Record<string, Localized> = {
   daegu: { ja: '大邱', ko: '대구' },
