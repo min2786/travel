@@ -1753,7 +1753,7 @@ function pathsHTML(P,NM){
 /* ── 공공데이터 (민 2026-12-17): 관광공사 TourAPI 를 서버가 10분마다 하루 한도 안에서 받아요 ──
    도시 순서대로 목록 → 고르기(이름난 곳 먼저) → 상세(바뀐 것만) → 묶기. 7일마다 목록을 새로 받아요.
    받은 자료는 앱에 바로 들어가지 않아요. 확인하고 다듬은 뒤 넣어요. 키는 대표만 넣고, 넣은 키는 다시 보이지 않아요. */
-const KTO_SV=[['JpnService2','일문'],['EngService2','영문'],['KorService2','국문']];
+const KTO_SV=[['JpnService2','일문'],['EngService2','영문'],['KorService2','국문'],['ChsService2','중문 간체'],['ChtService2','중문 번체']];
 const KTO_CAP=900;
 const KTO_PH={list:'목록 받는 중',pick:'고르는 중',detail:'상세 받는 중',build:'묶는 중',done:'완료'};
 const ktoDay=s=>s?new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}):'-';
