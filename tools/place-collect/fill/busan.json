@@ -1,0 +1,120 @@
+{
+  "city": "busan",
+  "by": "claude",
+  "at": "2026-12-17",
+  "note": "기존 12곳의 영어 글과 태그. 일본어 · 한국어 글을 그대로 옮겼고 새 사실은 넣지 않았어요.",
+  "places": {
+    "bs-amsogalbi": {
+      "name": { "en": "Haeundae Amso Galbi" },
+      "desc": { "en": "A galbi specialist in Haeundae. Fresh, unmarinated beef ribs are the signature dish." },
+      "hours": { "en": "11:30–22:00 (lunch last order 14:00 · break 15:00–17:00 · dinner last order 21:00) · open daily" },
+      "where": { "en": "Jung-dong, Haeundae-gu, Busan" },
+      "note": { "en": "Fresh galbi · break 15:00–17:00" },
+      "stamp": { "en": "Galbi!" },
+      "tags": ["indoor", "seated", "lively"]
+    },
+    "bs-blueline": {
+      "name": { "en": "Haeundae Blueline Park" },
+      "desc": { "en": "Ride the beach train along an old seaside railway, or the sky capsules, for sea views all the way." },
+      "hours": { "en": "Beach train in winter (Nov–Feb) 9:00–19:00, varies by season · open daily" },
+      "where": { "en": "Jung-dong, Haeundae-gu, Busan" },
+      "note": { "en": "Winter 9:00–19:00 · hours change by season" },
+      "stamp": { "en": "All aboard!" },
+      "tags": ["outdoor", "view", "window"]
+    },
+    "bs-bustower": {
+      "name": { "en": "Busan Tower" },
+      "desc": { "en": "An observation tower in Yongdusan Park with a view over the whole port city." },
+      "hours": { "en": "10:00–22:00 (tickets until 21:30) · open daily" },
+      "price": { "en": "Adults (13+) ₩12,000 / children & seniors (65+) ₩9,000 / free under 36 months" },
+      "where": { "en": "Jung-gu, Busan" },
+      "note": { "en": "10:00–22:00 · tickets until 21:30" },
+      "stamp": { "en": "What a view!" },
+      "tags": ["indoor", "view", "night"]
+    },
+    "bs-gamcheon": {
+      "name": { "en": "Gamcheon Culture Village" },
+      "desc": { "en": "Colorful houses stacked up a hillside, great for wandering the alleys and taking photos." },
+      "hours": { "en": "Always open · open daily" },
+      "price": { "en": "Free" },
+      "where": { "en": "Saha-gu, Busan" },
+      "note": { "en": "Stroll any time · free entry" },
+      "stamp": { "en": "So colorful!" },
+      "tags": ["outdoor", "view"]
+    },
+    "bs-gayamilmyeon": {
+      "name": { "en": "Halmae Gaya Milmyeon" },
+      "desc": { "en": "A popular spot for milmyeon, Busan's famous cold wheat noodles, in busy Nampo-dong." },
+      "hours": { "en": "10:30–21:30 · open daily" },
+      "where": { "en": "Gwangbok-ro, Jung-gu, Busan" },
+      "note": { "en": "Busan's famous milmyeon" },
+      "stamp": { "en": "Slurp!" },
+      "tags": ["indoor", "seated", "locals"]
+    },
+    "bs-gukje": {
+      "name": { "en": "Gukje Market" },
+      "desc": { "en": "Busan's best-known market, with clothes, everyday goods and street food." },
+      "hours": { "en": "9:00–20:00 · closed Sundays (varies by shop)" },
+      "where": { "en": "Sinchang-dong, Jung-gu, Busan" },
+      "note": { "en": "Many shops close on Sundays" },
+      "stamp": { "en": "Great find!" },
+      "tags": ["lively", "locals"]
+    },
+    "bs-gwangalli": {
+      "name": { "en": "Gwangalli Beach" },
+      "desc": { "en": "A sandy beach facing Gwangan Bridge. The bridge lights at night are the big draw." },
+      "hours": { "en": "24 hours · open daily" },
+      "price": { "en": "Free" },
+      "where": { "en": "Gwangan-dong, Suyeong-gu, Busan" },
+      "note": { "en": "Best for the Gwangan Bridge view at night" },
+      "stamp": { "en": "Night view!" },
+      "tags": ["outdoor", "view", "night"]
+    },
+    "bs-jagalchi": {
+      "name": { "en": "Jagalchi Fish Market" },
+      "desc": { "en": "A seafood market along the harbor where you can see and taste fresh catch." },
+      "hours": { "en": "5:00–22:00 · closed the 1st, 3rd and 5th Tuesday of each month" },
+      "where": { "en": "Nampo-dong, Jung-gu, Busan" },
+      "note": { "en": "Seafood · closed 1st/3rd/5th Tuesdays" },
+      "stamp": { "en": "So fresh!" },
+      "tags": ["lively", "locals", "seated"]
+    },
+    "bs-momos": {
+      "name": { "en": "Momos Coffee (main store)" },
+      "desc": { "en": "The flagship of a Busan specialty coffee roaster. Today's hand drip is the one to order." },
+      "hours": { "en": "8:00–18:00 (last order 17:30) · open daily" },
+      "where": { "en": "Bugok-dong, Geumjeong-gu, Busan" },
+      "note": { "en": "Today's hand drip" },
+      "stamp": { "en": "One cup!" },
+      "tags": ["indoor", "seated"]
+    },
+    "bs-shinsegae": {
+      "name": { "en": "Shinsegae Centum City" },
+      "desc": { "en": "A huge department store in Haeundae's Centum area with brands, food halls and a food court." },
+      "hours": { "en": "10:30–20:00 (20:30 on late days) · closed the 4th Monday of each month" },
+      "where": { "en": "Centum, Haeundae-gu, Busan" },
+      "note": { "en": "Closed 4th Mondays · food court inside" },
+      "stamp": { "en": "Shopping!" },
+      "tags": ["indoor"]
+    },
+    "bs-waveon": {
+      "name": { "en": "Wave On Coffee" },
+      "desc": { "en": "A large ocean-view café on the Gijang seaside." },
+      "hours": { "en": "10:00–24:00 · open daily" },
+      "where": { "en": "Jangan-eup, Gijang-gun, Busan" },
+      "note": { "en": "Full Moon coffee with the sea in view" },
+      "stamp": { "en": "Sea café!" },
+      "tags": ["indoor", "seated", "view", "window"]
+    },
+    "bs-yonggungsa": {
+      "name": { "en": "Haedong Yonggungsa Temple" },
+      "desc": { "en": "A rare temple built on seaside rocks. Waves crashing below the temple make the view." },
+      "hours": { "en": "4:30–20:30 · open daily" },
+      "price": { "en": "Free" },
+      "where": { "en": "Gijang-gun, Busan" },
+      "note": { "en": "4:30–20:30 · free to visit" },
+      "stamp": { "en": "Temple visit!" },
+      "tags": ["outdoor", "view"]
+    }
+  }
+}

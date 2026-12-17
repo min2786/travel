@@ -1,0 +1,1083 @@
+[
+ {
+  "id": "bs-amsogalbi",
+  "region": "busan",
+  "kind": "eat",
+  "name": {
+   "ja": "海雲台アムソカルビ(ヘウンデアムソカルビチプ)",
+   "ko": "해운대암소갈비집",
+   "en": "Haeundae Amso Galbi"
+  },
+  "lat": 35.1632546,
+  "lng": 129.16631,
+  "hours": {
+   "note": "점심 마지막 주문 14:00, 준비시간 15:00~17:00, 연중무휴",
+   "open": "11:30",
+   "close": "22:00",
+   "lastEntry": "21:00",
+   "closedDays": []
+  },
+  "curators": 0,
+  "editor_pick": false,
+  "detail": {
+   "src": {
+    "checked": "2026-12-17",
+    "sources": [
+     {
+      "url": "https://english.visitkorea.or.kr/enu/ATR/SI_EN_3_1_1_1.jsp?cid=133262",
+      "field": "addr,hours"
+     }
+    ],
+    "unverified": [
+     "lat",
+     "lng",
+     "price"
+    ]
+   },
+   "addr": "부산광역시 해운대구 해운대해변로 333 (중동)",
+   "info": {
+    "desc": {
+     "ja": "海雲台のカルビ専門店。生カルビが看板メニュー",
+     "ko": "해운대의 갈비 전문점. 생갈비가 대표 메뉴",
+     "en": "A galbi specialist in Haeundae. Fresh, unmarinated beef ribs are the signature dish."
+    },
+    "hours": {
+     "ja": "11:30〜22:00(昼LO14:00・休憩15:00〜17:00・夜LO21:00)・年中無休",
+     "ko": "11:30~22:00 (점심 LO 14:00 · 준비 15:00~17:00 · 저녁 LO 21:00) · 연중무휴",
+     "en": "11:30–22:00 (lunch last order 14:00 · break 15:00–17:00 · dinner last order 21:00) · open daily"
+    },
+    "where": {
+     "ja": "釜山 海雲台区 中洞",
+     "ko": "부산 해운대구 중동",
+     "en": "Jung-dong, Haeundae-gu, Busan"
+    },
+    "reviews": []
+   },
+   "content": {
+    "art": "bbq",
+    "note": {
+     "ja": "生カルビ・15〜17時は休憩",
+     "ko": "생갈비 · 15~17시 준비시간",
+     "en": "Fresh galbi · break 15:00–17:00"
+    },
+    "stamp": {
+     "ja": "焼肉！",
+     "ko": "갈비!",
+     "en": "Galbi!"
+    },
+    "stampColor": "#cc3a1f"
+   },
+   "tags": [
+    "indoor",
+    "seated",
+    "lively"
+   ],
+   "fill": {
+    "by": "claude",
+    "at": "2026-12-17",
+    "fields": [
+     "name.en",
+     "desc.en",
+     "hours.en",
+     "where.en",
+     "note.en",
+     "stamp.en",
+     "tags"
+    ]
+   }
+  },
+  "updated_at": "2026-12-17T05:37:28.86331+00:00"
+ },
+ {
+  "id": "bs-blueline",
+  "region": "busan",
+  "kind": "must",
+  "name": {
+   "ja": "海雲台ブルーラインパーク(ヘウンデ ブルーラインパーク)",
+   "ko": "해운대 블루라인파크",
+   "en": "Haeundae Blueline Park"
+  },
+  "lat": 35.1613733,
+  "lng": 129.1918758,
+  "hours": {
+   "note": "해변열차 동절기(11~2월) 기준. 간절기 ~19:30, 5·6·9월 ~20:30, 7·8월 ~21:30. 스카이캡슐은 08:30 시작",
+   "open": "09:00",
+   "close": "19:00",
+   "lastEntry": null,
+   "closedDays": []
+  },
+  "curators": 0,
+  "editor_pick": false,
+  "detail": {
+   "src": {
+    "checked": "2026-12-17",
+    "sources": [
+     {
+      "url": "https://english.visitkorea.or.kr/enu/ATR/SI_EN_3_1_1_1.jsp?cid=2672393",
+      "field": "addr,hours"
+     }
+    ],
+    "unverified": [
+     "lat",
+     "lng",
+     "price"
+    ]
+   },
+   "addr": "부산광역시 해운대구 청사포로 116 (중동)",
+   "info": {
+    "desc": {
+     "ja": "海沿いの旧線路を走る海辺列車とスカイカプセルで海景色を楽しめる",
+     "ko": "해안 옛 철길을 달리는 해변열차와 스카이캡슐로 바다 풍경을 즐겨요",
+     "en": "Ride the beach train along an old seaside railway, or the sky capsules, for sea views all the way."
+    },
+    "hours": {
+     "ja": "海辺列車 冬季(11〜2月)9:00〜19:00、季節で変動・年中無休",
+     "ko": "해변열차 동절기(11~2월) 9:00~19:00, 계절별 다름 · 연중무휴",
+     "en": "Beach train in winter (Nov–Feb) 9:00–19:00, varies by season · open daily"
+    },
+    "where": {
+     "ja": "釜山 海雲台区 中洞",
+     "ko": "부산 해운대구 중동",
+     "en": "Jung-dong, Haeundae-gu, Busan"
+    },
+    "reviews": []
+   },
+   "content": {
+    "art": "sea",
+    "note": {
+     "ja": "冬は9:00〜19:00・季節で変動",
+     "ko": "겨울 9:00~19:00 · 계절별 변동",
+     "en": "Winter 9:00–19:00 · hours change by season"
+    },
+    "stamp": {
+     "ja": "出発進行！",
+     "ko": "출발!",
+     "en": "All aboard!"
+    },
+    "stampColor": "#2f6f9f"
+   },
+   "tags": [
+    "outdoor",
+    "view",
+    "window"
+   ],
+   "fill": {
+    "by": "claude",
+    "at": "2026-12-17",
+    "fields": [
+     "name.en",
+     "desc.en",
+     "hours.en",
+     "where.en",
+     "note.en",
+     "stamp.en",
+     "tags"
+    ]
+   }
+  },
+  "updated_at": "2026-12-17T05:37:28.86331+00:00"
+ },
+ {
+  "id": "bs-bustower",
+  "region": "busan",
+  "kind": "must",
+  "name": {
+   "ja": "釜山タワー(プサンタワー)",
+   "ko": "부산타워",
+   "en": "Busan Tower"
+  },
+  "lat": 35.1007009,
+  "lng": 129.0323127,
+  "hours": {
+   "note": "발권 마감 21:30, 연중무휴",
+   "open": "10:00",
+   "close": "22:00",
+   "lastEntry": "21:30",
+   "closedDays": []
+  },
+  "curators": 0,
+  "editor_pick": false,
+  "detail": {
+   "src": {
+    "checked": "2026-12-17",
+    "sources": [
+     {
+      "url": "https://english.visitkorea.or.kr/enu/ATR/SI_EN_3_1_1_1.jsp?cid=1277679",
+      "field": "addr,hours,price"
+     }
+    ],
+    "unverified": [
+     "lat",
+     "lng"
+    ]
+   },
+   "addr": "부산광역시 중구 용두산길 37-30",
+   "info": {
+    "desc": {
+     "ja": "龍頭山公園に立つ展望タワー。港町・釜山を一望できる",
+     "ko": "용두산공원에 선 전망 타워. 항구 도시 부산을 한눈에",
+     "en": "An observation tower in Yongdusan Park with a view over the whole port city."
+    },
+    "hours": {
+     "ja": "10:00〜22:00(発券21:30まで)・年中無休",
+     "ko": "10:00~22:00 (발권 21:30까지) · 연중무휴",
+     "en": "10:00–22:00 (tickets until 21:30) · open daily"
+    },
+    "price": {
+     "ja": "大人(13歳以上)12,000ウォン/小人・65歳以上9,000ウォン/36か月未満無料",
+     "ko": "대인(13세 이상) 12,000원 / 소인·경로(65세 이상) 9,000원 / 36개월 미만 무료",
+     "en": "Adults (13+) ₩12,000 / children & seniors (65+) ₩9,000 / free under 36 months"
+    },
+    "where": {
+     "ja": "釜山 中区",
+     "ko": "부산 중구",
+     "en": "Jung-gu, Busan"
+    },
+    "reviews": []
+   },
+   "content": {
+    "art": "tower",
+    "note": {
+     "ja": "10:00〜22:00・発券21:30まで",
+     "ko": "10:00~22:00 · 발권 21:30까지",
+     "en": "10:00–22:00 · tickets until 21:30"
+    },
+    "stamp": {
+     "ja": "展望！",
+     "ko": "전망!",
+     "en": "What a view!"
+    },
+    "stampColor": "#2f6f9f"
+   },
+   "tags": [
+    "indoor",
+    "view",
+    "night"
+   ],
+   "fill": {
+    "by": "claude",
+    "at": "2026-12-17",
+    "fields": [
+     "name.en",
+     "desc.en",
+     "hours.en",
+     "price.en",
+     "where.en",
+     "note.en",
+     "stamp.en",
+     "tags"
+    ]
+   }
+  },
+  "updated_at": "2026-12-17T05:37:28.86331+00:00"
+ },
+ {
+  "id": "bs-gamcheon",
+  "region": "busan",
+  "kind": "must",
+  "name": {
+   "ja": "甘川文化村(カムチョンムナマウル)",
+   "ko": "감천문화마을",
+   "en": "Gamcheon Culture Village"
+  },
+  "lat": 35.09694,
+  "lng": 129.00889,
+  "hours": null,
+  "curators": 0,
+  "editor_pick": false,
+  "detail": {
+   "src": {
+    "checked": "2026-12-17",
+    "sources": [
+     {
+      "url": "https://english.visitkorea.or.kr/enu/ATR/SI_EN_3_1_1_1.jsp?cid=1997221",
+      "field": "addr,hours,price"
+     }
+    ],
+    "unverified": [
+     "lat",
+     "lng"
+    ]
+   },
+   "addr": "부산광역시 사하구 감내2로 203",
+   "info": {
+    "desc": {
+     "ja": "山の斜面に色とりどりの家が並ぶ、路地歩きと写真が楽しい村",
+     "ko": "산비탈에 알록달록한 집이 늘어선, 골목 산책과 사진이 즐거운 마을",
+     "en": "Colorful houses stacked up a hillside, great for wandering the alleys and taking photos."
+    },
+    "hours": {
+     "ja": "常時開放・年中無休",
+     "ko": "상시 개방 · 연중무휴",
+     "en": "Always open · open daily"
+    },
+    "price": {
+     "ja": "無料",
+     "ko": "무료",
+     "en": "Free"
+    },
+    "where": {
+     "ja": "釜山 沙下区",
+     "ko": "부산 사하구",
+     "en": "Saha-gu, Busan"
+    },
+    "reviews": []
+   },
+   "content": {
+    "art": "photo",
+    "note": {
+     "ja": "いつでも散策OK・入場無料",
+     "ko": "언제든 산책 가능 · 입장 무료",
+     "en": "Stroll any time · free entry"
+    },
+    "stamp": {
+     "ja": "カラフル！",
+     "ko": "알록달록!",
+     "en": "So colorful!"
+    },
+    "stampColor": "#2f6f9f"
+   },
+   "tags": [
+    "outdoor",
+    "view"
+   ],
+   "fill": {
+    "by": "claude",
+    "at": "2026-12-17",
+    "fields": [
+     "name.en",
+     "desc.en",
+     "hours.en",
+     "price.en",
+     "where.en",
+     "note.en",
+     "stamp.en",
+     "tags"
+    ]
+   }
+  },
+  "updated_at": "2026-12-17T05:37:28.86331+00:00"
+ },
+ {
+  "id": "bs-gayamilmyeon",
+  "region": "busan",
+  "kind": "eat",
+  "name": {
+   "ja": "ハルメカヤミルミョン(ハルメカヤミルミョン)",
+   "ko": "할매가야밀면",
+   "en": "Halmae Gaya Milmyeon"
+  },
+  "lat": null,
+  "lng": null,
+  "hours": {
+   "note": "연중무휴",
+   "open": "10:30",
+   "close": "21:30",
+   "lastEntry": null,
+   "closedDays": []
+  },
+  "curators": 0,
+  "editor_pick": false,
+  "detail": {
+   "src": {
+    "checked": "2026-12-17",
+    "sources": [
+     {
+      "url": "https://english.visitkorea.or.kr/enu/ATR/SI_EN_3_1_1_1.jsp?cid=1755406",
+      "field": "addr,hours"
+     }
+    ],
+    "unverified": [
+     "lat",
+     "lng",
+     "price"
+    ]
+   },
+   "addr": "부산광역시 중구 광복로 56-14",
+   "info": {
+    "desc": {
+     "ja": "釜山名物の冷たい小麦麺ミルミョンの人気店。南浦洞の繁華街にある",
+     "ko": "부산 명물 밀면의 인기 가게. 남포동 번화가에 있어요",
+     "en": "A popular spot for milmyeon, Busan's famous cold wheat noodles, in busy Nampo-dong."
+    },
+    "hours": {
+     "ja": "10:30〜21:30・年中無休",
+     "ko": "10:30~21:30 · 연중무휴",
+     "en": "10:30–21:30 · open daily"
+    },
+    "where": {
+     "ja": "釜山 中区 光復路",
+     "ko": "부산 중구 광복로",
+     "en": "Gwangbok-ro, Jung-gu, Busan"
+    },
+    "reviews": []
+   },
+   "content": {
+    "art": "noodle",
+    "note": {
+     "ja": "名物ミルミョン",
+     "ko": "명물 밀면",
+     "en": "Busan's famous milmyeon"
+    },
+    "stamp": {
+     "ja": "ツルッ！",
+     "ko": "후루룩!",
+     "en": "Slurp!"
+    },
+    "stampColor": "#cc3a1f"
+   },
+   "tags": [
+    "indoor",
+    "seated",
+    "locals"
+   ],
+   "fill": {
+    "by": "claude",
+    "at": "2026-12-17",
+    "fields": [
+     "name.en",
+     "desc.en",
+     "hours.en",
+     "where.en",
+     "note.en",
+     "stamp.en",
+     "tags"
+    ]
+   }
+  },
+  "updated_at": "2026-12-17T01:05:35.634752+00:00"
+ },
+ {
+  "id": "bs-gukje",
+  "region": "busan",
+  "kind": "shop",
+  "name": {
+   "ja": "国際市場(ククチェシジャン)",
+   "ko": "국제시장",
+   "en": "Gukje Market"
+  },
+  "lat": 35.10111,
+  "lng": 129.02806,
+  "hours": {
+   "note": "점포별로 다름",
+   "open": "09:00",
+   "close": "20:00",
+   "lastEntry": null,
+   "closedDays": [
+    "일"
+   ]
+  },
+  "curators": 0,
+  "editor_pick": false,
+  "detail": {
+   "src": {
+    "checked": "2026-12-17",
+    "sources": [
+     {
+      "url": "https://english.visitkorea.or.kr/enu/ATR/SI_EN_3_1_1_1.jsp?cid=132191",
+      "field": "addr,hours"
+     }
+    ],
+    "unverified": [
+     "lat",
+     "lng"
+    ]
+   },
+   "addr": "부산광역시 중구 중구로 지하31 (신창동4가)",
+   "info": {
+    "desc": {
+     "ja": "衣類・雑貨・食べ物まで揃う釜山の代表的な市場",
+     "ko": "옷·잡화·먹거리까지 다 있는 부산 대표 시장",
+     "en": "Busan's best-known market, with clothes, everyday goods and street food."
+    },
+    "hours": {
+     "ja": "9:00〜20:00・日曜休み(店舗により異なる)",
+     "ko": "9:00~20:00 · 일요일 휴무 (점포별 상이)",
+     "en": "9:00–20:00 · closed Sundays (varies by shop)"
+    },
+    "where": {
+     "ja": "釜山 中区 新昌洞",
+     "ko": "부산 중구 신창동",
+     "en": "Sinchang-dong, Jung-gu, Busan"
+    },
+    "reviews": []
+   },
+   "content": {
+    "art": "market",
+    "note": {
+     "ja": "日曜は休む店が多い",
+     "ko": "일요일 쉬는 점포 많음",
+     "en": "Many shops close on Sundays"
+    },
+    "stamp": {
+     "ja": "お買い物！",
+     "ko": "득템!",
+     "en": "Great find!"
+    },
+    "stampColor": "#a0307a"
+   },
+   "tags": [
+    "lively",
+    "locals"
+   ],
+   "fill": {
+    "by": "claude",
+    "at": "2026-12-17",
+    "fields": [
+     "name.en",
+     "desc.en",
+     "hours.en",
+     "where.en",
+     "note.en",
+     "stamp.en",
+     "tags"
+    ]
+   }
+  },
+  "updated_at": "2026-12-17T05:37:28.86331+00:00"
+ },
+ {
+  "id": "bs-gwangalli",
+  "region": "busan",
+  "kind": "must",
+  "name": {
+   "ja": "広安里海水浴場(クァンアルリ)",
+   "ko": "광안리해수욕장",
+   "en": "Gwangalli Beach"
+  },
+  "lat": 35.15417,
+  "lng": 129.12056,
+  "hours": null,
+  "curators": 0,
+  "editor_pick": false,
+  "detail": {
+   "src": {
+    "checked": "2026-12-17",
+    "sources": [
+     {
+      "url": "https://english.visitkorea.or.kr/enu/SI/SI_EN_3_6.jsp?cid=264250",
+      "field": "addr,hours,price"
+     },
+     {
+      "url": "https://www.busan.go.kr/eng/beaches/1326145",
+      "field": "price"
+     }
+    ],
+    "unverified": [
+     "lat",
+     "lng"
+    ]
+   },
+   "addr": "부산광역시 수영구 광안해변로 219 (광안동)",
+   "info": {
+    "desc": {
+     "ja": "広安大橋を望む砂浜。夜は橋のライトアップが人気",
+     "ko": "광안대교가 보이는 백사장. 밤에는 다리 조명이 인기",
+     "en": "A sandy beach facing Gwangan Bridge. The bridge lights at night are the big draw."
+    },
+    "hours": {
+     "ja": "24時間・年中無休",
+     "ko": "24시간 · 연중무휴",
+     "en": "24 hours · open daily"
+    },
+    "price": {
+     "ja": "無料",
+     "ko": "무료",
+     "en": "Free"
+    },
+    "where": {
+     "ja": "釜山 水営区 広安洞",
+     "ko": "부산 수영구 광안동",
+     "en": "Gwangan-dong, Suyeong-gu, Busan"
+    },
+    "reviews": []
+   },
+   "content": {
+    "art": "nightview",
+    "note": {
+     "ja": "夜の広安大橋ビューがおすすめ",
+     "ko": "밤 광안대교 뷰 추천",
+     "en": "Best for the Gwangan Bridge view at night"
+    },
+    "stamp": {
+     "ja": "夜景！",
+     "ko": "야경!",
+     "en": "Night view!"
+    },
+    "stampColor": "#2f6f9f"
+   },
+   "tags": [
+    "outdoor",
+    "view",
+    "night"
+   ],
+   "fill": {
+    "by": "claude",
+    "at": "2026-12-17",
+    "fields": [
+     "name.en",
+     "desc.en",
+     "hours.en",
+     "price.en",
+     "where.en",
+     "note.en",
+     "stamp.en",
+     "tags"
+    ]
+   }
+  },
+  "updated_at": "2026-12-17T05:37:28.86331+00:00"
+ },
+ {
+  "id": "bs-jagalchi",
+  "region": "busan",
+  "kind": "eat",
+  "name": {
+   "ja": "チャガルチ市場(チャガルチシジャン)",
+   "ko": "부산 자갈치시장",
+   "en": "Jagalchi Fish Market"
+  },
+  "lat": 35.0967055,
+  "lng": 129.0304885,
+  "hours": {
+   "note": "매월 첫째·셋째·다섯째 화요일 휴무",
+   "open": "05:00",
+   "close": "22:00",
+   "lastEntry": null,
+   "closedDays": [
+    "첫째 화",
+    "셋째 화",
+    "다섯째 화"
+   ]
+  },
+  "curators": 0,
+  "editor_pick": false,
+  "detail": {
+   "src": {
+    "checked": "2026-12-17",
+    "sources": [
+     {
+      "url": "https://english.visitkorea.or.kr/enu/ATR/SI_EN_3_1_1_1.jsp?cid=132190",
+      "field": "addr,hours"
+     }
+    ],
+    "unverified": [
+     "lat",
+     "lng",
+     "price"
+    ]
+   },
+   "addr": "부산광역시 중구 자갈치해안로 52 (남포동4가)",
+   "info": {
+    "desc": {
+     "ja": "港沿いの水産市場。新鮮な魚介を見て味わえる",
+     "ko": "항구를 따라 선 수산시장. 싱싱한 해산물을 보고 맛볼 수 있어요",
+     "en": "A seafood market along the harbor where you can see and taste fresh catch."
+    },
+    "hours": {
+     "ja": "5:00〜22:00・毎月第1・3・5火曜休み",
+     "ko": "5:00~22:00 · 매월 첫째·셋째·다섯째 화요일 휴무",
+     "en": "5:00–22:00 · closed the 1st, 3rd and 5th Tuesday of each month"
+    },
+    "where": {
+     "ja": "釜山 中区 南浦洞",
+     "ko": "부산 중구 남포동",
+     "en": "Nampo-dong, Jung-gu, Busan"
+    },
+    "reviews": []
+   },
+   "content": {
+    "art": "seafood",
+    "note": {
+     "ja": "海鮮・第1/3/5火曜休み",
+     "ko": "해산물 · 1/3/5째 화 휴무",
+     "en": "Seafood · closed 1st/3rd/5th Tuesdays"
+    },
+    "stamp": {
+     "ja": "新鮮！",
+     "ko": "싱싱!",
+     "en": "So fresh!"
+    },
+    "stampColor": "#cc3a1f"
+   },
+   "tags": [
+    "lively",
+    "locals",
+    "seated"
+   ],
+   "fill": {
+    "by": "claude",
+    "at": "2026-12-17",
+    "fields": [
+     "name.en",
+     "desc.en",
+     "hours.en",
+     "where.en",
+     "note.en",
+     "stamp.en",
+     "tags"
+    ]
+   }
+  },
+  "updated_at": "2026-12-17T05:37:28.86331+00:00"
+ },
+ {
+  "id": "bs-momos",
+  "region": "busan",
+  "kind": "cafe",
+  "name": {
+   "ja": "モモスコーヒー本店(モモスコピ)",
+   "ko": "모모스커피 본점",
+   "en": "Momos Coffee (main store)"
+  },
+  "lat": 35.219311,
+  "lng": 129.086411,
+  "hours": {
+   "note": "마지막 주문 17:30, 연중무휴",
+   "open": "08:00",
+   "close": "18:00",
+   "lastEntry": "17:30",
+   "closedDays": []
+  },
+  "curators": 0,
+  "editor_pick": false,
+  "detail": {
+   "src": {
+    "checked": "2026-12-17",
+    "sources": [
+     {
+      "url": "https://english.visitkorea.or.kr/enu/ATR/SI_EN_3_1_1_1.jsp?cid=3111982",
+      "field": "addr,hours"
+     }
+    ],
+    "unverified": [
+     "lat",
+     "lng",
+     "price"
+    ]
+   },
+   "addr": "부산광역시 금정구 오시게로 20 (부곡동)",
+   "info": {
+    "desc": {
+     "ja": "釜山のスペシャルティコーヒー店の本店。本日のハンドドリップが看板",
+     "ko": "부산 스페셜티 커피 가게의 본점. 오늘의 핸드드립이 대표 메뉴",
+     "en": "The flagship of a Busan specialty coffee roaster. Today's hand drip is the one to order."
+    },
+    "hours": {
+     "ja": "8:00〜18:00(LO17:30)・年中無休",
+     "ko": "8:00~18:00 (LO 17:30) · 연중무휴",
+     "en": "8:00–18:00 (last order 17:30) · open daily"
+    },
+    "where": {
+     "ja": "釜山 金井区 釜谷洞",
+     "ko": "부산 금정구 부곡동",
+     "en": "Bugok-dong, Geumjeong-gu, Busan"
+    },
+    "reviews": []
+   },
+   "content": {
+    "art": "coffee",
+    "note": {
+     "ja": "本日のハンドドリップ",
+     "ko": "오늘의 핸드드립",
+     "en": "Today's hand drip"
+    },
+    "stamp": {
+     "ja": "一杯！",
+     "ko": "한 잔!",
+     "en": "One cup!"
+    },
+    "stampColor": "#0b6e69"
+   },
+   "tags": [
+    "indoor",
+    "seated"
+   ],
+   "fill": {
+    "by": "claude",
+    "at": "2026-12-17",
+    "fields": [
+     "name.en",
+     "desc.en",
+     "hours.en",
+     "where.en",
+     "note.en",
+     "stamp.en",
+     "tags"
+    ]
+   }
+  },
+  "updated_at": "2026-12-17T05:37:28.86331+00:00"
+ },
+ {
+  "id": "bs-shinsegae",
+  "region": "busan",
+  "kind": "shop",
+  "name": {
+   "ja": "新世界センタムシティ(シンセゲ センタムシティ)",
+   "ko": "신세계 센텀시티",
+   "en": "Shinsegae Centum City"
+  },
+  "lat": 35.1687462,
+  "lng": 129.1297117,
+  "hours": {
+   "note": "연장 영업일 ~20:30, 푸드코트 11:00~21:00, 매장별 상이",
+   "open": "10:30",
+   "close": "20:00",
+   "lastEntry": null,
+   "closedDays": [
+    "넷째 월"
+   ]
+  },
+  "curators": 0,
+  "editor_pick": false,
+  "detail": {
+   "src": {
+    "checked": "2026-12-17",
+    "sources": [
+     {
+      "url": "https://english.visitkorea.or.kr/enu/ATR/SI_EN_3_1_1_1.jsp?cid=769156",
+      "field": "addr,hours"
+     }
+    ],
+    "unverified": [
+     "lat",
+     "lng"
+    ]
+   },
+   "addr": "부산광역시 해운대구 센텀남대로 35",
+   "info": {
+    "desc": {
+     "ja": "ブランド・グルメ・フードコートが揃う海雲台センタムの大型百貨店",
+     "ko": "브랜드·먹거리·푸드코트가 모인 해운대 센텀의 대형 백화점",
+     "en": "A huge department store in Haeundae's Centum area with brands, food halls and a food court."
+    },
+    "hours": {
+     "ja": "10:30〜20:00(延長日20:30)・毎月第4月曜休み",
+     "ko": "10:30~20:00 (연장일 20:30) · 매월 넷째 월요일 휴무",
+     "en": "10:30–20:00 (20:30 on late days) · closed the 4th Monday of each month"
+    },
+    "where": {
+     "ja": "釜山 海雲台区 センタム",
+     "ko": "부산 해운대구 센텀",
+     "en": "Centum, Haeundae-gu, Busan"
+    },
+    "reviews": []
+   },
+   "content": {
+    "art": "fashion",
+    "note": {
+     "ja": "第4月曜休み・フードコートあり",
+     "ko": "넷째 월요일 휴무 · 푸드코트",
+     "en": "Closed 4th Mondays · food court inside"
+    },
+    "stamp": {
+     "ja": "ショッピング！",
+     "ko": "쇼핑!",
+     "en": "Shopping!"
+    },
+    "stampColor": "#a0307a"
+   },
+   "tags": [
+    "indoor"
+   ],
+   "fill": {
+    "by": "claude",
+    "at": "2026-12-17",
+    "fields": [
+     "name.en",
+     "desc.en",
+     "hours.en",
+     "where.en",
+     "note.en",
+     "stamp.en",
+     "tags"
+    ]
+   }
+  },
+  "updated_at": "2026-12-17T05:37:28.86331+00:00"
+ },
+ {
+  "id": "bs-waveon",
+  "region": "busan",
+  "kind": "cafe",
+  "name": {
+   "ja": "ウェイブオンコーヒー(ウェイブオンコピ)",
+   "ko": "웨이브온 커피",
+   "en": "Wave On Coffee"
+  },
+  "lat": 35.3222699,
+  "lng": 129.2697713,
+  "hours": {
+   "note": "연중무휴",
+   "open": "10:00",
+   "close": "24:00",
+   "lastEntry": null,
+   "closedDays": []
+  },
+  "curators": 0,
+  "editor_pick": false,
+  "detail": {
+   "src": {
+    "checked": "2026-12-17",
+    "sources": [
+     {
+      "url": "https://english.visitkorea.or.kr/enu/ATR/SI_EN_3_1_1_1.jsp?cid=2770124",
+      "field": "addr,hours"
+     }
+    ],
+    "unverified": [
+     "lat",
+     "lng",
+     "price"
+    ]
+   },
+   "addr": "부산광역시 기장군 장안읍 해맞이로 286",
+   "info": {
+    "desc": {
+     "ja": "機張の海辺に建つオーシャンビューの大型カフェ",
+     "ko": "기장 바닷가에 선 오션뷰 대형 카페",
+     "en": "A large ocean-view café on the Gijang seaside."
+    },
+    "hours": {
+     "ja": "10:00〜24:00・年中無休",
+     "ko": "10:00~24:00 · 연중무휴",
+     "en": "10:00–24:00 · open daily"
+    },
+    "where": {
+     "ja": "釜山 機張郡 長安邑",
+     "ko": "부산 기장군 장안읍",
+     "en": "Jangan-eup, Gijang-gun, Busan"
+    },
+    "reviews": []
+   },
+   "content": {
+    "art": "coffee",
+    "note": {
+     "ja": "海を見ながらフルムーンコーヒー",
+     "ko": "바다 보며 풀문 커피",
+     "en": "Full Moon coffee with the sea in view"
+    },
+    "stamp": {
+     "ja": "海カフェ！",
+     "ko": "바다 카페!",
+     "en": "Sea café!"
+    },
+    "stampColor": "#0b6e69"
+   },
+   "tags": [
+    "indoor",
+    "seated",
+    "view",
+    "window"
+   ],
+   "fill": {
+    "by": "claude",
+    "at": "2026-12-17",
+    "fields": [
+     "name.en",
+     "desc.en",
+     "hours.en",
+     "where.en",
+     "note.en",
+     "stamp.en",
+     "tags"
+    ]
+   }
+  },
+  "updated_at": "2026-12-17T05:37:28.86331+00:00"
+ },
+ {
+  "id": "bs-yonggungsa",
+  "region": "busan",
+  "kind": "must",
+  "name": {
+   "ja": "海東龍宮寺(ヘドンヨングンサ)",
+   "ko": "해동용궁사",
+   "en": "Haedong Yonggungsa Temple"
+  },
+  "lat": 35.18833,
+  "lng": 129.22333,
+  "hours": {
+   "note": "연중무휴",
+   "open": "04:30",
+   "close": "20:30",
+   "lastEntry": null,
+   "closedDays": []
+  },
+  "curators": 0,
+  "editor_pick": false,
+  "detail": {
+   "src": {
+    "checked": "2026-12-17",
+    "sources": [
+     {
+      "url": "https://english.visitkorea.or.kr/enu/ATR/SI_EN_3_1_1_1.jsp?cid=126848",
+      "field": "addr,hours,price"
+     }
+    ],
+    "unverified": [
+     "lat",
+     "lng"
+    ]
+   },
+   "addr": "부산광역시 기장군 기장읍 용궁길 86",
+   "info": {
+    "desc": {
+     "ja": "海辺の岩場に建つ珍しいお寺。波と寺院の景色が見どころ",
+     "ko": "바닷가 바위 위에 선 보기 드문 절. 파도와 사찰 풍경이 볼거리",
+     "en": "A rare temple built on seaside rocks. Waves crashing below the temple make the view."
+    },
+    "hours": {
+     "ja": "4:30〜20:30・年中無休",
+     "ko": "4:30~20:30 · 연중무휴",
+     "en": "4:30–20:30 · open daily"
+    },
+    "price": {
+     "ja": "無料",
+     "ko": "무료",
+     "en": "Free"
+    },
+    "where": {
+     "ja": "釜山 機張郡",
+     "ko": "부산 기장군",
+     "en": "Gijang-gun, Busan"
+    },
+    "reviews": []
+   },
+   "content": {
+    "art": "pagoda",
+    "note": {
+     "ja": "4:30〜20:30・拝観無料",
+     "ko": "4:30~20:30 · 관람 무료",
+     "en": "4:30–20:30 · free to visit"
+    },
+    "stamp": {
+     "ja": "参拝！",
+     "ko": "참배!",
+     "en": "Temple visit!"
+    },
+    "stampColor": "#2f6f9f"
+   },
+   "tags": [
+    "outdoor",
+    "view"
+   ],
+   "fill": {
+    "by": "claude",
+    "at": "2026-12-17",
+    "fields": [
+     "name.en",
+     "desc.en",
+     "hours.en",
+     "price.en",
+     "where.en",
+     "note.en",
+     "stamp.en",
+     "tags"
+    ]
+   }
+  },
+  "updated_at": "2026-12-17T05:37:28.86331+00:00"
+ }
+]
