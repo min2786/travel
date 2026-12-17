@@ -1,4 +1,4 @@
-/* 비즈니스 메뉴 + 사업제휴 폼 (시안) */
+/* 비즈니스 메뉴 + 사업제휴 폼 */
 (function(){
 const T={
 ko:{biz:'비즈니스',bp:'사업제휴',bps:'제휴·광고 문의 보내기',bm:'비즈니스 모델',bms:'광고 상품과 사업 모델 보기',
@@ -7,21 +7,21 @@ ko:{biz:'비즈니스',bp:'사업제휴',bps:'제휴·광고 문의 보내기',b
  o0:'선택해 주세요',i1:'음식점',i2:'카페·디저트',i3:'숙박',i4:'체험·투어',i5:'쇼핑',i6:'뷰티·건강',i7:'지자체·관광기관',i8:'기타',
  k1:'AI 추천 광고',k2:'제휴·협업',k3:'기타',
  ph7:'어떤 제휴를 생각하고 계신지 편하게 적어 주세요.',agree:'문의 답변을 위한 개인정보 수집·이용에 동의해요.',req:'필수',
- send:'문의 보내기',close:'닫기',done:'문의가 접수됐어요',doneP:'확인한 뒤 남겨 주신 메일로 연락드릴게요.',demo:'시안 화면이라 실제로 보내지지는 않아요.',err:'보내지 못했어요. 잠시 뒤 다시 시도해 주세요.',sending:'보내는 중…',bad:'입력한 내용을 다시 확인해 주세요.'},
+ send:'문의 보내기',close:'닫기',done:'문의가 접수됐어요',doneP:'확인한 뒤 남겨 주신 메일로 연락드릴게요.',err:'보내지 못했어요. 잠시 뒤 다시 시도해 주세요.',sending:'보내는 중…',bad:'입력한 내용을 다시 확인해 주세요.'},
 ja:{biz:'ビジネス',bp:'事業提携',bps:'提携・広告のお問い合わせ',bm:'ビジネスモデル',bms:'広告商品と事業モデルを見る',
  ft:'事業提携のお問い合わせ',fd:'ご記入いただくと、担当者からメールでご連絡します。',
  f1:'会社名・店舗名',f2:'ご担当者名',f3:'メールアドレス',f4:'電話番号',f5:'業種',f6:'お問い合わせの種類',f7:'お問い合わせ内容',
  o0:'選択してください',i1:'飲食店',i2:'カフェ・スイーツ',i3:'宿泊',i4:'体験・ツアー',i5:'ショッピング',i6:'美容・健康',i7:'自治体・観光機関',i8:'その他',
  k1:'AI おすすめ広告',k2:'提携・コラボ',k3:'その他',
  ph7:'お考えの提携内容をお気軽にお書きください。',agree:'お問い合わせへの回答のため、個人情報の収集・利用に同意します。',req:'必須',
- send:'送信する',close:'閉じる',done:'お問い合わせを受け付けました',doneP:'内容を確認のうえ、ご記入のメールアドレスへご連絡します。',demo:'デザイン案の画面のため、実際には送信されません。',err:'送信できませんでした。しばらくしてからもう一度お試しください。',sending:'送信中…',bad:'入力内容をもう一度ご確認ください。'},
+ send:'送信する',close:'閉じる',done:'お問い合わせを受け付けました',doneP:'内容を確認のうえ、ご記入のメールアドレスへご連絡します。',err:'送信できませんでした。しばらくしてからもう一度お試しください。',sending:'送信中…',bad:'入力内容をもう一度ご確認ください。'},
 en:{biz:'Business',bp:'Partnerships',bps:'Send a partnership or ad inquiry',bm:'Business model',bms:'See our ad product and business model',
  ft:'Partnership inquiry',fd:'Leave your details and our team will reply by email.',
  f1:'Company or shop name',f2:'Contact name',f3:'Email',f4:'Phone',f5:'Industry',f6:'Inquiry type',f7:'Message',
  o0:'Choose one',i1:'Restaurant',i2:'Cafe & dessert',i3:'Stay',i4:'Experiences & tours',i5:'Shopping',i6:'Beauty & wellness',i7:'Local government & tourism',i8:'Other',
  k1:'AI recommendation ads',k2:'Partnership',k3:'Other',
  ph7:'Tell us what kind of partnership you have in mind.',agree:'I agree to the collection and use of my details to answer this inquiry.',req:'Required',
- send:'Send inquiry',close:'Close',done:'Thanks, we got your inquiry',doneP:'We will reply to the email address you gave us.',demo:'This is a design preview, so nothing was actually sent.',err:'We could not send this. Please try again in a moment.',sending:'Sending…',bad:'Please check what you entered and try again.'}
+ send:'Send inquiry',close:'Close',done:'Thanks, we got your inquiry',doneP:'We will reply to the email address you gave us.',err:'We could not send this. Please try again in a moment.',sending:'Sending…',bad:'Please check what you entered and try again.'}
 };
 const L=()=>T[document.documentElement.lang]?document.documentElement.lang:'ko';
 const I={
@@ -81,7 +81,6 @@ dialog.mkp::backdrop{background:rgba(23,33,46,.5);backdrop-filter:blur(3px);-web
 .mkp-err{margin:0;color:#a12a1e;background:#fbe4e1;border-radius:12px;padding:10px 14px;font-size:14px}
 .mkp [aria-invalid="true"]{border-color:#d2442c;background:#fff5f3}
 .mkp .send:disabled{opacity:.6;cursor:default}
-.mkp-done .mkp-demo{font-size:13px;margin-top:-10px}
 .mkp-done button{min-height:48px;padding:0 26px;border-radius:99px;border:0;background:#1f2d3d;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 `;
 document.head.appendChild(st);
@@ -114,20 +113,19 @@ dlg.innerHTML=`<div class="mkp-in">
  </form>
  <div class="mkp-done" hidden>
   <div class="ok"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-  <h3 data-b="done"></h3><p data-b="doneP"></p><p class="mkp-demo" hidden data-b="demo"></p><button type="button" data-close data-b="close"></button>
+  <h3 data-b="done"></h3><p data-b="doneP"></p><button type="button" data-close data-b="close"></button>
  </div>
 </div>`;
 document.body.appendChild(dlg);
 const form=dlg.querySelector('form'),done=dlg.querySelector('.mkp-done');
-const errEl=form.querySelector('.mkp-err'),sendBtn=form.querySelector('.send'),demoEl=done.querySelector('.mkp-demo');
-const showDone=demo=>{demoEl.hidden=!demo;form.hidden=true;done.hidden=false;done.querySelector('button').focus()};
+const errEl=form.querySelector('.mkp-err'),sendBtn=form.querySelector('.send');
+const showDone=()=>{form.hidden=true;done.hidden=false;done.querySelector('button').focus()};
 form.addEventListener('submit',async e=>{e.preventDefault();errEl.hidden=true;if(!form.reportValidity())return;
  const f=new FormData(form),v=k=>String(f.get(k)||'').trim();
  const body={company:v('company'),name:v('name'),email:v('email'),phone:v('phone'),industry:v('industry'),kind:v('kind')||'ad',message:v('msg'),lang:L(),agree:!!f.get('agree'),website:v('website')};
- if(document.documentElement.dataset.api!=='1'){showDone(true);return}
  sendBtn.disabled=true;sendBtn.textContent=T[L()].sending;
  try{const r=await fetch('/api/partner',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-  if(r.ok)showDone(false);else if(r.status===404||r.status===405)showDone(true);
+  if(r.ok)showDone();
   else{let j={};try{j=await r.json()}catch(_){}
    if(r.status===400&&j.field){const m={message:'msg'},el=form.elements[m[j.field]||j.field];if(el&&el.focus){el.setAttribute('aria-invalid','true');el.focus();el.addEventListener('input',()=>el.removeAttribute('aria-invalid'),{once:true})}}
    throw r.status}

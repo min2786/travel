@@ -1,6 +1,6 @@
 /* 언어: 사용자가 고른 것 > 접속 지역 추정 > 한국어.
-   배포 때는 Cloudflare Worker 가 request.cf.country 로 <html data-geo="JP"> 처럼 넣어 주면 그걸 먼저 써요.
-   시안에서는 시간대·브라우저 언어로 흉내 내요. */
+   Cloudflare Worker 가 request.cf.country 로 <html data-geo="JP"> 처럼 넣어 주면 그걸 먼저 쓰고,
+   없으면 시간대·브라우저 언어로 정해요. */
 window.mkI18n=function(D,onChange){
   const KEY='michikusa-lang',els=[...document.querySelectorAll('[data-t]')],ko={};
   els.forEach(e=>ko[e.dataset.t]=e.innerHTML);
