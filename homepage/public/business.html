@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ミチクサ韓国 for Business</title>
+<meta name="claude:search" content="Business landing page draft for a Korea travel app: an AI recommendation ad product where any kind of local business bids for rank one to three in a slot, only one business is shown per recommendation, and exposure follows rank. Explains location and situation targeting, the growth loop of visits and reviews, and proposes further business models. Partnership inquiry form. Korean by default with Japanese and English.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light;--c:#FC573F;--cd:#cc3a1f;--cs:#ffe3d6;--n:#1f2d3d;--nd:#162130;--sub:#5b6876;--t:#0b6e69;--ts:#e2f1f0;--line:#ece6e2;--bg:#fbf8f6}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--n);font:500 16px/1.7 "M PLUS Rounded 1c","Pretendard Variable","Hiragino Maru Gothic ProN","Apple SD Gothic Neo",sans-serif;overflow-x:clip}
+html:lang(ko) body{font-family:"Pretendard Variable","Apple SD Gothic Neo","M PLUS Rounded 1c",sans-serif;word-break:keep-all}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{font-weight:800;line-height:1.22;margin:0}
+html:lang(ko) h1,html:lang(ko) h2,html:lang(ko) h3{letter-spacing:-.025em}
+h2{font-size:clamp(28px,5.6vw,44px)}
+p{margin:0}
+.w{max-width:1120px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left,0px))}
+.band{padding-block:clamp(60px,9vw,112px)}
+.eyebrow{display:inline-block;font-size:14px;font-weight:800;color:var(--cd);letter-spacing:.04em;margin-bottom:12px}
+.lead{color:var(--sub);font-size:clamp(16px,2.1vw,19px);margin-top:14px;max-width:640px}
+
+/* header */
+header{position:sticky;top:0;z-index:5;background:rgba(22,33,48,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.08)}
+header .w{display:flex;align-items:center;gap:12px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;flex:none}
+.brand img{height:34px;width:34px;border-radius:9px}
+.brand b{font-size:15px;line-height:1.1}
+.brand small{display:block;font-size:12px;color:#ffb3a4;font-weight:700;letter-spacing:.06em}
+.home{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 6px;color:#cfd8e2;text-decoration:none;font-size:15px}
+.lang{appearance:none;-webkit-appearance:none;font:inherit;font-size:16px;color:#fff;background:rgba(255,255,255,.1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23cfd8e2' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;border:0;border-radius:99px;min-height:40px;padding:0 30px 0 14px;cursor:pointer}
+.lang option{color:#1f2d3d}
+.lang:focus-visible,.btn:focus-visible,.home:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border-radius:99px;border:0;font:inherit;font-weight:800;font-size:16px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn.c{background:var(--c);color:#fff}
+.btn.g{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22)}
+.btn small{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.16)}
+header .btn{min-height:44px;padding:0 16px;font-size:15px}
+@media(max-width:640px){.home{display:none}header .lang{margin-left:auto}header .btn span.l{display:none}}
+@media(max-width:380px){.brand b{display:none}}
+
+/* hero */
+.hero{background:radial-gradient(900px 520px at 85% 10%,rgba(252,87,63,.38),transparent 60%),radial-gradient(700px 500px at 0% 100%,rgba(11,110,105,.35),transparent 60%),var(--nd);color:#fff;padding-block:clamp(48px,8vw,96px) clamp(56px,9vw,110px);overflow:hidden}
+.hero .w{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(32px,5vw,64px);align-items:center}
+@media(max-width:900px){.hero .w{grid-template-columns:1fr}}
+.hero .eyebrow{color:#ffb3a4}
+.hero h1{font-size:clamp(34px,6.4vw,60px)}
+.hero h1 em{font-style:normal;color:#ff8c78}
+.hero .lead{color:#c6d0db}
+.hero .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.pts{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding:0;list-style:none}
+.pts li{font-size:14px;font-weight:700;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.08);color:#e5ebf1}
+
+/* phone */
+.phone{width:min(330px,100%);margin-inline:auto;background:#fff;color:var(--n);border-radius:38px;padding:14px;box-shadow:0 40px 90px rgba(0,0,0,.45),0 0 0 8px rgba(255,255,255,.06)}
+.scr{border-radius:28px;background:#f6f4f2;padding:18px 14px 16px;overflow:hidden}
+.scr .tp{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);font-weight:700;margin-bottom:12px}
+.scr .tp b{color:var(--n);font-size:15px}
+.ctx{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.ctx span{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:99px;background:#fff;border:1px solid var(--line)}
+.ctx svg{width:14px;height:14px;color:var(--c)}
+.bub{background:var(--n);color:#fff;border-radius:16px 16px 16px 4px;padding:10px 13px;font-size:14px;line-height:1.5;margin-bottom:10px}
+.ad{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 22px rgba(31,45,61,.1);border:1.5px solid var(--c)}
+.ad .im{position:relative;aspect-ratio:16/9;background:#ffe9df}
+.ad .im img{width:100%;height:100%;object-fit:cover}
+.ad .tag{position:absolute;left:10px;top:10px;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:#fff;color:var(--cd)}
+.ad .bd{padding:11px 13px 13px}
+.ad h4{margin:0;font-size:16px}
+.ad .mt{font-size:12.5px;color:var(--sub);margin:2px 0 10px}
+.ad .row{display:flex;gap:6px}
+.ad .row span{flex:1;text-align:center;font-size:13px;font-weight:800;padding:8px 0;border-radius:10px;background:var(--cs);color:var(--cd)}
+.ad .row span+span{background:#eef1f4;color:var(--n)}
+.alt{margin-top:10px;font-size:12.5px;color:var(--sub);display:flex;justify-content:space-between}
+.cap{text-align:center;font-size:13px;color:#9fb0c2;margin-top:14px}
+
+/* targeting */
+.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:40px}
+@media(max-width:820px){.tg{grid-template-columns:1fr}}
+.tg article{background:#fff;border-radius:24px;padding:26px;border:1px solid var(--line)}
+.tg .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;margin-bottom:16px}
+.tg .ic svg{width:26px;height:26px}
+.tg article:nth-child(1) .ic{background:var(--cs);color:var(--cd)}
+.tg article:nth-child(2) .ic{background:var(--ts);color:var(--t)}
+.tg article:nth-child(3) .ic{background:#ece7fb;color:#5b45a8}
+.tg h3{font-size:21px;margin-bottom:8px}
+.tg p{color:var(--sub)}
+.vs{margin-top:20px;border-radius:24px;background:var(--n);color:#fff;padding:clamp(22px,4vw,34px);display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:700px){.vs{grid-template-columns:1fr}}
+.vs div{border-radius:16px;padding:18px 20px;background:rgba(255,255,255,.06)}
+.vs div+div{background:var(--c)}
+.vs small{display:block;font-size:13px;font-weight:800;opacity:.8;margin-bottom:6px}
+.vs b{font-size:clamp(17px,2.4vw,21px);line-height:1.45}
+
+/* how */
+.how{background:#fff;border-block:1px solid var(--line)}
+.hw{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px);align-items:start;margin-top:40px}
+@media(max-width:900px){.hw{grid-template-columns:1fr}}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;padding:18px;border-radius:20px;background:var(--bg)}
+.steps li::before{content:counter(s);width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--n);color:#fff;font-weight:800;font-size:18px}
+.steps b{display:block;font-size:18px;line-height:1.35;margin-bottom:3px}
+.steps span{color:var(--sub);font-size:15px}
+.slot{border-radius:28px;background:var(--nd);color:#fff;padding:clamp(22px,4vw,32px)}
+.slot h3{font-size:21px;margin-bottom:6px}
+.slot .sd{color:#b8c4d0;font-size:15px;margin-bottom:22px}
+.one{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:rgba(252,87,63,.16);border:1px solid rgba(252,87,63,.5);margin-bottom:22px}
+.one b{font-size:16px}
+.one .dot{width:12px;height:12px;border-radius:99px;background:var(--c);flex:none;box-shadow:0 0 0 6px rgba(252,87,63,.25)}
+.rk{display:grid;gap:14px}
+.rk .r{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:center}
+.rk .r>span{font-weight:800;font-size:15px}
+.rk .bar{height:38px;border-radius:12px;background:rgba(255,255,255,.08);overflow:hidden}
+.rk .bar i{display:flex;align-items:center;height:100%;padding-left:12px;border-radius:12px;font-style:normal;font-size:13px;font-weight:800;color:#fff}
+.rk .r:nth-child(1) i{width:100%;background:var(--c)}
+.rk .r:nth-child(2) i{width:66%;background:#e07a5f}
+.rk .r:nth-child(3) i{width:40%;background:#8e6f72}
+.slot .fn{font-size:13px;color:#93a3b5;margin-top:16px}
+
+/* industries */
+.ind{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px;padding:0;list-style:none}
+.ind li{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:99px;background:#fff;border:1px solid var(--line);font-weight:700}
+.ind li:last-child{background:var(--n);color:#fff;border-color:var(--n)}
+
+/* loop */
+.loop{margin-top:40px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+@media(max-width:900px){.loop{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.loop{grid-template-columns:1fr}}
+.loop article{position:relative;background:#fff;border-radius:22px;padding:22px;border:1px solid var(--line)}
+.loop .n{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:99px;background:var(--cs);color:var(--cd);font-weight:800;margin-bottom:12px}
+.loop h3{font-size:19px;margin-bottom:6px}
+.loop p{color:var(--sub);font-size:15px}
+.back{margin-top:14px;display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:22px;background:linear-gradient(90deg,var(--c),#ff8a5c);color:#fff}
+.back svg{width:34px;height:34px;flex:none}
+.back b{font-size:clamp(17px,2.4vw,20px);line-height:1.4}
+
+/* more models */
+.more{background:linear-gradient(180deg,#fff 0%,#fff3ee 100%);border-top:1px solid var(--line)}
+.mm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:40px}
+.mm article{background:#fff;border-radius:24px;padding:24px;border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.mm .tag{align-self:flex-start;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--ts);color:var(--t)}
+.mm .tag.b2c{background:#ece7fb;color:#5b45a8}
+.mm h3{font-size:20px}
+.mm p{color:var(--sub);font-size:15px}
+.mm .fit{margin-top:auto;padding-top:10px;border-top:1px dashed var(--line);font-size:14px;color:var(--n)}
+.mm .fit b{color:var(--cd)}
+.note{margin-top:20px;font-size:14px;color:var(--sub)}
+
+/* cta */
+.end{background:var(--nd);color:#fff;text-align:center}
+.end h2{max-width:760px;margin-inline:auto}
+.end p{color:#b8c4d0;margin:14px auto 0;max-width:560px}
+.end .cta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
+.btn.off{background:rgba(255,255,255,.08);color:#cfd8e2;cursor:default}
+footer{background:var(--nd);color:#93a3b5;font-size:14px;padding:26px 0 calc(26px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.08)}
+footer .w{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+footer a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:#cfd8e2}
+footer .cp{margin-left:auto}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="w">
+    <a class="brand" href="index.html"><img src="img/icon.png" alt=""><span><b>ミチクサ韓国</b><small>FOR BUSINESS</small></span></a>
+    <a class="home" href="index.html" data-t="home">← 홈으로</a>
+    <select class="lang" id="lang-biz" aria-label="언어 / 言語 / Language"><option value="ko">한국어</option><option value="ja">日本語</option><option value="en">English</option></select>
+    <button class="btn c" type="button" data-open-partner><span class="l" data-t="hq">제휴 문의</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="w">
+    <div>
+      <span class="eyebrow" data-t="kick">미치쿠사 비즈니스 · AI 추천 광고</span>
+      <h1 data-t="h1">여행자가 “다음엔 어디 가지?” 묻는 순간,<br><em>우리 가게가 답이 돼요.</em></h1>
+      <p class="lead" data-t="lead">미치쿠사의 AI는 일본 여행자에게 지금 있는 곳과 상황에 맞는 다음 장소를 추천해요. 그 추천 자리에 업종에 상관없이 우리 가게를 소개할 수 있어요.</p>
+      <div class="cta">
+        <button class="btn c" type="button" data-open-partner data-t="c1">광고·제휴 문의하기</button>
+        <a class="btn g" href="#how" data-t="c2">어떻게 노출되나요</a>
+      </div>
+      <ul class="pts">
+        <li data-t="p1">위치·상황 타깃팅</li><li data-t="p2">1~3순위 입찰</li><li data-t="p3">추천마다 한 업체만</li>
+      </ul>
+    </div>
+    <div>
+      <div class="phone" aria-label="앱 추천 화면 예시" data-ta="aria-label:phl">
+        <div class="scr">
+          <div class="tp"><b data-t="m0">AI 추천</b><span data-t="m00">2일차 · 오후</span></div>
+          <div class="ctx">
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span data-t="m1">성수 근처</span></span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span data-t="m2">오후 3시</span></span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 16a4 4 0 0 1 .6-8A5.5 5.5 0 0 1 18 9.5 3.5 3.5 0 0 1 17 16z"/><path d="M9 19l-1 2M13 19l-1 2"/></svg><span data-t="m3">비 와요</span></span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 11h12v3a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 12h1.5a2.5 2.5 0 0 1 0 5H16"/></svg><span data-t="m4">조용히 쉬고 싶어요</span></span>
+          </div>
+          <div class="bub" data-t="m5">비를 피해서 한 시간쯤 쉬기 좋은 곳이에요. 다음 일정까지 걸어서 갈 수 있어요.</div>
+          <div class="ad">
+            <div class="im"><img src="img/a-coffee.png" alt=""><span class="tag" data-t="m6">광고</span></div>
+            <div class="bd">
+              <h4 data-t="m7">예시 카페</h4>
+              <div class="mt" data-t="m8">걸어서 4분 · 지금 영업 중 · 일본어 메뉴</div>
+              <div class="row"><span data-t="m9">일정에 넣기</span><span data-t="m10">길찾기</span></div>
+            </div>
+          </div>
+          <div class="alt"><span data-t="m11">다른 추천 보기</span><span>›</span></div>
+        </div>
+      </div>
+      <p class="cap" data-t="cap">앱 화면과 가게 이름은 예시예요.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="target">
+  <div class="w">
+    <span class="eyebrow" data-t="tk">왜 미치쿠사 광고인가요</span>
+    <h2 data-t="th">가려는 곳과 하고 싶은 것까지,<br>정확하게 맞춰요</h2>
+    <p class="lead" data-t="tl">여행자는 앱에 일정과 가고 싶은 곳, 지금 하고 싶은 것을 알려 줘요. 그래서 광고도 그 순간에 딱 맞는 사람에게만 보여요.</p>
+    <div class="tg">
+      <article><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><h3 data-t="g1">위치</h3><p data-t="g1p">여행자가 지금 있는 동네, 그리고 일정상 곧 가려는 동네를 기준으로 보여요.</p></article>
+      <article><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div><h3 data-t="g2">상황</h3><p data-t="g2p">시간대, 날씨, 일정 사이에 비는 시간, 혼자인지 가족인지까지 함께 봐요.</p></article>
+      <article><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></div><h3 data-t="g3">하고 싶은 것</h3><p data-t="g3p">먹고 싶다, 쉬고 싶다, 사고 싶다처럼 여행자가 지금 원하는 것에 맞춰요.</p></article>
+    </div>
+    <div class="vs">
+      <div><small data-t="v1">일반 광고</small><b data-t="v1b">검색어나 관심사를 보고, 언젠가 올 수도 있는 사람에게 보여요.</b></div>
+      <div><small data-t="v2">미치쿠사 광고</small><b data-t="v2b">근처에서 지금 바로 갈 곳을 찾는 여행자에게, 그 이유와 함께 보여요.</b></div>
+    </div>
+  </div>
+</section>
+
+<section class="band how" id="how">
+  <div class="w">
+    <span class="eyebrow" data-t="hk">노출 방식</span>
+    <h2 data-t="hh">1~3순위 입찰, 추천마다 한 업체만</h2>
+    <p class="lead" data-t="hl">광고가 여러 개 겹쳐 보이지 않아요. 여행자는 추천을 믿을 수 있고, 가게는 눈에 띄게 소개돼요.</p>
+    <div class="hw">
+      <ol class="steps">
+        <li><div><b data-t="s1">비즈니스 광고툴에 가게 등록</b><span data-t="s1p">업종, 위치, 영업시간, 사진과 소개를 올려요. 업종 제한은 없어요.</span></div></li>
+        <li><div><b data-t="s2">노출할 자리 고르기</b><span data-t="s2p">지역과 상황(예: 홍대 · 저녁 · 친구와)을 골라 광고 자리를 정해요.</span></div></li>
+        <li><div><b data-t="s3">1~3순위 입찰</b><span data-t="s3p">같은 자리를 원하는 가게끼리 입찰해서 1순위부터 3순위까지 정해져요.</span></div></li>
+        <li><div><b data-t="s4">순위에 따라 노출량 배분</b><span data-t="s4p">추천 한 번에는 한 업체만 나오고, 순위가 높을수록 더 자주 나와요.</span></div></li>
+      </ol>
+      <div class="slot">
+        <h3 data-t="sl">광고 자리 하나의 노출 예시</h3>
+        <p class="sd" data-t="sld">홍대 · 저녁 · 친구와 함께</p>
+        <div class="one"><span class="dot"></span><b data-t="one">추천 한 번에는 한 업체만 보여요</b></div>
+        <div class="rk">
+          <div class="r"><span data-t="r1">1순위</span><div class="bar"><i data-t="r1b">가장 자주</i></div></div>
+          <div class="r"><span data-t="r2">2순위</span><div class="bar"><i data-t="r2b">그다음</i></div></div>
+          <div class="r"><span data-t="r3">3순위</span><div class="bar"><i data-t="r3b">가끔</i></div></div>
+        </div>
+        <p class="fn" data-t="fn">막대 길이는 이해를 돕는 예시예요. 순위별 노출 비율은 운영하면서 정해요.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="industry">
+  <div class="w">
+    <span class="eyebrow" data-t="ik">업종</span>
+    <h2 data-t="ih">업종 상관없이 광고할 수 있어요</h2>
+    <ul class="ind">
+      <li data-t="ii1">음식점</li><li data-t="ii2">카페·디저트</li><li data-t="ii3">숙박</li><li data-t="ii4">체험·투어</li><li data-t="ii5">쇼핑·기념품</li><li data-t="ii6">뷰티·헤어</li><li data-t="ii7">공연·전시</li><li data-t="ii8">그 밖의 모든 업종</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band how" id="effect">
+  <div class="w">
+    <span class="eyebrow" data-t="ek">기대 효과</span>
+    <h2 data-t="eh">한 번의 추천이 계속 이어지는 선순환</h2>
+    <div class="loop">
+      <article><span class="n">1</span><h3 data-t="e1">외국인 손님 신규 유치</h3><p data-t="e1p">한국 지도 앱에서 우리 가게를 찾기 어려웠던 일본 여행자가 새로 찾아와요.</p></article>
+      <article><span class="n">2</span><h3 data-t="e2">클릭과 방문 증가</h3><p data-t="e2p">지금 갈 수 있는 사람에게 보이니 실제 방문으로 이어지기 쉬워요.</p></article>
+      <article><span class="n">3</span><h3 data-t="e3">리뷰 증가</h3><p data-t="e3p">다녀간 여행자가 앱과 지도에 리뷰를 남기고, 스탬프와 사진도 공유해요.</p></article>
+      <article><span class="n">4</span><h3 data-t="e4">검색 가치 상승</h3><p data-t="e4p">클릭과 리뷰가 쌓이면 가게가 검색과 추천에서 더 잘 보이게 돼요.</p></article>
+    </div>
+    <div class="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/></svg><b data-t="eb">더 많이 보일수록 다시 손님이 늘어나는 구조가 만들어져요.</b></div>
+  </div>
+</section>
+
+<section class="band more" id="models">
+  <div class="w">
+    <span class="eyebrow" data-t="mk">함께 생각해 볼 사업 모델</span>
+    <h2 data-t="mh">광고 말고도 이런 길이 있어요</h2>
+    <p class="lead" data-t="ml">앱에 이미 있는 기능을 바탕으로 더해 볼 수 있는 모델이에요. 아직 제안 단계예요.</p>
+    <div class="mm">
+      <article><span class="tag">B2B</span><h3 data-t="x1">스폰서 스탬프·쿠폰</h3><p data-t="x1p">가게에 들르면 받는 한정 스탬프와 쿠폰이에요. 방문이 확인될 때만 비용을 받는 방식으로도 할 수 있어요.</p><div class="fit"><b data-t="fit">연결되는 기능</b> · <span data-t="x1f">여권 스탬프</span></div></article>
+      <article><span class="tag">B2B</span><h3 data-t="x2">지역 추천 코스 제휴</h3><p data-t="x2p">지자체와 관광기관이 도시 추천 코스나 축제를 앱 안에서 알릴 수 있어요. 새 도시를 열 때 함께하기 좋아요.</p><div class="fit"><b data-t="fit">연결되는 기능</b> · <span data-t="x2f">여행지·일정 만들기</span></div></article>
+      <article><span class="tag">B2B</span><h3 data-t="x3">예약 연결 수수료</h3><p data-t="x3p">투어, 체험, 공연, 식당 예약을 일정 안에서 바로 연결하고 예약이 되면 수수료를 받아요.</p><div class="fit"><b data-t="fit">연결되는 기능</b> · <span data-t="x3f">일정에 넣기</span></div></article>
+      <article><span class="tag">B2B</span><h3 data-t="x4">여행자 흐름 리포트</h3><p data-t="x4p">개인을 알 수 없게 묶은 동네별 방문 흐름과 인기 상황을 가게와 상권에 리포트로 제공해요.</p><div class="fit"><b data-t="fit">연결되는 기능</b> · <span data-t="x4f">일정·추천 데이터</span></div></article>
+      <article><span class="tag b2c">B2C</span><h3 data-t="x5">여행자 프리미엄 플랜</h3><p data-t="x5p">오프라인 지도, 일정 다시 짜기 무제한, 동행 인원 추가 같은 기능을 여행 기간 동안 유료로 열어요.</p><div class="fit"><b data-t="fit">연결되는 기능</b> · <span data-t="x5f">일정 다시 짜기·친구와 함께</span></div></article>
+    </div>
+    <p class="note" data-t="mn">각 모델의 가격과 세부 조건은 정해지지 않았어요.</p>
+  </div>
+</section>
+
+<section class="band end">
+  <div class="w">
+    <h2 data-t="zh">일본 여행자의 다음 장소,<br>함께 만들어요</h2>
+    <p data-t="zp">광고, 제휴, 지역 협업 모두 편하게 문의해 주세요. 광고툴은 앱 출시에 맞춰 열 예정이에요.</p>
+    <div class="cta">
+      <button class="btn c" type="button" data-open-partner data-t="z1">사업제휴 문의하기</button>
+      <span class="btn off"><span data-t="z2">비즈니스 광고툴</span><small data-t="z3">준비 중</small></span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="w">
+    <a href="index.html" data-t="fh">ミチクサ韓国 홈</a>
+    <a href="#" data-open-partner data-t="fq">사업제휴 문의</a>
+    <select class="lang" id="lang-foot" aria-label="언어 / 言語 / Language"><option value="ko">한국어</option><option value="ja">日本語</option><option value="en">English</option></select>
+    <span class="cp" data-t="cp">© 2026 ミチクサ韓国 · 이 페이지는 시안이에요.</span>
+  </div>
+</footer>
+
+<script src="i18n.js"></script>
+<script>
+mkI18n({
+ja:{home:'← ホームへ',hq:'提携のお問い合わせ',kick:'ミチクサ ビジネス · AI おすすめ広告',h1:'旅行者が「次はどこへ？」と思ったその瞬間、<br><em>あなたのお店が答えになります。</em>',lead:'ミチクサの AI は、日本の旅行者に「今いる場所」と「今の状況」に合う次の行き先をおすすめします。そのおすすめ枠で、業種を問わずお店を紹介できます。',c1:'広告・提携のお問い合わせ',c2:'表示のしくみ',p1:'場所・状況でターゲティング',p2:'1〜3位の入札',p3:'おすすめ1回に1店舗だけ',
+ phl:'アプリのおすすめ画面のイメージ',m0:'AI おすすめ',m00:'2日目 · 午後',m1:'聖水の近く',m2:'午後3時',m3:'雨です',m4:'静かに休みたい',m5:'雨宿りしながら1時間ほど休める場所です。次の予定まで歩いて行けます。',m6:'広告',m7:'サンプルカフェ',m8:'徒歩4分 · 営業中 · 日本語メニューあり',m9:'旅程に追加',m10:'道順',m11:'ほかのおすすめを見る',cap:'アプリ画面と店名はイメージです。',
+ tk:'ミチクサ広告が選ばれる理由',th:'行きたい場所と、したいことまで<br>ぴったり合わせます',tl:'旅行者はアプリに旅程や行きたい場所、今したいことを伝えています。だから広告も、その瞬間にぴったりの人にだけ届きます。',g1:'場所',g1p:'旅行者が今いるエリアと、旅程でこれから向かうエリアをもとに表示します。',g2:'状況',g2p:'時間帯、天気、予定の合間の空き時間、ひとり旅か家族旅かまで考えます。',g3:'したいこと',g3p:'食べたい、休みたい、買いたいなど、旅行者が今求めていることに合わせます。',v1:'一般的な広告',v1b:'検索ワードや興味をもとに、いつか来るかもしれない人に表示します。',v2:'ミチクサの広告',v2b:'近くで今すぐ行き先を探している旅行者に、理由と一緒に表示します。',
+ hk:'表示のしくみ',hh:'1〜3位の入札、おすすめごとに1店舗だけ',hl:'広告がいくつも並ぶことはありません。旅行者はおすすめを信頼でき、お店はしっかり目立ちます。',s1:'ビジネス広告ツールにお店を登録',s1p:'業種、場所、営業時間、写真と紹介文を登録します。業種の制限はありません。',s2:'表示する枠を選ぶ',s2p:'エリアと状況（例：弘大 · 夜 · 友だちと）を選んで広告枠を決めます。',s3:'1〜3位を入札',s3p:'同じ枠を希望するお店どうしで入札し、1位から3位までが決まります。',s4:'順位に応じて表示量を配分',s4p:'おすすめ1回に表示されるのは1店舗だけ。順位が高いほど多く表示されます。',sl:'広告枠ひとつの表示イメージ',sld:'弘大 · 夜 · 友だちと',one:'おすすめ1回に表示されるのは1店舗だけ',r1:'1位',r1b:'いちばん多く',r2:'2位',r2b:'その次',r3:'3位',r3b:'ときどき',fn:'バーの長さはイメージです。順位ごとの表示比率は運営しながら決めます。',
+ ik:'業種',ih:'業種を問わず広告を出せます',ii1:'飲食店',ii2:'カフェ・スイーツ',ii3:'宿泊',ii4:'体験・ツアー',ii5:'ショッピング・お土産',ii6:'美容・ヘア',ii7:'公演・展示',ii8:'そのほかすべての業種',
+ ek:'期待できる効果',eh:'ひとつのおすすめが続いていく好循環',e1:'外国人客の新規獲得',e1p:'韓国の地図アプリではお店を見つけにくかった日本の旅行者が、新しく訪れます。',e2:'クリックと来店の増加',e2p:'今すぐ行ける人に表示されるので、実際の来店につながりやすくなります。',e3:'レビューの増加',e3p:'訪れた旅行者がアプリや地図にレビューを残し、スタンプや写真もシェアします。',e4:'検索での価値が上がる',e4p:'クリックとレビューが積み重なり、検索やおすすめでさらに見つけてもらいやすくなります。',eb:'表示が増えるほど、またお客さんが増えるしくみができます。',
+ mk:'一緒に考えたい事業モデル',mh:'広告のほかにも、こんな道があります',ml:'アプリにすでにある機能をもとに加えられるモデルです。まだ提案の段階です。',fit:'つながる機能',x1:'スポンサースタンプ・クーポン',x1p:'お店に立ち寄るともらえる限定スタンプとクーポンです。来店が確認できたときだけ費用をいただく方式にもできます。',x1f:'パスポートスタンプ',x2:'地域おすすめコース提携',x2p:'自治体や観光機関が、都市のおすすめコースやお祭りをアプリ内で紹介できます。新しい都市の公開に合わせるのに向いています。',x2f:'行き先・旅程づくり',x3:'予約連携の手数料',x3p:'ツアー、体験、公演、レストランの予約を旅程から直接つなぎ、予約が成立したら手数料をいただきます。',x3f:'旅程に追加',x4:'旅行者の動向レポート',x4p:'個人が特定できない形でまとめたエリアごとの訪問の流れや人気の状況を、お店や商店街にレポートします。',x4f:'旅程・おすすめのデータ',x5:'旅行者プレミアムプラン',x5p:'オフライン地図、旅程の組み直し無制限、同行者の追加などを旅行期間中に有料で使えるようにします。',x5f:'旅程の組み直し・友だちと一緒に',mn:'各モデルの価格や細かな条件はまだ決まっていません。',
+ zh:'日本の旅行者の「次の行き先」を<br>一緒につくりましょう',zp:'広告、提携、地域との協業など、お気軽にお問い合わせください。広告ツールはアプリの公開に合わせて開く予定です。',z1:'事業提携のお問い合わせ',z2:'ビジネス広告ツール',z3:'準備中',fh:'ミチクサ韓国 ホーム',fq:'事業提携のお問い合わせ',cp:'© 2026 ミチクサ韓国 · このページはデザイン案です。'},
+en:{home:'← Home',hq:'Contact us',kick:'Michikusa Business · AI recommendation ads',h1:'The moment a traveler asks “where next?”,<br><em>your place becomes the answer.</em>',lead:'Michikusa’s AI recommends the next stop for Japanese travelers based on where they are and what is going on. Businesses of any kind can appear in that recommendation.',c1:'Ask about ads and partnerships',c2:'How ads are shown',p1:'Location and situation targeting',p2:'Bids for rank 1 to 3',p3:'One business per recommendation',
+ phl:'Sample recommendation screen',m0:'AI picks',m00:'Day 2 · Afternoon',m1:'Near Seongsu',m2:'3 PM',m3:'Raining',m4:'Want a quiet rest',m5:'A good place to wait out the rain for about an hour. You can walk to your next stop from here.',m6:'Ad',m7:'Sample Cafe',m8:'4 min walk · Open now · Japanese menu',m9:'Add to plan',m10:'Directions',m11:'See other picks',cap:'The app screen and shop name are examples.',
+ tk:'Why Michikusa ads',th:'Matched to where they are going<br>and what they want to do',tl:'Travelers tell the app their plans, the places they want to visit and what they feel like doing now. So your ad reaches only the people it fits, at the right moment.',g1:'Location',g1p:'Based on the area a traveler is in now and the area their plan takes them to next.',g2:'Situation',g2p:'Time of day, weather, free time between plans, and whether they travel alone or with family.',g3:'What they want',g3p:'Eat, rest, shop: matched to what the traveler wants right now.',v1:'Typical ads',v1b:'Shown from keywords or interests, to people who might come someday.',v2:'Michikusa ads',v2b:'Shown with a reason, to travelers nearby looking for somewhere to go right now.',
+ hk:'How it works',hh:'Bid for rank 1 to 3, one business per recommendation',hl:'Ads never pile up on screen. Travelers can trust the picks, and your business stands out.',s1:'Register in the business ad tool',s1p:'Add your category, location, hours, photos and description. Any kind of business is welcome.',s2:'Choose a slot',s2p:'Pick an area and a situation, such as Hongdae · evening · with friends.',s3:'Bid for rank 1 to 3',s3p:'Businesses that want the same slot bid, and ranks 1 to 3 are set.',s4:'Exposure follows rank',s4p:'Each recommendation shows only one business, and higher ranks are shown more often.',sl:'How one ad slot is shown',sld:'Hongdae · Evening · With friends',one:'Each recommendation shows only one business',r1:'Rank 1',r1b:'Most often',r2:'Rank 2',r2b:'Next',r3:'Rank 3',r3b:'Sometimes',fn:'Bar lengths are illustrative. The share per rank will be set as the service runs.',
+ ik:'Industries',ih:'Any kind of business can advertise',ii1:'Restaurants',ii2:'Cafes & desserts',ii3:'Stays',ii4:'Experiences & tours',ii5:'Shopping & souvenirs',ii6:'Beauty & hair',ii7:'Shows & exhibitions',ii8:'Every other business',
+ ek:'Expected results',eh:'One recommendation that keeps paying off',e1:'New foreign visitors',e1p:'Japanese travelers who could not easily find you on Korean map apps come in for the first time.',e2:'More clicks and visits',e2p:'You are shown to people who can go now, so views turn into visits more easily.',e3:'More reviews',e3p:'Visitors leave reviews in the app and on maps, and share stamps and photos.',e4:'Higher search value',e4p:'As clicks and reviews build up, your business shows up more in search and recommendations.',eb:'The more you are seen, the more customers you get, and the cycle continues.',
+ mk:'More business models to consider',mh:'Beyond ads, there are other paths',ml:'Models that build on features the app already has. These are still proposals.',fit:'Built on',x1:'Sponsored stamps & coupons',x1p:'Limited stamps and coupons travelers get by visiting a shop. Can be charged only when a visit is confirmed.',x1f:'Passport stamps',x2:'Regional route partnerships',x2p:'Local governments and tourism bodies promote city routes and festivals in the app. A good fit when a new city opens.',x2f:'Destinations & trip planning',x3:'Booking commissions',x3p:'Connect tours, experiences, shows and restaurant bookings right from the plan, and earn a commission per booking.',x3f:'Add to plan',x4:'Traveler flow reports',x4p:'Reports for shops and districts on visit patterns and popular situations by area, grouped so no one can be identified.',x4f:'Plan & recommendation data',x5:'Traveler premium plan',x5p:'Paid features for the length of a trip, such as offline maps, unlimited re-planning and more travel companions.',x5f:'Re-planning · Travel with friends',mn:'Prices and terms for each model have not been set.',
+ zh:'Let’s shape the next stop<br>for Japanese travelers together',zp:'Ads, partnerships or regional projects: get in touch any time. The ad tool will open around the app launch.',z1:'Partnership inquiry',z2:'Business ad tool',z3:'Coming soon',fh:'ミチクサ韓国 Home',fq:'Partnership inquiry',cp:'© 2026 ミチクサ韓国 · This page is a design draft.'}
+});
+</script>
+<script src="biz.js"></script>
+</body>
+</html>

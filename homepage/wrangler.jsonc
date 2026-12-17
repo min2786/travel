@@ -1,0 +1,15 @@
+// 공식 홈페이지 (앱·관리자와 별개의 Worker). Cloudflare 에서 새 Worker "travel-home" 을 만들고
+// Root directory = homepage, Build command 없음(비워두기), Deploy command = npx wrangler deploy
+{
+  "name": "travel-home",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // HTML 요청은 Worker 를 먼저 거쳐서 접속 국가(data-geo)를 넣어 줘요. 이미지·스크립트는 바로 나가요.
+    "run_worker_first": true
+  },
+  // PR/브랜치 미리보기 빌드(npx wrangler preview)에 필요해요 (비어 있어도 돼요)
+  "previews": {}
+}
