@@ -617,7 +617,7 @@ Deno.serve(async (req) => {
       if (!/^[a-z]{2,12}$/.test(kind)) return '종류를 확인해 주세요';
       if (!p.name || typeof p.name !== 'object' || !String(p.name.ko ?? '').trim()) return '한국어 이름을 써 주세요';
       const name: Record<string, string> = {};
-      for (const [k, v] of Object.entries(p.name)) if (/^[a-z]{2}$/.test(k) && String(v ?? '').trim()) name[k] = String(v).trim().slice(0, 120);
+      for (const [k, v] of Object.entries(p.name)) if ((/^[a-z]{2}$/.test(k) || k === 'zh-Hans' || k === 'zh-Hant') && String(v ?? '').trim()) name[k] = String(v).trim().slice(0, 120);
       const lat = Number(p.lat), lng = Number(p.lng);
       if (!(lat > 32 && lat < 39.5 && lng > 124 && lng < 132)) return '위치(위도·경도)가 한국 안이 아니에요';
       if (p.hours != null && typeof p.hours !== 'object') return '영업시간 형식이 맞지 않아요';
