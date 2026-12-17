@@ -174,8 +174,14 @@ async function city(key) {
   for (const ko of extra) groups.push({ type: ko._type, ja: null, en: null, ko });
 
   // 일본어판에 있는 곳 → 사진 있는 곳 → 나머지 순으로 max 곳만 상세를 받아요
-  groups.sort((a, b) => (!!b.ja - !!a.ja) || (!!(b.ja ?? b.en ?? b.ko).firstimage - !!(a.ja ?? a.en ?? a.ko).firstimage));
-  const picked = groups.slice(0, max);
+  // 세 언어 모두 있는 곳을 먼저 (큰 관광지일 가능성이 높아요)
+  const langs = (g) => !!g.ja + !!g.en + !!g.ko;
+  groups.sort((a, b) => (!!b.ja - !!a.ja) || (langs(b) - langs(a)) || (!!(b.ja ?? b.en ?? b.ko).firstimage - !!(a.ja ?? a.en ?? a.ko).firstimage));
+  // 종류마다 돌아가며 골라요 (관광지만 max 곳을 다 채우지 않게)
+  const byType = types.map((t) => groups.filter((g) => g.type.key === t.key));
+  const picked = [];
+  for (let i = 0; picked.length < max && byType.some((b) => i < b.length); i++)
+    for (const b of byType) if (i < b.length && picked.length < max) picked.push(b[i]);
   console.log(`같은 곳 묶음 ${groups.length}개 중 ${picked.length}곳 상세 받기 (일본어판 ${groups.filter((g) => g.ja).length}곳)`);
 
   // 3. 상세
