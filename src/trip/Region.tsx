@@ -15,6 +15,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
   type ScrollViewInstance,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -250,14 +251,21 @@ interface OB {
 
 /** 비행기표 공항 → 도시 (첫날·마지막 날 도시를 비어 있으면 채워요) */
 const AP_CITY: Record<string, string> = { TAE: 'daegu', PUS: 'busan', ICN: 'seoul', GMP: 'seoul' };
+/** 입국·출국 도시 → 기본 국제선 공항 (직접 넣기에서 미리 골라 둬요 · 민 2026-12-17) */
+const CITY_AP: Record<string, string> = { daegu: 'TAE', busan: 'PUS', gyeongju: 'PUS', seoul: 'ICN', daejeon: 'ICN' };
 
 /** 아이폰 메시지 말풍선 같은 입국 · 출국 표시 (민 2026-12-17) */
 function Bubble({ t, out }: { t: string; out?: boolean }) {
   const bg = out ? '#3A3A3C' : '#0A84FF';
   return (
-    <View style={[r.bub, { backgroundColor: bg }]} pointerEvents="none">
-      <View style={[r.bubTail, { backgroundColor: bg }]} />
-      <Text style={r.bubT}>{t}</Text>
+    // 칩보다 넓은 바깥 틀에 담아 글씨가 한 줄로 보여요 (민 2026-12-17)
+    <View style={r.bubBox} pointerEvents="none">
+      <View style={[r.bub, { backgroundColor: bg }]}>
+        <View style={[r.bubTail, { backgroundColor: bg }]} />
+        <Text style={r.bubT} numberOfLines={1}>
+          {t}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -745,8 +753,37 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   const [ob, setOb] = useState<OB>({ d0: 21, d1: 22, pick: 1, days: [], hotels: [], fx: [] });
   /** 2단계: 0 달력 · 1 날짜마다 도시 (화면이 위로 올라가요) */
   const [dp, setDp] = useState<0 | 1>(0);
+  /** 2단계 안에서 다음을 누르면 화면이 위로 슈르륵 올라가고 아래 내용이 올라와요 (민 2026-12-17) */
+  const { height: winH } = useWindowDimensions();
+  const pg = useRef(new Animated.Value(0)).current;
+  const sliding = useRef(false);
+  const slideTo = (next: 0 | 1) => {
+    if (sliding.current) return;
+    sliding.current = true;
+    const dir = next === 1 ? -1 : 1;
+    Animated.timing(pg, { toValue: dir, duration: 260, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(
+      () => {
+        setDp(next);
+        pg.setValue(-dir);
+        Animated.timing(pg, {
+          toValue: 0,
+          duration: 480,
+          easing: Easing.bezier(0.2, 0.9, 0.3, 1),
+          useNativeDriver: true,
+        }).start(() => {
+          sliding.current = false;
+        });
+      },
+    );
+  };
+  const pgMove = (dist: number) => ({
+    opacity: pg.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
+    transform: [{ translateY: pg.interpolate({ inputRange: [-1, 0, 1], outputRange: [-dist, 0, dist] }) }],
+  });
   /** 비행기 시간 직접 넣기 칸 열기 (사진 인식이 안 되는 폰에서도 넣을 수 있게) */
   const [fMan, setFMan] = useState(false);
+  /** 직접 넣기에서 공항 바꾸기 칩을 연 칸 */
+  const [apMore, setApMore] = useState<'' | 'fin' | 'fout'>('');
   /** 3단계: 검색 중인 밤 · 모든 밤 같은 숙소 */
   const [hAt, setHAt] = useState(-1);
   const [sameAll, setSameAll] = useState(false);
@@ -1000,7 +1037,11 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     const W = tx('日月火水木金土', '일월화수목금토');
     const wd = (d: number) => W[(d + 1) % 7];
     const def = (k: 'fin' | 'fout'): SetupFlight =>
-      ob[k] ?? { no: '', airport: 'TAE', at: k === 'fin' ? hm('11:05') : hm('18:30') };
+      ob[k] ?? {
+        no: '',
+        airport: CITY_AP[k === 'fin' ? entryC : exitC] ?? 'TAE',
+        at: k === 'fin' ? hm('11:05') : hm('18:30'),
+      };
     const set = (k: 'fin' | 'fout', p: Partial<SetupFlight>) => up({ [k]: { ...def(k), ...p } });
     const readTicket = async () => {
       if (!ocrSupported)
@@ -1083,37 +1124,34 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
             </>
           }
         >
-          <View style={r.in2}>
-            <View style={r.in2L}>
-              <Ionicons
-                name="airplane-outline"
-                size={18}
-                color="#7a8794"
-                style={{ transform: [{ rotate: '45deg' }] }}
-              />
-              <TextInput
-                style={r.in2I}
-                placeholder={tx('便名 (例: TW241)・なくてもOK', '항공편 (예: TW241) · 없어도 돼요')}
-                placeholderTextColor="#9aa3ad"
-                value={v.no ?? ''}
-                autoCapitalize="characters"
-                onChangeText={(t) => set(k, { no: t.toUpperCase().replace(/\s/g, '').slice(0, 7) })}
-                testID={`${k}-no`}
-              />
-            </View>
-          </View>
+          {/* 공항은 입국·출국 도시에 맞춰 미리 골라 둬요. 시각만 넣으면 돼요 (민 2026-12-17) */}
           <View style={[r.fRow, { alignItems: 'center' }]}>
             <Text style={r.fLab}>{tx('空港', '공항')}</Text>
-            {AIRPORTS.map((a) => (
-              <Pressable
-                key={a.code}
-                style={[r.tChip, on && v.airport === a.code && r.tChipOn, !on && v.airport === a.code && r.tChipSoft]}
-                onPress={() => set(k, { airport: a.code })}
-              >
-                <Text style={[r.tChipT, on && v.airport === a.code && r.tChipTOn]}>{tx(a.ja, a.ko)}</Text>
+            <Text style={r.apFixed} testID={`${k}-airport`}>
+              {tx(`${airportName(v.airport).ja}空港`, `${airportName(v.airport).ko}공항`)}
+            </Text>
+            {apMore !== k ? (
+              <Pressable onPress={() => setApMore(k)} hitSlop={6} testID={`${k}-airport-change`}>
+                <Text style={r.apChg}>{tx('変更', '바꾸기')}</Text>
               </Pressable>
-            ))}
+            ) : null}
           </View>
+          {apMore === k ? (
+            <View style={[r.fRow, { alignItems: 'center' }]}>
+              {AIRPORTS.map((a) => (
+                <Pressable
+                  key={a.code}
+                  style={[r.tChip, v.airport === a.code && r.tChipOn]}
+                  onPress={() => {
+                    set(k, { airport: a.code });
+                    setApMore('');
+                  }}
+                >
+                  <Text style={[r.tChipT, v.airport === a.code && r.tChipTOn]}>{tx(a.ja, a.ko)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
           <View style={[r.fRow, { alignItems: 'center' }]}>
             <Text style={r.fLab}>{arr ? tx('到着時刻', '도착 시각') : tx('出発時刻', '출발 시각')}</Text>
             <Pressable style={r.step} onPress={() => set(k, { at: Math.max(0, v.at - 30) })}>
@@ -1225,7 +1263,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       );
     });
     body = [
-      <Pressable key="bar" style={r.sumPill} onPress={() => setDp(0)} testID="date-change">
+      <Pressable key="bar" style={r.sumPill} onPress={() => slideTo(0)} testID="date-change">
         <Ionicons name="airplane" size={18} color="#FC573F" />
         <Text style={r.sumText}>
           <Text style={{ fontWeight: '900' }}>12.{ob.d0}</Text>
@@ -1882,24 +1920,27 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         {step > 1 ? (
           <Pressable
             style={[r.back, { top: insets.top > 0 ? insets.top + 4 : 10 }]}
-            onPress={() => (step === 2 && dp === 1 ? setDp(0) : setStep((x) => x - 1))}
+            onPress={() => (step === 2 && dp === 1 ? slideTo(0) : setStep((x) => x - 1))}
             hitSlop={8}
           >
             <Ionicons name="chevron-back" size={26} color={NAVY} />
           </Pressable>
         ) : null}
         <Text style={r.kicker}>{step < 5 ? `STEP ${step} / 4` : tx('確認', '확인')}</Text>
-        <Text style={r.title}>
-          {pick(step === 1 && rcHead?.title ? locT(rcHead.title, HEAD[1][0]) : HEAD[hk][0])}
-        </Text>
-        <Text style={r.sub}>{pick(step === 1 && rcHead?.sub ? locT(rcHead.sub, HEAD[1][1]) : HEAD[hk][1])}</Text>
+        <Animated.View style={pgMove(36)}>
+          <Text style={r.title}>
+            {pick(step === 1 && rcHead?.title ? locT(rcHead.title, HEAD[1][0]) : HEAD[hk][0])}
+          </Text>
+          <Text style={r.sub}>{pick(step === 1 && rcHead?.sub ? locT(rcHead.sub, HEAD[1][1]) : HEAD[hk][1])}</Text>
+        </Animated.View>
         <View style={r.bar}>
           <Animated.View
             style={[r.barFill, { width: bar.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }]}
           />
         </View>
       </View>
-      <ScrollView ref={scroll} contentContainerStyle={r.list} keyboardShouldPersistTaps="handled">
+      <Animated.View style={[{ flex: 1 }, pgMove(Math.round(winH * 0.55))]}>
+        <ScrollView ref={scroll} contentContainerStyle={r.list} keyboardShouldPersistTaps="handled">
         {/* 1단계 도시 카드는 관리자 게시본을 써서, 그리다 멈추면 이전 게시본으로 되돌려요 */}
         {step === 1 ? (
           <RCBoundary name="region">
@@ -1916,7 +1957,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
             </Drop>
           ))
         )}
-      </ScrollView>
+        </ScrollView>
+      </Animated.View>
       {tastePop ? (
         <TastePop
           onPick={() => {
@@ -1940,7 +1982,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           disabled={goOff}
           onPress={() =>
             step === 2 && dp === 0
-              ? setDp(1)
+              ? slideTo(1)
               : step < 5
                 ? setStep(step + 1)
                 : touched
@@ -2513,18 +2555,22 @@ const r = StyleSheet.create({
     overflow: 'hidden',
   },
   // 새 여행 만들기 (민 2026-12-17): 날짜마다 도시 칩 · 입국/출국 말풍선 · 숙소 통일 체크
-  bub: {
+  bubBox: {
     position: 'absolute',
     bottom: '100%',
     left: 4,
+    right: -120,
     marginBottom: 7,
+    alignItems: 'flex-start',
+    zIndex: 2,
+  },
+  bub: {
     borderRadius: 14,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    zIndex: 2,
   },
   bubTail: { position: 'absolute', bottom: -3, left: 10, width: 10, height: 10, borderRadius: 2, transform: [{ rotate: '45deg' }] },
-  bubT: { color: '#fff', fontSize: 11.5, fontWeight: '800' },
+  bubT: { color: '#fff', fontSize: 11.5, fontWeight: '800', ...({ whiteSpace: 'nowrap' } as object) },
   chk: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 6 },
   chkBox: {
     width: 22,
@@ -2569,6 +2615,8 @@ const r = StyleSheet.create({
   cChipOn: { borderColor: '#FC573F', backgroundColor: '#FC573F' },
   cChipT: { fontSize: 14, fontWeight: '800', color: NAVY },
   cChipTOn: { color: '#fff' },
+  apFixed: { fontSize: 14, fontWeight: '800', color: '#1f4f8f' },
+  apChg: { fontSize: 12.5, fontWeight: '700', color: '#7a8794', textDecorationLine: 'underline', marginLeft: 6 },
   flLine: {
     flexDirection: 'row',
     alignItems: 'center',
