@@ -35,7 +35,7 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .brand b{font-size:26px;letter-spacing:-.02em}.brand b i{font-style:normal;color:var(--coral)}
 .brand span{opacity:.6;font-size:14px}
 .brand.home{cursor:pointer}.brand.home:focus-visible{outline:2px solid var(--coral);outline-offset:4px;border-radius:8px}
-/* 앱광고 (키워드 광고 센터 느낌: 요약 숫자 · 거르기 · 표) */
+/* 앱 광고 (키워드 광고 센터 느낌: 요약 숫자 · 거르기 · 표) */
 .adbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
 .adbar select,.adbar input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;background:var(--paper)}
 .adbar input{min-width:200px}.adbar .sp{flex:1}
@@ -488,7 +488,7 @@ const IC={
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
 /* 현황은 뺐어요 (민 2026-12-17). 로고를 누르면 첫 메뉴(앱 관리)로 가요 */
-const TABS=[['apps','앱 관리'],['ads','앱광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['apps','앱 관리'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 수정요청·오류 발송건은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
 const PARENT={adsai:'ads',adsnear:'ads',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert'};
@@ -1141,7 +1141,7 @@ function stackSeg(obj,names){
   return `<div class="seg" role="img">${parts.map(p=>`<i style="flex:${p.v};background:${p.c}" data-tip="${esc(p.n)} ${p.v}명 (${Math.round(p.v/tot*100)}%)"></i>`).join('')}</div>
   <div class="lg">${parts.map(p=>`<span style="--c:${p.c}">${esc(p.n)} <b class="num">${p.v}</b> <span class="mut" style="--c:transparent;margin:0">${Math.round(p.v/tot*100)}%</span></span>`).join('')}</div>`;
 }
-/* ── 앱광고 (민 2026-12-17): 에디터 픽 · AI 자동노출광고 · 주변검색광고 ──
+/* ── 앱 광고 (민 2026-12-17): 에디터 픽 · AI 자동노출광고 · 주변검색광고 ──
    지금은 보기 전용이에요. 장소 자료는 앱이 읽는 공개 장소 표(places)를 그대로 읽어요.
    노출 · 클릭 · 일정 추가 숫자는 앱이 그 기록을 서버에 남기기 시작하면 채워요. */
 const SB='https://pmxvusgfgrkopwblrrpo.supabase.co',SBKEY='sb_publishable_yHiAgH0Dz11VHCUMk5klxw_mOwjpt7X';
