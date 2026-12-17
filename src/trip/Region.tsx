@@ -1497,9 +1497,10 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
               '비행기표에서 날짜와 공항을 읽어 입국·출국 도시도 알아서 골라 둬요.',
             )
           : tx(
-              '最初に選んだ都市が入国都市、最後に選んだ都市が出国都市です。選んだものをもう一度押すと取り消せます。',
-              '처음 고른 도시가 입국 도시, 마지막에 고른 도시가 출국 도시예요. 고른 걸 다시 누르면 취소돼요.',
-              'The first city you pick is where you arrive, the last is where you leave. Tap a picked city again to remove it.',
+              // 안내는 한 줄로 (민 2026-12-17)
+              '選んだものをもう一度押すと取り消せます。',
+              '고른 걸 다시 누르면 취소돼요.',
+              'Tap a picked city again to remove it.',
             )}
       </Text>,
     ].filter(Boolean) as React.ReactNode[];
