@@ -78,6 +78,7 @@ dialog.mkp::backdrop{background:rgba(23,33,46,.5);backdrop-filter:blur(3px);-web
 .mkp-done h3{font-size:22px;margin:0 0 8px}
 .mkp-done p{color:#5b6876;margin:0 0 20px}
 .mkp-err{margin:0;color:#a12a1e;background:#fbe4e1;border-radius:12px;padding:10px 14px;font-size:14px}
+.mkp [aria-invalid="true"]{border-color:#d2442c;background:#fff5f3}
 .mkp .send:disabled{opacity:.6;cursor:default}
 .mkp-done .mkp-demo{font-size:13px;margin-top:-10px}
 .mkp-done button{min-height:48px;padding:0 26px;border-radius:99px;border:0;background:#1f2d3d;color:#fff;font:inherit;font-weight:700;cursor:pointer}
@@ -125,7 +126,10 @@ form.addEventListener('submit',async e=>{e.preventDefault();errEl.hidden=true;if
  if(document.documentElement.dataset.api!=='1'){showDone(true);return}
  sendBtn.disabled=true;sendBtn.textContent=T[L()].sending;
  try{const r=await fetch('/api/partner',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-  if(r.ok)showDone(false);else if(r.status===404||r.status===405)showDone(true);else throw r.status;
+  if(r.ok)showDone(false);else if(r.status===404||r.status===405)showDone(true);
+  else{let j={};try{j=await r.json()}catch(_){}
+   if(r.status===400&&j.field){const m={message:'msg'},el=form.elements[m[j.field]||j.field];if(el&&el.focus){el.setAttribute('aria-invalid','true');el.focus();el.addEventListener('input',()=>el.removeAttribute('aria-invalid'),{once:true})}}
+   throw r.status}
  }catch(s){errEl.textContent=T[L()][s===400?'bad':'err'];errEl.hidden=false}
  finally{sendBtn.disabled=false;sendBtn.textContent=T[L()].send}
 });
