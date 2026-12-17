@@ -379,9 +379,28 @@ export function TripScreen() {
   };
   const pendingScroll = useRef<string | null>(null);
   const lastY = useRef(0);
+  const stayPanelHeight = useRef<number | null>(null);
+  const suppressAutoFoldUntil = useRef(0);
+  const onStayPanelLayout = useCallback((e: LayoutChangeEvent) => {
+    const height = e.nativeEvent.layout.height;
+    const previous = stayPanelHeight.current;
+    stayPanelHeight.current = height;
+    if (previous === null || Math.abs(height - previous) < 1 || lastY.current <= 0) return;
+
+    // The panel is above the ScrollView. Its height animation moves the viewport's top edge,
+    // so compensate the content offset to keep the visible itinerary anchored.
+    const nextY = Math.max(0, lastY.current + height - previous);
+    suppressAutoFoldUntil.current = Date.now() + 120;
+    lastY.current = nextY;
+    scroll.current?.scrollTo({ y: nextY, animated: false });
+  }, []);
   const onListScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = e.nativeEvent.contentOffset.y;
+      if (Date.now() < suppressAutoFoldUntil.current) {
+        lastY.current = y;
+        return;
+      }
       const dy = y - lastY.current;
       lastY.current = y;
       const c = trip.cur && ys.current[`card-${trip.cur.id}`];
@@ -398,6 +417,9 @@ export function TripScreen() {
   // 도착해서 머문 시간 상자가 나오면 지금 카드를 상자 바로 아래로 (민 2026-12-15 스크린샷)
   const stayShown = live && trip.here && !trip.finished && !trip.askPending;
   const curCardId = trip.cur?.id;
+  useEffect(() => {
+    if (!stayShown) stayPanelHeight.current = null;
+  }, [stayShown]);
   useEffect(() => {
     if (!stayShown || !curCardId) return;
     const id = setTimeout(() => scrollTo(`card-${curCardId}`, CARD_GAP_HERE), 450);
@@ -919,7 +941,7 @@ export function TripScreen() {
           />
         ) : null}
         {live && trip.here && !trip.finished && !trip.askPending ? (
-          <NowPanel trip={trip} collapsed={nowFolded || autoFold} onToggle={toggleNow} />
+          <NowPanel trip={trip} collapsed={nowFolded || autoFold} onToggle={toggleNow} onLayout={onStayPanelLayout} />
         ) : null}
         {live && trip.finished ? (
           <View style={styles.now}>
@@ -1730,10 +1752,12 @@ function NowPanel({
   trip,
   collapsed,
   onToggle,
+  onLayout,
 }: {
   trip: ReturnType<typeof useTrip>;
   collapsed: boolean;
   onToggle: () => void;
+  onLayout: (e: LayoutChangeEvent) => void;
 }) {
   const { t, pick, lang } = useI18n();
   const cur = trip.cur!;
@@ -1955,7 +1979,7 @@ function NowPanel({
   const units = durParts(trip.stayed, lang);
   if (collapsed && !peek) {
     return (
-      <Animated.View style={dropStyle}>
+      <Animated.View style={dropStyle} onLayout={onLayout}>
         <Pressable
           onPress={animToggle}
           accessibilityRole="button"
@@ -1998,7 +2022,7 @@ function NowPanel({
     );
   }
   return (
-    <Animated.View style={dropStyle}>
+    <Animated.View style={dropStyle} onLayout={onLayout}>
       <View style={styles.art} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
         {/* 머문 시간 박스 일러스트 배경 (민 2026-12-15): 장소 종류별 그림, 오른쪽 기준 cover + 왼쪽 크림 워시 */}
         <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
