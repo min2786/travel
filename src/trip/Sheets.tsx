@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
+import { CONTENT, TRIP_DATES, TRIP_TITLE } from '../data/daegu';
 import { NEAR, NEAR_KIND, mapLinks, modeOptions, type NearCat, type NearPlace, type Tone } from '../data/scenario';
 import { fmt, type Leg } from '../engine';
 import { openNaverRoute, type RoutePoint } from '../lib/route';
@@ -39,6 +39,9 @@ export function useCats(): [NearCat | 'all', string][] {
   ];
 }
 
+/** 장소 별점: 장소 자료에 있으면 그걸, 없으면 일정 카드 글(CONTENT)의 별점 */
+const ratingOf = (p: NearPlace) => p.rating ?? CONTENT[p.id]?.rating?.score;
+
 export function NearRow({
   p,
   onAdd,
@@ -68,6 +71,7 @@ export function NearRow({
         </Text>
         <Text style={s.rowSub}>
           {showDist ? `${pick(p.dist)} · ` : ''}
+          {ratingOf(p) ? `★ ${ratingOf(p)!.toFixed(1)} · ` : ''}
           <Text style={{ color: tc.fg, fontWeight: '800' }}>{pick(p.hours)}</Text>
         </Text>
         {p.curators && !extra ? <Evidence ev={{ curators: p.curators, editorPick: false, media: ['blog'] }} /> : null}
@@ -97,13 +101,14 @@ export function NearSheet({
   const { tx } = useI18n();
   const cats = useCats();
   const [f, setF] = useState<NearCat | 'all'>('all');
+  // 정렬 (민 2026-12-17): 가까운순 · 별점순. 같으면 여행 취향에서 좋아한다고 고른 종류가 먼저
+  const [by, setBy] = useState<'near' | 'star'>('near');
   const [taste] = useTaste();
-  // 여행 취향에서 좋아한다고 고른 종류가 먼저
   const list = byTaste(
     NEAR[area].filter((x) => f === 'all' || x.cat === f),
     (x) => x.cat,
     taste,
-  );
+  ).sort((a, b) => (by === 'near' ? a.leg.minutes - b.leg.minutes : (ratingOf(b) ?? 0) - (ratingOf(a) ?? 0)));
   return (
     <Sheet
       onClose={onClose}
@@ -112,12 +117,25 @@ export function NearSheet({
           icon="locate-outline"
           title={tx(`いま ${hereName} の周辺`, `지금 ${hereName} 주변`)}
           sub={tx(
-            'AIのおすすめで迷ったら、近くから見てみましょう。いま営業中の所だけ表示します。',
-            'AI 추천도 애매하면, 가까운 곳부터 둘러보세요. 지금 영업 중인 곳만 보여요.',
+            '近くから見てみましょう。いま営業中の所だけ表示します。',
+            '가까운 곳부터 둘러보세요. 지금 영업 중인 곳만 보여요.',
           )}
           onClose={onClose}
         >
           <Chips items={cats} value={f} onChange={setF} />
+          <View style={s.sortRow}>
+            {(
+              [
+                ['near', tx('近い順', '가까운순')],
+                ['star', tx('評価順', '별점순')],
+              ] as const
+            ).map(([k, label]) => (
+              <Pressable key={k} testID={`near-sort-${k}`} onPress={() => setBy(k)} hitSlop={6} style={s.sortBtn}>
+                {by === k ? <Ionicons name="checkmark" size={13} color={colors.coral} /> : null}
+                <Text style={[s.sortT, by === k && s.sortTOn]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
         </SheetHead>
       }
     >
@@ -627,6 +645,10 @@ export function ShareSheet({
 }
 
 const s = StyleSheet.create({
+  sortRow: { flexDirection: 'row', gap: 14, paddingTop: 8 },
+  sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 2 },
+  sortT: { fontSize: 12.5, fontWeight: '700', color: colors.sub },
+  sortTOn: { color: colors.navy, fontWeight: '900' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

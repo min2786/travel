@@ -404,6 +404,8 @@ export interface NearPlace {
   close?: number;
   /** 분위기 · 조용함 · 현지인 · 실내 · 노을 같은 태그 (서버 자료에 있을 때) */
   tags?: PlaceTag[];
+  /** 별점 (서버 자료에 있을 때). 내 주변 별점순에 써요 */
+  rating?: number;
 }
 
 const np = (

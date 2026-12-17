@@ -189,6 +189,7 @@ export function cityNear(places: CityPlace[], anchorId: string, skipNames: Set<s
         curators: p.content?.evidence?.curators ?? 0,
         leg,
         ...(p.tags ? { tags: p.tags } : {}),
+        ...(p.content?.rating ? { rating: p.content.rating.score } : {}),
       };
     });
 }
