@@ -45,6 +45,8 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .adt th[data-sort]{cursor:pointer;white-space:nowrap}.adt th[data-sort]:hover{color:var(--ink)}
 .adt td.n,.adt th.n{text-align:right;font-variant-numeric:tabular-nums}
 .adnote{font-size:13px;color:var(--ink-2);margin:10px 2px 0}
+.kto-bar{display:inline-block;width:46px;height:5px;border-radius:3px;background:var(--sea);vertical-align:middle;margin-left:6px;overflow:hidden}.kto-bar i{display:block;height:100%}
+.kto-log{list-style:none;margin:8px 0 0;padding:0;max-height:320px;overflow:auto;font-size:13px}.kto-log li{padding:6px 0;border-top:1px solid var(--line)}.kto-log li:first-child{border-top:0}
 /* 데이터 (앱 관리 안: 장소 · 후기 표 + 오른쪽 고치기 패널) */
 .dtt td{vertical-align:middle}.dtt tr.rw{cursor:pointer}.dtt tr.rw:hover td,.dtt tr.rw:focus-visible td{background:var(--sea)}.dtt tr.rw:focus-visible{outline:2px solid var(--coral);outline-offset:-2px}
 .dt-th{display:inline-block;vertical-align:middle;width:52px;height:52px;border-radius:10px;object-fit:cover;border:1.5px solid var(--line)}
@@ -521,14 +523,14 @@ const IC={
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
 /* 현황은 뺐어요 (민 2026-12-17). 로고를 누르면 첫 메뉴(앱 관리)로 가요 */
-const TABS=[['apps','앱 관리'],['data','데이터'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 데이터·수정요청·오류 발송건은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
-const PARENT={adsai:'ads',adsnear:'ads',data:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
+const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert'};
 const NAV=()=>TABS.filter(([k])=>!PARENT[k]&&k!=='req');
 const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
-const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['apps:ver','버전'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
+const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['apps:ver','버전'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
 const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
 const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}</button>`).join('')}</div>`};
 function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
@@ -664,8 +666,8 @@ async function show(k){
   if(k==='req'||window._lastTab==='req')rqCount();window._lastTab=k;
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();dtClose();$('dtmodal')?.remove();
-  $('main').classList.toggle('wide',k==='apps'||k==='data');$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
-  try{await({dash,ads:adsPick,data:dataTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  $('main').classList.toggle('wide',k==='apps'||k==='data'||k==='kto');clearTimeout(window._ktoT);$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
+  try{await({dash,ads:adsPick,data:dataTab,kto:ktoTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k)+gbar(k)+html};
 
@@ -1744,6 +1746,67 @@ function pathsHTML(P,NM){
   <div class="pan"><h2>어디서 끄나요</h2><p class="sub">세션의 마지막 화면</p><div class="hb">${list(P.exits,mx(P.exits))}</div></div></div>`;
 }
 
+/* ── 공공데이터 (민 2026-12-17): 관광공사 TourAPI 를 서버가 10분마다 하루 한도 안에서 받아요 ──
+   도시 순서대로 목록 → 고르기(이름난 곳 먼저) → 상세(바뀐 것만) → 묶기. 7일마다 목록을 새로 받아요.
+   받은 자료는 앱에 바로 들어가지 않아요. 확인하고 다듬은 뒤 넣어요. 키는 대표만 넣고, 넣은 키는 다시 보이지 않아요. */
+const KTO_SV=[['JpnService2','일문'],['EngService2','영문'],['KorService2','국문']];
+const KTO_CAP=900;
+const KTO_PH={list:'목록 받는 중',pick:'고르는 중',detail:'상세 받는 중',build:'묶는 중',done:'완료'};
+const ktoDay=s=>s?new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}):'-';
+async function ktoTab(){
+  const K=await api('kto_status');
+  const C=K.cities||[],today=K.today||{};
+  const doneN=C.filter(c=>c.phase==='done'||c.built).length;
+  const last=C.map(c=>c.built_at).filter(Boolean).sort().pop();
+  const tot=KTO_SV.reduce((a,[k])=>a+(today[k]||0),0);
+  const bar=(n,cap)=>{const w=Math.min(100,Math.round(n/cap*100));return `<span class="kto-bar" aria-hidden="true"><i style="width:${w}%;background:${w>=100?'var(--bad)':'var(--ink-2)'}"></i></span>`};
+  const band=`<div class="band">
+    <div class="kpi"><div class="n">${K.key?'<span class="chip approved">넣음</span>':'<span class="chip rejected">없음</span>'}</div><div class="l">공공데이터 키</div><div class="d">${K.key?'서버가 10분마다 이어 받아요':'키를 넣으면 받기 시작해요'}</div></div>
+    <div class="kpi"><div class="n num">${tot.toLocaleString()}</div><div class="l">오늘 부른 수</div><div class="d">${KTO_SV.map(([k,l])=>`${l} ${today[k]||0}/${KTO_CAP}`).join(' · ')}</div></div>
+    <div class="kpi"><div class="n num">${doneN}/${C.length}</div><div class="l">묶은 도시</div><div class="d">${C.filter(c=>c.phase!=='done').map(c=>CITY[c.city]||c.city).join(' · ')||'모두 받았어요'}${C.some(c=>c.phase!=='done')?' 받는 중':''}</div></div>
+    <div class="kpi"><div class="n num">${last?ktoDay(last):'-'}</div><div class="l">마지막으로 묶은 날</div><div class="d">${K.locked?'지금 받는 중이에요':'7일마다 목록을 새로 받아요'}</div></div></div>`;
+  const keyPan=K.owner?`<div class="pan"><h2>공공데이터 키</h2><p class="sub">공공데이터포털 마이페이지 → 데이터 활용 → 활용신청 현황에서 <b>일반 인증키</b>를 그대로 붙여 넣어요. 국문·일문·영문 관광정보 세 가지가 모두 승인된 키여야 해요. 저장한 키는 다시 보이지 않아요.</p>
+    <div class="row"><input id="ktoKey" type="password" autocomplete="off" placeholder="${K.key?'새 키로 바꾸려면 붙여 넣기':'일반 인증키 붙여 넣기'}" aria-label="공공데이터 일반 인증키"><button class="btn p" id="ktoKS">저장하고 확인</button>${K.key?'<button class="btn g" id="ktoKX">키 지우기</button>':''}</div><div id="ktoKM" class="msg" role="status"></div></div>`
+    :`<div class="pan"><p class="mut" style="margin:0">키는 대표 계정만 넣을 수 있어요. 지금 키는 ${K.key?'들어가 있어요':'없어요'}.</p></div>`;
+  const step=c=>{
+    if(c.phase==='list'){const cu=c.cursor||{},n=(cu.li||0)*4+(cu.ti||0);return `${KTO_PH.list} <span class="mut">${n}/12</span>`}
+    return KTO_PH[c.phase]||esc(c.phase)};
+  const L=(o,l)=>(o||{})[l]||0;
+  const rows=C.map(c=>{
+    const miss=(c.famous_missing||[]);
+    return `<tr><td><b>${esc(CITY[c.city]||c.city)}</b>${c.enabled?'':' <span class="chip">끔</span>'}</td>
+    <td>${c.phase==='done'?'<span class="chip approved">완료</span>':`<span class="chip pending">${step(c)}</span>`}${c.note?`<div style="font-size:12px;margin-top:4px;color:var(--bad)">${esc(c.note)}</div>`:''}</td>
+    <td class="num" data-tip="일문 · 영문 · 국문 목록 수">${L(c.listed,'ja')} · ${L(c.listed,'en')} · ${L(c.listed,'ko')}</td>
+    <td class="num">${c.picked||'-'}<span class="mut"> / ${c.max}</span></td>
+    <td class="num">${c.details||0}</td>
+    <td class="num">${c.built||'-'}${c.built?` <span class="mut" ${miss.length?`data-tip="못 찾은 이름: ${esc(miss.slice(0,40).join(', '))}${miss.length>40?' …':''}"`:''}>이름난 곳 ${c.famous_found}</span>`:''}</td>
+    <td class="num">${c.in_app}<span class="mut"> / ${c.in_app_all}</span></td>
+    <td style="font-size:12.5px;line-height:1.55">목록 ${ktoDay(c.list_done_at)}<br>묶음 ${ktoDay(c.built_at)}<br><span class="mut">다음 ${c.next_list_at?ktoDay(c.next_list_at):'-'}</span></td>
+    <td style="white-space:nowrap">${c.built?`<button class="btn g s" data-kdl="${c.city}">내려받기</button> `:''}${K.owner?`<button class="btn g s" data-kre="${c.city}" title="목록부터 다시 받아요. 이미 받은 상세는 바뀐 것만 다시 받아요">다시 받기</button> <button class="btn g s" data-ken="${c.city}" data-on="${c.enabled?0:1}">${c.enabled?'끄기':'켜기'}</button>`:''}</td></tr>`}).join('');
+  const days=[...new Set((K.days||[]).map(x=>x.day))].sort();
+  const use=days.length?`<div class="tw"><table><thead><tr><th>날짜</th>${KTO_SV.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${days.slice().reverse().map(d=>`<tr><td>${ktoDay(d)}</td>${KTO_SV.map(([k])=>{const n=((K.days||[]).find(x=>x.day===d&&x.service===k)||{}).calls||0;return `<td class="num">${n} ${bar(n,KTO_CAP)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 부른 기록이 없어요</div>';
+  const lg=(K.log||[]).length?`<ul class="kto-log">${K.log.map(x=>`<li><span class="mut">${fmtD(x.at)}</span> ${x.city?`<b>${esc(CITY[x.city]||x.city)}</b> `:''}${esc(x.msg)}</li>`).join('')}</ul>`:'<div class="empty">키를 넣으면 받은 기록이 여기에 쌓여요</div>';
+  put('kto','관광공사 공공데이터를 서버가 하루 한도 안에서 매일 받아요. 받은 자료는 앱에 바로 들어가지 않고, 확인하고 다듬은 뒤 넣어요',band+keyPan+
+    `<div class="pan"><div class="adbar"><h2 style="margin:0">도시별 현황</h2><span class="sp"></span><button class="btn p s" id="ktoRun" ${K.key&&!K.locked?'':'disabled'}>지금 받기</button><button class="btn g s" id="ktoRe">새로 불러오기</button></div>
+    <p class="sub">한 도시를 다 묶은 뒤 다음 도시로 넘어가요. 언어마다 하루 ${KTO_CAP}건까지 부르고, 남은 건 다음 날 이어 받아요. ‘앱에 있는 곳’은 공공데이터에서 가져온 장소 / 그 도시 전체 장소예요.</p>
+    <div class="tw"><table><thead><tr><th>도시</th><th>지금 단계</th><th>목록 (일·영·한)</th><th>고른 곳</th><th>상세 받은 것</th><th>묶은 곳</th><th>앱에 있는 곳</th><th>자료 날짜</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="pan"><h2>최근 14일 부른 수</h2>${use}</div><div class="pan"><h2>받은 기록</h2>${lg}</div>`);
+  const m=$('main');
+  m.onclick=async e=>{
+    const t=e.target;
+    if(t.id==='ktoRe')return ktoTab();
+    if(t.id==='ktoRun'){t.disabled=true;try{await api('kto_run');toastAm('받기 시작했어요. 2분쯤 걸려요');setTimeout(()=>{if(window._lastTab==='kto')ktoTab()},4000)}catch(er){toastAm(er.message);t.disabled=false}return}
+    if(t.id==='ktoKS'){const v=$('ktoKey').value.trim(),mm=$('ktoKM');if(!v){mm.className='msg err';mm.textContent='키를 붙여 넣어 주세요';return}mm.className='msg';mm.textContent='공공데이터포털에 확인하는 중이에요…';
+      try{const j=await api('kto_save',{key:v});toastAm(j.note?j.note:'키를 저장했어요. 10분 안에 받기 시작해요');ktoTab()}catch(er){mm.className='msg err';mm.textContent=er.message}return}
+    if(t.id==='ktoKX'){if(!confirm('공공데이터 키를 지울까요? 지우면 자동으로 받는 것도 멈춰요.'))return;await api('kto_save',{key:''});toastAm('키를 지웠어요');return ktoTab()}
+    const dl=t.closest('[data-kdl]');if(dl){try{const j=await api('kto_data',{city:dl.dataset.kdl});const u=URL.createObjectURL(new Blob([JSON.stringify(j.data,null,1)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=`kto-${dl.dataset.kdl}-${j.data.fetched||'data'}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(er){toastAm(er.message)}return}
+    const re=t.closest('[data-kre]');if(re){if(!confirm(`${CITY[re.dataset.kre]||re.dataset.kre} 목록부터 다시 받을까요? 이미 받은 상세는 바뀐 것만 다시 받아요.`))return;try{await api('kto_city',{city:re.dataset.kre,refresh:true});toastAm('다음 차례에 목록부터 다시 받아요');ktoTab()}catch(er){toastAm(er.message)}return}
+    const en=t.closest('[data-ken]');if(en){try{await api('kto_city',{city:en.dataset.ken,enabled:en.dataset.on==='1'});ktoTab()}catch(er){toastAm(er.message)}return}
+  };
+  // 받는 중이면 1분마다 저절로 새로 불러요
+  clearTimeout(window._ktoT);
+  if(K.key&&C.some(c=>c.enabled&&c.phase!=='done'))window._ktoT=setTimeout(()=>{if(window._lastTab==='kto'&&!document.activeElement?.matches?.('#ktoKey'))ktoTab()},60000);
+}
 /* ── 오류 발송건 (반복 오류를 따로 크게 보여줘요) ── */
 async function errors(){
   const days=+(window._ed||7);const E=await api('errors',{days});

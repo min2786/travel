@@ -354,6 +354,69 @@ Deno.serve(async (req) => {
     const err = await tg('✅ 관리자 알람 테스트예요. 잘 도착했어요!');
     return err ? fail(err) : json({ ok: true });
   }
+  // ── 공공데이터(TourAPI) 자동 수집 (민 2026-12-17): 서버 함수 kto-collect 가 10분마다 한도 안에서 받아요 ──
+  if (a.startsWith('kto_')) {
+    const owner = me.role === 'owner';
+    const CITY_RE = /^[a-z]{2,20}$/;
+    if (a === 'kto_status') {
+      const { data, error } = await db.rpc('admin_kto_status');
+      if (error) return fail('불러오지 못했어요', 500);
+      return json({ ...(data as Record<string, unknown>), key: !!(await secretGet('kto_key')), owner });
+    }
+    if (a === 'kto_save') {
+      if (!owner) return fail('대표만 바꿀 수 있어요', 403);
+      const k = String(b.key ?? '').trim();
+      if (!k) { await secretSet('kto_key', ''); return json({ ok: true }); }
+      if (/\s/.test(k) || k.length < 20 || k.length > 300) return fail('키 모양이 맞지 않아요. 공공데이터포털의 일반 인증키를 그대로 붙여 주세요');
+      // 국문 서비스를 한 번(1건) 불러서 키를 확인해요
+      let raw = k;
+      try { if (/%[0-9A-Fa-f]{2}/.test(k)) raw = decodeURIComponent(k); } catch { /* 그대로 */ }
+      await db.rpc('kto_use', { p_service: 'KorService2', p_cap: 1000 });
+      let msg = '';
+      try {
+        const u = 'https://apis.data.go.kr/B551011/KorService2/areaBasedList2?' + new URLSearchParams({
+          serviceKey: raw, MobileOS: 'ETC', MobileApp: 'michikusa', _type: 'json', numOfRows: '1', pageNo: '1', lDongRegnCd: '11', contentTypeId: '12' });
+        const t = await (await fetch(u, { signal: AbortSignal.timeout(15000) })).text();
+        try { const j = JSON.parse(t); const c = j?.response?.header?.resultCode; if (c && c !== '0000') msg = String(j.response.header.resultMsg ?? c); }
+        catch { msg = t.match(/<returnAuthMsg>([^<]+)/)?.[1] ?? t.match(/<resultMsg>([^<]+)/)?.[1] ?? '응답을 읽지 못했어요'; }
+      } catch { msg = 'net'; }
+      if (/SERVICE_KEY|NOT_REGISTERED|UNREGISTERED/.test(msg))
+        return fail('공공데이터포털이 이 키를 받지 않아요. 키를 다시 확인하거나, 국문 관광정보 서비스 활용신청이 승인됐는지 봐 주세요');
+      await secretSet('kto_key', k);
+      return json({ ok: true, checked: !msg, note: msg === 'net' ? '공공데이터포털에 연결이 안 돼 확인은 못 했지만 저장했어요' : msg || null });
+    }
+    if (a === 'kto_run') {
+      const tok = await secretGet('kto_cron');
+      const city = b.city && CITY_RE.test(String(b.city)) ? String(b.city) : null;
+      const p = fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/kto-collect`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-region': 'ap-northeast-2', 'x-kto-token': tok },
+        body: JSON.stringify(city ? { city } : {}),
+      }).then((r) => r.json()).catch(() => null);
+      // 한 번에 최대 2분쯤 걸려요. 화면은 기다리지 않고 현황을 다시 불러요
+      // deno-lint-ignore no-explicit-any
+      const ER = (globalThis as any).EdgeRuntime;
+      if (ER?.waitUntil) { ER.waitUntil(p); return json({ ok: true, started: true }); }
+      return json({ ok: true, result: await p });
+    }
+    if (a === 'kto_city') {
+      if (!owner) return fail('대표만 바꿀 수 있어요', 403);
+      const city = String(b.city ?? '');
+      if (!CITY_RE.test(city)) return fail('도시를 확인해 주세요');
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (typeof b.enabled === 'boolean') patch.enabled = b.enabled;
+      if (b.max != null) { const m = Math.trunc(Number(b.max)); if (!(m >= 20 && m <= 400)) return fail('받을 곳 수는 20~400 사이로 정해 주세요'); patch.max = m; }
+      if (b.refresh === true) Object.assign(patch, { phase: 'list', cursor: {}, list_started_at: null, next_list_at: null, note: null });
+      const { error } = await db.from('kto_city').update(patch).eq('city', city);
+      return error ? fail('바꾸지 못했어요', 500) : json({ ok: true });
+    }
+    if (a === 'kto_data') {
+      const city = String(b.city ?? '');
+      if (!CITY_RE.test(city)) return fail('도시를 확인해 주세요');
+      const { data } = await db.from('kto_city').select('data').eq('city', city).maybeSingle();
+      return data?.data?.places ? json({ data: data.data }) : fail('아직 묶은 자료가 없어요', 404);
+    }
+    return fail('unknown action');
+  }
   if (a === 'stats') { const { data, error } = await db.rpc('admin_stats'); return error ? fail(error.message, 500) : json(data); }
   if (a === 'users') { const { data, error } = await db.rpc('admin_users'); return error ? fail(error.message, 500) : json({ rows: data }); }
   if (a === 'reviews') { const { data, error } = await db.rpc('admin_reviews'); return error ? fail(error.message, 500) : json({ rows: data }); }
