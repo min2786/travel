@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useI18n, type Lang } from '../i18n';
+import { pickText, useI18n, type Lang, type Localized } from '../i18n';
 import { TRIP_TYPES, type TripType } from './Group';
 import { colors } from '../ui/theme';
 import { providerColor, type Provider } from './Overlays';
@@ -28,7 +28,7 @@ import { LIKE_SHORT, useTaste, type Move } from './tasteStore';
 import { SupportScreen, useNewAnswers } from './Support';
 import { CURRENCIES, currencyFor, usePrefs, type NavApp, type Prefs } from './prefsStore';
 import { CURRENCY_NAME, formatApprox, useRates } from '../lib/fx';
-import { EFFECTIVE, PRIVACY, TERMS, type LegalBlock } from '../data/legal';
+import { EFFECTIVE, PRIVACY, TERMS, legalFor, type LegalBlock } from '../data/legal';
 import { deleteAccount } from '../lib/account';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -514,12 +514,12 @@ export function SettingsScreen({
       {sub === 'cur' ? <CurrencyPage prefs={prefs} setPrefs={setPrefs} onBack={() => setSub(null)} /> : null}
 
       {sub === 'terms' ? (
-        <LegalPage title={tx('利用規約', '이용약관')} blocks={TERMS[lang]} onBack={() => setSub(null)} />
+        <LegalPage title={tx('利用規約', '이용약관')} blocks={legalFor(TERMS, lang)} onBack={() => setSub(null)} />
       ) : null}
       {sub === 'privacy' ? (
         <LegalPage
           title={tx('プライバシーポリシー', '개인정보 처리방침')}
-          blocks={PRIVACY[lang]}
+          blocks={legalFor(PRIVACY, lang)}
           onBack={() => setSub(null)}
         />
       ) : null}
@@ -589,9 +589,9 @@ const NAV_OPTS: Opt[] = [
   },
 ];
 
-function curLabel(p: Prefs, lang: Lang, pick: (t: { ja: string; ko: string; en?: string }) => string) {
+function curLabel(p: Prefs, lang: Lang, pick: (t: Localized) => string) {
   const c = currencyFor(p, lang);
-  const won = pick({ ja: 'ウォン', ko: '원', en: 'Won' });
+  const won = pick({ ja: 'ウォン', ko: '원', en: 'Won', 'zh-Hans': '韩元', 'zh-Hant': '韓元' });
   return c ? `${won} + ${c}` : won;
 }
 
@@ -652,7 +652,15 @@ function CurrencyPage({ prefs, setPrefs, onBack }: { prefs: Prefs; setPrefs: (p:
   const c = currencyFor(prefs, lang);
   const sample = 15000;
   const example =
-    (lang === 'en' ? `₩${sample.toLocaleString('en-US')}` : lang === 'ja' ? '15,000ウォン' : '15,000원') +
+    (lang === 'en'
+      ? `₩${sample.toLocaleString('en-US')}`
+      : lang === 'ja'
+        ? '15,000ウォン'
+        : lang === 'zh-Hans'
+          ? '15,000韩元'
+          : lang === 'zh-Hant'
+            ? '15,000韓元'
+            : '15,000원') +
     (c && fx?.rates[c] ? formatApprox(sample * fx.rates[c]!, c, lang) : '');
   const opts: Opt[] = [
     {
@@ -713,7 +721,7 @@ function LegalPage({ title, blocks, onBack }: { title: string; blocks: LegalBloc
   return (
     <Page title={title} onBack={onBack}>
       <View style={st.legal}>
-        {EFFECTIVE ? <Text style={st.legalMeta}>{`${tx('施行日', '시행일')}: ${EFFECTIVE[lang]}`}</Text> : null}
+        {EFFECTIVE ? <Text style={st.legalMeta}>{`${tx('施行日', '시행일')}: ${pickText(EFFECTIVE, lang)}`}</Text> : null}
         {blocks.map((b, i) =>
           'h' in b ? (
             <Text key={i} style={st.legalH}>

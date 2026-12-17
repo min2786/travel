@@ -30,7 +30,7 @@ import {
 } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import { useI18n } from '../i18n';
+import { isLang, useI18n } from '../i18n';
 import { listenPreview, PREVIEW, tellAdmin } from './rcPreview';
 import { isObj, refresh, validate, withLog, type RcClient, type RcEvent, type Stored, type Values } from './rcCore';
 import { supabase } from './supabase';
@@ -127,7 +127,7 @@ export function RemoteConfigProvider({ children }: { children: ReactNode }) {
     ref.current = { version: 0, values: {} };
     setSt(ref.current);
     return listenPreview((m) => {
-      if (m.lang === 'ja' || m.lang === 'ko' || m.lang === 'en') setLang(m.lang);
+      if (isLang(m.lang)) setLang(m.lang);
       if (m.values === undefined) return;
       const values = isObj(m.values) ? m.values : null;
       const bad = values ? validate(values) : 'bad values';

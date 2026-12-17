@@ -25,7 +25,7 @@ import { GEO, MAP_POS } from '../data/scenario';
 import { REAL_MAP, RealMap } from '../ui/RealMap';
 import { EMPTY_ART } from './EmptyStates';
 import type { PlanStop } from '../engine';
-import { useI18n, toEn, type Lang } from '../i18n';
+import { useI18n, txFor, type Lang } from '../i18n';
 import { colors, kindColors } from '../ui/theme';
 
 const VB = { x: 0, y: 20, w: 393, h: 600 };
@@ -119,7 +119,7 @@ const RIVER = 'M-10 -200 C10 0 0 60 10 110 C70 140 75 225 108 288 S96 425 52 860
 /** 대구 일러스트 바탕: 신천, 길, 녹지 + 명소 스티커 (핀·경로는 위에 그려요) */
 const Background = memo(function Background({ lang }: { lang: Lang }) {
   const ko = lang === 'ko';
-  const lb = (ja: string, kk: string) => (ko ? kk : lang === 'en' ? toEn(ja) : ja);
+  const lb = (ja: string, kk: string) => (ko ? kk : lang === 'ja' ? ja : txFor(lang, ja, kk));
   return (
     <>
       <Defs>

@@ -178,7 +178,7 @@ export function Reviews({
                 <View style={{ flex: 1, gap: 3 }}>
                   <Text style={i.who}>
                     {c.name} <Text style={i.verified}>{tx('訪問済み', '방문 인증')}</Text>{' '}
-                    <Text style={i.city}>{lang === 'ja' ? city[0] : city[1]}</Text>
+                    <Text style={i.city}>{lang === 'ko' ? city[1] : tx(city[0], city[1])}</Text>
                   </Text>
                   <Stars n={c.stars} size={11} />
                   <Text style={i.tx}>{pickL(c.text)}</Text>

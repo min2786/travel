@@ -2,14 +2,16 @@
  * 이용약관 · 개인정보 처리방침 앱 안 화면 글 (민 2026-12-17 정함, Claude Doc 'ミチクサ韓国 이용약관·개인정보 처리방침 초안' rev 54에서 옮김).
  * 글을 고치면 문서와 여기를 같이 고쳐요. 시행일은 EFFECTIVE 에 넣으면 맨 위에 보여요 (비어 있으면 줄을 숨겨요).
  */
-import type { Lang } from '../i18n';
+import { isZh, zhLookup, type Lang, type Localized } from '../i18n/lookup';
 
 export type LegalBlock = { h: string } | { p: string } | { li: string; n?: number } | { table: string[][] };
 
 /** 시행일 (게시하는 날). 정해지면 예: { ja: '2027年1月1日', ko: '2027년 1월 1일', en: 'January 1, 2027' } */
-export const EFFECTIVE: Record<Lang, string> | null = null;
+export const EFFECTIVE: Localized | null = null;
 
-export const PRIVACY: Record<Lang, LegalBlock[]> = {
+type Doc = Record<'ja' | 'ko' | 'en', LegalBlock[]>;
+
+export const PRIVACY: Doc = {
   ja: [
     {
       p: 'イ・スンフン（以下「運営者」）は、旅行アプリ「ミチクサ韓国」（以下「本サービス」）を運営し、日本の個人情報の保護に関する法律、韓国の個人情報保護法その他の関係法令を守ります。',
@@ -312,7 +314,7 @@ export const PRIVACY: Record<Lang, LegalBlock[]> = {
   ],
 };
 
-export const TERMS: Record<Lang, LegalBlock[]> = {
+export const TERMS: Doc = {
   ja: [
     { h: '第1条（目的）' },
     {
@@ -596,3 +598,26 @@ export const TERMS: Record<Lang, LegalBlock[]> = {
     },
   ],
 };
+
+/**
+ * 화면 언어에 맞는 약관 블록. 중국어(간체·번체)는 일본어 원문을 zh.ts 사전으로 옮겨요 (민 2026-12-17).
+ * 한 줄이라도 사전에 없으면 통째로 영어판을 보여 줘요 (일부만 중국어로 섞이지 않게).
+ */
+export function legalFor(doc: Doc, lang: Lang): LegalBlock[] {
+  if (!isZh(lang)) return doc[lang];
+  const i = lang === 'zh-Hans' ? 0 : 1;
+  let miss = false;
+  const z = (t: string) => {
+    if (!/[\u3040-\u30ff\u3400-\u9fff]/.test(t)) return t; // 회사 이름 등 일본어 없는 칸은 그대로
+    const v = zhLookup(t, i);
+    if (v === undefined) miss = true;
+    return v ?? t;
+  };
+  const out = doc.ja.map((b): LegalBlock => {
+    if ('h' in b) return { h: z(b.h) };
+    if ('p' in b) return { p: z(b.p) };
+    if ('li' in b) return { ...b, li: z(b.li) };
+    return { table: b.table.map((row) => row.map(z)) };
+  });
+  return miss ? doc.en : out;
+}

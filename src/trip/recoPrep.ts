@@ -9,7 +9,7 @@
  * 모두 계산만 해요 (화면 · 저장은 useTrip). 다시 짜는 범위는 그대로 "바뀐 날, 바뀐 자리부터"예요.
  */
 import type { Actuals, DayPlan, StopKind, Timeline } from '../engine';
-import type { Lang, Localized } from '../i18n';
+import { pickText, type Lang, type Localized } from '../i18n/lookup';
 
 // ── 5. 장소 태그 ─────────────────────────────────────────────
 export const PLACE_TAGS = [
@@ -71,7 +71,7 @@ export function tagLine(tags: PlaceTag[] | undefined, moment: MomentTag[], lang:
   if (!tags?.length) return '';
   const first = moment.flatMap((m) => MOMENT_FIRST[m]).filter((t) => tags.includes(t));
   const order = [...new Set([...first, ...tags])].slice(0, max);
-  return order.map((t) => TAG_WORD[t][lang]).join(' · ');
+  return order.map((t) => pickText(TAG_WORD[t], lang)).join(' · ');
 }
 
 // ── 1. 행동 기억 ─────────────────────────────────────────────
@@ -100,7 +100,7 @@ export interface BehaviorNote {
   to?: string;
 }
 
-const nm = (l: Localized | undefined, lang: Lang) => (l ? (lang === 'en' ? l.en || l.ja : l[lang]) || l.ja : '');
+const nm = (l: Localized | undefined, lang: Lang) => (l ? pickText(l, lang) || l.ja : '');
 /** 공항 · 숙소 · 고정 일정은 취향이 아니라서 빼요 */
 const isTasteKind = (k: StopKind) => k === 'must' || k === 'eat' || k === 'cafe' || k === 'shop';
 

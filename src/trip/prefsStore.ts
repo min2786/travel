@@ -37,6 +37,8 @@ export const CURRENCIES: Currency[] = ['JPY', 'USD', 'CNY', 'HKD', 'TWD', 'EUR']
 export function currencyFor(p: Prefs, lang: Lang): Currency | null {
   if (p.currency === 'none') return null;
   if (p.currency) return p.currency;
+  if (lang === 'zh-Hans') return 'CNY';
+  if (lang === 'zh-Hant') return 'TWD';
   return lang === 'ja' ? 'JPY' : lang === 'en' ? 'USD' : null;
 }
 
