@@ -688,9 +688,11 @@ const EN_DEF={"ログインして、旅程の保存から共有までぜんぶ�
 const AMI={};AM.forEach(s=>s.items.forEach(it=>{if(it.t!=='ro')AMI[s.id+'.'+it.k]={s,it}}));
 const AMS={pub:{},draft:{},local:{},dirty:new Set(),saving:false,last:null,savedAt:null,err:''};
 const clone=v=>v==null?v:JSON.parse(JSON.stringify(v));
-const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+/* 값 비교: 빈 칸('')·없음·꺼짐은 같은 것으로 보고, 키 순서도 무시해요. 값을 넣었다가 지워서 원래대로 돌아가면 바뀐 게 없는 걸로 봐요 (민 12-17) */
+const amNorm=x=>{if(x===undefined||x===null||x===''||x===false)return undefined;if(Array.isArray(x))return x.map(y=>amNorm(y)??null);if(typeof x==='object'){const o={};Object.keys(x).sort().forEach(k=>{const v=amNorm(x[k]);if(v!==undefined)o[k]=v});return Object.keys(o).length?o:undefined}return x};
+const same=(a,b)=>JSON.stringify(amNorm(a)??null)===JSON.stringify(amNorm(b)??null);
 function amVal(key){const m=AMS;return key in m.local?m.local[key]:key in m.draft?m.draft[key]:key in m.pub?m.pub[key]:clone(AMI[key]?.it.def)}
-const amPend=()=>Object.keys(AMI).filter(k=>(k in AMS.local||k in AMS.draft)&&!same(amVal(k),k in AMS.pub?AMS.pub[k]:undefined)&&!(!(k in AMS.pub)&&same(amVal(k),AMI[k].it.def)&&!(k in AMS.draft)));
+const amPend=()=>Object.keys(AMI).filter(k=>(k in AMS.local||k in AMS.draft)&&!same(amVal(k),amBase(k)));
 function amBackup(){const o={};AMS.dirty.forEach(k=>o[k]=AMS.local[k]);if(AMS.dirty.size)localStorage.setItem('am-unsaved',JSON.stringify({at:Date.now(),v:o}));else localStorage.removeItem('am-unsaved')}
 let amTimer=0;
 function amTouch(key,v){AMS.local[key]=v;AMS.dirty.add(key);amBackup();clearTimeout(amTimer);amTimer=setTimeout(()=>amFlush(false),1500);amDock()}
@@ -781,11 +783,12 @@ function amRedraw(key,ctl){
 }
 function amInput(e){
   const el=e.target,li=el.closest('[data-key]');if(!li||!el.dataset.p)return;
-  const key=li.dataset.key,v=clone(amVal(key));
+  const key=li.dataset.key;let v=clone(amVal(key));
   let val=el.type==='checkbox'?el.checked:el.value;
   if(el.dataset.num!==undefined)val=Math.max(0,Math.min(600,Math.round(+val||0)));
   if(el.dataset.up!==undefined){val=String(val).toUpperCase().replace(/[^A-Z]/g,'');if(el.value!==val)el.value=val}
   setPath(v,el.dataset.p,val);
+  const b0=amBase(key);if(same(v,b0))v=clone(b0)??v; // 원래 값으로 돌아오면 게시본 값 그대로 저장해서 서버에서도 '바뀐 곳'이 아니게
   amTouch(key,v);amRedraw(key,el.type==='checkbox');
 }
 async function amClick(e){
@@ -912,7 +915,7 @@ addEventListener('message',e=>{
 addEventListener('keydown',e=>{if(e.key==='Escape'&&SIM){e.stopImmediatePropagation();amSimClose()}},true);
 async function amPublishDlg(){
   if(AMS.dirty.size)await amFlush(true);
-  let rows;try{rows=(await api('app_cfg_pending')).rows||[]}catch(e){return toastAm(e.message)}
+  let rows;try{rows=((await api('app_cfg_pending')).rows||[]).filter(r=>!same(r.before,r.after))}catch(e){return toastAm(e.message)}
   if(!rows.length)return toastAm('게시할 변경이 없어요');
   const bad=amCheckAll();
   const m=amModal(`<h2>업데이트 게시</h2><p class="mut">아래 ${rows.length}곳이 게시본이 돼요. 게시본은 버전 번호가 하나 올라가고, 언제든 버전 기록에서 되돌릴 수 있어요.</p>
