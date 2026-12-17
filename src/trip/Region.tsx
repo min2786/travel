@@ -44,6 +44,7 @@ import { LIKE_SHORT, MOVE_SHORT, PACE_SHORT, WHO_SHORT, useTaste } from './taste
 import { useI18n, type Localized } from '../i18n';
 import { mergeCities, RCBoundary, useRC, type RemoteCity, type Txt } from '../lib/remoteConfig';
 import { ensureCities } from '../lib/cityData';
+import { interMin } from '../lib/cityPlan';
 
 const NAVY = '#102F5A';
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -256,12 +257,18 @@ const CITY_AP: Record<string, string> = { daegu: 'TAE', busan: 'PUS', gyeongju: 
 
 /** 아이폰 메시지 말풍선 같은 입국 · 출국 표시 (민 2026-12-17) */
 function Bubble({ t, out }: { t: string; out?: boolean }) {
-  const bg = out ? '#3A3A3C' : '#0A84FF';
+  const bg = out ? '#FC573F' : '#0066CC';
   return (
     // 칩보다 넓은 바깥 틀에 담아 글씨가 한 줄로 보여요 (민 2026-12-17)
     <View style={r.bubBox} pointerEvents="none">
       <View style={[r.bub, { backgroundColor: bg }]}>
         <View style={[r.bubTail, { backgroundColor: bg }]} />
+        <Ionicons
+          name="airplane"
+          size={11}
+          color="#fff"
+          style={{ transform: [{ rotate: out ? '30deg' : '-30deg' }] }}
+        />
         <Text style={r.bubT} numberOfLines={1}>
           {t}
         </Text>
@@ -331,35 +338,21 @@ function Badge({ n, on, color }: { n: number; on: boolean; color: string }) {
 
 function FCard({
   head,
-  art,
-  artAr,
-  tall,
-  fade = [0.4, 0.75],
+  on,
   children,
 }: {
   head: React.ReactNode;
-  art: number;
-  artAr: number;
+  art?: number;
+  artAr?: number;
   tall?: boolean;
   fade?: [number, number];
+  on?: boolean;
   children: React.ReactNode;
 }) {
+  // 시안대로 그림 없는 흰 카드 · 테두리 (민 2026-12-17). 쓰고 있는 카드는 코랄 테두리
   return (
-    <View style={r.fc}>
-      <View style={[r.fh, { height: tall ? 54 : 46 }]}>
-        <View style={[r.fhArt, { aspectRatio: artAr }]} pointerEvents="none">
-          <Image source={art} style={{ width: '100%', height: '100%' }} />
-        </View>
-        <LinearGradient
-          colors={['#fff', '#fff', 'rgba(255,255,255,0)']}
-          locations={[0, fade[0], fade[1]]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
-        {head}
-      </View>
+    <View style={[r.fc, on && r.fcOn]}>
+      <View style={r.fh}>{head}</View>
       {children}
     </View>
   );
@@ -437,9 +430,8 @@ function Field({
           testID={testID}
         />
       </View>
-      <Pressable style={r.in2B} onPress={() => onFind(t)} testID={testID ? `${testID}-find` : undefined}>
-        <Text style={r.in2BT}>{label}</Text>
-      </Pressable>
+      {/* 입력하는 대로 찾아서 찾기 버튼은 없어요 (시안 2026-12-17). 엔터로도 찾아요 */}
+      {label === '…' ? <Text style={r.in2Busy}>…</Text> : null}
     </View>
   );
 }
@@ -707,18 +699,12 @@ const HEAD: Record<number, [Localized, Localized]> = {
   ],
   2: [
     L('旅行の日程を選んでください', '여행 날짜를 골라 주세요'),
-    L(
-      '到着する日と帰る日をタップしてください。日帰りは同じ日を2回タップします。',
-      '도착하는 날과 떠나는 날을 눌러 주세요. 당일치기는 같은 날을 두 번 눌러요.',
-    ),
+    L('来る日、帰る日の順にタップしてください。', '오는 날, 가는 날을 차례로 눌러요.'),
   ],
   // 2단계 뒤쪽: 날짜마다 도시
   20: [
     L('日ごとに泊まる都市を選んでください', '날짜마다 머무는 도시를 골라 주세요'),
-    L(
-      '最初に選んだ都市が入国都市、最後に選んだ都市が出国都市になります。',
-      '처음 고른 도시가 입국 도시, 마지막에 고른 도시가 출국 도시가 돼요.',
-    ),
+    L('', ''),
   ],
   3: [
     L('どこに泊まりますか？', '어디서 자요?'),
@@ -874,6 +860,174 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   };
   const finish = () => onDone(tripIds.length ? tripIds : sel, setupOut());
 
+  // 날짜 글자 (시안 2026-12-17): 12월 21일 (월)
+  const W7 = tx('日月火水木金土', '일월화수목금토');
+  const wdOf = (d: number) => W7[(d + 1) % 7];
+  const dLong = (d: number) => tx(`12月${d}日 (${wdOf(d)})`, `12월 ${d}일 (${wdOf(d)})`);
+  const dShort = (d: number) => tx(`${d}日 (${wdOf(d)})`, `${d}일 (${wdOf(d)})`);
+  const nightsLb = nights ? tx(`${nights}泊${nights + 1}日`, `${nights}박 ${nights + 1}일`) : tx('日帰り', '당일치기');
+  // 꼭 지킬 일정(예약)은 시안대로 마지막 스택 화면에서 날짜마다 넣어요 (민 2026-12-17)
+  const findFixed = async (q: string) => {
+    if (!q.trim()) return;
+    setBusy('f');
+    const hits = await searchPlaces(q);
+    setBusy('');
+    setFHits(hits);
+  };
+  const days = Array.from({ length: nights + 1 }, (_, k) => k);
+  const addFixed = () => {
+    const name = (fPlace?.name ?? fName).trim();
+    if (!name) return setToast(tx('予定の名前を入れてください', '일정 이름을 넣어 주세요'));
+    const f: SetupFixed = {
+      id: fEdit ?? `fx${Date.now().toString(36)}`,
+      day: fDay,
+      at: fAt,
+      name,
+      dur: fDur,
+      addr: fPlace?.addr,
+      lat: fPlace?.lat,
+      lng: fPlace?.lng,
+    };
+    up({ fx: [...ob.fx.filter((y) => y.id !== f.id), f].sort((x, y) => x.day - y.day || x.at - y.at) });
+    closeFixed();
+  };
+  const closeFixed = () => {
+    setFOpen(false);
+    setFEdit(null);
+    setFName('');
+    setFPlace(null);
+    setFHits(null);
+  };
+  const editFixed = (x: SetupFixed) => {
+    setFEdit(x.id);
+    setFOpen(true);
+    setFName(x.name);
+    setFPlace(x.lat != null ? { name: x.name, addr: x.addr, lat: x.lat, lng: x.lng } : null);
+    setFHits(null);
+    setFDay(x.day);
+    setFAt(x.at);
+    setFDur(x.dur);
+  };
+  const durLabel = (m: number) => {
+    const h = Math.floor(m / 60);
+    const mm = m % 60;
+    if (!h) return tx(`${mm}分`, `${mm}분`);
+    return mm ? tx(`${h}時間${mm}分`, `${h}시간 ${mm}분`) : tx(`${h}時間`, `${h}시간`);
+  };
+  // 꼭 지킬 일정 입력 · 수정 칸 (새로 추가할 때는 아래에, 고칠 때는 그 일정 자리에)
+  const fForm = (
+    <View style={r.fForm} testID="fixed-form">
+      {fPlace ? (
+        <View style={r.res}>
+          <Text style={r.resT}>{`📍 ${fPlace.name}`}</Text>
+          {fPlace.addr ? <Text style={r.resS}>{fPlace.addr}</Text> : null}
+          <Pressable onPress={() => setFPlace(null)} hitSlop={8} style={r.resX}>
+            <Ionicons name="close" size={16} color="#7a8794" />
+          </Pressable>
+        </View>
+      ) : (
+        <>
+          <Field
+            icon={<Ionicons name="pencil" size={17} color="#7a8794" />}
+            ph={tx('予定・場所 (例: 安芝廊コプチャン通り)', '일정·장소 (예: 안지랑 곱창골목)')}
+            value={fName}
+            onChange={setFName}
+            onFind={findFixed}
+            label={busy === 'f' ? '…' : tx('検索', '찾기')}
+            testID="fixed-q"
+          />
+          {fHits ? (
+            <Hits
+              hits={fHits}
+              onPick={(p) => {
+                setFPlace(p);
+                setFHits(null);
+              }}
+              none={tx(
+                '見つかりませんでした・名前だけで追加できます',
+                '찾지 못했어요 · 이름만으로도 추가할 수 있어요',
+              )}
+            />
+          ) : null}
+        </>
+      )}
+      <View style={r.fRow}>
+        {days.map((k) => (
+          <Pressable
+            key={k}
+            style={[r.tChip, fDay === k && r.tChipOn]}
+            onPress={() => setFDay(k)}
+            testID={`fixed-day-${k}`}
+          >
+            <Text style={[r.tChipT, fDay === k && r.tChipTOn]}>
+              {tx(`${k + 1}日目 12/${ob.d0 + k}`, `${k + 1}일차 12.${ob.d0 + k}`)}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {/* 시각: − / + 는 5분씩, 가운데 시각을 누르면 손으로 맞추는 창 (민 2026-12-16) */}
+      <View style={[r.fRow, { alignItems: 'center' }]}>
+        <Text style={r.fLab}>{tx('時間', '시간')}</Text>
+        <Pressable style={r.step} onPress={() => setFAt((t) => Math.max(hm('05:00'), t - 5))} testID="fixed-minus">
+          <Ionicons name="remove" size={18} color={NAVY} />
+        </Pressable>
+        <Pressable onPress={() => setFPop('at')} style={r.stepTap} testID="fixed-time">
+          <Text style={r.stepT}>{fmtHM(fAt)}</Text>
+        </Pressable>
+        <Pressable style={r.step} onPress={() => setFAt((t) => Math.min(hm('23:55'), t + 5))} testID="fixed-plus">
+          <Ionicons name="add" size={18} color={NAVY} />
+        </Pressable>
+      </View>
+      {/* 머무는 시간: 지금 값(누르면 손으로) + 10분 / 30분 / 1시간 더하기 */}
+      <View style={[r.fRow, { alignItems: 'center' }]}>
+        <Text style={r.fLab}>{tx('滞在', '머무는 시간')}</Text>
+        <Pressable style={[r.tChip, r.tChipOn]} onPress={() => setFPop('dur')} testID="fixed-dur">
+          <Text style={[r.tChipT, r.tChipTOn]}>{durLabel(fDur)}</Text>
+        </Pressable>
+        {[10, 30, 60].map((m) => (
+          <Pressable
+            key={m}
+            style={r.tChip}
+            onPress={() => setFDur((d) => Math.min(12 * 60, d + m))}
+            testID={`fixed-dur-plus-${m}`}
+          >
+            <Text style={r.tChipT}>{m < 60 ? tx(`+${m}分`, `+${m}분`) : tx('+1時間', '+1시간')}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {fPop ? (
+        <TimePop
+          title={fPop === 'at' ? tx('時間', '시간') : tx('滞在', '머무는 시간')}
+          value={fPop === 'at' ? fAt : fDur}
+          min={fPop === 'at' ? hm('05:00') : 5}
+          max={fPop === 'at' ? hm('23:55') : 12 * 60}
+          dur={fPop === 'dur'}
+          onDone={(v) => (fPop === 'at' ? setFAt(v) : setFDur(v))}
+          onClose={() => setFPop('')}
+        />
+      ) : null}
+      <View style={r.fRow}>
+        {fEdit ? (
+          <Pressable
+            style={[r.fBtn, r.fBtnDel]}
+            onPress={() => {
+              up({ fx: ob.fx.filter((y) => y.id !== fEdit) });
+              closeFixed();
+            }}
+            testID="fixed-del"
+          >
+            <Text style={[r.fBtnT, { color: '#cc3a1f' }]}>{tx('削除', '삭제')}</Text>
+          </Pressable>
+        ) : null}
+        <Pressable style={[r.fBtn, r.fBtnGhost]} onPress={closeFixed}>
+          <Text style={[r.fBtnT, { color: NAVY }]}>{tx('やめる', '취소')}</Text>
+        </Pressable>
+        <Pressable style={r.fBtn} onPress={addFixed} testID="fixed-add">
+          <Text style={r.fBtnT}>{fEdit ? tx('保存', '저장') : tx('追加', '추가')}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
   let body: React.ReactNode[] = [];
   let summary = '';
   let goLabel = '';
@@ -961,13 +1115,11 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     const days: React.ReactNode[] = [];
     for (let i = 0; i < 2; i++) days.push(<View key={`e${i}`} style={r.dayCell} />);
     for (let d = 1; d <= 31; d++) {
-      const col = (d + 1) % 7;
       const inR = d >= ob.d0 && d <= ob.d1;
       const st = d === ob.d0;
       const en = d === ob.d1;
       const ed = st || en;
       const past = d < 15;
-      const one = ob.d0 === ob.d1;
       days.push(
         <Pressable
           key={d}
@@ -983,68 +1135,37 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
             )
           }
         >
-          {inR && !one ? (
-            <View
-              style={[
-                r.band,
-                st && { left: '50%' },
-                en && { right: '50%' },
-                !ed && col === 0 && { borderTopLeftRadius: 20, borderBottomLeftRadius: 20 },
-                !ed && col === 6 && { borderTopRightRadius: 20, borderBottomRightRadius: 20 },
-              ]}
-            />
-          ) : null}
-          {ed ? <View style={r.dayEd} /> : null}
-          <Text style={[r.dayText, past && r.dayPast, ed && { color: '#fff' }]}>{d}</Text>
+          {inR ? <View style={[r.dayPill, ed ? r.dayPillEd : r.dayPillMid]} /> : null}
+          <Text style={[r.dayText, past && r.dayPast, inR && !ed && r.dayTextMid, ed && r.dayTextEd]}>{d}</Text>
         </Pressable>,
       );
     }
     body = [
+      <View key="sum" style={r.sumBox} testID="date-sum">
+        <Text style={r.sumBoxT}>{nights ? `${dLong(ob.d0)} → ${dLong(ob.d1)}` : dLong(ob.d0)}</Text>
+        <Text style={r.sumBoxN}>{nightsLb}</Text>
+      </View>,
       <View key="cal" style={r.cal}>
-        <View style={r.mh2}>
-          <View style={r.mBtn}>
-            <Text style={r.mBtnText}>‹</Text>
-          </View>
-          <Text style={r.mTitle}>{tx('2026年12月', '2026년 12월')}</Text>
-          <View style={r.mBtn}>
-            <Text style={r.mBtnText}>›</Text>
-          </View>
-        </View>
+        <Text style={r.mTitle}>{tx('2026年12月', '2026년 12월')}</Text>
         <View style={r.grid}>
-          {W.split('').map((w, i) => (
-            <Text key={w} style={[r.dayCell, r.wk, i === 0 && { color: '#e5533d' }, i === 6 && { color: '#2f6fd0' }]}>
+          {W.split('').map((w) => (
+            <Text key={w} style={[r.dayCell, r.wk]}>
               {w}
             </Text>
           ))}
           {days}
         </View>
       </View>,
-      <View key="n" style={r.note2}>
-        <Ionicons name="calendar-outline" size={18} color="#e5533d" />
-        <Text style={r.note2Text}>
-          {tx(
-            '日帰りは同じ日を2回タップ。帰国便に合わせて最終日は空港から逆算します。',
-            '당일치기는 같은 날을 두 번 눌러요. 마지막 날은 출국 시간에서 거꾸로 계산해요.',
-          )}
-        </Text>
-      </View>,
-      <View key="sum" style={r.sumPill}>
-        <Ionicons name="airplane" size={20} color="#FC573F" />
-        <Text style={r.sumText}>
-          <Text style={{ fontWeight: '900' }}>12.{ob.d0}</Text>
-          <Text style={r.sumSmall}> ({wd(ob.d0)})</Text>
-          {nights ? '  ~  ' : ''}
-          {nights ? <Text style={{ fontWeight: '900' }}>12.{ob.d1}</Text> : null}
-          {nights ? <Text style={r.sumSmall}> ({wd(ob.d1)})</Text> : null}
-          {'  ·'}
-        </Text>
-        <Text style={r.sumChip}>
-          {nights ? tx(`${nights}泊${nights + 1}日`, `${nights}박 ${nights + 1}일`) : tx('日帰り', '당일치기')}
+      <View key="n" style={r.tipBox}>
+        <Text style={r.tipT}>
+          {tx('同じ日を2回タップすると', '같은 날을 두 번 누르면 ')}
+          <Text style={{ fontWeight: '900' }}>{tx('日帰り', '당일치기')}</Text>
+          {tx('です。', '예요.')}
         </Text>
       </View>,
     ];
     summary = '';
-    goLabel = tx('次へ ›', '다음 ›');
+    goLabel = tx('次へ', '다음');
   } else if (step === 2) {
     // 2단계 뒤쪽 (민 2026-12-17): 화면이 위로 올라가 날짜마다 도시 고르기 + 비행기표 사진 인식
     const W = tx('日月火水木金土', '일월화수목금토');
@@ -1227,16 +1348,16 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         <View style={r.flLine} testID={`${k}-line`}>
           <Ionicons
             name="airplane"
-            size={15}
-            color="#1f4f8f"
+            size={16}
+            color="#2F6F9F"
             style={{ transform: [{ rotate: k === 'fin' ? '-30deg' : '30deg' }] }}
           />
           <Text style={r.flLineT}>
             {k === 'fin'
               ? tx(`${fmtHM(f.at)} ${a.ja}空港 到着`, `${fmtHM(f.at)} ${a.ko}공항 도착`)
               : tx(`${fmtHM(f.at)} ${a.ja}空港 出発`, `${fmtHM(f.at)} ${a.ko}공항 출발`)}
-            {f.no ? <Text style={r.flLineS}>{`  ${f.no}`}</Text> : null}
           </Text>
+          {f.no ? <Text style={r.flLineS}>{f.no}</Text> : null}
         </View>
       );
     };
@@ -1245,8 +1366,17 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       return (
         <View key={`d${k}`} style={r.dRow} testID={`day-${k}`}>
           <Text style={r.dLab}>
-            {tx(`${k + 1}日目`, `${k + 1}일차`)}
-            <Text style={r.dLabS}>{`  12.${d} (${wd(d)})`}</Text>
+            {tx(`${d}日`, `${d}일`)}
+            <Text style={r.dLabS}>
+              {`  ${wd(d)}`}
+              {!nights
+                ? tx(' · 日帰り', ' · 당일치기')
+                : k === 0
+                  ? tx(' · 到着日', ' · 도착일')
+                  : k === nights
+                    ? tx(' · 帰る日', ' · 가는 날')
+                    : ''}
+            </Text>
           </Text>
           <View style={[r.dChips, (k === 0 || k === nights) && cs.length > 0 && r.dChipsB]}>
             {sel.map((c) => {
@@ -1276,36 +1406,25 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       );
     });
     body = [
-      <Pressable key="bar" style={r.sumPill} onPress={() => slideTo(0)} testID="date-change">
-        <Ionicons name="airplane" size={18} color="#FC573F" />
-        <Text style={r.sumText}>
-          <Text style={{ fontWeight: '900' }}>12.{ob.d0}</Text>
-          <Text style={r.sumSmall}> ({wd(ob.d0)})</Text>
-          {nights ? '  ~  ' : ''}
-          {nights ? <Text style={{ fontWeight: '900' }}>12.{ob.d1}</Text> : null}
-          {nights ? <Text style={r.sumSmall}> ({wd(ob.d1)})</Text> : null}
+      <View key="bar" style={r.sumBar}>
+        <Text style={r.sumBarT}>
+          {nights ? `${dLong(ob.d0)} → ${dShort(ob.d1)}` : dLong(ob.d0)}
         </Text>
-        <Text style={r.sumChip}>
-          {nights ? tx(`${nights}泊${nights + 1}日`, `${nights}박 ${nights + 1}일`) : tx('日帰り', '당일치기')}
-        </Text>
-        <Text style={r.dChg}>{tx('変える', '바꾸기')}</Text>
-      </Pressable>,
-      <Pressable key="ocr" style={r.ocrBtn} onPress={readTicket} disabled={ocr === 'read'} testID="ticket-read">
-        <View style={r.ocrIc}>
-          <Ionicons name={ocr === 'read' ? 'hourglass-outline' : 'scan-outline'} size={20} color="#FC573F" />
-        </View>
-        <View style={{ flex: 1 }}>
+        <Text style={r.sumBarN}>{nightsLb}</Text>
+        <Pressable onPress={() => slideTo(0)} hitSlop={8} testID="date-change">
+          <Text style={r.sumBarC}>{tx('変える', '바꾸기')}</Text>
+        </Pressable>
+      </View>,
+      ocr === 'done' ? null : (
+        <Pressable key="ocr" style={r.ocrBtn} onPress={readTicket} disabled={ocr === 'read'} testID="ticket-read">
+          <Ionicons name={ocr === 'read' ? 'hourglass-outline' : 'camera-outline'} size={20} color="#C43A26" />
           <Text style={r.ocrT}>
-            {ocr === 'read' ? tx('読み取り中…', '읽는 중…') : tx('航空券の写真をアップ', '비행기표 사진 올리기')}
-          </Text>
-          <Text style={r.ocrS}>
             {ocr === 'read'
-              ? tx('はじめてのときは10秒ほどかかります', '처음엔 10초쯤 걸려요')
-              : tx('日付に合わせて到着・出発の時間が出ます', '날짜에 맞춰 도착·출발 시간이 나와요')}
+              ? tx('読み取り中… 初回は10秒ほど', '읽는 중… 처음엔 10초쯤 걸려요')
+              : tx('航空券の写真をアップ', '비행기표 사진 올리기')}
           </Text>
-        </View>
-        {ocr === 'read' ? null : <Ionicons name="chevron-forward" size={18} color="#aab4c0" />}
-      </Pressable>,
+        </Pressable>
+      ),
       tAsk ? (
         <View key="ask" style={r.tAsk} testID="ticket-ask">
           {(['fin', 'fout'] as const).map((k) => {
@@ -1346,9 +1465,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       ) : null,
       ocr === 'done' ? (
         <View key="ok" style={r.ocrOk} testID="ticket-done">
-          <Ionicons name="alert-circle-outline" size={18} color="#a8730c" />
+          <Ionicons name="checkmark-circle" size={20} color="#1E6B3A" />
           <Text style={r.ocrOkT}>
-            {tx('写真から読み取りました・合っているか確認してください', '사진에서 읽었어요 · 맞는지 확인해 주세요')}
+            {tx('航空券を読み取りました。時間が合っているか見てください', '비행기표를 읽었어요. 시간이 맞는지 봐 주세요')}
           </Text>
         </View>
       ) : null,
@@ -1363,19 +1482,21 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           <Text style={r.manLinkT}>{tx('飛行機の時間を手で入れる ›', '비행기 시간 직접 넣기 ›')}</Text>
         </Pressable>
       ),
-      <View key="n" style={r.note2}>
-        <Ionicons name="information-circle-outline" size={18} color="#7a8794" />
-        <Text style={r.note2Text}>
-          {tx(
-            '選んだ都市をもう一度押すと取り消せます。1日に2都市選ぶと、その日に移動します。',
-            '고른 도시를 다시 누르면 취소돼요. 하루에 두 도시를 고르면 그날 이동해요.',
-          )}
-        </Text>
-      </View>,
+      <Text key="n" style={r.foot2}>
+        {ocr === 'done'
+          ? tx(
+              '航空券の日付と空港から、入国・出国都市も選んでおきます。',
+              '비행기표에서 날짜와 공항을 읽어 입국·출국 도시도 알아서 골라 둬요.',
+            )
+          : tx(
+              '最初に選んだ都市が入国都市、最後に選んだ都市が出国都市です。選んだものをもう一度押すと取り消せます。',
+              '처음 고른 도시가 입국 도시, 마지막에 고른 도시가 출국 도시예요. 고른 걸 다시 누르면 취소돼요.',
+            )}
+      </Text>,
     ].filter(Boolean) as React.ReactNode[];
     summary = '';
     goOff = allDays.some((x) => !x.length);
-    goLabel = goOff ? tx('日ごとに都市を選んでください', '날짜마다 도시를 골라 주세요') : tx('次へ ›', '다음 ›');
+    goLabel = goOff ? tx('日ごとに都市を選んでください', '날짜마다 도시를 골라 주세요') : tx('次へ', '다음');
   } else if (step === 3) {
     // 3단계 숙소 (민 2026-12-17): 밤마다 검색창 · '모든 밤 같은 숙소' · '다른 밤도 이 숙소로 통일'. 꼭 지킬 일정은 아래에 그대로
     const findHotel = async (q: string, k: number) => {
@@ -1441,167 +1562,6 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         setToast(tx('読み取れませんでした・名前で検索してください', '읽지 못했어요 · 이름으로 찾아 주세요'));
       }
     };
-    const findFixed = async (q: string) => {
-      if (!q.trim()) return;
-      setBusy('f');
-      const hits = await searchPlaces(q);
-      setBusy('');
-      setFHits(hits);
-    };
-    const days = Array.from({ length: nights + 1 }, (_, k) => k);
-    const addFixed = () => {
-      const name = (fPlace?.name ?? fName).trim();
-      if (!name) return setToast(tx('予定の名前を入れてください', '일정 이름을 넣어 주세요'));
-      const f: SetupFixed = {
-        id: fEdit ?? `fx${Date.now().toString(36)}`,
-        day: fDay,
-        at: fAt,
-        name,
-        dur: fDur,
-        addr: fPlace?.addr,
-        lat: fPlace?.lat,
-        lng: fPlace?.lng,
-      };
-      up({ fx: [...ob.fx.filter((y) => y.id !== f.id), f].sort((x, y) => x.day - y.day || x.at - y.at) });
-      closeFixed();
-    };
-    const closeFixed = () => {
-      setFOpen(false);
-      setFEdit(null);
-      setFName('');
-      setFPlace(null);
-      setFHits(null);
-    };
-    const editFixed = (x: SetupFixed) => {
-      setFEdit(x.id);
-      setFOpen(true);
-      setFName(x.name);
-      setFPlace(x.lat != null ? { name: x.name, addr: x.addr, lat: x.lat, lng: x.lng } : null);
-      setFHits(null);
-      setFDay(x.day);
-      setFAt(x.at);
-      setFDur(x.dur);
-    };
-    const durLabel = (m: number) => {
-      const h = Math.floor(m / 60);
-      const mm = m % 60;
-      if (!h) return tx(`${mm}分`, `${mm}분`);
-      return mm ? tx(`${h}時間${mm}分`, `${h}시간 ${mm}분`) : tx(`${h}時間`, `${h}시간`);
-    };
-    // 꼭 지킬 일정 입력 · 수정 칸 (새로 추가할 때는 아래에, 고칠 때는 그 일정 자리에)
-    const fForm = (
-      <View style={r.fForm} testID="fixed-form">
-        {fPlace ? (
-          <View style={r.res}>
-            <Text style={r.resT}>{`📍 ${fPlace.name}`}</Text>
-            {fPlace.addr ? <Text style={r.resS}>{fPlace.addr}</Text> : null}
-            <Pressable onPress={() => setFPlace(null)} hitSlop={8} style={r.resX}>
-              <Ionicons name="close" size={16} color="#7a8794" />
-            </Pressable>
-          </View>
-        ) : (
-          <>
-            <Field
-              icon={<Ionicons name="pencil" size={17} color="#7a8794" />}
-              ph={tx('予定・場所 (例: 安芝廊コプチャン通り)', '일정·장소 (예: 안지랑 곱창골목)')}
-              value={fName}
-              onChange={setFName}
-              onFind={findFixed}
-              label={busy === 'f' ? '…' : tx('検索', '찾기')}
-              testID="fixed-q"
-            />
-            {fHits ? (
-              <Hits
-                hits={fHits}
-                onPick={(p) => {
-                  setFPlace(p);
-                  setFHits(null);
-                }}
-                none={tx(
-                  '見つかりませんでした・名前だけで追加できます',
-                  '찾지 못했어요 · 이름만으로도 추가할 수 있어요',
-                )}
-              />
-            ) : null}
-          </>
-        )}
-        <View style={r.fRow}>
-          {days.map((k) => (
-            <Pressable
-              key={k}
-              style={[r.tChip, fDay === k && r.tChipOn]}
-              onPress={() => setFDay(k)}
-              testID={`fixed-day-${k}`}
-            >
-              <Text style={[r.tChipT, fDay === k && r.tChipTOn]}>
-                {tx(`${k + 1}日目 12/${ob.d0 + k}`, `${k + 1}일차 12.${ob.d0 + k}`)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        {/* 시각: − / + 는 5분씩, 가운데 시각을 누르면 손으로 맞추는 창 (민 2026-12-16) */}
-        <View style={[r.fRow, { alignItems: 'center' }]}>
-          <Text style={r.fLab}>{tx('時間', '시간')}</Text>
-          <Pressable style={r.step} onPress={() => setFAt((t) => Math.max(hm('05:00'), t - 5))} testID="fixed-minus">
-            <Ionicons name="remove" size={18} color={NAVY} />
-          </Pressable>
-          <Pressable onPress={() => setFPop('at')} style={r.stepTap} testID="fixed-time">
-            <Text style={r.stepT}>{fmtHM(fAt)}</Text>
-          </Pressable>
-          <Pressable style={r.step} onPress={() => setFAt((t) => Math.min(hm('23:55'), t + 5))} testID="fixed-plus">
-            <Ionicons name="add" size={18} color={NAVY} />
-          </Pressable>
-        </View>
-        {/* 머무는 시간: 지금 값(누르면 손으로) + 10분 / 30분 / 1시간 더하기 */}
-        <View style={[r.fRow, { alignItems: 'center' }]}>
-          <Text style={r.fLab}>{tx('滞在', '머무는 시간')}</Text>
-          <Pressable style={[r.tChip, r.tChipOn]} onPress={() => setFPop('dur')} testID="fixed-dur">
-            <Text style={[r.tChipT, r.tChipTOn]}>{durLabel(fDur)}</Text>
-          </Pressable>
-          {[10, 30, 60].map((m) => (
-            <Pressable
-              key={m}
-              style={r.tChip}
-              onPress={() => setFDur((d) => Math.min(12 * 60, d + m))}
-              testID={`fixed-dur-plus-${m}`}
-            >
-              <Text style={r.tChipT}>{m < 60 ? tx(`+${m}分`, `+${m}분`) : tx('+1時間', '+1시간')}</Text>
-            </Pressable>
-          ))}
-        </View>
-        {fPop ? (
-          <TimePop
-            title={fPop === 'at' ? tx('時間', '시간') : tx('滞在', '머무는 시간')}
-            value={fPop === 'at' ? fAt : fDur}
-            min={fPop === 'at' ? hm('05:00') : 5}
-            max={fPop === 'at' ? hm('23:55') : 12 * 60}
-            dur={fPop === 'dur'}
-            onDone={(v) => (fPop === 'at' ? setFAt(v) : setFDur(v))}
-            onClose={() => setFPop('')}
-          />
-        ) : null}
-        <View style={r.fRow}>
-          {fEdit ? (
-            <Pressable
-              style={[r.fBtn, r.fBtnDel]}
-              onPress={() => {
-                up({ fx: ob.fx.filter((y) => y.id !== fEdit) });
-                closeFixed();
-              }}
-              testID="fixed-del"
-            >
-              <Text style={[r.fBtnT, { color: '#cc3a1f' }]}>{tx('削除', '삭제')}</Text>
-            </Pressable>
-          ) : null}
-          <Pressable style={[r.fBtn, r.fBtnGhost]} onPress={closeFixed}>
-            <Text style={[r.fBtnT, { color: NAVY }]}>{tx('やめる', '취소')}</Text>
-          </Pressable>
-          <Pressable style={r.fBtn} onPress={addFixed} testID="fixed-add">
-            <Text style={r.fBtnT}>{fEdit ? tx('保存', '저장') : tx('追加', '추가')}</Text>
-          </Pressable>
-        </View>
-      </View>
-    );
     const nightRow = (k: number) => {
       const h = ob.hotels[k];
       const d = ob.d0 + k;
@@ -1611,32 +1571,39 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           ? tx('到着日の夜', '도착일 밤')
           : tx(`${k + 1}日目の夜`, `${k + 1}일차 밤`);
       const sub = sameAll
-        ? `12.${ob.d0} ~ 12.${ob.d1 - 1}`
-        : `12.${d} · ${cityNm(allDays[k][allDays[k].length - 1])}`;
+        ? `${dLong(ob.d0)} → ${dShort(ob.d1 - 1)}`
+        : `${dLong(d)} · ${allDays[k].map(cityNm).join('·')}`;
       const uni = !!h && Array.from({ length: nights }, (_, i) => ob.hotels[i]).every((x) => x?.name === h.name);
       return (
         <FCard
           key={`h${k}`}
-          art={OB_ART.hotel}
-          artAr={412 / 88}
-          tall
+          on={!h && hAt === k}
           head={
-            <>
-              <View style={r.obIc}>
-                <Ionicons name="bed-outline" size={19} color="#FC573F" />
-              </View>
-              <Text style={r.fhT}>
-                {label}
-                <Text style={r.fhSmall}>{`  ${sub}`}</Text>
-              </Text>
-            </>
+            <Text style={r.fhT}>
+              {label}
+              <Text style={r.fhSmall}>{`  ${sub}`}</Text>
+            </Text>
           }
         >
           {h ? (
             <>
-              <View style={r.res}>
-                <Text style={r.resT}>{`🏨 ${h.name}`}</Text>
-                {h.addr ? <Text style={r.resS}>{h.addr}</Text> : null}
+              <View style={r.hRes} testID={`hotel-res-${k}`}>
+                <View style={r.hResIc}>
+                  <Ionicons name="bed-outline" size={20} color={NAVY} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={r.hResT} numberOfLines={1}>
+                    {h.name}
+                  </Text>
+                  <View style={r.hResSub}>
+                    <Ionicons name="location-outline" size={13} color="#5B6876" />
+                    <Text style={r.hResS} numberOfLines={1}>
+                      {h.addr
+                        ? tx(`${h.addr}・旅程に入れました`, `${h.addr} · 스택에 넣었어요`)
+                        : tx('旅程に入れました', '스택에 넣었어요')}
+                    </Text>
+                  </View>
+                </View>
                 <Pressable
                   onPress={() => {
                     putHotel(k, undefined);
@@ -1644,24 +1611,11 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
                     setOcr('');
                   }}
                   hitSlop={8}
-                  style={r.resX}
                   testID={`hotel-clear-${k}`}
                 >
-                  <Ionicons name="close" size={16} color="#7a8794" />
+                  <Text style={r.sumBarC}>{tx('変える', '바꾸기')}</Text>
                 </Pressable>
               </View>
-              <TimeChips
-                label={tx('チェックイン', '체크인')}
-                opts={CHECK_IN}
-                val={h.checkIn}
-                onPick={(v) => putHotel(k, { ...h, checkIn: v })}
-              />
-              <TimeChips
-                label={tx('チェックアウト', '체크아웃')}
-                opts={CHECK_OUT}
-                val={h.checkOut}
-                onPick={(v) => putHotel(k, { ...h, checkOut: v })}
-              />
               {nights >= 2 && !sameAll ? (
                 <Check
                   on={uni}
@@ -1708,11 +1662,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     body = [];
     if (!nights)
       body.push(
-        <View key="dt" style={r.note2}>
-          <Ionicons name="sunny-outline" size={18} color="#e5533d" />
-          <Text style={r.note2Text}>
-            {tx('日帰りなので宿はいりません。', '당일치기라 숙소가 필요 없어요.')}
-          </Text>
+        <View key="dt" style={r.tipBox}>
+          <Text style={r.tipT}>{tx('日帰りなので宿はいりません。', '당일치기라 숙소가 필요 없어요.')}</Text>
         </View>,
       );
     else {
@@ -1736,10 +1687,8 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       for (let k = 0; k < (sameAll ? 1 : nights); k++) body.push(nightRow(k));
       body.push(
         <Pressable key="hread" style={r.ocrBtn} onPress={readHotel} disabled={ocr === 'hread'} testID="hotel-read">
-          <View style={[r.ocrIc, { width: 34, height: 34 }]}>
-            <Ionicons name={ocr === 'hread' ? 'hourglass-outline' : 'scan-outline'} size={18} color="#FC573F" />
-          </View>
-          <Text style={[r.ocrT, { fontSize: 14, flex: 1 }]}>
+          <Ionicons name={ocr === 'hread' ? 'hourglass-outline' : 'camera-outline'} size={20} color="#C43A26" />
+          <Text style={r.ocrT}>
             {ocr === 'hread'
               ? tx('読み取り中…', '읽는 중…')
               : tx('予約確認画面のスクショで入力', '예약 확인 화면 캡처로 채우기')}
@@ -1749,7 +1698,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       if (ocr === 'hdone')
         body.push(
           <View key="hdone" style={r.ocrOk}>
-            <Ionicons name="alert-circle-outline" size={18} color="#a8730c" />
+            <Ionicons name="checkmark-circle" size={20} color="#1E6B3A" />
             <Text style={r.ocrOkT}>
               {tx(
                 'スクショから読み取りました・合っているか確認してください',
@@ -1759,69 +1708,17 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           </View>,
         );
       body.push(
-        <Text key="hint" style={r.hint}>
+        <Text key="hint" style={r.foot2}>
           {tx(
-            '検索した宿の場所が旅程に入ります・見つからなければ名前だけでも大丈夫です',
-            '검색한 숙소 위치가 스택에 들어가요 · 못 찾으면 이름만 넣어도 괜찮아요',
+            '見つからなければ名前だけでも大丈夫です。宿が決まっていなくても次へ進めます。',
+            '못 찾으면 이름만 넣어도 괜찮아요. 숙소를 몰라도 다음으로 넘어가도 돼요.',
           )}
         </Text>,
       );
     }
-    body.push(
-      <FCard
-        key="fx"
-        art={OB_ART.ticket}
-        artAr={232 / 96}
-        tall
-        fade={[0.55, 0.85]}
-        head={
-          <>
-            <View style={r.obIc}>
-              <Ionicons name="calendar-outline" size={19} color="#FC573F" />
-            </View>
-            <Text style={r.fhT}>
-              {tx('外せない予定', '꼭 지킬 일정')}
-              <Text style={r.fhSmall}>{`  ${tx('公演・レストラン予約・ツアー', '공연 · 식당 예약 · 투어')}`}</Text>
-            </Text>
-          </>
-        }
-      >
-        {/* 추가한 일정을 누르면 그 자리에서 펼쳐져 바로 고쳐요 (민 2026-12-16) */}
-        {ob.fx.map((x) =>
-          x.id === fEdit ? (
-            <View key={x.id}>{fForm}</View>
-          ) : (
-            <Pressable key={x.id} style={[r.res, r.resFx]} onPress={() => editFixed(x)} testID="fixed-item">
-              <Text
-                style={r.resT}
-              >{`🔒 ${tx(`${x.day + 1}日目`, `${x.day + 1}일차`)} ${fmtHM(x.at)} · ${x.name}`}</Text>
-              <Text style={[r.resS, { color: '#5d4a94' }]}>
-                {tx(
-                  `${durLabel(x.dur)}・前後の予定はこの時間に合わせます`,
-                  `${durLabel(x.dur)} · 앞뒤 일정은 이 시간에 맞춰요`,
-                )}
-              </Text>
-              <Pressable onPress={() => up({ fx: ob.fx.filter((y) => y.id !== x.id) })} hitSlop={8} style={r.resX}>
-                <Ionicons name="close" size={16} color="#7a8794" />
-              </Pressable>
-            </Pressable>
-          ),
-        )}
-        {fEdit ? null : fOpen ? (
-          fForm
-        ) : (
-          <Pressable style={r.add2} onPress={() => setFOpen(true)} testID="fixed-open">
-            <Text style={r.add2Text}>{tx('＋ 外せない予定を追加', '＋ 꼭 지킬 일정 추가')}</Text>
-          </Pressable>
-        )}
-      </FCard>,
-    );
     summary = '';
     const hn = Array.from({ length: nights }, (_, i) => (sameAll ? ob.hotels[0] : ob.hotels[i])).filter(Boolean).length;
-    goLabel =
-      hn || ob.fx.length
-        ? tx('入力を終えて次へ ›', '입력 완료하고 다음 ›')
-        : tx('いったんスキップして次へ ›', '일단 건너뛰고 다음 ›');
+    goLabel = hn ? tx('次へ', '다음') : tx('いったんスキップして次へ', '일단 건너뛰고 다음');
   } else if (step === 4) {
     // 5단계 여행 취향 (민 2026-12-15): 답은 바로 저장돼서 AI 추천 순서에 쓰여요
     body = tasteCards(
@@ -1836,121 +1733,300 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     summary = '';
     goLabel = taste.likes.length ? tx('次へ ›', '다음 ›') : tx('いったんスキップして次へ ›', '일단 건너뛰고 다음 ›');
   } else {
+    // 여행 스택 (시안 2026-12-17): 남색 요약 카드 · 날짜마다 '+ 예약 넣기' · 빈 시간은 코랄 점선
     const n = nights + 1;
     const likesJa = taste.likes.map((k) => LIKE_SHORT[k][0]).join('・') || 'おまかせ';
     const likesKo = taste.likes.map((k) => LIKE_SHORT[k][1]).join('·') || '무난하게';
     const moveJa = MOVE_SHORT[taste.move ?? 'transit'][0];
     const moveKo = MOVE_SHORT[taste.move ?? 'transit'][1];
-    body = Array.from({ length: n }, (_, k) => {
+    type SRow = {
+      t: number;
+      title: string;
+      sub?: string;
+      ic: keyof typeof Ionicons.glyphMap;
+      kind: 'n' | 'mv' | 'free' | 'fx';
+      dur: number;
+      noTime?: boolean;
+      to?: string;
+      fx?: SetupFixed;
+    };
+    const cities = [...new Set(allDays.flat())];
+    body = [
+      <View key="sum" style={r.stSum} testID="stack-sum">
+        <Text style={r.stSumS}>
+          {`${cities.map(cityNm).join('·')} ${nightsLb} · 12/${ob.d0}${nights ? ` ~ 12/${ob.d1}` : ''}`}
+        </Text>
+        <View style={r.stRoute}>
+          <Ionicons name="airplane" size={15} color="#fff" style={{ transform: [{ rotate: '-30deg' }] }} />
+          <Text style={r.stRouteT}>{tx(`${cityNm(entryC)} 入国`, `${cityNm(entryC)} 입국`)}</Text>
+          {cities
+            .filter((c) => c !== entryC && c !== exitC)
+            .map((c) => (
+              <Text key={c} style={r.stRouteT}>{`→ ${cityNm(c)}`}</Text>
+            ))}
+          <Text style={r.stRouteT}>→</Text>
+          <Ionicons name="airplane" size={15} color="#fff" style={{ transform: [{ rotate: '30deg' }] }} />
+          <Text style={r.stRouteT}>{tx(`${cityNm(exitC)} 出国`, `${cityNm(exitC)} 출국`)}</Text>
+        </View>
+      </View>,
+    ];
+    for (let k = 0; k < n; k++) {
       const first = k === 0;
       const last = k === n - 1;
+      const d = ob.d0 + k;
       const cs0 = allDays[k] ?? [];
       // 전날 밤 머문 도시에서 아침을 시작해요 (다르면 아침 이동을 넣어요)
       const from = k > 0 ? allDays[k - 1][allDays[k - 1].length - 1] : undefined;
       const cs = from && cs0.length && cs0[0] !== from ? [from, ...cs0] : cs0;
-      const rows: [string, string, string][] = [];
-      if (first)
-        rows.push(
-          ob.fin
-            ? [
-                fmtHM(ob.fin.at),
-                tx(
-                  `${airportName(ob.fin.airport).ja}空港 到着${ob.fin.no ? ` (${ob.fin.no})` : ''}`,
-                  `${airportName(ob.fin.airport).ko}공항 도착${ob.fin.no ? ` (${ob.fin.no})` : ''}`,
-                ),
-                '#102F5A',
-              ]
-            : ['11:05', tx(`${cityNm(cs[0] ?? '')}に到着・時間未定`, `${cityNm(cs[0] ?? '')} 도착 · 시간 미정`), '#102F5A'],
-        );
       const prev = k > 0 ? hotelAt(k - 1) : undefined;
       const tonight = hotelAt(k);
-      if (k > 0 && prev)
-        rows.push([
-          '09:40',
-          tx(`${prev.name} チェックアウト (${fmtHM(prev.checkOut)}まで)`, `${prev.name} 체크아웃 (${fmtHM(prev.checkOut)}까지)`),
-          '#2f6f9f',
-        ]);
-      if (first && tonight)
-        rows.push(['13:10', tx(`${tonight.name}に荷物を預ける`, `${tonight.name}에 짐 맡기기`), '#2f6f9f']);
-      cs.slice(1).forEach((c, i) =>
-        rows.push([
-          ['10:30', '14:00', '17:00'][Math.min(i + (cs.length > 2 ? 0 : 1), 2)],
-          tx(`${cityNm(cs[i])} → ${cityNm(c)} 移動 (${moveJa})`, `${cityNm(cs[i])} → ${cityNm(c)} 이동 (${moveKo})`),
-          '#5a6b7d',
-        ]),
-      );
-      ob.fx.filter((f) => f.day === k).forEach((f) => rows.push([fmtHM(f.at), `🔒 ${f.name}`, '#7a5cc2']));
-      if (!last && tonight) rows.push(['22:00', tx(`${tonight.name}へ`, `${tonight.name}로`), '#2f6f9f']);
-      if (last)
-        rows.push(
-          ob.fout
-            ? [
-                fmtHM(ob.fout.at - DEPART_BEFORE),
-                tx(
-                  `${airportName(ob.fout.airport).ja}空港・${fmtHM(ob.fout.at)}発${ob.fout.no ? ` (${ob.fout.no})` : ''}`,
-                  `${airportName(ob.fout.airport).ko}공항 · ${fmtHM(ob.fout.at)} 출발${ob.fout.no ? ` (${ob.fout.no})` : ''}`,
-                ),
-                '#102F5A',
-              ]
-            : ['16:30', tx(`${cityNm(cs[cs.length - 1] ?? '')}から出国・時間未定`, `${cityNm(cs[cs.length - 1] ?? '')}에서 출국 · 시간 미정`), '#102F5A'],
+      const rows: SRow[] = [];
+      let t0 = hm('10:00');
+      if (first) {
+        const at = ob.fin ? ob.fin.at : hm('11:05');
+        rows.push({
+          t: at,
+          title: ob.fin
+            ? tx(`${airportName(ob.fin.airport).ja}空港 到着`, `${airportName(ob.fin.airport).ko}공항 도착`)
+            : tx(`${cityNm(cs[0])}に到着・時間未定`, `${cityNm(cs[0])} 도착 · 시간 미정`),
+          sub: ob.fin?.no || undefined,
+          ic: 'airplane-outline',
+          kind: 'n',
+          dur: ARRIVAL_BUFFER,
+        });
+        t0 = at + ARRIVAL_BUFFER;
+        if (tonight && (cs.length < 2 || cs[0] === cs[cs.length - 1])) {
+          rows.push({
+            t: t0 + 30,
+            title: tx('宿に荷物を預ける', '숙소에 짐 맡기기'),
+            sub: tx(`${tonight.name}・チェックイン前なので荷物だけ`, `${tonight.name} · 체크인 전이라 짐만`),
+            ic: 'briefcase-outline',
+            kind: 'n',
+            dur: 20,
+          });
+          t0 += 50;
+        }
+      } else if (prev) {
+        const same = tonight && tonight.name === prev.name;
+        rows.push({
+          t: t0,
+          title: same ? tx('宿から出発', '숙소에서 출발') : tx('チェックアウト・荷物をまとめる', '체크아웃 · 짐 챙기기'),
+          sub: same ? prev.name : tx(`${prev.name}・${fmtHM(prev.checkOut)}まで`, `${prev.name} · ${fmtHM(prev.checkOut)}까지`),
+          ic: 'log-out-outline',
+          kind: 'n',
+          dur: 20,
+        });
+        t0 += 30;
+      }
+      let mt = t0;
+      cs.slice(1).forEach((c, i) => {
+        const m = interMin(cs[i], c);
+        const carry = !first && !!prev && tonight?.name !== prev.name && i === 0;
+        rows.push({
+          t: mt,
+          title: tx(`${cityNm(cs[i])} → ${cityNm(c)} 移動`, `${cityNm(cs[i])} → ${cityNm(c)} 이동`),
+          sub: tx(
+            `約${Math.max(1, Math.round(m / 60))}時間・${moveJa}${carry ? '・荷物を持って' : ''}`,
+            `약 ${Math.max(1, Math.round(m / 60))}시간 · ${moveKo}${carry ? ' · 짐 들고 가요' : ''}`,
+          ),
+          ic: 'train-outline',
+          kind: 'mv',
+          dur: m,
+          to: c,
+        });
+        mt += m + (cs.length > 2 ? 180 : 240);
+      });
+      if (tonight && (first || tonight.name !== prev?.name)) {
+        const ci = Math.max(hm('15:00'), tonight.checkIn);
+        rows.push({
+          t: ci,
+          title: cs.length > 1 ? tx(`${cityNm(cs[cs.length - 1])}の宿にチェックイン`, `${cityNm(cs[cs.length - 1])} 숙소 체크인`) : tx('宿にチェックイン', '숙소 체크인'),
+          sub: tonight.name,
+          ic: 'bed-outline',
+          kind: 'n',
+          dur: 20,
+        });
+      }
+      ob.fx
+        .filter((f) => f.day === k)
+        .forEach((f) =>
+          rows.push({ t: f.at, title: f.name, sub: tx('外せない予定', '꼭 지킬 일정'), ic: 'lock-closed-outline', kind: 'fx', dur: f.dur, fx: f }),
         );
-      rows.sort((a, b) => a[0].localeCompare(b[0]));
-      return (
-        <View key={k} style={r.blk}>
-          <Text style={r.lb}>
-            {tx(
-              `${k + 1}日目・12/${ob.d0 + k}・${cs.map((c) => cityNm(c)).join(' → ')}`,
-              `${k + 1}일차 · 12.${ob.d0 + k} · ${cs.map((c) => cityNm(c)).join(' → ')}`,
-            )}
-          </Text>
-          {rows.map(([tm, label, c], i) => (
-            <View key={i} style={r.row}>
-              <Text style={r.rowT}>{tm}</Text>
-              <View style={[r.rowDot, { backgroundColor: c }]} />
-              <Text style={r.rowL}>{label}</Text>
-            </View>
-          ))}
-          <Text style={r.gap}>{tx('✨ 空き時間 約6時間・この予定は私たちにおまかせ', '✨ 빈 시간 약 6시간 · 이 일정 저희에게 맡겨 두세요')}</Text>
-        </View>
+      const endAt = last && ob.fout ? ob.fout.at - DEPART_BEFORE : last ? hm('16:30') : hm('21:30');
+      if (last)
+        rows.push({
+          t: endAt,
+          title: ob.fout
+            ? tx(
+                `${airportName(ob.fout.airport).ja}空港へ・${fmtHM(ob.fout.at)}発`,
+                `${airportName(ob.fout.airport).ko}공항으로 · ${fmtHM(ob.fout.at)} 출발`,
+              )
+            : tx(`${cityNm(cs[cs.length - 1])}から出国・時間未定`, `${cityNm(cs[cs.length - 1])}에서 출국 · 시간 미정`),
+          sub: ob.fout?.no || undefined,
+          ic: 'airplane-outline',
+          kind: 'n',
+          dur: 0,
+        });
+      rows.sort((x, y) => x.t - y.t);
+      // 사이사이 빈 시간 (1시간 넘으면 코랄 점선 칸)
+      const out: SRow[] = [];
+      let cur = rows.length ? rows[0].t : hm('10:00');
+      let city = cs[0];
+      const multi = cs.length > 1;
+      const free = (st: number, en: number) => {
+        const g = en - st;
+        if (g < 60) return;
+        const h = Math.max(1, Math.round(g / 60));
+        const pre = multi && city !== cs[0] ? tx(`${cityNm(city)}で`, `${cityNm(city)}에서 `) : '';
+        out.push({
+          t: st,
+          noTime: true,
+          title: tx(`${pre}空き時間 約${h}時間`, `${pre}빈 시간 약 ${h}시간`),
+          sub:
+            st >= hm('17:00')
+              ? tx('夕食・夜景', '저녁·야경')
+              : pre
+                ? tx(`${cityNm(city)}の場所で埋めます`, `${cityNm(city)} 장소로 채워요`)
+                : tx('この予定は私たちにおまかせ', '이 일정 저희에게 맡겨 두세요'),
+          ic: 'sparkles-outline',
+          kind: 'free',
+          dur: g,
+        });
+      };
+      rows.forEach((x) => {
+        free(cur, x.t);
+        out.push(x);
+        cur = Math.max(cur, x.t + x.dur);
+        if (x.to) city = x.to;
+      });
+      if (!last) free(cur, endAt);
+      body.push(
+        <View key={`d${k}`} style={r.stDay} testID={`stack-day-${k}`}>
+          <View style={r.stHead}>
+            <Text style={r.stH}>{tx(`${k + 1}日目`, `${k + 1}일차`)}</Text>
+            <Text style={r.stHS} numberOfLines={1}>
+              {tx(`12/${d} ${wdOf(d)}・${cs.map(cityNm).join(' → ')}`, `12/${d} ${wdOf(d)} · ${cs.map(cityNm).join(' → ')}`)}
+            </Text>
+            <View style={{ flex: 1 }} />
+            <Pressable
+              style={r.stAdd}
+              onPress={() => {
+                setFEdit(null);
+                setFName('');
+                setFPlace(null);
+                setFHits(null);
+                setFDay(k);
+                setFOpen(true);
+              }}
+              testID={`stack-add-${k}`}
+            >
+              <Text style={r.stAddT}>{tx('+ 予約を入れる', '+ 예약 넣기')}</Text>
+            </Pressable>
+          </View>
+          {out.map((x, i) =>
+            x.fx && x.fx.id === fEdit ? (
+              <View key={x.fx.id} style={r.stForm}>
+                {fForm}
+              </View>
+            ) : (
+              <Pressable
+                key={i}
+                disabled={!x.fx}
+                onPress={() => x.fx && editFixed(x.fx)}
+                style={[r.stRow, x.kind === 'mv' && r.stRowMv, x.kind === 'free' && r.stRowFree]}
+                testID={x.fx ? 'fixed-item' : undefined}
+              >
+                {x.noTime ? null : <Text style={r.stT}>{fmtHM(x.t)}</Text>}
+                <Ionicons
+                  name={x.ic}
+                  size={20}
+                  color={x.kind === 'free' ? '#C43A26' : x.kind === 'mv' ? '#2F6F9F' : x.kind === 'fx' ? '#7a5cc2' : NAVY}
+                />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[r.stRT, x.kind === 'free' && { color: '#C43A26' }]} numberOfLines={2}>
+                    {x.title}
+                  </Text>
+                  {x.sub ? (
+                    <Text style={r.stRS} numberOfLines={1}>
+                      {x.sub}
+                    </Text>
+                  ) : null}
+                </View>
+              </Pressable>
+            ),
+          )}
+          {fOpen && !fEdit && fDay === k ? <View style={r.stForm}>{fForm}</View> : null}
+        </View>,
       );
-    });
+    }
     body.push(
-      <Text key="n" style={r.note}>
+      <Text key="n" style={r.foot2}>
         {tx(
           `${route}・外せない予定だけ先に置きました。空き時間は選んだ好み(${likesJa} · ${PACE_SHORT[taste.pace][0]}${taste.who ? ` · ${WHO_SHORT[taste.who][0]}` : ''})で埋めます。移動は${moveJa}を優先します。`,
           `${route} · 꼭 지킬 일정만 먼저 놓았어요. 빈 시간은 고른 취향(${likesKo} · ${PACE_SHORT[taste.pace][1]}${taste.who ? ` · ${WHO_SHORT[taste.who][1]}` : ''})대로 채워요. 이동은 ${moveKo} 먼저 찾아요.`,
         )}
       </Text>,
     );
-    summary = tx(`空き時間 約${n * 6}時間`, `빈 시간 약 ${n * 6}시간`);
+    summary = '';
     goLabel = tx('✨ この一日、おまかせください', '✨ 이 하루, 저희에게 맡기기');
   }
 
   const hk = step === 2 && dp === 1 ? 20 : step;
   return (
     <View style={[StyleSheet.absoluteFill, r.wrap]} testID="region">
-      <View style={[r.head, { paddingTop: insets.top > 0 ? insets.top + 44 : 52 }]}>
-        {step > 1 ? (
-          <Pressable
-            style={[r.back, { top: insets.top > 0 ? insets.top + 4 : 10 }]}
-            onPress={() => (step === 2 && dp === 1 ? slideTo(0) : setStep((x) => x - 1))}
-            hitSlop={8}
-          >
-            <Ionicons name="chevron-back" size={26} color={NAVY} />
-          </Pressable>
-        ) : null}
-        <Text style={r.kicker}>{step < 5 ? `STEP ${step} / 4` : tx('確認', '확인')}</Text>
-        <Animated.View style={pgMove(36)}>
-          <Text style={r.title}>
-            {pick(step === 1 && rcHead?.title ? locT(rcHead.title, HEAD[1][0]) : HEAD[hk][0])}
-          </Text>
-          <Text style={r.sub}>{pick(step === 1 && rcHead?.sub ? locT(rcHead.sub, HEAD[1][1]) : HEAD[hk][1])}</Text>
-        </Animated.View>
-        <View style={r.bar}>
-          <Animated.View
-            style={[r.barFill, { width: bar.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }]}
-          />
-        </View>
+      <View style={[r.head, { paddingTop: insets.top > 0 ? insets.top : 8 }]}>
+        {step < 5 ? (
+          <>
+            <View style={r.segRow}>
+              {step > 1 ? (
+                <Pressable
+                  style={r.back}
+                  onPress={() => (step === 2 && dp === 1 ? slideTo(0) : setStep((x) => x - 1))}
+                  hitSlop={8}
+                  testID="region-back"
+                >
+                  <Ionicons name="chevron-back" size={28} color={NAVY} />
+                </Pressable>
+              ) : (
+                <View style={{ width: 0 }} />
+              )}
+              <View style={r.segs}>
+                {[1, 2, 3, 4].map((i) => (
+                  <View key={i} style={[r.seg, i <= step && r.segOn]} />
+                ))}
+              </View>
+              {step === 3 || step === 4 ? (
+                <Pressable style={r.skip} onPress={() => setStep(step + 1)} testID="region-skip">
+                  <Text style={r.skipT}>{tx('スキップ', '건너뛰기')}</Text>
+                </Pressable>
+              ) : (
+                <View style={{ width: step > 1 ? 44 : 0 }} />
+              )}
+            </View>
+            <Text style={r.kicker}>{`${step} / 4`}</Text>
+            <Animated.View style={pgMove(36)}>
+              <Text style={r.title}>
+                {pick(step === 1 && rcHead?.title ? locT(rcHead.title, HEAD[1][0]) : HEAD[hk][0])}
+              </Text>
+              {(() => {
+                const sb = pick(step === 1 && rcHead?.sub ? locT(rcHead.sub, HEAD[1][1]) : HEAD[hk][1]);
+                return sb ? <Text style={r.sub}>{sb}</Text> : null;
+              })()}
+            </Animated.View>
+          </>
+        ) : (
+          <View style={r.stTop}>
+            <Pressable
+              style={r.back}
+              onPress={() => (step === 2 && dp === 1 ? slideTo(0) : setStep((x) => x - 1))}
+              hitSlop={8}
+              testID="region-back"
+            >
+              <Ionicons name="chevron-back" size={28} color={NAVY} />
+            </Pressable>
+            <Text style={r.stTitle}>{pick(HEAD[5][0])}</Text>
+          </View>
+        )}
       </View>
       <Animated.View style={[{ flex: 1 }, pgMove(Math.round(winH * 0.55))]}>
         <ScrollView ref={scroll} contentContainerStyle={r.list} keyboardShouldPersistTaps="handled">
@@ -2004,12 +2080,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           }
           style={({ pressed }) => [
             r.go,
-            goOff
-              ? r.goOff
-              : {
-                  boxShadow: pressed ? '0 1px 0 #c43a26' : '0 4px 0 #c43a26',
-                  transform: [{ translateY: pressed ? 3 : 0 }],
-                },
+            goOff ? r.goOff : { opacity: pressed ? 0.85 : 1 },
           ]}
           testID="region-go"
         >
@@ -2126,11 +2197,11 @@ const r = StyleSheet.create({
   },
   tpSkT: { fontSize: 13.5, fontWeight: '800', color: '#5b6876' },
   wrap: { backgroundColor: '#fff7f2', zIndex: 89 },
-  head: { paddingHorizontal: 22, paddingBottom: 10 },
-  kicker: { fontSize: 11, fontWeight: '900', letterSpacing: 0.9, color: '#FC573F' },
-  title: { marginTop: 6, marginBottom: 6, fontSize: 25, fontWeight: '900', color: NAVY },
-  sub: { fontSize: 13, color: '#5b6876' },
-  list: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 12 },
+  head: { paddingHorizontal: 20, paddingBottom: 8 },
+  kicker: { marginTop: 14, fontSize: 14, fontWeight: '700', color: '#C43A26' },
+  title: { marginTop: 4, fontSize: 30, lineHeight: 38, fontWeight: '900', color: NAVY },
+  sub: { marginTop: 6, fontSize: 16, lineHeight: 23, color: '#5B6876' },
+  list: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12, gap: 14 },
   card: {
     overflow: 'hidden',
     borderRadius: 18,
@@ -2195,34 +2266,19 @@ const r = StyleSheet.create({
   soonRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, paddingHorizontal: 4 },
   rule: { flex: 1, height: 1, backgroundColor: '#e3e6ea' },
   soon: { textAlign: 'center', fontSize: 12, color: '#8a939c' },
-  foot: { paddingHorizontal: 16, paddingTop: 10, gap: 8 },
+  foot: { paddingHorizontal: 20, paddingTop: 10, gap: 8 },
   sel: { textAlign: 'center', fontSize: 13, fontWeight: '800', color: NAVY },
-  go: { minHeight: 50, borderRadius: 14, backgroundColor: '#FC573F', alignItems: 'center', justifyContent: 'center' },
-  goOff: { backgroundColor: '#d5dae0' },
-  goText: { color: '#fff', fontSize: 15, fontWeight: '900' },
-  back: {
-    position: 'absolute',
-    left: 8,
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-  },
+  go: { height: 60, borderRadius: 16, backgroundColor: '#FC573F', alignItems: 'center', justifyContent: 'center' },
+  goOff: { backgroundColor: '#DFE3E8' },
+  goText: { color: '#fff', fontSize: 19, fontWeight: '800' },
+  back: { width: 44, height: 44, alignItems: 'flex-start', justifyContent: 'center' },
   bar: { height: 4, borderRadius: 4, backgroundColor: '#f1dcd3', marginTop: 12, overflow: 'hidden' },
   barFill: { height: '100%', backgroundColor: '#FC573F', borderRadius: 4 },
   blk: { backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 9 },
   mh: { fontWeight: '900', color: NAVY, textAlign: 'center', marginBottom: 2, fontSize: 15 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
-  dayCell: { width: `${100 / 7}%`, height: 40, alignItems: 'center', justifyContent: 'center' },
-  cal: {
-    backgroundColor: '#fff',
-    borderRadius: 22,
-    paddingTop: 16,
-    paddingHorizontal: 12,
-    paddingBottom: 14,
-    boxShadow: '0 2px 12px rgba(16,47,90,0.07)',
-  },
+  dayCell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
+  cal: { backgroundColor: '#fff', borderRadius: 18, paddingTop: 14, paddingHorizontal: 12, paddingBottom: 10, gap: 10 },
   mh2: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2239,7 +2295,7 @@ const r = StyleSheet.create({
     justifyContent: 'center',
   },
   mBtnText: { color: '#7a8794', fontSize: 16, fontWeight: '900' },
-  mTitle: { fontSize: 18, fontWeight: '900', color: NAVY },
+  mTitle: { fontSize: 18, fontWeight: '700', color: NAVY, textAlign: 'center' },
   band: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: '#fde8e1' },
   dayPast: { color: '#c3c8cf', fontWeight: '700' },
   note2: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 6, marginTop: 4 },
@@ -2268,19 +2324,12 @@ const r = StyleSheet.create({
     paddingHorizontal: 11,
     overflow: 'hidden',
   },
-  fc: {
-    backgroundColor: '#fff',
-    borderRadius: 22,
-    boxShadow: '0 2px 12px rgba(16,47,90,0.07)',
-    paddingBottom: 14,
-    overflow: 'hidden',
-    gap: 10,
-  },
-  fh: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, overflow: 'hidden' },
+  fc: { backgroundColor: '#fff', borderRadius: 18, borderWidth: 2, borderColor: '#DFE3E8', paddingTop: 14, paddingBottom: 16, paddingHorizontal: 4, gap: 10 },
+  fh: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
   fhArt: { position: 'absolute', right: 0, top: 0, bottom: 0 },
-  fhT: { fontSize: 16, fontWeight: '900', color: NAVY },
+  fhT: { fontSize: 18, fontWeight: '900', color: NAVY },
   fhS: { fontWeight: '800' },
-  fhSmall: { fontSize: 11.5, fontWeight: '700', color: '#5b6876' },
+  fhSmall: { fontSize: 14, color: '#5B6876' },
   obIc: {
     width: 36,
     height: 36,
@@ -2358,11 +2407,11 @@ const r = StyleSheet.create({
     zIndex: 5,
   },
   toastText: { color: '#fff', fontSize: 13, fontWeight: '800', textAlign: 'center' },
-  wk: { height: 24, textAlign: 'center', fontSize: 12.5, color: '#5b6876', fontWeight: '800', paddingTop: 4 },
+  wk: { height: 22, textAlign: 'center', fontSize: 13, color: '#5B6876' },
   dayIn: { backgroundColor: '#ffe3d9' },
   dayDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   dayEd: { position: 'absolute', top: 0, bottom: 0, left: 3, right: 3, borderRadius: 20, backgroundColor: '#FC573F' },
-  dayText: { fontSize: 15, fontWeight: '900', color: NAVY },
+  dayText: { fontSize: 16, color: NAVY },
   note: { fontSize: 12, lineHeight: 19, color: '#5b6876', marginHorizontal: 4 },
   lb: { fontWeight: '900', color: NAVY, fontSize: 14.5 },
   lbSub: { fontSize: 11, color: '#8a939c', fontWeight: '700' },
@@ -2416,7 +2465,7 @@ const r = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: '#e6e9ee',
   },
-  hitN: { fontSize: 14, fontWeight: '800', color: NAVY },
+  hitN: { fontSize: 15, fontWeight: '700', color: NAVY },
   hitA: { fontSize: 11.5, color: '#7a8794', marginTop: 1 },
   hitNone: { fontSize: 12.5, color: '#7a8794', padding: 12 },
   resX: { position: 'absolute', right: 8, top: 8, padding: 4 },
@@ -2435,16 +2484,7 @@ const r = StyleSheet.create({
   tChipOn: { borderColor: NAVY, backgroundColor: NAVY },
   tChipSoft: { borderColor: '#aab4c0' },
   // 사진·e티켓으로 채우기: 아래 도착·출국 카드와 같은 폭·모서리·그림자 (민 2026-12-16)
-  ocrBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 22,
-    backgroundColor: '#fff',
-    boxShadow: '0 2px 12px rgba(16,47,90,0.07)',
-  },
+  ocrBtn: { height: 60, borderRadius: 16, backgroundColor: '#FDEEE9', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   ocrIc: {
     width: 36,
     height: 36,
@@ -2453,18 +2493,10 @@ const r = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ocrT: { fontSize: 16, fontWeight: '900', color: NAVY },
+  ocrT: { fontSize: 16, fontWeight: '700', color: '#C43A26' },
   ocrS: { fontSize: 11.5, color: '#7a8794', marginTop: 2 },
-  ocrOk: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 14,
-    backgroundColor: '#fff4d6',
-  },
-  ocrOkT: { fontSize: 12.5, fontWeight: '800', color: '#7a5408', flex: 1 },
+  ocrOk: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#E8F5EC', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
+  ocrOkT: { flex: 1, fontSize: 15, fontWeight: '700', color: '#1E6B3A' },
   tAsk: {
     gap: 10,
     padding: 14,
@@ -2585,64 +2617,73 @@ const r = StyleSheet.create({
   bubTail: { position: 'absolute', bottom: -3, left: 10, width: 10, height: 10, borderRadius: 2, transform: [{ rotate: '45deg' }] },
   bubT: { color: '#fff', fontSize: 11.5, fontWeight: '800', ...({ whiteSpace: 'nowrap' } as object) },
   chk: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 6 },
-  chkBox: {
-    width: 22,
-    height: 22,
-    borderRadius: 7,
-    borderWidth: 1.5,
-    borderColor: '#c3cad3',
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  chkBox: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: '#AAB4C0', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   chkBoxOn: { borderColor: '#FC573F', backgroundColor: '#FC573F' },
-  chkT: { flex: 1, fontSize: 14, fontWeight: '700', color: NAVY },
-  chkCard: {
-    backgroundColor: '#fff',
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    boxShadow: '0 2px 12px rgba(16,47,90,0.07)',
-  },
-  dRow: {
-    backgroundColor: '#fff',
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 10,
-    boxShadow: '0 2px 12px rgba(16,47,90,0.07)',
-  },
-  dLab: { fontSize: 15, fontWeight: '900', color: NAVY },
-  dLabS: { fontSize: 12.5, fontWeight: '700', color: '#7a8794' },
-  dChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chkT: { flex: 1, fontSize: 16, color: NAVY },
+  chkCard: { backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 4 },
+  dRow: { backgroundColor: '#fff', borderRadius: 18, borderWidth: 2, borderColor: '#DFE3E8', paddingTop: 14, paddingHorizontal: 16, paddingBottom: 16, gap: 14 },
+  dLab: { fontSize: 18, fontWeight: '900', color: NAVY },
+  dLabS: { fontSize: 14, color: '#5B6876' },
+  dChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   dChipsB: { paddingTop: 30 },
-  cChip: {
-    height: 38,
-    paddingHorizontal: 15,
-    borderRadius: 19,
-    borderWidth: 1.5,
-    borderColor: '#dfe3e8',
-    backgroundColor: '#fff',
-    justifyContent: 'center',
-  },
-  cChipOn: { borderColor: '#FC573F', backgroundColor: '#FC573F' },
-  cChipT: { fontSize: 14, fontWeight: '800', color: NAVY },
+  cChip: { height: 46, paddingHorizontal: 20, borderRadius: 23, borderWidth: 2, borderColor: '#DFE3E8', backgroundColor: '#fff', justifyContent: 'center' },
+  cChipOn: { borderColor: NAVY, backgroundColor: NAVY },
+  cChipT: { fontSize: 16, fontWeight: '700', color: NAVY },
   cChipTOn: { color: '#fff' },
   apFixed: { fontSize: 14, fontWeight: '800', color: '#1f4f8f' },
   apChg: { fontSize: 12.5, fontWeight: '700', color: '#7a8794', textDecorationLine: 'underline', marginLeft: 6 },
-  flLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    backgroundColor: '#eaf2f9',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    alignSelf: 'flex-start',
-  },
-  flLineT: { fontSize: 13, fontWeight: '800', color: '#1f4f8f' },
-  flLineS: { fontSize: 12, fontWeight: '700', color: '#5b7da3' },
+  flLine: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F4F5F7', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  flLineT: { fontSize: 14, fontWeight: '700', color: NAVY },
+  flLineS: { fontSize: 14, color: '#5B6876' },
   dChg: { fontSize: 12.5, fontWeight: '800', color: '#e5533d', textDecorationLine: 'underline' },
   manLink: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 },
   manLinkT: { fontSize: 13.5, fontWeight: '700', color: '#5b6876', textDecorationLine: 'underline' },
+  // 시안 맞춤 (2026-12-17)
+  segRow: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44 },
+  segs: { flex: 1, flexDirection: 'row', gap: 4 },
+  seg: { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#DFE3E8' },
+  segOn: { backgroundColor: '#FC573F' },
+  skip: { minWidth: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  skipT: { fontSize: 15, color: '#5B6876' },
+  stTop: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 52 },
+  stTitle: { flex: 1, fontSize: 22, fontWeight: '900', color: NAVY },
+  fcOn: { borderColor: '#FC573F' },
+  in2Busy: { position: 'absolute', right: 26, top: 14, fontSize: 16, color: '#5B6876' },
+  sumBox: { backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', gap: 2 },
+  sumBoxT: { fontSize: 15, color: '#5B6876' },
+  sumBoxN: { fontSize: 24, fontWeight: '900', color: '#C43A26' },
+  dayPill: { position: 'absolute', top: 0, bottom: 0, left: 2, right: 2, borderRadius: 22 },
+  dayPillEd: { backgroundColor: '#FC573F' },
+  dayPillMid: { backgroundColor: '#FDEEE9' },
+  dayTextMid: { color: '#C43A26', fontWeight: '700' },
+  dayTextEd: { color: '#fff', fontWeight: '900' },
+  tipBox: { backgroundColor: '#FFEADF', borderWidth: 1.5, borderColor: '#F6D2C1', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16 },
+  tipT: { fontSize: 15, lineHeight: 22, color: NAVY },
+  sumBar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14 },
+  sumBarT: { flex: 1, fontSize: 15, fontWeight: '700', color: NAVY },
+  sumBarN: { fontSize: 15, fontWeight: '900', color: '#C43A26' },
+  sumBarC: { fontSize: 14, color: '#5B6876', textDecorationLine: 'underline' },
+  foot2: { fontSize: 13, lineHeight: 20, color: '#5B6876', paddingHorizontal: 4 },
+  hRes: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F4F5F7', borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, marginHorizontal: 12 },
+  hResIc: { width: 40, height: 40, borderRadius: 10, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  hResT: { fontSize: 16, fontWeight: '700', color: NAVY },
+  hResSub: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  hResS: { flex: 1, fontSize: 13, color: '#5B6876' },
+  stSum: { backgroundColor: NAVY, borderRadius: 18, paddingVertical: 16, paddingHorizontal: 18, gap: 6 },
+  stSumS: { fontSize: 13, color: '#fff', opacity: 0.8 },
+  stRoute: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  stRouteT: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  stDay: { gap: 8 },
+  stHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  stH: { fontSize: 18, fontWeight: '900', color: NAVY },
+  stHS: { flexShrink: 1, fontSize: 14, color: '#5B6876' },
+  stAdd: { height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 2, borderColor: '#DFE3E8', backgroundColor: '#fff', justifyContent: 'center' },
+  stAddT: { fontSize: 14, fontWeight: '700', color: NAVY },
+  stRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 },
+  stRowMv: { backgroundColor: '#FFEADF', borderWidth: 1.5, borderColor: '#F6D2C1' },
+  stRowFree: { backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: '#FC573F' },
+  stT: { width: 44, fontSize: 13, color: '#5B6876' },
+  stRT: { fontSize: 15, fontWeight: '700', color: NAVY },
+  stRS: { fontSize: 13, color: '#5B6876', marginTop: 2 },
+  stForm: { backgroundColor: '#fff', borderRadius: 18, borderWidth: 2, borderColor: '#FC573F', paddingVertical: 14, gap: 10 },
 });
