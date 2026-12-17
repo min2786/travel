@@ -85,3 +85,20 @@ export async function openNaverRoute(
     return 'web';
   }
 }
+
+/**
+ * 설정 → 길찾기 앱에서 고른 앱으로 열어요 (민 2026-12-17).
+ * NAVER 는 앱 → 없으면 웹, 카카오맵·Google 은 웹 링크로 열어요 (휴대폰에 앱이 있으면 앱이 이어받아요).
+ */
+export async function openRoute(
+  app: 'naver' | 'kakao' | 'google',
+  from: RoutePoint,
+  to: RoutePoint,
+  mode: TravelMode | string,
+): Promise<'app' | 'web'> {
+  if (app === 'naver') return openNaverRoute(from, to, mode);
+  const url = app === 'kakao' ? kakaoWebUrl(from, to, mode) : googleWebUrl(from, to, mode);
+  if (Platform.OS === 'web') window.open(url, '_blank');
+  else await Linking.openURL(url).catch(() => {});
+  return 'web';
+}

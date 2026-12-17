@@ -627,7 +627,8 @@ export const EN: Record<string, string> = {
   手入力: 'Custom',
   '例: 14:30': 'e.g. 14:30',
   決定: 'OK',
-  'ログインして、旅程の保存から共有までぜんぶ使ってみてください。': 'Log in to use everything, from saving your trip to sharing it.',
+  'ログインして、旅程の保存から共有までぜんぶ使ってみてください。':
+    'Log in to use everything, from saving your trip to sharing it.',
   Googleでログイン: 'Continue with Google',
   Appleでサインイン: 'Continue with Apple',
   LINEでログイン: 'Log in with LINE',
@@ -1158,4 +1159,37 @@ export const EN: Record<string, string> = {
   NAVERマップで道案内を開きました: 'Opened directions in NAVER Map',
   'NAVERマップ(Web)で道案内を開きました': 'Opened directions in NAVER Map (web)',
   '{}でログインしました': 'Logged in with {0}',
+  'Apple・カカオなどのログイン連携': 'Sign-in links such as Apple and Kakao',
+  Googleマップで道案内を開きました: 'Opened directions in Google Maps',
+  カカオマップで道案内を開きました: 'Opened directions in KakaoMap',
+  '「道案内」で開く地図アプリ': 'Map app that opens for directions',
+  'お問い合わせの記録は、回答後3年間保管します。': 'Support requests are kept for 3 years after we answer them.',
+  アカウントとプロフィール: 'Your account and profile',
+  アカウントを削除: 'Delete account',
+  'アカウントを削除しました。ご利用ありがとうございました': 'Your account was deleted. Thank you for using the app',
+  アカウントを削除する: 'Delete my account',
+  ウォンの横に出すおおよその金額: 'Approximate amount shown next to won',
+  'スタンプ・口コミ・口コミの写真': 'Stamps, reviews and review photos',
+  '一緒に使う旅行は、ほかのメンバーに残ります(あなたが作った旅行は、最初に参加したメンバーに引き継ぎます)。':
+    'Shared trips stay with the other members (a trip you created goes to the member who joined first).',
+  '位置共有・通知の設定': 'Location sharing and notification settings',
+  '共有の予定にあなたが追加した内容は、名前を消して残ります。':
+    'Plans you added to a shared trip stay, without your name.',
+  削除されるもの: 'What gets deleted',
+  削除する: 'Delete',
+  '削除すると元に戻せません。Appleでログインしている場合は、確認のためにもう一度Appleのサインインが出ます。':
+    'This can’t be undone. If you signed in with Apple, Apple will ask you to sign in once more to confirm.',
+  '削除できませんでした。時間をおいてもう一度お試しください': 'We couldn’t delete your account. Please try again later',
+  '区間ごとに時間と料金を比べるのはそのままで、選んだ方法を上に並べます。いつでも区間ごとに変えられます。':
+    'Each leg still compares time and price, with your choice listed first. You can change any leg at any time.',
+  施行日: 'Effective date',
+  '本当に削除しますか？元に戻せません。': 'Delete your account? This can’t be undone.',
+  残るもの: 'What stays',
+  'ログインすると為替レートを受け取り、ウォンの横におおよその金額が出ます。それまではウォンだけ表示します。':
+    'After you log in, exchange rates arrive and an approximate amount appears next to won. Until then, only won is shown.',
+  '為替レートは1日1回自動で更新します(最終: {})。目安なので、実際の支払額とは違うことがあります。':
+    'Exchange rates update automatically once a day (last: {0}). They are approximate, so what you actually pay may differ.',
+  '移動手段をえらぶ画面で、先に見せる方法': 'Shown first on the travel options screen',
+  自分で作った旅行と予定: 'Trips and plans you created',
+  表示の例: 'Example',
 };

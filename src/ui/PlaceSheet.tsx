@@ -8,6 +8,7 @@ import type { StopContent } from '../data/daegu';
 import type { PlaceDetail } from '../data/daeguDetails';
 import type { StopKind } from '../engine';
 import { useI18n } from '../i18n';
+import { useMoney } from '../lib/fx';
 import { shareToLine } from '../lib/share';
 import { LineBubble } from '../trip/Brand';
 import { Evidence } from './StopCard';
@@ -29,11 +30,12 @@ interface Props {
 /** 장소 세부창 (시안의 바텀 시트). 장소 이름을 누르면 열려요. */
 export function PlaceSheet({ visible, kind, content, detail, onClose, mine, photos = [] }: Props) {
   const { t, tx, pick, lang } = useI18n();
+  const money = useMoney();
   const naverUrl = `https://map.naver.com/p/search/${encodeURIComponent(content.name.ko)}`;
   const other = lang === 'ko' ? 'ja' : 'ko';
   const rows: [string, string | undefined][] = [
     [t('hours'), detail.hours && pick(detail.hours)],
-    [t('price'), detail.price && pick(detail.price)],
+    [t('price'), detail.price && money(pick(detail.price))],
     [t('where'), detail.where && pick(detail.where)],
   ];
   const shown = rows.filter((r): r is [string, string] => !!r[1]);
