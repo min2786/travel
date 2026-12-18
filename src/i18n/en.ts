@@ -1234,4 +1234,15 @@ export const EN: Record<string, string> = {
   表示の例: 'Example',
   中国大陸の旅行者向け: 'For travelers from mainland China',
   '台湾・香港の旅行者向け': 'For travelers from Taiwan and Hong Kong',
+  // 프로필 이모지 캐릭터 · 닉네임 (민 2026-12-17)
+  'ニックネームを変更しました': "Nickname changed",
+  'どうぶつ': "Animals",
+  '表情': "Faces",
+  '旅のアイテム': "Travel",
+  'ニックネームを変更': "Change nickname",
+  '{}文字まで・一緒に旅する人にこの名前で表示されます': "Up to {0} characters · your travel buddies see this name",
+  '名前をタップするとニックネームを変えられます': "Tap your name to change your nickname",
+  'キャラクター': "Character",
+  'キャラクターなし（名前の最初の文字）': "No character (first letter of your name)",
+  '選んだキャラクターは、メニュー・一緒に旅する人のリストにも表示されます。': "Your character also shows in the menu and in your travel buddies' list.",
 };

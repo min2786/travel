@@ -4,6 +4,7 @@
  * 모든 함수는 Supabase 키가 없거나 로그인 전이면 조용히 아무것도 안 해요 (데모 그대로).
  * 화면은 기다리지 않아요: 저장은 "보내고 잊기", 실패해도 앱은 계속 돌아가요.
  */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { currentUserId } from './auth';
@@ -56,12 +57,63 @@ export async function loadLang(): Promise<Lang | null> {
   return isLang(data?.lang) ? data.lang : null;
 }
 
+/* ── 이모지 캐릭터 · 닉네임 (민 2026-12-17) ──────────────
+ * profiles.avatar_emoji 칸이 아직 서버에 없으면 (마이그레이션 전) 그 칸 없이 다시 읽고,
+ * 고른 캐릭터는 이 기기에만 저장해 둬요. 칸이 생기면 다음 저장부터 서버로 가요. */
+const EMOJI_KEY = 'avatarEmoji';
+let emojiCol = true;
+const noCol = (e: { message?: string } | null) => !!e && /avatar_emoji/.test(e.message ?? '');
+
+async function profileRows(cols: string, filter: (q: any) => any): Promise<any[] | null> {
+  const db = supabase;
+  if (!db) return null;
+  if (emojiCol) {
+    const r = await filter(db.from('profiles').select(`${cols}, avatar_emoji`));
+    if (!noCol(r.error)) return r.error ? null : ((Array.isArray(r.data) ? r.data : r.data ? [r.data] : []) as any[]);
+    emojiCol = false;
+  }
+  const r = await filter(db.from('profiles').select(cols));
+  return r.error ? null : ((Array.isArray(r.data) ? r.data : r.data ? [r.data] : []) as any[]);
+}
+
+/** 닉네임: 앞뒤 빈칸 빼고 20글자까지 */
+export const NAME_MAX = 20;
+export const cleanName = (v: string) => Array.from(v.replace(/\s+/g, ' ').trim()).slice(0, NAME_MAX).join('');
+
+export async function saveDisplayName(name: string) {
+  const db = await ready();
+  const n = cleanName(name);
+  if (!db || !n) return;
+  quiet(
+    db
+      .from('profiles')
+      .update({ display_name: n })
+      .eq('id', (await currentUserId())!),
+    'name',
+  );
+}
+
+/** 고른 캐릭터 (null = 첫 글자로 돌아가기) */
+export async function saveAvatarEmoji(emoji: string | null) {
+  await (emoji ? AsyncStorage.setItem(EMOJI_KEY, emoji) : AsyncStorage.removeItem(EMOJI_KEY)).catch(() => {});
+  const db = await ready();
+  if (!db || !emojiCol) return;
+  const r = await db
+    .from('profiles')
+    .update({ avatar_emoji: emoji })
+    .eq('id', (await currentUserId())!);
+  if (noCol(r.error)) emojiCol = false;
+  else if (r.error) console.warn('[sync] avatar:', r.error.message);
+}
+
 /** 로그인한 사람의 프로필: 이름 · 메일 · 계정에 저장된 취향 (민 2026-12-17 "내 정보랑 연동") */
 export interface MyProfile {
   id: string;
   name: string | null;
   email: string | null;
   avatar: string | null;
+  /** 고른 이모지 캐릭터 (없으면 이름 첫 글자) */
+  emoji: string | null;
   taste: Json | null;
 }
 export async function loadProfile(): Promise<MyProfile | null> {
@@ -70,7 +122,9 @@ export async function loadProfile(): Promise<MyProfile | null> {
   const { data: ses } = await db.auth.getSession();
   const u = ses.session?.user;
   if (!u) return null;
-  const { data } = await db.from('profiles').select('display_name, avatar_url, taste').eq('id', u.id).maybeSingle();
+  const rows = await profileRows('display_name, avatar_url, taste', (q) => q.eq('id', u.id).maybeSingle());
+  const data = rows?.[0] as { display_name?: string; avatar_url?: string; taste?: Json; avatar_emoji?: string } | undefined;
+  const localEmoji = await AsyncStorage.getItem(EMOJI_KEY).catch(() => null);
   const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
   const email = u.email ?? str(meta.email);
@@ -85,6 +139,7 @@ export async function loadProfile(): Promise<MyProfile | null> {
       (email ? email.split('@')[0] : null),
     email,
     avatar: str(data?.avatar_url) ?? str(meta.avatar_url) ?? str(meta.picture),
+    emoji: emojiCol ? str(data?.avatar_emoji) : str(localEmoji),
     taste: data?.taste && typeof data.taste === 'object' && Object.keys(data.taste).length ? (data.taste as Json) : null,
   };
 }
@@ -192,6 +247,8 @@ export type Member = {
   role: 'owner' | 'editor' | 'viewer';
   name: string | null;
   avatar: string | null;
+  /** 고른 이모지 캐릭터 */
+  emoji: string | null;
   me: boolean;
 };
 export async function tripMembers(tripId: string): Promise<Member[]> {
@@ -200,19 +257,24 @@ export async function tripMembers(tripId: string): Promise<Member[]> {
   const uid = await currentUserId();
   const { data: ms } = await db.from('trip_members').select('user_id, role').eq('trip_id', tripId);
   if (!ms?.length) return [];
-  const { data: ps } = await db
-    .from('profiles')
-    .select('id, display_name, avatar_url')
-    .in(
+  const ps = await profileRows('id, display_name, avatar_url', (q) =>
+    q.in(
       'id',
       ms.map((m) => m.user_id),
-    );
-  const by = new Map((ps ?? []).map((p) => [p.id, p]));
+    ),
+  );
+  const by = new Map(
+    (ps ?? []).map((p: { id: string; display_name: string | null; avatar_url: string | null; avatar_emoji?: string | null }) => [
+      p.id,
+      p,
+    ]),
+  );
   return ms.map((m) => ({
     id: m.user_id,
     role: m.role,
     name: by.get(m.user_id)?.display_name ?? null,
     avatar: by.get(m.user_id)?.avatar_url ?? null,
+    emoji: by.get(m.user_id)?.avatar_emoji ?? null,
     me: m.user_id === uid,
   }));
 }

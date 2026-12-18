@@ -7,8 +7,12 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useI18n } from '../i18n';
 import { colors } from '../ui/theme';
 import { Face } from './Brand';
+import { Avatar } from '../ui/Avatar';
 
 export type TripType = 'all' | 'team' | 'sep';
+
+/** 실제로 함께 여행하는 사람: 닉네임과 고른 이모지 캐릭터 (민 2026-12-17) */
+export type Person = { id: string; name: string | null; emoji: string | null };
 
 /** 데모 동행자. 0 = 나(ユイ), 1 = 친구(ミキ) */
 export const FRIEND = { ja: 'ミキ', ko: '미키' };
@@ -23,8 +27,11 @@ export function FaceStack({
   online,
   count,
   size = 28,
+  people,
 }: {
   n: number;
+  /** 실제 동행자가 있으면 데모 얼굴 대신 그 사람들의 캐릭터 */
+  people?: Person[];
   /** 지금 접속 중인 친구에 초록 점 */
   online?: number;
   /** 팀으로: 오른쪽에 코랄 인원 숫자 */
@@ -37,7 +44,11 @@ export function FaceStack({
     <View style={[st.stack, count && st.stackCount]} accessibilityLabel={`${n}`}>
       {Array.from({ length: shown }, (_, i) => (
         <View key={i} style={[st.face, { marginLeft: i ? -9 : 0, borderRadius: size / 2 + 2 }]}>
-          <Face i={i} size={size} />
+          {people?.[i] ? (
+            <Avatar emoji={people[i].emoji} name={people[i].name ?? '?'} size={size} />
+          ) : (
+            <Face i={i} size={size} />
+          )}
           {online === i ? <View style={st.on} /> : null}
         </View>
       ))}

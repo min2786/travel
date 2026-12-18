@@ -71,6 +71,7 @@ import {
   MineBadge,
   TeamStrip,
   typeForSize,
+  type Person,
   type TripType,
 } from './Group';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
@@ -80,7 +81,19 @@ import { FoodCard, FoodSheet, FriendsCard, foodState, type FoodState } from './F
 import { MapOverlay } from './MapOverlay';
 import { currentProvider, signIn, signOut } from '../lib/auth';
 import { registerPush } from '../lib/push';
-import { createInvite, deleteOrLeaveTrip, hasMyTrip, loadLang, loadProfile, saveLang, saveTaste, type MyProfile } from '../lib/sync';
+import {
+  createInvite,
+  deleteOrLeaveTrip,
+  hasMyTrip,
+  loadLang,
+  loadProfile,
+  saveAvatarEmoji,
+  saveDisplayName,
+  saveLang,
+  saveTaste,
+  type MyProfile,
+} from '../lib/sync';
+import { Avatar } from '../ui/Avatar';
 import { supabase } from '../lib/supabase';
 import { AskDialog, LoginOverlay, Passport, providerColor, type PassStamp, type Provider } from './Overlays';
 import {
@@ -385,6 +398,11 @@ export function TripScreen() {
   };
   // 실제로 함께하는 사람이 들어오면 함께 여행 화면으로 (얼굴·이름 태그). 데모 공유와 같은 모양
   const memberCount = trip.members.length;
+  // 실제로 함께 여행하는 사람 (나 빼고): 고른 이모지 캐릭터와 닉네임으로 보여요 (민 2026-12-17)
+  const others = useMemo(
+    () => (memberCount > 1 ? trip.members.filter((m) => !m.me).map((m) => ({ id: m.id, name: m.name, emoji: m.emoji })) : undefined),
+    [trip.members, memberCount],
+  );
   useEffect(() => {
     if (memberCount > 1) joinShared(memberCount);
   }, [memberCount]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1041,7 +1059,7 @@ export function TripScreen() {
             <Ionicons name={menu === 'days' ? 'chevron-up' : 'chevron-down'} size={14} color={colors.navy} />
           </Pressable>
           <View style={{ flex: 1 }} />
-          {crew > 0 ? <FaceStack n={crew} online={1} count={tripType === 'team'} /> : null}
+          {crew > 0 ? <FaceStack n={crew} online={1} count={tripType === 'team'} people={others} /> : null}
           <Pressable
             style={[styles.iconBtn, menu === 'br' && styles.iconBtnOn]}
             onPress={() => {
@@ -1062,7 +1080,11 @@ export function TripScreen() {
           >
             {trip.user ? (
               <>
-                <Text style={styles.accIn}>{initialOf(me?.name)}</Text>
+                {me?.emoji ? (
+                  <Avatar emoji={me.emoji} size={36} />
+                ) : (
+                  <Text style={styles.accIn}>{initialOf(me?.name)}</Text>
+                )}
                 <View
                   style={[
                     styles.acDot,
@@ -1393,12 +1415,14 @@ export function TripScreen() {
         <SafeAreaView edges={['top']} style={styles.menuWrap} pointerEvents="box-none">
           <AccountMenu
             name={me?.name ?? null}
+            emoji={me?.emoji ?? null}
             title={trip.title}
             unread={trip.notices.filter((n) => !n.read).length}
             onBell={() => setNoticeOpen((o) => !o)}
             user={trip.user as Provider | null}
             food={prefs.showFood ? food : null}
             crew={crew}
+            people={others}
             loc={loc}
             lang={lang}
             setLang={setLang}
@@ -1795,6 +1819,12 @@ export function TripScreen() {
               : null
           }
           onTrip={() => setConfirmTrip(true)}
+          onProfile={(p) => {
+            // 닉네임 · 이모지 캐릭터 (민 2026-12-17): 화면은 바로 바꾸고 서버 저장은 뒤에서
+            setMe((m) => (m ? { ...m, ...(p.name !== undefined && { name: p.name }), ...(p.emoji !== undefined && { emoji: p.emoji }) } : m));
+            if (p.name !== undefined) saveDisplayName(p.name);
+            if (p.emoji !== undefined) saveAvatarEmoji(p.emoji);
+          }}
           onClose={() => setSettings(false)}
           onNote={note}
         />
@@ -2141,6 +2171,7 @@ function AccountMenu({
   user,
   food,
   crew,
+  people,
   loc,
   lang,
   setLang,
@@ -2151,11 +2182,13 @@ function AccountMenu({
   onSettings,
   onLogout,
   name,
+  emoji,
   title,
   unread,
   onBell,
 }: {
   name: string | null;
+  emoji: string | null;
   title: Localized;
   unread: number;
   onBell: () => void;
@@ -2163,6 +2196,8 @@ function AccountMenu({
   /** null = 설정에서 맛 도감 보기를 끔 */
   food: FoodState | null;
   crew: number;
+  /** 실제 함께 여행하는 사람 (없으면 데모 친구) */
+  people?: Person[];
   loc: boolean;
   lang: Lang;
   setLang: (l: Lang) => void;
@@ -2178,15 +2213,19 @@ function AccountMenu({
   return (
     <View style={[styles.menu, { width: 338, padding: 14, gap: 12, borderRadius: 24 }]}>
       <View style={styles.acP}>
-        <View style={styles.acAv}>
-          <Text style={styles.acAvText}>{user ? initialOf(name ?? tx('旅人', '여행자')) : '?'}</Text>
-        </View>
+        {user ? (
+          <Avatar emoji={emoji} name={name ?? tx('旅人', '여행자')} size={52} />
+        ) : (
+          <View style={styles.acAv}>
+            <Text style={styles.acAvText}>?</Text>
+          </View>
+        )}
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={styles.acName} numberOfLines={1}>
+          <Text style={styles.acName} numberOfLines={1} ellipsizeMode="tail">
             {user ? (name ? tx(`${name}さん`, `${name} 님`) : tx('旅人さん', '여행자 님')) : tx('ゲスト', '게스트')}
           </Text>
           {user ? (
-            <Text style={styles.acBy}>
+            <Text style={styles.acBy} numberOfLines={1} ellipsizeMode="tail">
               {`${user === 'mail' ? tx('メール', '메일') : user} ${tx('連携', '연동')} · ${pick(title)}`}
             </Text>
           ) : (
@@ -2204,7 +2243,7 @@ function AccountMenu({
       </View>
       {/* A안 (민 2026-12-15 확정): 대구 맛 도감 + 함께 여행 중 친구 / 초대 카드 */}
       {food ? <FoodCard st={food} onOpen={onFood} /> : null}
-      <FriendsCard crew={crew} loc={loc} onMap={onMap} onInvite={onShare} />
+      <FriendsCard crew={crew} loc={loc} onMap={onMap} onInvite={onShare} people={people} />
       <View style={styles.acG}>
         {(
           [

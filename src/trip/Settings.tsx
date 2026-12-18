@@ -14,6 +14,7 @@ import {
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,6 +31,9 @@ import { CURRENCIES, currencyFor, usePrefs, type NavApp, type Prefs } from './pr
 import { CURRENCY_NAME, formatApprox, useRates } from '../lib/fx';
 import { EFFECTIVE, PRIVACY, TERMS, legalFor, type LegalBlock } from '../data/legal';
 import { deleteAccount } from '../lib/account';
+import { Avatar } from '../ui/Avatar';
+import { AVATAR_GROUPS } from '../data/avatars';
+import { NAME_MAX, cleanName } from '../lib/sync';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 const IOS_GREEN = '#34c759';
@@ -139,6 +143,7 @@ export function SettingsScreen({
   onDeleted,
   trip,
   onTrip,
+  onProfile,
 }: {
   /** 지금 여행 (서버에 있는 여행만). owner = 내가 만든 여행, member = 초대받은 여행 */
   trip?: { name: string; role: 'owner' | 'member' } | null;
@@ -157,7 +162,9 @@ export function SettingsScreen({
   setTripType: (t: TripType) => void;
   user: Provider | null;
   /** 로그인한 사람의 이름 · 메일 (서버 프로필) */
-  me?: { name: string | null; email: string | null } | null;
+  me?: { name: string | null; email: string | null; emoji?: string | null } | null;
+  /** 프로필에서 닉네임 · 이모지 캐릭터를 바꿨을 때 (민 2026-12-17) */
+  onProfile?: (p: { name?: string; emoji?: string | null }) => void;
   lang: Lang;
   setLang: (l: Lang) => void;
   notif: NotifPrefs;
@@ -169,7 +176,20 @@ export function SettingsScreen({
 }) {
   const { tx } = useI18n();
   const [sub, setSub] = useState<
-    'notif' | 'lang' | 'tt' | 'loc' | 'taste' | 'help' | 'move' | 'nav' | 'cur' | 'terms' | 'privacy' | 'delete' | null
+    | 'notif'
+    | 'lang'
+    | 'tt'
+    | 'loc'
+    | 'taste'
+    | 'help'
+    | 'move'
+    | 'nav'
+    | 'cur'
+    | 'terms'
+    | 'privacy'
+    | 'delete'
+    | 'profile'
+    | null
   >(null);
   const [prefs, setPrefs] = usePrefs();
   const [newAns, setNewAns] = useNewAnswers(!!user);
@@ -181,20 +201,23 @@ export function SettingsScreen({
   const { pick } = useI18n();
   const ttName = (t: TripType) =>
     pick({ ja: TRIP_TYPES.find((x) => x.id === t)!.ja[0], ko: TRIP_TYPES.find((x) => x.id === t)!.ko[0] });
-  const soon = () => onNote('この画面は準備中です', '이 화면은 다음 단계에서 만들어요');
   return (
     <>
       <Page title={tx('設定', '설정')} onBack={onClose}>
         <Group top>
-          <Pressable style={st.profile} onPress={user ? soon : onLogin}>
-            <View style={st.av}>
-              <Text style={st.avText}>{user ? (Array.from((me?.name ?? tx('旅人', '여행자')).trim())[0] ?? '?').toUpperCase() : '?'}</Text>
-            </View>
+          <Pressable style={st.profile} onPress={user ? () => setSub('profile') : onLogin} testID="st-profile">
+            {user ? (
+              <Avatar emoji={me?.emoji} name={me?.name ?? tx('旅人', '여행자')} size={52} />
+            ) : (
+              <View style={st.av}>
+                <Text style={st.avText}>?</Text>
+              </View>
+            )}
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={st.pName} numberOfLines={1}>
+              <Text style={st.pName} numberOfLines={1} ellipsizeMode="tail">
                 {user ? (me?.name ?? tx('旅人', '여행자')) : tx('ゲスト', '게스트')}
               </Text>
-              <Text style={st.pSub}>
+              <Text style={st.pSub} numberOfLines={1} ellipsizeMode="tail">
                 {user ? (
                   <>
                     <Text style={{ color: user === 'Kakao' ? '#3c1e1e' : providerColor[user], fontWeight: '800' }}>
@@ -346,6 +369,19 @@ export function SettingsScreen({
         ) : null}
         <Text style={st.version}>{tx('バージョン', '버전')} 1.0.0</Text>
       </Page>
+
+      {sub === 'profile' ? (
+        <ProfilePage
+          name={me?.name ?? null}
+          email={me?.email ?? null}
+          emoji={me?.emoji ?? null}
+          onSave={(p) => {
+            onProfile?.(p);
+            if (p.name !== undefined) onNote('ニックネームを変更しました', '닉네임을 바꿨어요');
+          }}
+          onBack={() => setSub(null)}
+        />
+      ) : null}
 
       {sub === 'taste' ? (
         <Page title={tx('旅の好み', '여행 취향')} onBack={() => setSub(null)}>
@@ -938,6 +974,129 @@ function NotifScreen({
   );
 }
 
+/**
+ * 프로필 (민 2026-12-17): 위에 큰 캐릭터, 이름을 누르면 닉네임 고치기, 아래 이모지 캐릭터 고르기.
+ * 이름은 한 줄로만, 길면 끝을 …으로 줄여요.
+ */
+function ProfilePage({
+  name,
+  email,
+  emoji,
+  onSave,
+  onBack,
+}: {
+  name: string | null;
+  email: string | null;
+  emoji: string | null;
+  onSave: (p: { name?: string; emoji?: string | null }) => void;
+  onBack: () => void;
+}) {
+  const { tx } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(name ?? '');
+  const shown = name ?? tx('旅人', '여행자');
+  const save = () => {
+    const n = cleanName(draft);
+    setEditing(false);
+    if (n && n !== name) onSave({ name: n });
+    else setDraft(name ?? '');
+  };
+  const groupName = (id: 'animal' | 'face' | 'trip') =>
+    id === 'animal' ? tx('どうぶつ', '동물') : id === 'face' ? tx('表情', '표정') : tx('旅のアイテム', '여행 느낌');
+  return (
+    <Page title={tx('プロフィール', '프로필')} onBack={onBack}>
+      <View style={st.pfTop}>
+        <Avatar emoji={emoji} name={shown} size={88} />
+        {editing ? (
+          <View style={st.pfEdit}>
+            <TextInput
+              testID="pf-name-input"
+              value={draft}
+              onChangeText={(v) => setDraft(Array.from(v).slice(0, NAME_MAX).join(''))}
+              autoFocus
+              maxLength={NAME_MAX * 2}
+              returnKeyType="done"
+              onSubmitEditing={save}
+              placeholder={tx('ニックネーム', '닉네임')}
+              placeholderTextColor="#b0b0b5"
+              style={st.pfInput}
+              numberOfLines={1}
+            />
+            <Pressable onPress={save} style={st.pfSave} testID="pf-name-save">
+              <Text style={st.pfSaveText}>{tx('保存', '저장')}</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => {
+              setDraft(name ?? '');
+              setEditing(true);
+            }}
+            style={st.pfNameRow}
+            testID="pf-name"
+            accessibilityLabel={tx('ニックネームを変更', '닉네임 바꾸기')}
+          >
+            <Text style={st.pfName} numberOfLines={1} ellipsizeMode="tail">
+              {shown}
+            </Text>
+            <Ionicons name="pencil" size={15} color="#8a8a8e" />
+          </Pressable>
+        )}
+        {email ? (
+          <Text style={st.pSub} numberOfLines={1} ellipsizeMode="tail">
+            {email}
+          </Text>
+        ) : null}
+        <Text style={st.pfHint}>
+          {editing
+            ? tx(`${NAME_MAX}文字まで・一緒に旅する人にこの名前で表示されます`, `${NAME_MAX}글자까지 · 함께 여행하는 사람에게 이 이름으로 보여요`)
+            : tx('名前をタップするとニックネームを変えられます', '이름을 누르면 닉네임을 바꿀 수 있어요')}
+        </Text>
+      </View>
+
+      <Head text={tx('キャラクター', '캐릭터')} />
+      <View style={st.pfBox}>
+        {AVATAR_GROUPS.map((g) => (
+          <View key={g.id} style={{ gap: 8 }}>
+            <Text style={st.pfGroup}>{groupName(g.id)}</Text>
+            <View style={st.pfGrid}>
+              {g.chars.map((c) => {
+                const on = c.e === emoji;
+                return (
+                  <Pressable
+                    key={c.e}
+                    onPress={() => onSave({ emoji: c.e })}
+                    style={[st.pfCell, on && st.pfCellOn]}
+                    testID={`pf-emoji-${c.e}`}
+                    accessibilityState={{ selected: on }}
+                  >
+                    <Avatar emoji={c.e} size={46} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ))}
+        <Pressable
+          onPress={() => onSave({ emoji: null })}
+          style={[st.pfNone, !emoji && st.pfCellOn]}
+          testID="pf-emoji-none"
+          accessibilityState={{ selected: !emoji }}
+        >
+          <Avatar name={shown} size={30} />
+          <Text style={st.pfNoneText}>{tx('キャラクターなし（名前の最初の文字）', '캐릭터 없음 (이름 첫 글자)')}</Text>
+        </Pressable>
+      </View>
+      <Note
+        text={tx(
+          '選んだキャラクターは、メニュー・一緒に旅する人のリストにも表示されます。',
+          '고른 캐릭터는 메뉴와 함께 여행하는 사람 목록에도 보여요.',
+        )}
+      />
+    </Page>
+  );
+}
+
 const st = StyleSheet.create({
   page: { backgroundColor: BG, zIndex: 92 },
   nav: {
@@ -982,6 +1141,42 @@ const st = StyleSheet.create({
     justifyContent: 'center',
   },
   avText: { fontSize: 20, fontWeight: '900', color: colors.coral },
+  pfTop: { alignItems: 'center', gap: 8, paddingTop: 26, paddingHorizontal: 24 },
+  pfNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%', paddingHorizontal: 8, paddingVertical: 4 },
+  pfName: { fontSize: 22, fontWeight: '800', color: colors.navy, flexShrink: 1 },
+  pfEdit: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch' },
+  pfInput: {
+    flex: 1,
+    minWidth: 0,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    borderWidth: 1.5,
+    borderColor: colors.coral,
+    paddingHorizontal: 12,
+    fontSize: 17,
+    color: colors.navy,
+  },
+  pfSave: { height: 44, paddingHorizontal: 16, borderRadius: 12, backgroundColor: colors.coral, justifyContent: 'center' },
+  pfSaveText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  pfHint: { fontSize: 12.5, color: '#8a8a8e', textAlign: 'center' },
+  pfBox: { backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 14, gap: 14 },
+  pfGroup: { fontSize: 13, fontWeight: '700', color: '#6d6d72' },
+  pfGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pfCell: { padding: 3, borderRadius: 29, borderWidth: 2, borderColor: 'transparent' },
+  pfCellOn: { borderColor: colors.coral },
+  pfNone: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 6,
+    paddingRight: 12,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: '#ececef',
+    alignSelf: 'flex-start',
+  },
+  pfNoneText: { fontSize: 14, color: colors.navy },
   pName: { fontSize: 18, fontWeight: '800', color: colors.navy },
   pSub: { fontSize: 12.5, color: '#8a8a8e' },
   logout: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
