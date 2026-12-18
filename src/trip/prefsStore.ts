@@ -27,8 +27,8 @@ export interface Prefs {
 export const defaultPrefs = (): Prefs => ({
   nav: 'naver',
   currency: null,
-  showFood: true,
-  swipeMap: true,
+  showFood: false,
+  swipeMap: false,
 });
 
 export const CURRENCIES: Currency[] = ['JPY', 'USD', 'CNY', 'HKD', 'TWD', 'EUR'];

@@ -15,7 +15,6 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
-  LayoutAnimation,
   Dimensions,
   Image,
   PanResponder,
@@ -107,11 +106,10 @@ import {
   type ShareRow,
 } from './Sheets';
 import { useTrip } from './useTrip';
-import { DragGrip, DropSlot, EditSheet, GapCard, MoveDialog, SwapSheet, UndoToast, usePicks } from './EditUI';
+import { DragGrip, DropSlot, GapCard, InlineEditPanel, MoveDialog, SwapSheet, UndoToast, usePicks } from './EditUI';
 import type { MoveCheck } from './edits';
 import { adoptTaste, getTaste, useTaste, type Taste } from './tasteStore';
 import { NoticePanel } from './Notices';
-import { LangSheet } from './LangSheet';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 import { AppGates, TopBanner } from './RemoteBits';
 import { openRoute } from '../lib/route';
@@ -171,7 +169,6 @@ type EditTarget = { mode: 'fill' | 'swap'; d: number; id: string };
 type SheetState =
   | { type: 'near'; target?: EditTarget }
   | { type: 'search'; target?: EditTarget }
-  | { type: 'edit'; d: number; id: string }
   | { type: 'swap'; d: number; id: string }
   | { type: 'leg'; id: string }
   | { type: 'share'; view?: 'share' | 'pdf' | 'recv' }
@@ -243,6 +240,7 @@ export function TripScreen() {
   const [me, setMe] = useState<MyProfile | null>(null);
   const [viewDay, setViewDay] = useState<number | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
+  const [editingStack, setEditingStack] = useState<{ d: number; id: string } | null>(null);
   const [login, setLogin] = useState<string | null>(null);
   // 첫 실행: 로그인(또는 둘러보기) → 1단계 여행 지역 고르기 (민 2026-12-15)
   const [region, setRegion] = useState(false);
@@ -364,7 +362,7 @@ export function TripScreen() {
   useEffect(() => {
     if (menu !== 'days') setDayAct(null);
   }, [menu]);
-  const [prefs] = usePrefs();
+  const [prefs, setPrefs] = usePrefs();
   // 줄 안 미니 길 안내 (민 2026-12-15): 한 번에 한 구간만, 안내 중엔 화면이 꺼지지 않게
   const [nav, setNav] = useState<{ id: string; k: number; n: number } | null>(null);
   const startNav = (id: string, mode: string) => {
@@ -432,7 +430,7 @@ export function TripScreen() {
 
   const shownDay = viewDay ?? trip.d;
   const live = shownDay === trip.d;
-  const busy = !!sheet || login !== null || region || trip.passport || mapOpen || settings;
+  const busy = !!sheet || editingStack !== null || login !== null || region || trip.passport || mapOpen || settings;
   // 대구 맛 도감: 일정 순서대로, 마친 음식점은 먹었어요
   const food = useMemo(
     () =>
@@ -474,9 +472,18 @@ export function TripScreen() {
   };
   const pendingScroll = useRef<string | null>(null);
   const lastY = useRef(0);
+  const suppressAutoFoldUntil = useRef(0);
+  const beginStayPanelTransition = useCallback(() => {
+    // Ignore the panel's own animated layout changes so they don't trigger auto-fold again.
+    suppressAutoFoldUntil.current = Date.now() + 1400;
+  }, []);
   const onListScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = e.nativeEvent.contentOffset.y;
+      if (Date.now() < suppressAutoFoldUntil.current) {
+        lastY.current = y;
+        return;
+      }
       const dy = y - lastY.current;
       lastY.current = y;
       const c = trip.cur && ys.current[`card-${trip.cur.id}`];
@@ -794,6 +801,8 @@ export function TripScreen() {
     const st = k >= 0 ? statusOf(d, k) : 'done';
     return trip.isLockedAt(d, id) || st === 'done' || (st === 'current' && trip.here) || trip.finished;
   };
+  const toggleInlineEdit = (d: number, id: string) =>
+    setEditingStack((open) => (open?.d === d && open.id === id ? null : { d, id }));
   const fillGap = (p: NearPlace) => {
     if (!gap) return;
     const after = gap.after ?? trip.timelines[gap.d]?.stops[0]?.stop.id;
@@ -838,6 +847,13 @@ export function TripScreen() {
       const isCur = st === 'current';
       const done = st === 'done';
       const c = trip.contentOf(id);
+      const isAiAdded = Object.entries(trip.sel).some(([ctxId, selected]) => {
+        if (!selected) return false;
+        const [group, option] = selected.split('-').map(Number);
+        const action = CTX[ctxId]?.ai?.groups[group]?.options[option]?.action;
+        return action?.kind === 'insert' && action.block.id === id;
+      });
+      const isExtraAdded = trip.extra.some((entry) => entry.block.id === id);
       const ctx = isCur && trip.here ? CTX[id] : undefined;
       const next = items[k + 1];
       const plain = /^(ap|lug|co|h1|bag|fly)$/.test(id);
@@ -888,8 +904,6 @@ export function TripScreen() {
           ) : null}
           <Pressable
             onLayout={at(`card-${id}`)}
-            onLongPress={() => setSheet({ type: 'edit', d, id })}
-            delayLongPress={550}
             style={({ pressed }) => [
               { marginBottom: 0 },
               pressed && !isDragged && { transform: [{ scale: 0.99 }] },
@@ -916,7 +930,8 @@ export function TripScreen() {
                 moving={isCur && !trip.here}
                 popped={trip.popped === `${d}-${id}`}
                 flash={trip.flash === id}
-                branch={/^(near-|museum|hanokcafe|rest|chungna)/.test(id)}
+                modified={isExtraAdded || isAiAdded}
+                aiAdded={isAiAdded || trip.extra.some((entry) => entry.block.id === id && entry.block.origin === 'ai')}
                 mine={mine || !!pv[id]}
                 skipped={!!trip.skipped[`${d}-${id}`]}
                 nameTag={
@@ -927,17 +942,17 @@ export function TripScreen() {
                   </>
                 }
                 below={below}
-                onLong={() => setSheet({ type: 'edit', d, id })}
+                onLong={() => toggleInlineEdit(d, id)}
                 grip={
                   movable ? (
                     <DragGrip onStart={() => startDrag(d, id)} onMove={moveDrag} onEnd={endDrag} />
                   ) : undefined
                 }
                 onOpen={() => {
-                  if (!/^(ap|lug|co|h1|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
+                  if (!/^(ap|lug|co|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
                 }}
                 footer={
-                  (done || isCur) && !/^(ap|lug|co|h1|bag|fly)$/.test(id) ? (
+                  (done || isCur) && !/^(ap|lug|co|bag|fly)$/.test(id) ? (
                     <Reviews
                       id={id}
                       content={c}
@@ -953,6 +968,38 @@ export function TripScreen() {
               />
             )}
           </Pressable>
+          {editingStack?.d === d && editingStack.id === id ? (
+            <InlineEditPanel
+              name={pick(c.name)}
+              time={`${dates[d]} · ${fmt(item.start)}`}
+              locked={editLocked(d, id)}
+              rested={id.startsWith('rest-')}
+              onClose={() => setEditingStack(null)}
+              onRemove={() => {
+                const k = items.findIndex((x) => x.stop.id === id);
+                const prevId = k > 0 ? items[k - 1].stop.id : null;
+                if (!trip.removeAt(d, id)) return;
+                setEditingStack(null);
+                setGap({ d, after: prevId, name: pick(c.name), id });
+                if (prevId) pendingScroll.current = `card-${prevId}`;
+                showUndo(`「${c.name.ja}」を外しました`, `'${c.name.ko}' 일정을 뺐어요`, `Removed ${pick(c.name)}`);
+              }}
+              onRest={() => {
+                if (!trip.restAt(d, id)) return;
+                setEditingStack(null);
+                pendingScroll.current = `card-rest-${id}`;
+                showUndo('この時間は宿でひと休みにしました', `'${pick(c.name)}' 대신 숙소에서 쉬기로 바꿨어요`, `Resting at the hotel instead of ${pick(c.name)}`);
+              }}
+              onSwap={() => {
+                setEditingStack(null);
+                setSheet({ type: 'swap', d, id });
+              }}
+              onPrivacy={() => {
+                setEditingStack(null);
+                setSheet({ type: 'pv', id });
+              }}
+            />
+          ) : null}
           {ctx && !asFr ? (
             <View onLayout={at('ai')}>
               <AlertBox ctx={ctx} />
@@ -1206,7 +1253,12 @@ export function TripScreen() {
           />
         ) : null}
         {live && trip.here && !trip.finished && !trip.askPending ? (
-          <NowPanel trip={trip} collapsed={nowFolded || autoFold} onToggle={toggleNow} />
+          <NowPanel
+            trip={trip}
+            collapsed={nowFolded || autoFold}
+            onToggle={toggleNow}
+            onTransitionStart={beginStayPanelTransition}
+          />
         ) : null}
         {live && trip.finished ? (
           <View style={styles.now}>
@@ -1372,17 +1424,26 @@ export function TripScreen() {
       ) : null}
       {menu === 'br' ? (
         <SafeAreaView edges={['top']} style={styles.menuWrap} pointerEvents="box-none">
-          <View style={styles.menu}>
+          <View style={[styles.menu, styles.quickMenu]}>
+            <View style={styles.quickHead}>
+              <View style={styles.quickBadge}>
+                <Image source={require('../../assets/ai-icon.png')} style={{ width: 25, height: 25 }} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.quickTitle}>{tx('旅をお手伝い', '여행 도우미')}</Text>
+                <Text style={styles.quickSub}>{tx('今の旅程から選べます', '지금 일정에 맞춰 찾아볼게요')}</Text>
+              </View>
+            </View>
             {(
               [
-                ['ai', 'sparkles-outline', tx('AIおすすめ', 'AI 추천'), tx('いまの状況に合わせて', '지금 상황에 맞춰')],
-                ['near', 'locate-outline', tx('周辺', '내 주변'), tx('いま営業中の所', '지금 영업 중인 곳')],
-                ['search', 'search-outline', tx('直接さがす', '직접 찾기'), tx('名前・ジャンルで', '이름·종류로')],
+                ['ai', 'sparkles-outline', tx('AIおすすめ', 'AI 추천'), tx('いまの状況に合わせて', '현재 일정과 취향에 맞춰'), '#fff0e9', colors.coralDark],
+                ['near', 'locate-outline', tx('周辺から探す', '주변에서 찾기'), tx('今いる場所の近く', '지금 위치 가까운 곳'), '#eaf4f3', '#237b73'],
+                ['search', 'search-outline', tx('名前で探す', '이름으로 찾기'), tx('場所やジャンルから', '장소명이나 종류로'), '#eef2fb', '#456ba5'],
               ] as const
-            ).map(([k, icon, label, sub]) => (
+            ).map(([k, icon, label, sub, bg, fg]) => (
               <Pressable
                 key={k}
-                style={styles.brItem}
+                style={({ pressed }) => [styles.quickRow, pressed && styles.quickRowPressed]}
                 onPress={() => {
                   setMenu(null);
                   if (k === 'near') setSheet({ type: 'near' });
@@ -1400,12 +1461,17 @@ export function TripScreen() {
                   }
                 }}
               >
-                <Ionicons name={icon} size={19} color={colors.coral} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.menuItemText}>{label}</Text>
-                  <Text style={styles.menuItemSub}>{sub}</Text>
+                <View style={[styles.quickIcon, { backgroundColor: bg }]}>
+                  <Ionicons name={icon} size={19} color={fg} />
                 </View>
-                <Ionicons name="chevron-forward" size={16} color="#9aa3ad" />
+                <View style={styles.quickCopy}>
+                  <Text style={styles.quickLabel}>{label}</Text>
+                  <Text style={styles.quickDetail}>{sub}</Text>
+                </View>
+                {k === 'ai' ? (
+                  <View style={styles.quickAiTag}><Text style={styles.quickAiTagText}>AI</Text></View>
+                ) : null}
+                <Ionicons name="chevron-forward" size={17} color="#a4adb7" />
               </Pressable>
             ))}
           </View>
@@ -1421,6 +1487,7 @@ export function TripScreen() {
             onBell={() => setNoticeOpen((o) => !o)}
             user={trip.user as Provider | null}
             food={prefs.showFood ? food : null}
+            onFoodDismiss={() => setPrefs({ ...prefs, showFood: false })}
             crew={crew}
             people={others}
             loc={loc}
@@ -1490,41 +1557,6 @@ export function TripScreen() {
       {sheet?.type === 'search' ? (
         <SearchSheet onClose={() => setSheet(null)} onAdd={(p) => addPicked(p, sheet.target)} />
       ) : null}
-      {sheet?.type === 'edit'
-        ? (() => {
-            const { d, id } = sheet;
-            const it = trip.timelines[d]?.stops.find((x) => x.stop.id === id);
-            if (!it) return null;
-            const nm = pick(trip.contentOf(id).name);
-            return (
-              <EditSheet
-                name={nm}
-                time={`${dates[d]} · ${fmt(it.start)}`}
-                locked={editLocked(d, id)}
-                rested={id.startsWith('rest-')}
-                onRemove={() => {
-                  const stops = trip.timelines[d].stops;
-                  const k = stops.findIndex((x) => x.stop.id === id);
-                  const prevId = k > 0 ? stops[k - 1].stop.id : null;
-                  if (!trip.removeAt(d, id)) return;
-                  setSheet(null);
-                  setGap({ d, after: prevId, name: nm, id });
-                  if (prevId) pendingScroll.current = `card-${prevId}`;
-                  showUndo(`「${nm}」を外しました`, `'${nm}' 일정을 뺐어요`, `Removed ${nm}`);
-                }}
-                onRest={() => {
-                  if (!trip.restAt(d, id)) return;
-                  setSheet(null);
-                  pendingScroll.current = `card-rest-${id}`;
-                  showUndo('この時間は宿でひと休みにしました', `'${nm}' 대신 숙소에서 쉬기로 바꿨어요`, `Resting at the hotel instead of ${nm}`);
-                }}
-                onSwap={() => setSheet({ type: 'swap', d, id })}
-                onPrivacy={() => setSheet({ type: 'pv', id })}
-                onClose={() => setSheet(null)}
-              />
-            );
-          })()
-        : null}
       {sheet?.type === 'swap' ? (
         <SwapSheet
           moment={trip.moment}
@@ -2177,6 +2209,7 @@ function AccountMenu({
   setLang,
   onLogin,
   onFood,
+  onFoodDismiss,
   onMap,
   onShare,
   onSettings,
@@ -2195,6 +2228,7 @@ function AccountMenu({
   user: Provider | null;
   /** null = 설정에서 맛 도감 보기를 끔 */
   food: FoodState | null;
+  onFoodDismiss: () => void;
   crew: number;
   /** 실제 함께 여행하는 사람 (없으면 데모 친구) */
   people?: Person[];
@@ -2210,8 +2244,9 @@ function AccountMenu({
 }) {
   const { tx, pick } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
+  const [foodEdit, setFoodEdit] = useState(false);
   return (
-    <View style={[styles.menu, { width: 338, padding: 14, gap: 12, borderRadius: 24 }]}>
+    <View style={[styles.menu, styles.accountMenu, { width: 338, padding: 14, gap: 12, borderRadius: 24 }]}>
       <View style={styles.acP}>
         {user ? (
           <Avatar emoji={emoji} name={name ?? tx('旅人', '여행자')} size={52} />
@@ -2242,7 +2277,9 @@ function AccountMenu({
         </Pressable>
       </View>
       {/* A안 (민 2026-12-15 확정): 대구 맛 도감 + 함께 여행 중 친구 / 초대 카드 */}
-      {food ? <FoodCard st={food} onOpen={onFood} /> : null}
+      {food ? (
+        <FoodCard st={food} onOpen={onFood} onLongPress={() => setFoodEdit(true)} editMode={foodEdit} onDelete={onFoodDismiss} />
+      ) : null}
       <FriendsCard crew={crew} loc={loc} onMap={onMap} onInvite={onShare} people={people} />
       <View style={styles.acG}>
         {(
@@ -2266,7 +2303,30 @@ function AccountMenu({
           </Pressable>
         ))}
       </View>
-      {langOpen ? <LangSheet onClose={() => setLangOpen(false)} /> : null}
+      {langOpen ? (
+        <View style={styles.langPanel}>
+          <View style={styles.langPanelHead}>
+            <Text style={styles.langPanelTitle}>{tx('言語', '언어')}</Text>
+            <Text style={styles.langPanelHint}>{tx('表示言語を選択', '앱에서 사용할 언어')}</Text>
+          </View>
+          <View style={styles.langChoices}>
+            {([
+              ['ja', '日本語'], ['ko', '한국어'], ['en', 'English'], ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文'],
+            ] as [Lang, string][]).map(([value, label]) => (
+              <Pressable
+                key={value}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: lang === value }}
+                onPress={() => setLang(value)}
+                style={[styles.langChoice, lang === value && styles.langChoiceOn]}
+              >
+                <Text style={[styles.langChoiceText, lang === value && styles.langChoiceTextOn]}>{label}</Text>
+                {lang === value ? <Ionicons name="checkmark-circle" size={16} color="#2f6fd6" /> : null}
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
       {user ? (
         <Pressable
           onPress={onLogout}
@@ -2284,10 +2344,12 @@ function NowPanel({
   trip,
   collapsed,
   onToggle,
+  onTransitionStart,
 }: {
   trip: ReturnType<typeof useTrip>;
   collapsed: boolean;
   onToggle: () => void;
+  onTransitionStart: () => void;
 }) {
   const { t, pick, lang } = useI18n();
   const cur = trip.cur!;
@@ -2297,6 +2359,30 @@ function NowPanel({
   // 진행 막대는 200ms 뒤 700ms 동안 scaleX 0→1. 움직이는 동안 탭 무시, 동작 줄이기 설정 존중.
   const out = useRef(new Animated.Value(0)).current;
   const inn = useRef(new Animated.Value(1)).current;
+  const panelHeight = useRef(new Animated.Value(0)).current;
+  const panelMode = useRef<boolean | null>(null);
+  const [panelMeasured, setPanelMeasured] = useState(false);
+  const onPanelContentLayout = (e: LayoutChangeEvent, folded: boolean) => {
+    const height = e.nativeEvent.layout.height;
+    if (height <= 0) return;
+    if (!panelMeasured) {
+      panelHeight.setValue(height);
+      panelMode.current = folded;
+      setPanelMeasured(true);
+      return;
+    }
+    if (panelMode.current === folded) {
+      return;
+    }
+    panelMode.current = folded;
+    panelHeight.stopAnimation();
+    Animated.timing(panelHeight, {
+      toValue: height,
+      duration: reduce.current ? 0 : 520,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  };
   // 도착 때 등장 (민 2026-12-15): 박스가 아래로 750ms 펼쳐지고, 그림은 위에서 -35%·1.15배·0에서 900ms,
   // 줄은 -16px 위에서 500ms (180/260/340/420ms), 막대는 450ms 뒤 700ms.
   const drop = useRef(new Animated.Value(0)).current;
@@ -2344,13 +2430,13 @@ function NowPanel({
   const animToggle = () => {
     if (busy.current) return;
     busy.current = true;
+    onTransitionStart();
     if (reduce.current) {
       onToggle();
       busy.current = false;
       return;
     }
     Animated.timing(out, { toValue: 1, duration: OUT_MS, easing: Easing.linear, useNativeDriver: true }).start(() => {
-      LayoutAnimation.configureNext(LayoutAnimation.create(420, 'easeInEaseOut', 'scaleY'));
       onToggle();
     });
   };
@@ -2509,13 +2595,13 @@ function NowPanel({
   const units = durParts(trip.stayed, lang);
   if (collapsed && !peek) {
     return (
-      <Animated.View style={dropStyle}>
+      <Animated.View style={[dropStyle, panelMeasured && { height: panelHeight }]}>
         <Pressable
+          onLayout={(e) => { setBoxW(e.nativeEvent.layout.width); onPanelContentLayout(e, true); }}
           onPress={animToggle}
           accessibilityRole="button"
           style={styles.artMini}
           testID="now-expand"
-          onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}
         >
           <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
           <LinearGradient
@@ -2552,8 +2638,8 @@ function NowPanel({
     );
   }
   return (
-    <Animated.View style={dropStyle}>
-      <View style={styles.art} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
+    <Animated.View style={[dropStyle, panelMeasured && { height: panelHeight }]}>
+      <View style={styles.art} onLayout={(e) => { setBoxW(e.nativeEvent.layout.width); onPanelContentLayout(e, false); }}>
         {/* 머문 시간 박스 일러스트 배경 (민 2026-12-15): 장소 종류별 그림, 오른쪽 기준 cover + 왼쪽 크림 워시 */}
         <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
         <LinearGradient
@@ -2778,6 +2864,36 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   },
+  quickMenu: { width: 304, padding: 13, gap: 7, borderRadius: 22 },
+  quickHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 3, paddingVertical: 3, marginBottom: 2 },
+  quickBadge: { width: 38, height: 38, borderRadius: 14, backgroundColor: '#fff0e9', alignItems: 'center', justifyContent: 'center' },
+  quickTitle: { fontSize: 15, fontWeight: '900', color: colors.navy },
+  quickSub: { fontSize: 11.5, color: colors.sub, marginTop: 2 },
+  quickRow: {
+    minHeight: 62,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    borderRadius: 15,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#eef0f3',
+  },
+  quickRowPressed: { backgroundColor: '#f8f9fb', transform: [{ scale: 0.985 }] },
+  quickIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  quickCopy: { flex: 1, gap: 3 },
+  quickLabel: { fontSize: 13.5, fontWeight: '900', color: colors.navy },
+  quickDetail: { fontSize: 11, color: colors.sub },
+  quickAiTag: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3, backgroundColor: '#fff0e9' },
+  quickAiTagText: { fontSize: 9, fontWeight: '900', color: colors.coralDark },
+  accountMenu: {
+    shadowOpacity: 0.34,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 14,
+  },
   brItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2888,6 +3004,35 @@ const styles = StyleSheet.create({
   langOn: { backgroundColor: colors.navy },
   langText: { fontSize: 13, fontWeight: '800', color: colors.navy },
   langTextOn: { color: '#fff' },
+  langPanel: {
+    padding: 11,
+    gap: 9,
+    borderRadius: 16,
+    backgroundColor: '#f5f8fc',
+    borderWidth: 1,
+    borderColor: '#e6edf5',
+  },
+  langPanelHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  langPanelTitle: { fontSize: 14, fontWeight: '900', color: colors.navy },
+  langPanelHint: { fontSize: 11, color: colors.sub },
+  langChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  langChoice: {
+    minWidth: '31%',
+    flexGrow: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    borderRadius: 11,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e7ebf0',
+  },
+  langChoiceOn: { borderColor: '#8eb5ef', backgroundColor: '#eaf2fd' },
+  langChoiceText: { fontSize: 12, fontWeight: '800', color: colors.navy },
+  langChoiceTextOn: { color: '#2f6fd6' },
   // 시안 .now 최신값 (2026-12-15 02:01): padding 32/22/34, gap 14, 위 줄 17px(오른쪽 15px), 머문 시간 50px, 진행바 9px, 힌트 14.5px
   now: { backgroundColor: colors.teal, paddingTop: 32, paddingHorizontal: 22, paddingBottom: 34, gap: 14 },
   nowLate: { backgroundColor: '#8a5f00' },

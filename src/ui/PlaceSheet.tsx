@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { StopContent } from '../data/daegu';
@@ -31,6 +32,31 @@ interface Props {
 export function PlaceSheet({ visible, kind, content, detail, onClose, mine, photos = [] }: Props) {
   const { t, tx, pick, lang } = useI18n();
   const money = useMoney();
+  const motion = useRef(new Animated.Value(0)).current;
+  const closing = useRef(false);
+  useEffect(() => {
+    closing.current = false;
+    motion.setValue(0);
+    Animated.timing(motion, {
+      toValue: 1,
+      duration: 300,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [motion]);
+  const lift = motion.interpolate({ inputRange: [0, 1], outputRange: [480, 0] });
+  const closeSheet = () => {
+    if (closing.current) return;
+    closing.current = true;
+    Animated.timing(motion, {
+      toValue: 0,
+      duration: 240,
+      easing: Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished) onClose();
+    });
+  };
   const naverUrl = `https://map.naver.com/p/search/${encodeURIComponent(content.name.ko)}`;
   const other = lang === 'ko' ? 'ja' : 'ko';
   const rows: [string, string | undefined][] = [
@@ -41,11 +67,13 @@ export function PlaceSheet({ visible, kind, content, detail, onClose, mine, phot
   const shown = rows.filter((r): r is [string, string] => !!r[1]);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={styles.sheet}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={closeSheet}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: motion }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} />
+      </Animated.View>
+      <Animated.View style={[styles.sheet, { transform: [{ translateY: lift }] }]}>
         {photos.length ? (
-          <PhotoHead photos={photos} closeLabel={t('close')} onClose={onClose} />
+          <PhotoHead photos={photos} closeLabel={t('close')} onClose={closeSheet} />
         ) : (
           <LinearGradient
             colors={[kindColors[kind], colors.navy]}
@@ -54,7 +82,7 @@ export function PlaceSheet({ visible, kind, content, detail, onClose, mine, phot
             style={styles.hero}
           >
             <Ionicons name={kindIcons[kind]} size={44} color="#fff" />
-            <Pressable style={styles.close} onPress={onClose} hitSlop={8}>
+            <Pressable style={styles.close} onPress={closeSheet} hitSlop={8}>
               <Text style={styles.closeText}>{t('close')}</Text>
             </Pressable>
           </LinearGradient>
@@ -111,34 +139,41 @@ export function PlaceSheet({ visible, kind, content, detail, onClose, mine, phot
 
           {/* 네이버 지도는 그대로, 옆에 LINE으로 보내기 (민 2026-12-15) */}
           <View style={styles.btnRow}>
-            <Pressable style={[styles.mapBtn, { flex: 1 }]} onPress={() => Linking.openURL(naverUrl).catch(() => {})}>
-              <Text style={styles.mapBtnText} numberOfLines={1}>
-                {t('openNaverMap')}
-              </Text>
+            <Pressable style={[styles.actionCard, styles.mapAction]} onPress={() => Linking.openURL(naverUrl).catch(() => {})}>
+              <View style={[styles.actionIcon, styles.mapIcon]}>
+                <Ionicons name="navigate" size={17} color="#16884b" />
+              </View>
+              <View style={styles.actionCopy}>
+                <Text style={styles.actionTitle} numberOfLines={1}>{t('openNaverMap')}</Text>
+                <Text style={styles.actionSub}>{tx('道順を見る', '길찾기 열기')}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color="#7d8995" />
             </Pressable>
             <Pressable
-              style={[styles.mapBtn, styles.lineBtn]}
+              style={[styles.actionCard, styles.lineAction]}
               onPress={() =>
                 shareToLine(`${pick(content.name)}（${content.name.ko}）\n${pick(content.note)}\n${naverUrl}`)
               }
               testID="place-line"
             >
-              <LineBubble size={18} />
-              <Text style={styles.mapBtnText} numberOfLines={1}>
-                {tx('LINEで送る', 'LINE으로 보내기')}
-              </Text>
+              <View style={[styles.actionIcon, styles.lineIcon]}><LineBubble size={17} /></View>
+              <View style={styles.actionCopy}>
+                <Text style={styles.actionTitle} numberOfLines={1}>LINE</Text>
+                <Text style={styles.actionSub}>{tx('友だちに送る', '친구에게 보내기')}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color="#7d8995" />
             </Pressable>
           </View>
           <Text style={styles.note}>{t('sampleInfo')}</Text>
           <SafeAreaView edges={['bottom']} />
         </ScrollView>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(15,22,32,0.45)' },
+  backdrop: { backgroundColor: 'rgba(15,22,32,0.45)' },
   sheet: {
     position: 'absolute',
     left: 0,
@@ -185,21 +220,25 @@ const styles = StyleSheet.create({
   rStars: { fontSize: 11, color: '#e0a100' },
   rText: { fontSize: 13.5, color: colors.navy, lineHeight: 20 },
   rOrig: { fontSize: 11.5, color: colors.sub },
-  mapBtn: {
-    backgroundColor: colors.naver,
-    borderRadius: 26,
-    paddingVertical: 15,
-    alignItems: 'center',
-  },
-  mapBtnText: { color: '#fff', fontSize: 15, fontWeight: '900' },
-  btnRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  lineBtn: {
+  btnRow: { flexDirection: 'row', gap: 9, marginTop: 8 },
+  actionCard: {
     flex: 1,
-    backgroundColor: '#06C755',
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 0,
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 66,
+    paddingHorizontal: 9,
+    paddingVertical: 9,
+    borderRadius: 17,
+    borderWidth: 1,
   },
+  mapAction: { backgroundColor: '#f1f8f3', borderColor: '#dcefe2' },
+  lineAction: { backgroundColor: '#f0faf4', borderColor: '#d9eee2' },
+  actionIcon: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  mapIcon: { backgroundColor: '#dff2e5' },
+  lineIcon: { backgroundColor: '#dff4e7' },
+  actionCopy: { flex: 1, minWidth: 0, gap: 3 },
+  actionTitle: { fontSize: 12, fontWeight: '900', color: colors.navy },
+  actionSub: { fontSize: 10.5, color: '#73818d' },
   note: { fontSize: 11, color: colors.sub },
 });
