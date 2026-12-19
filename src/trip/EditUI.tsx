@@ -11,7 +11,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
 import { haptic } from '../ui/feedback';
-import { Animated, Image, PanResponder, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, PanResponder, Platform, StyleSheet, Text, View } from 'react-native';
 import { Tap as Pressable } from '../ui/Tap';
 
 import { NEAR, type NearPlace } from '../data/scenario';
@@ -551,24 +551,45 @@ export function DragGrip({
   );
 }
 
-/** 끄는 동안 놓을 자리 표시: 놓을 수 없는 자리는 빨강 */
+/** 끄는 동안 놓을 자리가 벌어지는 높이 (민 2026-12-19: 위아래 카드가 양쪽으로 벌어지고 가이드가 그 안에 쏙) */
+export const SLOT_H = 74;
+export const SLOT_MS = 200;
+/** 끄는 동안 놓을 자리 표시: 놓을 자리는 위아래가 벌어지고 붉은 점선 상자가 그 안에 들어가요. 놓을 수 없는 자리는 더 진한 빨강 */
 export function DropSlot({ state, here, label }: { state: 'ok' | 'bad'; here: boolean; label?: string }) {
-  if (state === 'ok' && !here) return <View style={{ height: 0 }} />;
-  // 옮길 자리 = 붉은 계열 점선 둥근 사각형 (민 2026-12-19). 못 가는 자리는 더 진한 빨강
+  const open = useRef(new Animated.Value(here ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(open, {
+      toValue: here ? 1 : 0,
+      duration: SLOT_MS,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [here, open]);
   const c = state === 'ok' ? '#e5483a' : '#b3261e';
   return (
-    <View style={{ height: 0, zIndex: 5 }} pointerEvents="none">
-      {here ? (
-        <View style={[s.slotBox, { borderColor: c, backgroundColor: state === 'ok' ? 'rgba(229,72,58,0.08)' : 'rgba(179,38,30,0.12)' }]} />
-      ) : (
-        <View style={[s.slot, { backgroundColor: c, height: 3, opacity: 0.45 }]} />
-      )}
-      {here && label ? (
-        <View style={[s.slotTag, { backgroundColor: c }]}>
-          <Text style={s.slotTagT}>{label}</Text>
-        </View>
-      ) : null}
-    </View>
+    <Animated.View
+      style={{ height: open.interpolate({ inputRange: [0, 1], outputRange: [0, SLOT_H] }), zIndex: 5 }}
+      pointerEvents="none"
+    >
+      {state === 'bad' && !here ? <View style={[s.slot, { backgroundColor: c, height: 3, opacity: 0.45 }]} /> : null}
+      <Animated.View
+        style={[
+          s.slotBox,
+          {
+            borderColor: c,
+            backgroundColor: state === 'ok' ? 'rgba(229,72,58,0.08)' : 'rgba(179,38,30,0.12)',
+            opacity: open,
+            transform: [{ scale: open.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
+          },
+        ]}
+      >
+        {label ? (
+          <View style={[s.slotTag, { backgroundColor: c }]}>
+            <Text style={s.slotTagT}>{label}</Text>
+          </View>
+        ) : null}
+      </Animated.View>
+    </Animated.View>
   );
 }
 
@@ -733,8 +754,20 @@ const s = StyleSheet.create({
   undoLink: { fontSize: 13, fontWeight: '800', color: 'rgba(255,255,255,0.75)', textDecorationLine: 'underline' },
   grip: { width: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginRight: -6 },
   slot: { position: 'absolute', left: 6, right: 6, top: -3, borderRadius: 3 },
-  slotBox: { position: 'absolute', left: 8, right: 8, top: -30, height: 60, borderRadius: 16, borderWidth: 2.5, borderStyle: 'dashed' },
-  slotTag: { position: 'absolute', right: 10, top: -24, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  slotBox: {
+    position: 'absolute',
+    left: 4,
+    right: 4,
+    top: 7,
+    bottom: 7,
+    borderRadius: 16,
+    borderWidth: 2.5,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  slotTag: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   slotTagT: { color: '#fff', fontSize: 11, fontWeight: '900' },
   dimWrap: { backgroundColor: 'rgba(20,28,38,0.45)', alignItems: 'center', justifyContent: 'center', zIndex: 120, padding: 24 },
   dlg: { width: '100%', maxWidth: 360, backgroundColor: '#fff', borderRadius: 20, padding: 20, alignItems: 'center' },

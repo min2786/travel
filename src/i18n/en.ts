@@ -1251,6 +1251,10 @@ export const EN: Record<string, string> = {
   "旅全体": "Whole trip",
   "記録する": "Save",
   "くわしく入力": "More details",
+  "みんなで": "Together",
+  "自分だけの予定なので、自分だけの記録になります": "It's your own plan, so it's just for you",
+  "割り勘に入りません": "Won't be split",
+  "一緒の人と割り勘します": "Split with the people you went with",
   '旅をお手伝い': "Trip helper",
   '今の旅程から選べます': "Pick from your current trip",
   '周辺から探す': "Find nearby",
@@ -1263,4 +1267,6 @@ export const EN: Record<string, string> = {
   '変更した予定': "Edited stop",
   // 여행정산 (2026-12-19)
   '割り勘を使うにはログインが必要です。': 'Log in to use Trip Settle-up.',
+  // 온보딩 자세한 구역 지도 (2026-12-19)
+  '{}か所を選びました': '{0} picked',
 };

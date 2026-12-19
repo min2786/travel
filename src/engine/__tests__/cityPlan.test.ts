@@ -117,3 +117,28 @@ test('당일치기: 부산 도착 → 경주 → 부산 출국', () => {
   const tl = computeTimeline(d, {}, {});
   assert.notEqual(tl.stops[tl.stops.length - 1].feasibility, 'impossible');
 });
+
+test('온보딩에서 고른 구 장소를 먼저 넣어요 (민 2026-12-19)', () => {
+  // 같은 점수의 볼거리 6곳: 3곳은 해운대구, 3곳은 중구
+  const ps: CityPlace[] = [
+    P('j1', 'must', '상시 개방', [129.0305, 35.0967]),
+    P('j2', 'must', '상시 개방', [129.0324, 35.1012]),
+    P('j3', 'must', '상시 개방', [129.033, 35.099]),
+    P('h1x', 'must', '상시 개방', [129.1604, 35.1587]),
+    P('h2x', 'must', '상시 개방', [129.158, 35.163]),
+    P('h3x', 'must', '상시 개방', [129.165, 35.16]),
+  ];
+  const run = (areas?: Record<string, string[]>) =>
+    buildCityPlans({
+      days: [['busan']],
+      taste: { expect: 'sight', likes: ['sight'], pace: 0, move: 'transit' },
+      places: () => ps,
+      cityName,
+      areas,
+    }).plans[0].stops.map((x) => x.id);
+  const picked = run({ busan: ['26350'] }).filter((id) => ps.some((p) => p.id === id));
+  // 공항에서 더 가까운 중구보다 고른 구(해운대구)가 먼저
+  assert.equal(picked[0]?.[0], 'h', picked.join(','));
+  const none = run().filter((id) => ps.some((p) => p.id === id));
+  assert.equal(none[0][0], 'j', none.join(','));
+});

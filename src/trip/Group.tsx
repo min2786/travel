@@ -29,8 +29,11 @@ export function FaceStack({
   count,
   size = 28,
   people,
+  compact,
 }: {
   n: number;
+  /** 좁은 화면(폭 < 380): 팀 알약 얼굴 1명 */
+  compact?: boolean;
   /** 실제 동행자가 있으면 데모 얼굴 대신 그 사람들의 캐릭터 */
   people?: Person[];
   /** 지금 접속 중인 친구에 초록 점 */
@@ -39,7 +42,9 @@ export function FaceStack({
   count?: boolean;
   size?: number;
 }) {
-  const shown = Math.min(n, n > 3 ? 3 : n);
+  // 팀 알약은 좁은 헤더 줄에 들어가야 해서 얼굴을 줄임 (좁은 화면 1명, 보통 2명)
+  const maxFaces = count ? (compact ? 1 : 2) : 3;
+  const shown = Math.min(n, n > maxFaces ? maxFaces : n);
   const rest = n - shown;
   return (
     <View style={[st.stack, count && st.stackCount]} accessibilityLabel={`${n}`}>
@@ -198,12 +203,12 @@ export const TRIP_TYPES: { id: TripType; ja: [string, string]; ko: [string, stri
 ];
 
 const st = StyleSheet.create({
-  stack: { flexDirection: 'row', alignItems: 'center', marginRight: 2 },
+  stack: { flexDirection: 'row', alignItems: 'center', marginRight: 2, flexShrink: 0 },
   stackCount: {
     backgroundColor: '#fff1ec',
     borderRadius: 999,
     paddingLeft: 3,
-    paddingRight: 10,
+    paddingRight: 8,
     paddingVertical: 2,
     borderWidth: 1,
     borderColor: '#ffd2c4',

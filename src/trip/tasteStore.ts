@@ -64,6 +64,14 @@ export function adoptTaste(t: Partial<Taste>) {
   subs.forEach((f) => f(cur));
 }
 
+/** 개발·데모 "처음부터 다시": 이 기기의 취향만 기본값으로 (서버 저장본은 건드리지 않아요) */
+export function resetTasteLocal() {
+  cur = defaultTaste();
+  loaded = true;
+  AsyncStorage.removeItem('taste').catch(() => {});
+  subs.forEach((f) => f(cur));
+}
+
 export function useTaste(): [Taste, (t: Taste) => void] {
   const [t, setT] = useState(cur);
   useEffect(() => {
