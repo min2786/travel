@@ -57,3 +57,18 @@ test('공공데이터 사진: 공공누리 1·3유형만 https 로 바꿔 쓰고
   assert.equal(parsePlace(kto('Type2'))!.info!.photos, undefined);
   assert.equal(parsePlace(kto('Type1', 'http://evil.example/a.jpg'))!.info!.photos, undefined);
 });
+
+test('요약(info.summary)이 있으면 요약을, 없는 중국어는 공식 설명으로 채워요', () => {
+  const info = (extra: object) => parsePlace({ ...row, detail: { info: { desc: { ja: '長い説明', ko: '긴 설명', 'zh-Hans': '官方说明' }, reviews: [], ...extra } } })!.info!;
+  assert.equal(info({}).desc.ko, '긴 설명');
+  const withSummary = info({ summary: { ja: '要約', ko: '요약', en: 'Summary' } });
+  assert.equal(withSummary.desc.ko, '요약');
+  assert.equal(withSummary.desc.en, 'Summary');
+  assert.equal(withSummary.desc['zh-Hans'], '官方说明');
+  assert.equal(info({ summary: { ja: '要約', 'zh-Hans': '摘要' } }).desc['zh-Hans'], '摘要');
+});
+
+test('detail.hidden=true 인 장소는 앱에서 빠져요', () => {
+  assert.ok(parsePlace({ ...row, detail: { hidden: false } }));
+  assert.equal(parsePlace({ ...row, detail: { hidden: true } }), null);
+});
