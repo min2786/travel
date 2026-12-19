@@ -112,6 +112,7 @@ import { adoptTaste, getTaste, useTaste, type Taste } from './tasteStore';
 import { NoticePanel } from './Notices';
 import { trackScreen } from '../lib/analytics';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
+import { QuickExpense } from './QuickExpense';
 import { SettleAsk, SettleScreen } from './Settle';
 import { AppGates, TopBanner } from './RemoteBits';
 import { openRoute } from '../lib/route';
@@ -415,6 +416,8 @@ export function TripScreen() {
   const [settle, setSettle] = useState(false);
   /** 일정 설정 패널 "경비"로 열 때 미리 채울 일정 이름·날짜 */
   const [settleQuick, setSettleQuick] = useState<{ title: string; date?: string; private?: boolean } | null>(null);
+  /** 일정 설정 패널 "경비": 금액 + 무엇에만 적는 간단입력 팝업 */
+  const [quickExp, setQuickExp] = useState<{ title: string; date?: string; private?: boolean } | null>(null);
   const [settleAsk, setSettleAsk] = useState(false);
   useEffect(() => {
     if (!settleAsk) return;
@@ -445,7 +448,7 @@ export function TripScreen() {
 
   const shownDay = viewDay ?? trip.d;
   const live = shownDay === trip.d;
-  const busy = !!sheet || editingStack !== null || login !== null || region || trip.passport || mapOpen || settings;
+  const busy = !!sheet || editingStack !== null || quickExp !== null || login !== null || region || trip.passport || mapOpen || settings;
   // 대구 맛 도감: 일정 순서대로, 마친 음식점은 먹었어요
   const food = useMemo(
     () =>
@@ -991,8 +994,7 @@ export function TripScreen() {
                       onExpense={() => {
                         setEditingStack(null);
                         needLogin(tx('割り勘を使うにはログインが必要です。', '여행정산을 쓰려면 로그인이 필요해요.'), () => {
-                          setSettleQuick({ title: pick(c.name), date: dates[d], private: mine || !!pv[id] });
-                          setSettle(true);
+                          setQuickExp({ title: pick(c.name), date: dates[d], private: mine || !!pv[id] });
                         });
                       }}
                     />
@@ -1862,6 +1864,24 @@ export function TripScreen() {
             needLogin(tx('割り勘を使うにはログインが必要です。', '여행정산을 쓰려면 로그인이 필요해요.'), () => setSettle(true));
           }}
           onNo={() => setSettleAsk(false)}
+        />
+      ) : null}
+      {quickExp && !settle ? (
+        <QuickExpense
+          place={quickExp.title}
+          date={quickExp.date}
+          isPrivate={!!quickExp.private}
+          tripId={trip.tripId}
+          members={trip.members}
+          myName={me?.name ?? null}
+          dates={dates}
+          onClose={() => setQuickExp(null)}
+          onMore={() => {
+            setSettleQuick(quickExp);
+            setQuickExp(null);
+            setSettle(true);
+          }}
+          note={(ja, ko, en) => trip.emit({ type: 'snack', text: { ja, ko, en } })}
         />
       ) : null}
       {settle ? (
