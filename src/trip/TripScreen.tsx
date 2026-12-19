@@ -1719,7 +1719,8 @@ export function TripScreen() {
                   );
               // 웹은 미리 열어 둔 창으로 LINE 먼저 (PDF 인쇄 창이 뜨면 팝업이 막혀요)
               if (pre) pre.go(lineShareUrl(msg));
-              if (pdf)
+              // 링크 복사는 PDF 없이 링크만 (웹은 PDF = 인쇄 창이라 브라우저가 팝업 차단 안내를 띄워요)
+              if (pdf && ch)
                 await sharePdf(
                   itineraryHtml(
                     tt,
@@ -1740,9 +1741,13 @@ export function TripScreen() {
               if (pre) return;
               if (ch?.ja === 'LINE') await shareToLine(msg);
               else if (ch) await shareOther(msg);
-              else await copyText(link);
+              else {
+                const ok = await copyText(link);
+                if (ok) note('リンクをコピーしました', '링크를 복사했어요');
+                else note('コピーできませんでした・もう一度お試しください', '복사하지 못했어요 · 다시 시도해 주세요');
+              }
             })();
-            if (!ch) return note('リンクをコピーしました', '링크를 복사했어요');
+            if (!ch) return;
             note(`${ch.ja}で送りました${pdf ? '・PDF添付' : ''}`, `${ch.ko}(으)로 보냈어요${pdf ? ' · PDF 첨부' : ''}`);
             // 진짜 초대면 친구가 들어올 때 실시간으로 얼굴이 생겨요. 데모만 가짜 친구 흐름
             if (real) return;
