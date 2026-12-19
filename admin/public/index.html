@@ -523,14 +523,14 @@ const IC={
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
 /* 현황은 뺐어요 (민 2026-12-17). 로고를 누르면 첫 메뉴(앱 관리)로 가요 */
-const TABS=[['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 데이터·수정요청·오류 발송건은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
-const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
+const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',masterplan:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert'};
 const NAV=()=>TABS.filter(([k])=>!PARENT[k]&&k!=='req');
 const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
-const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['apps:ver','버전'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
+const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['apps:ver','버전'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
 const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
 const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}</button>`).join('')}</div>`};
 function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
@@ -667,7 +667,7 @@ async function show(k){
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();dtClose();$('dtmodal')?.remove();
   $('main').classList.toggle('wide',k==='apps'||k==='data'||k==='kto');clearTimeout(window._ktoT);$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
-  try{await({dash,ads:adsPick,data:dataTab,kto:ktoTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  try{await({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k)+gbar(k)+html};
 
@@ -1238,6 +1238,13 @@ function adsSoon(k){
            adsnear:['주변검색광고','내 주변 둘러보기 목록 맨 위에 광고 장소를 보여줘요.','광고 이름 · 장소 · 노출 반경 · 기간 · 노출 · 클릭 · 일정 추가 · 전환율']}[k];
   put(k,T[1],`<div class="band"><div class="kpi"><div class="n num">0</div><div class="l">진행 중인 광고</div></div><div class="kpi"><div class="n num">-</div><div class="l">노출</div></div><div class="kpi"><div class="n num">-</div><div class="l">클릭</div></div><div class="kpi"><div class="n num">-</div><div class="l">일정에 넣음</div></div></div>
   <div class="pan"><h2>${T[0]} 목록</h2><div class="empty">아직 광고가 없어요. 이 탭은 칸만 먼저 만들어 뒀어요.</div><p class="adnote">표에 들어갈 칸: ${T[2]}</p></div>`);
+}
+/* ── 마스터플랜 (민 2026-12-19): 일정을 짜는 엔진. 규칙 값 수정 · 시험 돌려보기를 이 탭에 모아요 ── */
+function masterplan(){
+  put('masterplan','일정을 짜는 엔진(마스터플랜)의 규칙을 보고 고쳐요',`<div class="pan"><h2>마스터플랜</h2>
+  <p class="sub">여행 조건(도시·숙소·구역·취향·항공편)을 넣으면 시간이 맞는 하루 일정을 만들어 주는 엔진이에요.</p>
+  <div class="empty">엔진을 만들고 있어요. 이 탭은 자리만 먼저 만들어 뒀어요.</div>
+  <p class="adnote">들어올 칸: 규칙 값(점수·머무는 시간·식사 시간·공항 여유) · 시험 돌려보기(서울 당일 출국 등) · 고른 이유 · 변경 이력</p></div>`);
 }
 /* ── 데이터 (민 2026-12-17): 서버에 있는 장소 · 후기를 표로 보고 바로 고쳐요 ──
    고친 것은 모두 수정 기록에 남아요. 장소를 고친 것 · 지운 것은 수정 기록에서 되돌릴 수 있어요.
