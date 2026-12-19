@@ -725,7 +725,7 @@ const s = StyleSheet.create({
   },
   toastT: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '700' },
   toastU: { color: '#ffb59f', fontSize: 14, fontWeight: '900' },
-  inlineEdit: { backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#f3d9d1' },
+  inlineEdit: { backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#efcdc2' },
   inlineHead: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -733,6 +733,8 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 13,
     backgroundColor: '#fdeeea',
+    // 위 카드 머리 줄이 드리운 듯한 안쪽 그림자 (민 2026-12-19)
+    boxShadow: 'inset 0px 7px 9px -5px rgba(120, 52, 30, 0.22)',
   },
   inlineTitle: { fontSize: 16, fontWeight: '900', color: colors.navy },
   inlineBar: { width: 1, height: 16, backgroundColor: '#e2cfc9' },
