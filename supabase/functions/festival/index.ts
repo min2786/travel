@@ -63,7 +63,7 @@ async function allRows(): Promise<Row[]> {
     const r = await fetch(`${URL_BASE}?${q}`, { signal: AbortSignal.timeout(12000) });
     if (!r.ok) throw new Error(`festival api ${r.status}`);
     const d = await r.json();
-    const body = d?.response?.body;
+    const body = d?.body ?? d?.response?.body; // 실제 응답은 { header, body } (response 껍데기 없음)
     let items = body?.items;
     if (items && !Array.isArray(items)) items = items.item ?? [];
     rows.push(...((items ?? []) as Row[]));
