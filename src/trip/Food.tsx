@@ -10,6 +10,8 @@ import { useI18n, type Localized } from '../i18n';
 import { ART } from '../ui/art';
 import { colors } from '../ui/theme';
 import { Face } from './Brand';
+import { Avatar } from '../ui/Avatar';
+import type { Person } from './Group';
 import { Sheet, SheetHead } from './Sheet';
 
 const L = (ja: string, ko: string): Localized => ({ ja, ko });
@@ -251,11 +253,14 @@ export function FriendsCard({
   loc,
   onMap,
   onInvite,
+  people,
 }: {
   crew: number;
   loc: boolean;
   onMap: () => void;
   onInvite: () => void;
+  /** 실제 함께 여행하는 사람 (나 빼고). 있으면 데모 친구 대신 캐릭터와 닉네임 (민 2026-12-17) */
+  people?: Person[];
 }) {
   const { pick, tx } = useI18n();
   if (crew <= 0)
@@ -273,6 +278,37 @@ export function FriendsCard({
         <Text style={{ color: colors.coral, fontWeight: '900', fontSize: 16 }}>›</Text>
       </Pressable>
     );
+  if (people?.length) {
+    const shown = people.slice(0, 4);
+    const more = people.length - shown.length;
+    return (
+      <Pressable style={f.fr} onPress={onMap} testID="acc-friends">
+        <View style={f.h}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Ionicons name="people-outline" size={18} color={colors.navy} />
+            <Text style={f.hText}>{tx(`一緒に旅行中・${people.length + 1}人`, `함께 여행 중 · ${people.length + 1}명`)}</Text>
+          </View>
+          <Text style={f.hMore}>{tx('地図で見る ›', '지도에서 보기 ›')}</Text>
+        </View>
+        {shown.map((p, k) => (
+          <View key={p.id} style={[f.r, k > 0 && f.rLine]}>
+            <Avatar emoji={p.emoji} name={p.name ?? '?'} size={36} />
+            <Text style={f.rnLong} numberOfLines={1} ellipsizeMode="tail">
+              {p.name ?? tx('旅人', '여행자')}
+            </Text>
+          </View>
+        ))}
+        {more > 0 ? (
+          <View style={[f.r, f.rLine]}>
+            <View style={[f.face, { borderColor: '#d5dae0', backgroundColor: '#f2f4f7' }]}>
+              <Ionicons name="people-outline" size={15} color="#8a939c" />
+            </View>
+            <Text style={f.rs}>{tx(`ほか${more}人`, `외 ${more}명`)}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+    );
+  }
   const rest = crew - PEOPLE.length;
   return (
     <Pressable style={f.fr} onPress={onMap} testID="acc-friends">
@@ -413,6 +449,7 @@ const f = StyleSheet.create({
   rLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#dde1e6' },
   face: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   rn: { width: 44, fontSize: 14, fontWeight: '900', color: colors.navy },
+  rnLong: { flex: 1, fontSize: 14, fontWeight: '900', color: colors.navy },
   rs: { flex: 1, fontSize: 12, color: colors.sub },
   dot: { width: 9, height: 9, borderRadius: 5 },
   inv: { borderStyle: 'dashed', flexDirection: 'row', alignItems: 'center', gap: 10 },
