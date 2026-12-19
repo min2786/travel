@@ -476,7 +476,7 @@ export function FriendGlow() {
   return (
     <Animated.View
       pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { opacity: o, boxShadow: 'inset 0 0 90px 22px rgba(30,100,200,0.95), inset 0 0 26px 6px rgba(30,100,200,1)', zIndex: 999 }]}
+      style={[StyleSheet.absoluteFill, { opacity: o, boxShadow: 'inset 0 0 34px 5px rgba(30,100,200,0.95), inset 0 0 12px 2px rgba(30,100,200,1)', zIndex: 999 }]}
       testID="friend-glow"
     />
   );
