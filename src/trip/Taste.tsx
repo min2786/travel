@@ -11,7 +11,9 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useI18n } from '../i18n';
 import { ART } from '../ui/art';
 import { useServerChoices } from '../lib/engineConfig';
-import { ServerGroupCard, visibleGroups } from './ServerGroups';
+import { ServerGroupCard, serverText, visibleGroups } from './ServerGroups';
+import type { ServerChoices } from '../lib/engineConfig';
+import type { Lang } from '../i18n/lookup';
 import type { Avoid, Expect, Like, Move, Taste, Who } from './tasteStore';
 
 const NAVY = '#102F5A';
@@ -175,85 +177,139 @@ function Card({
 }
 
 /** 카드 4장 + 안내 한 줄. 배열로 돌려줘서 온보딩에서는 한 장씩 떨어지는 효과를 줄 수 있어요. */
-export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, ko: string) => string, ja: boolean) {
+export function tasteCards(
+  t: Taste,
+  set: (t: Taste) => void,
+  tx: (ja: string, ko: string) => string,
+  ja: boolean,
+  sc?: ServerChoices | null,
+  lang?: Lang,
+) {
   const up = (p: Partial<Taste>) => set({ ...t, ...p });
+  // 관리자에서 고친 원래 질문(숨기기·이름·순서·선택지 추가)을 따라가요. 서버 설정이 없으면 아래는 모두 기본 그대로예요.
+  const L = lang ?? (ja ? 'ja' : 'ko');
+  const og = (id: string) => sc?.groups.find((g) => g.builtin && g.id === id);
+  const hide = (id: string, cid: string) => !!og(id)?.choices.find((c) => c.id === cid)?.hidden;
+  /** 이름: 서버에 이 언어로 적혀 있으면 그걸, 아니면 앱 기본 문구 (영어·중국어는 비워 두면 기본 번역) */
+  const lab = (id: string, cid: string, j: string, ko: string) => {
+    const m = og(id)?.choices.find((c) => c.id === cid)?.label;
+    const v = m?.[L] || (L === 'zh-Hant' ? m?.['zh-Hans'] : '') || (L === 'ja' || L === 'ko' ? m?.ja || m?.ko : '');
+    return v && (L === 'ja' || L === 'ko' ? (m?.[L] ?? '') !== '' : true) ? v : tx(j, ko);
+  };
+  const ttl = (id: string, j: string, ko: string) => {
+    const m = og(id)?.title;
+    const v = m?.[L] || (L === 'zh-Hant' ? m?.['zh-Hans'] : '');
+    return v || tx(j, ko);
+  };
+  /** 앱에 없던 선택지(관리자에서 추가): taste.picks[묶음 id] 에 저장 */
+  const extras = (id: string, known: string[], one: boolean, clear: Partial<Taste>) => {
+    const g = og(id);
+    const list = (g?.choices ?? []).filter((c) => !c.hidden && !known.includes(c.id));
+    if (!g || !list.length) return null;
+    const picked = t.picks?.[id] ?? [];
+    const toggle = (cid: string) => {
+      const next = one ? (picked[0] === cid ? [] : [cid]) : picked.includes(cid) ? picked.filter((x) => x !== cid) : [...picked, cid];
+      set({ ...t, ...(one && next.length ? clear : {}), picks: { ...(t.picks ?? {}), [id]: next } });
+    };
+    return (
+      <View style={[s.grid, { marginTop: 7 }]}>
+        {list.map((c) => {
+          const on = picked.includes(c.id);
+          return (
+            <Pressable key={c.id} style={[s.lk, on && s.on]} onPress={() => toggle(c.id)} testID={`xtra-${id}-${c.id}`}>
+              {c.icon ? <Text style={{ fontSize: 22 }}>{c.icon}</Text> : null}
+              <Text style={s.lkT} numberOfLines={2}>
+                {serverText(c.label, L)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  };
+  /** 한 묶음을 고르면 같은 묶음의 앱 기본 선택은 풀어요 */
+  const dropPick = (id: string) => (t.picks?.[id]?.length ? { picks: { ...(t.picks ?? {}), [id]: [] } } : {});
   const toggleLike = (k: Like) => up({ likes: t.likes.includes(k) ? t.likes.filter((x) => x !== k) : [...t.likes, k] });
   const toggleAvoid = (k: Avoid) => {
     if (k === 'none') return up({ avoid: t.avoid.includes('none') ? [] : ['none'] });
     const rest = t.avoid.filter((x) => x !== 'none');
     up({ avoid: rest.includes(k) ? rest.filter((x) => x !== k) : [...rest, k] });
   };
-  return [
-    <Card key="who" icon={<People />} title={tx('誰と行きますか？', '누구와 함께 가세요?')}>
+  const cards = [
+    <Card key="who" icon={<People />} title={ttl('who', '誰と行きますか？', '누구와 함께 가세요?')}>
       <View style={s.seg}>
-        {WHO.map(([k, j, ko, ic, fg, bg]) => (
+        {WHO.filter(([k]) => !hide('who', k)).map(([k, j, ko, ic, fg, bg]) => (
           <Pressable
             key={k}
             style={[s.segB, s.who, t.who === k && s.on]}
-            onPress={() => up({ who: k })}
+            onPress={() => up({ who: k, ...dropPick('who') })}
             testID={`who-${k}`}
           >
             <View style={[s.whoIc, { backgroundColor: bg }]}>
               <MaterialCommunityIcons name={ic} size={20} color={fg} />
             </View>
-            <Text style={s.segT}>{tx(j, ko)}</Text>
+            <Text style={s.segT}>{lab('who', k, j, ko)}</Text>
           </Pressable>
         ))}
       </View>
+      {extras('who', WHO.map((w) => w[0]), true, { who: null })}
     </Card>,
     <Card
       key="ex"
       icon={<Star />}
-      title={tx('旅でいちばん楽しみなこと', '여행에서 가장 기대되는 것')}
+      title={ttl('expect', '旅でいちばん楽しみなこと', '여행에서 가장 기대되는 것')}
       small={tx('1つだけ', '하나만')}
     >
       <View style={s.grid}>
-        {EXPECT.map(([k, j, ko, img]) => (
+        {EXPECT.filter(([k]) => !hide('expect', k)).map(([k, j, ko, img]) => (
           <Pressable
             key={k}
             style={[s.lk, t.expect === k && s.on]}
-            onPress={() => up({ expect: k })}
+            onPress={() => up({ expect: k, ...dropPick('expect') })}
             testID={`ex-${k}`}
           >
             <View style={s.li}>
               <Image source={img} style={{ width: 30, height: 30 }} resizeMode="contain" />
             </View>
             <Text style={s.lkT} numberOfLines={2}>
-              {tx(j, ko)}
+              {lab('expect', k, j, ko)}
             </Text>
           </Pressable>
         ))}
       </View>
+      {extras('expect', EXPECT.map((e) => e[0]), true, { expect: null })}
     </Card>,
     <Card
       key="lk"
       icon={<Heart />}
-      title={tx('好きなこと', '좋아하는 것')}
+      title={ttl('likes', '好きなこと', '좋아하는 것')}
       small={tx('いくつ選んでもOK', '여러 개 골라도 돼요')}
     >
       <View style={s.grid}>
-        {LIKES.map(([k, j, ko, icon]) => {
+        {LIKES.filter(([k]) => !hide('likes', k)).map(([k, j, ko, icon]) => {
           const on = t.likes.includes(k);
           return (
             <Pressable key={k} style={[s.lk, on && s.on]} onPress={() => toggleLike(k)} testID={`lk-${k}`}>
               <View style={s.li}>{icon}</View>
               <Text style={s.lkT} numberOfLines={2}>
-                {tx(j, ko)}
+                {lab('likes', k, j, ko)}
               </Text>
             </Pressable>
           );
         })}
       </View>
+      {extras('likes', LIKES.map((l) => l[0]), false, {})}
     </Card>,
-    <Card key="pc" icon={<Clock />} title={tx('旅のスタイル', '여행 스타일')}>
+    <Card key="pc" icon={<Clock />} title={ttl('pace', '旅のスタイル', '여행 스타일')}>
       <View style={s.seg}>
-        {PACE.map(([j, js, ko, ks], i) => (
-          <Pressable key={i} style={[s.segB, t.pace === i && s.on]} onPress={() => up({ pace: i })}>
-            <Text style={s.segT}>{tx(j, ko)}</Text>
+        {PACE.map(([j, js, ko, ks], i) => (hide('pace', String(i)) ? null : (
+          <Pressable key={i} style={[s.segB, t.pace === i && s.on]} onPress={() => up({ pace: i, ...dropPick('pace') })}>
+            <Text style={s.segT}>{lab('pace', String(i), j, ko)}</Text>
             <Text style={[s.segS, t.pace === i && { color: '#e5533d' }]}>{tx(js, ks)}</Text>
           </Pressable>
-        ))}
+        )))}
       </View>
+      {extras('pace', ['0', '1', '2'], true, { pace: -1 })}
     </Card>,
     <Card key="mv" icon={<View style={s.mvIc}><Ionicons name="bus" size={18} color={CORAL} /></View>} title={tx('移動はどれがいい？', '이동할 때 뭐가 좋아요?')}>
       <View style={s.seg}>
@@ -272,12 +328,12 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
     <Card
       key="fd"
       icon={<Pepper w={20} h={20} />}
-      title={tx('苦手な食べもの', '못 먹는 음식')}
+      title={ttl('avoid', '苦手な食べもの', '못 먹는 음식')}
       small={tx('あれば選んでください', '있으면 골라 주세요')}
     >
       {/* 사각형 버튼 2칸 격자, '특별히 없음'은 한 줄 전체 (민 2026-12-16: 터치하기 편하게) */}
       <View style={s.grid}>
-        {AVOID.map(([k, j, ko]) => {
+        {AVOID.filter(([k]) => !hide('avoid', k)).map(([k, j, ko]) => {
           const on = t.avoid.includes(k);
           return (
             <Pressable
@@ -290,12 +346,13 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
                 <Ionicons name={k === 'none' ? 'checkmark-circle' : 'close-circle'} size={18} color={CORAL} />
               ) : null}
               <Text style={[s.ngT, on && { color: NAVY }]} numberOfLines={1}>
-                {tx(j, ko)}
+                {lab('avoid', k, j, ko)}
               </Text>
             </Pressable>
           );
         })}
       </View>
+      {extras('avoid', AVOID.map((a) => a[0]), false, {})}
     </Card>,
     <Card key="bd" icon={<Wallet />} title={tx('予算', '예산')}>
       <View style={s.seg}>
@@ -313,6 +370,18 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
       </Text>
     </View>,
   ];
+  if (!sc) return cards;
+  // 숨긴 질문은 빼고, 관리자에서 정한 순서대로 (앱 기본 순서가 자리 기준이에요: 이동·예산·안내 줄은 제자리)
+  const KEY: Record<string, string> = { who: 'who', expect: 'ex', likes: 'lk', pace: 'pc', avoid: 'fd' };
+  const ordered = sc.groups.filter((g) => g.builtin && KEY[g.id]).map((g) => KEY[g.id]);
+  const slots = cards.map((c, i) => (ordered.includes(String(c.key)) ? i : -1)).filter((i) => i >= 0);
+  const byKey = new Map(cards.map((c) => [String(c.key), c]));
+  const out = [...cards];
+  ordered.forEach((k, n) => {
+    if (slots[n] !== undefined) out[slots[n]] = byKey.get(k)!;
+  });
+  const hiddenKeys = sc.groups.filter((g) => g.builtin && g.hidden && KEY[g.id]).map((g) => KEY[g.id]);
+  return out.filter((c) => !hiddenKeys.includes(String(c.key)));
 }
 
 /** 설정 화면용: 카드 4장을 그대로 세로로 */
@@ -321,7 +390,7 @@ export function TasteForm({ t, set }: { t: Taste; set: (t: Taste) => void }) {
   const sc = useServerChoices();
   return (
     <View style={{ gap: 12, padding: 16 }}>
-      {tasteCards(t, set, tx, lang === 'ja')}
+      {tasteCards(t, set, tx, lang === 'ja', sc, lang)}
       {sc ? visibleGroups(sc, lang).map((g) => <ServerGroupCard key={g.id} g={g} sc={sc} t={t} set={set} lang={lang} />) : null}
     </View>
   );

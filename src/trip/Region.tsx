@@ -1840,7 +1840,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       setTaste(t);
     };
     body = [
-      ...tasteCards(taste, setPick, tx, ja),
+      ...tasteCards(taste, setPick, tx, ja, serverChoices, lang),
       ...(serverChoices
         ? visibleGroups(serverChoices, lang).map((g) => (
             <ServerGroupCard key={g.id} g={g} sc={serverChoices} t={taste} set={setPick} lang={lang} />
