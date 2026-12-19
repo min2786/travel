@@ -34,6 +34,8 @@ import { mergeCities, RCBoundary, useRC, type RemoteCity, type Txt } from '../li
 import { ensureCities } from '../lib/cityData';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { interMin } from '../lib/cityPlan';
+import { cityMap, hasDistrictMap } from '../lib/districts';
+import { DistrictMap } from './DistrictMap';
 
 const NAVY = '#102F5A';
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -697,6 +699,14 @@ const HEAD: Record<number, [Localized, Localized]> = {
     L('来る日、帰る日の順にタップしてください。', '오는 날, 가는 날을 차례로 눌러요.', 'Tap the day you arrive, then the day you leave.'),
   ],
   // 2단계 뒤쪽: 날짜마다 도시
+  10: [
+    L('旅したいエリアを詳しく選んでください', '여행하고 싶은 자세한 구역을 선택해 주세요', 'Choose the areas you want to explore'),
+    L(
+      '区をタップするといくつでも選べます。選んだエリアを中心におすすめします。',
+      '구를 눌러 여러 곳 고를 수 있어요. 고른 구역 위주로 추천해 드려요.',
+      'Tap as many districts as you like. We will recommend places there first.',
+    ),
+  ],
   20: [
     L('日ごとに泊まる都市を選んでください', '날짜마다 머무는 도시를 골라 주세요', 'Pick the cities for each day'),
     L('', ''),
@@ -735,17 +745,22 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   const [ob, setOb] = useState<OB>(() => ({ d0: TODAY_D, d1: TODAY_D, pick: 0, days: [], hotels: [], fx: [] }));
   /** 2단계: 0 달력 · 1 날짜마다 도시 (화면이 위로 올라가요) */
   const [dp, setDp] = useState<0 | 1>(0);
+  /** 1단계: 0 도시 고르기 · 1 자세한 구역 지도 (민 2026-12-19, 다음을 누르면 화면이 위로 올라가요) */
+  const [rp, setRp] = useState<0 | 1>(0);
+  /** 도시마다 고른 구 · 지금 지도에 보이는 도시 */
+  const [areas, setAreas] = useState<Record<string, string[]>>({});
+  const [mapCity, setMapCity] = useState('');
   /** 2단계 안에서 다음을 누르면 화면이 위로 슈르륵 올라가고 아래 내용이 올라와요 (민 2026-12-17) */
   const { height: winH } = useWindowDimensions();
   const pg = useRef(new Animated.Value(0)).current;
   const sliding = useRef(false);
-  const slideTo = (next: 0 | 1) => {
+  const slideTo = (next: 0 | 1, set: (v: 0 | 1) => void = setDp) => {
     if (sliding.current) return;
     sliding.current = true;
     const dir = next === 1 ? -1 : 1;
     Animated.timing(pg, { toValue: dir, duration: 260, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(
       () => {
-        setDp(next);
+        set(next);
         pg.setValue(-dir);
         Animated.timing(pg, {
           toValue: 0,
@@ -803,7 +818,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     }).start();
     scroll.current?.scrollTo({ y: 0, animated: false });
     setToast('');
-  }, [step, dp, bar]);
+  }, [step, dp, rp, bar]);
   // 도시를 고르고 다음 단계로 넘어가면 그 도시 장소 자료를 미리 받아 둬요 (고른 도시만 · 서버에서)
   useEffect(() => {
     if (step === 2 && sel.length) ensureCities(sel);
@@ -853,8 +868,30 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       fixed: ob.fx,
       fin: ob.fin,
       fout: ob.fout,
+      areas: areasOut(),
     };
   };
+  // 고른 도시의 고른 구만 (빈 도시는 빼요)
+  function areasOut() {
+    const out: Record<string, string[]> = {};
+    for (const c of sel) if (areas[c]?.length) out[c] = areas[c];
+    return Object.keys(out).length ? out : undefined;
+  }
+  const mapCities = sel.filter(hasDistrictMap);
+  const curMap = mapCities.includes(mapCity) ? mapCity : mapCities[0];
+  const toggleArea = (c: string, id: string) =>
+    setAreas((a) => {
+      const cur = a[c] ?? [];
+      return { ...a, [c]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] };
+    });
+  // 도시를 고르고 다음: 지도가 있는 도시면 화면이 위로 올라가 구역 지도, 없으면 바로 날짜
+  const afterCities = () => {
+    if (mapCities.length) {
+      setMapCity(mapCities[0]);
+      slideTo(1, setRp);
+    } else setStep(2);
+  };
+  const { width: winW } = useWindowDimensions();
   const finish = () => onDone(tripIds.length ? tripIds : sel, setupOut());
 
   // 날짜 글자 (시안 2026-12-17): 12월 21일 (월)
@@ -1039,7 +1076,72 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   let goLabel = '';
   let goOff = false;
 
-  if (step === 1) {
+  if (step === 1 && rp === 1) {
+    const cm = curMap ? cityMap(curMap) : undefined;
+    const picked = (curMap && areas[curMap]) || [];
+    const totalPicked = sel.reduce((n, c) => n + (areas[c]?.length ?? 0), 0);
+    body = [];
+    if (mapCities.length > 1)
+      body.push(
+        // 여러 도시를 골랐으면 도시마다 바꿔 가며 골라요
+        <View key="cities" style={r.dTabs}>
+          {mapCities.map((c) => {
+            const on = c === curMap;
+            const n = areas[c]?.length ?? 0;
+            return (
+              <Pressable key={c} style={[r.dTab, on && r.dTabOn]} onPress={() => setMapCity(c)} testID={`dcity-${c}`}>
+                <Text style={[r.dTabT, on && r.dTabTOn]}>
+                  {cityNm(c)}
+                  {n ? ` ${n}` : ''}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>,
+      );
+    if (curMap)
+      body.push(
+        <DistrictMap
+          key={`map-${curMap}`}
+          city={curMap}
+          width={Math.min(winW, 520) - 40}
+          maxHeight={Math.max(300, winH * 0.52)}
+          picked={picked}
+          onToggle={(id) => toggleArea(curMap, id)}
+        />,
+      );
+    body.push(
+      <View key="picked" style={r.dPicked}>
+        {picked.length && cm ? (
+          picked.map((id) => {
+            const d = cm.districts.find((x) => x.id === id);
+            if (!d) return null;
+            return (
+              <Pressable key={id} style={r.dChip} onPress={() => toggleArea(curMap!, id)} testID={`dchip-${id}`}>
+                <Text style={r.dChipT}>
+                  {pick(d.name)}
+                  {lang === 'ja' && d.kana ? <Text style={r.dChipK}>{` ${d.kana}`}</Text> : null}
+                </Text>
+                <Ionicons name="close" size={14} color="#e5533d" />
+              </Pressable>
+            );
+          })
+        ) : (
+          <Text style={r.dHint}>
+            {tx(
+              '地図の区をタップすると選べます・選ばなくても大丈夫です',
+              '지도에서 구를 누르면 골라져요 · 안 골라도 괜찮아요',
+              'Tap a district on the map to pick it. You can also skip this.',
+            )}
+          </Text>
+        )}
+      </View>,
+    );
+    summary = totalPicked
+      ? tx(`${totalPicked}か所を選びました`, `${totalPicked}곳 골랐어요`, `${totalPicked} picked`)
+      : '';
+    goLabel = tx('次へ ›', '다음 ›');
+  } else if (step === 1) {
     body = regions.map((g) => {
       const k = sel.indexOf(g.id);
       const on = k >= 0;
@@ -1990,17 +2092,18 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     goLabel = tx('✨ この一日、おまかせください', '✨ 이 하루, 저희에게 맡기기', '✨ Leave this day to us');
   }
 
-  const hk = step === 2 && dp === 1 ? 20 : step;
+  const hk = step === 2 && dp === 1 ? 20 : step === 1 && rp === 1 ? 10 : step;
+  const back = () => (step === 2 && dp === 1 ? slideTo(0) : step === 1 && rp === 1 ? slideTo(0, setRp) : setStep((x) => x - 1));
   return (
     <View style={[StyleSheet.absoluteFill, r.wrap]} testID="region">
       <View style={[r.head, { paddingTop: insets.top > 0 ? insets.top : 8 }]}>
         {step < 5 ? (
           <>
             <View style={r.segRow}>
-              {step > 1 ? (
+              {step > 1 || rp === 1 ? (
                 <Pressable
                   style={r.back}
-                  onPress={() => (step === 2 && dp === 1 ? slideTo(0) : setStep((x) => x - 1))}
+                  onPress={back}
                   hitSlop={8}
                   testID="region-back"
                 >
@@ -2014,21 +2117,29 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
                   <View key={i} style={[r.seg, i <= step && r.segOn]} />
                 ))}
               </View>
-              {step === 3 || step === 4 ? (
-                <Pressable style={r.skip} onPress={() => setStep(step + 1)} testID="region-skip">
+              {step === 3 || step === 4 || (step === 1 && rp === 1) ? (
+                <Pressable
+                  style={r.skip}
+                  onPress={() => {
+                    // 구역 건너뛰기 = 고른 구 없이 날짜로
+                    if (step === 1) setAreas({});
+                    setStep(step + 1);
+                  }}
+                  testID="region-skip"
+                >
                   <Text style={r.skipT}>{tx('スキップ', '건너뛰기')}</Text>
                 </Pressable>
               ) : (
-                <View style={{ width: step > 1 ? 44 : 0 }} />
+                <View style={{ width: step > 1 || rp === 1 ? 44 : 0 }} />
               )}
             </View>
             <Text style={r.kicker}>{`${step} / 4`}</Text>
             <Animated.View style={pgMove(36)}>
               <Text style={r.title}>
-                {pick(step === 1 && rcHead?.title ? locT(rcHead.title, HEAD[1][0]) : HEAD[hk][0])}
+                {pick(hk === 1 && rcHead?.title ? locT(rcHead.title, HEAD[1][0]) : HEAD[hk][0])}
               </Text>
               {(() => {
-                const sb = pick(step === 1 && rcHead?.sub ? locT(rcHead.sub, HEAD[1][1]) : HEAD[hk][1]);
+                const sb = pick(hk === 1 && rcHead?.sub ? locT(rcHead.sub, HEAD[1][1]) : HEAD[hk][1]);
                 return sb ? <Text style={r.sub}>{sb}</Text> : null;
               })()}
             </Animated.View>
@@ -2037,7 +2148,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
           <View style={r.stTop}>
             <Pressable
               style={r.back}
-              onPress={() => (step === 2 && dp === 1 ? slideTo(0) : setStep((x) => x - 1))}
+              onPress={back}
               hitSlop={8}
               testID="region-back"
             >
@@ -2050,17 +2161,17 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
       <Animated.View style={[{ flex: 1 }, pgMove(Math.round(winH * 0.55))]}>
         <ScrollView ref={scroll} contentContainerStyle={r.list} keyboardShouldPersistTaps="handled">
         {/* 1단계 도시 카드는 관리자 게시본을 써서, 그리다 멈추면 이전 게시본으로 되돌려요 */}
-        {step === 1 ? (
+        {step === 1 && rp === 0 ? (
           <RCBoundary name="region">
             {body.map((el, i) => (
-              <Drop key={`${step}${dp}-${i}`} i={i}>
+              <Drop key={`${step}${dp}${rp}-${i}`} i={i}>
                 {el}
               </Drop>
             ))}
           </RCBoundary>
         ) : (
           body.map((el, i) => (
-            <Drop key={`${step}${dp}-${i}`} i={i}>
+            <Drop key={`${step}${dp}${rp}-${i}`} i={i}>
               {el}
             </Drop>
           ))
@@ -2089,7 +2200,9 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         <Pressable
           disabled={goOff}
           onPress={() =>
-            step === 2 && dp === 0
+            step === 1 && rp === 0
+              ? afterCities()
+              : step === 2 && dp === 0
               ? slideTo(1)
               : step < 5
                 ? setStep(step + 1)
@@ -2297,6 +2410,28 @@ const r = StyleSheet.create({
   mh: { fontWeight: '900', color: NAVY, textAlign: 'center', marginBottom: 2, fontSize: 15 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
   dayCell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
+  // 자세한 구역 지도 (민 2026-12-19)
+  dTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  dTab: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#e4e8ee' },
+  dTabOn: { backgroundColor: NAVY, borderColor: NAVY },
+  dTabT: { fontSize: 14, fontWeight: '800', color: NAVY },
+  dTabTOn: { color: '#fff' },
+  dPicked: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14, minHeight: 34 },
+  dChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingLeft: 12,
+    paddingRight: 10,
+    paddingVertical: 7,
+    borderRadius: 18,
+    backgroundColor: '#fff1ec',
+    borderWidth: 1.5,
+    borderColor: '#ffc9bc',
+  },
+  dChipT: { fontSize: 13, fontWeight: '800', color: '#c8432e' },
+  dChipK: { fontSize: 11, fontWeight: '600', color: '#e5806e' },
+  dHint: { fontSize: 13, color: '#7a8794', lineHeight: 19 },
   cal: { backgroundColor: '#fff', borderRadius: 18, paddingTop: 14, paddingHorizontal: 12, paddingBottom: 10, gap: 10 },
   mh2: {
     flexDirection: 'row',

@@ -1267,4 +1267,6 @@ export const EN: Record<string, string> = {
   '変更した予定': "Edited stop",
   // 여행정산 (2026-12-19)
   '割り勘を使うにはログインが必要です。': 'Log in to use Trip Settle-up.',
+  // 온보딩 자세한 구역 지도 (2026-12-19)
+  '{}か所を選びました': '{0} picked',
 };

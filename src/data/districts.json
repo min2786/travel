@@ -1,0 +1,122 @@
+{
+  "_": "지역구 이름 · 랜드마크 (src/data/districts.ts 에서 읽어요). 이름마다 5개 언어가 다 들어 있어서 zh.ts 사전에 넣지 않아요.",
+  "districts": {
+    "seoul": [
+      {"id":"11110","name":{"ko":"종로구","ja":"鍾路区","en":"Jongno-gu","zh-Hans":"钟路区","zh-Hant":"鍾路區"},"kana":"チョンノ"},
+      {"id":"11140","name":{"ko":"중구","ja":"中区","en":"Jung-gu","zh-Hans":"中区","zh-Hant":"中區"},"kana":"チュン"},
+      {"id":"11170","name":{"ko":"용산구","ja":"龍山区","en":"Yongsan-gu","zh-Hans":"龙山区","zh-Hant":"龍山區"},"kana":"ヨンサン"},
+      {"id":"11200","name":{"ko":"성동구","ja":"城東区","en":"Seongdong-gu","zh-Hans":"城东区","zh-Hant":"城東區"},"kana":"ソンドン"},
+      {"id":"11215","name":{"ko":"광진구","ja":"広津区","en":"Gwangjin-gu","zh-Hans":"广津区","zh-Hant":"廣津區"},"kana":"クァンジン"},
+      {"id":"11230","name":{"ko":"동대문구","ja":"東大門区","en":"Dongdaemun-gu","zh-Hans":"东大门区","zh-Hant":"東大門區"},"kana":"トンデムン"},
+      {"id":"11260","name":{"ko":"중랑구","ja":"中浪区","en":"Jungnang-gu","zh-Hans":"中浪区","zh-Hant":"中浪區"},"kana":"チュンナン"},
+      {"id":"11290","name":{"ko":"성북구","ja":"城北区","en":"Seongbuk-gu","zh-Hans":"城北区","zh-Hant":"城北區"},"kana":"ソンブク"},
+      {"id":"11305","name":{"ko":"강북구","ja":"江北区","en":"Gangbuk-gu","zh-Hans":"江北区","zh-Hant":"江北區"},"kana":"カンブク"},
+      {"id":"11320","name":{"ko":"도봉구","ja":"道峰区","en":"Dobong-gu","zh-Hans":"道峰区","zh-Hant":"道峰區"},"kana":"トボン"},
+      {"id":"11350","name":{"ko":"노원구","ja":"蘆原区","en":"Nowon-gu","zh-Hans":"芦原区","zh-Hant":"蘆原區"},"kana":"ノウォン"},
+      {"id":"11380","name":{"ko":"은평구","ja":"恩平区","en":"Eunpyeong-gu","zh-Hans":"恩平区","zh-Hant":"恩平區"},"kana":"ウンピョン"},
+      {"id":"11410","name":{"ko":"서대문구","ja":"西大門区","en":"Seodaemun-gu","zh-Hans":"西大门区","zh-Hant":"西大門區"},"kana":"ソデムン"},
+      {"id":"11440","name":{"ko":"마포구","ja":"麻浦区","en":"Mapo-gu","zh-Hans":"麻浦区","zh-Hant":"麻浦區"},"kana":"マポ"},
+      {"id":"11470","name":{"ko":"양천구","ja":"陽川区","en":"Yangcheon-gu","zh-Hans":"阳川区","zh-Hant":"陽川區"},"kana":"ヤンチョン"},
+      {"id":"11500","name":{"ko":"강서구","ja":"江西区","en":"Gangseo-gu","zh-Hans":"江西区","zh-Hant":"江西區"},"kana":"カンソ"},
+      {"id":"11530","name":{"ko":"구로구","ja":"九老区","en":"Guro-gu","zh-Hans":"九老区","zh-Hant":"九老區"},"kana":"クロ"},
+      {"id":"11545","name":{"ko":"금천구","ja":"衿川区","en":"Geumcheon-gu","zh-Hans":"衿川区","zh-Hant":"衿川區"},"kana":"クムチョン"},
+      {"id":"11560","name":{"ko":"영등포구","ja":"永登浦区","en":"Yeongdeungpo-gu","zh-Hans":"永登浦区","zh-Hant":"永登浦區"},"kana":"ヨンドゥンポ"},
+      {"id":"11590","name":{"ko":"동작구","ja":"銅雀区","en":"Dongjak-gu","zh-Hans":"铜雀区","zh-Hant":"銅雀區"},"kana":"トンジャク"},
+      {"id":"11620","name":{"ko":"관악구","ja":"冠岳区","en":"Gwanak-gu","zh-Hans":"冠岳区","zh-Hant":"冠岳區"},"kana":"クァナク"},
+      {"id":"11650","name":{"ko":"서초구","ja":"瑞草区","en":"Seocho-gu","zh-Hans":"瑞草区","zh-Hant":"瑞草區"},"kana":"ソチョ"},
+      {"id":"11680","name":{"ko":"강남구","ja":"江南区","en":"Gangnam-gu","zh-Hans":"江南区","zh-Hant":"江南區"},"kana":"カンナム"},
+      {"id":"11710","name":{"ko":"송파구","ja":"松坡区","en":"Songpa-gu","zh-Hans":"松坡区","zh-Hant":"松坡區"},"kana":"ソンパ"},
+      {"id":"11740","name":{"ko":"강동구","ja":"江東区","en":"Gangdong-gu","zh-Hans":"江东区","zh-Hant":"江東區"},"kana":"カンドン"}
+    ],
+    "daegu": [
+      {"id":"27110","name":{"ko":"중구","ja":"中区","en":"Jung-gu","zh-Hans":"中区","zh-Hant":"中區"},"kana":"チュン"},
+      {"id":"27140","name":{"ko":"동구","ja":"東区","en":"Dong-gu","zh-Hans":"东区","zh-Hant":"東區"},"kana":"トン"},
+      {"id":"27170","name":{"ko":"서구","ja":"西区","en":"Seo-gu","zh-Hans":"西区","zh-Hant":"西區"},"kana":"ソ"},
+      {"id":"27200","name":{"ko":"남구","ja":"南区","en":"Nam-gu","zh-Hans":"南区","zh-Hant":"南區"},"kana":"ナム"},
+      {"id":"27230","name":{"ko":"북구","ja":"北区","en":"Buk-gu","zh-Hans":"北区","zh-Hant":"北區"},"kana":"プク"},
+      {"id":"27260","name":{"ko":"수성구","ja":"寿城区","en":"Suseong-gu","zh-Hans":"寿城区","zh-Hant":"壽城區"},"kana":"スソン"},
+      {"id":"27290","name":{"ko":"달서구","ja":"達西区","en":"Dalseo-gu","zh-Hans":"达西区","zh-Hant":"達西區"},"kana":"タルソ"},
+      {"id":"27710","name":{"ko":"달성군","ja":"達城郡","en":"Dalseong-gun","zh-Hans":"达城郡","zh-Hant":"達城郡"},"kana":"タルソン"}
+    ],
+    "busan": [
+      {"id":"26110","name":{"ko":"중구","ja":"中区","en":"Jung-gu","zh-Hans":"中区","zh-Hant":"中區"},"kana":"チュン"},
+      {"id":"26140","name":{"ko":"서구","ja":"西区","en":"Seo-gu","zh-Hans":"西区","zh-Hant":"西區"},"kana":"ソ"},
+      {"id":"26170","name":{"ko":"동구","ja":"東区","en":"Dong-gu","zh-Hans":"东区","zh-Hant":"東區"},"kana":"トン"},
+      {"id":"26200","name":{"ko":"영도구","ja":"影島区","en":"Yeongdo-gu","zh-Hans":"影岛区","zh-Hant":"影島區"},"kana":"ヨンド"},
+      {"id":"26230","name":{"ko":"부산진구","ja":"釜山鎮区","en":"Busanjin-gu","zh-Hans":"釜山镇区","zh-Hant":"釜山鎮區"},"kana":"プサンジン"},
+      {"id":"26260","name":{"ko":"동래구","ja":"東莱区","en":"Dongnae-gu","zh-Hans":"东莱区","zh-Hant":"東萊區"},"kana":"トンネ"},
+      {"id":"26290","name":{"ko":"남구","ja":"南区","en":"Nam-gu","zh-Hans":"南区","zh-Hant":"南區"},"kana":"ナム"},
+      {"id":"26320","name":{"ko":"북구","ja":"北区","en":"Buk-gu","zh-Hans":"北区","zh-Hant":"北區"},"kana":"プク"},
+      {"id":"26350","name":{"ko":"해운대구","ja":"海雲台区","en":"Haeundae-gu","zh-Hans":"海云台区","zh-Hant":"海雲臺區"},"kana":"ヘウンデ"},
+      {"id":"26380","name":{"ko":"사하구","ja":"沙下区","en":"Saha-gu","zh-Hans":"沙下区","zh-Hant":"沙下區"},"kana":"サハ"},
+      {"id":"26410","name":{"ko":"금정구","ja":"金井区","en":"Geumjeong-gu","zh-Hans":"金井区","zh-Hant":"金井區"},"kana":"クムジョン"},
+      {"id":"26440","name":{"ko":"강서구","ja":"江西区","en":"Gangseo-gu","zh-Hans":"江西区","zh-Hant":"江西區"},"kana":"カンソ"},
+      {"id":"26470","name":{"ko":"연제구","ja":"蓮堤区","en":"Yeonje-gu","zh-Hans":"莲堤区","zh-Hant":"蓮堤區"},"kana":"ヨンジェ"},
+      {"id":"26500","name":{"ko":"수영구","ja":"水営区","en":"Suyeong-gu","zh-Hans":"水营区","zh-Hant":"水營區"},"kana":"スヨン"},
+      {"id":"26530","name":{"ko":"사상구","ja":"沙上区","en":"Sasang-gu","zh-Hans":"沙上区","zh-Hant":"沙上區"},"kana":"ササン"},
+      {"id":"26710","name":{"ko":"기장군","ja":"機張郡","en":"Gijang-gun","zh-Hans":"机张郡","zh-Hant":"機張郡"},"kana":"キジャン"}
+    ],
+    "gyeongju": [
+      {"id":"gj-center","name":{"ko":"시내·황리단길","ja":"市内・皇理団ギル","en":"Downtown · Hwangridan-gil","zh-Hans":"市中心・皇理团路","zh-Hant":"市中心・皇理團路"},"short":{"ko":"시내","ja":"市内","en":"Downtown","zh-Hans":"市中心","zh-Hant":"市中心"}},
+      {"id":"gj-north","name":{"ko":"북부 시가지","ja":"北部市街地","en":"North town","zh-Hans":"北部市区","zh-Hant":"北部市區"},"short":{"ko":"북부","ja":"北部","en":"North","zh-Hans":"北部","zh-Hant":"北部"}},
+      {"id":"gj-bomun","name":{"ko":"보문관광단지","ja":"普門観光団地","en":"Bomun Lake Resort","zh-Hans":"普门观光园区","zh-Hant":"普門觀光園區"},"kana":"ポムン","short":{"ko":"보문","ja":"普門","en":"Bomun","zh-Hans":"普门","zh-Hant":"普門"}},
+      {"id":"gj-bulguk","name":{"ko":"불국사 일대","ja":"仏国寺エリア","en":"Bulguksa area","zh-Hans":"佛国寺一带","zh-Hant":"佛國寺一帶"},"kana":"プルグクサ","short":{"ko":"불국사","ja":"仏国寺","en":"Bulguksa","zh-Hans":"佛国寺","zh-Hant":"佛國寺"}},
+      {"id":"gj-sea","name":{"ko":"동해안 (감포·양남)","ja":"東海岸 (甘浦・陽南)","en":"East coast","zh-Hans":"东海岸","zh-Hant":"東海岸"},"short":{"ko":"동해안","ja":"東海岸","en":"Coast","zh-Hans":"东海岸","zh-Hant":"東海岸"}},
+      {"id":"gj-angang","name":{"ko":"안강·양동마을","ja":"安康・良洞村","en":"Angang · Yangdong Village","zh-Hans":"安康・良洞村","zh-Hant":"安康・良洞村"},"kana":"アンガン","short":{"ko":"안강","ja":"安康","en":"Angang","zh-Hans":"安康","zh-Hant":"安康"}},
+      {"id":"gj-west","name":{"ko":"서부 (건천·산내)","ja":"西部 (乾川・山内)","en":"West (Geoncheon)","zh-Hans":"西部（乾川）","zh-Hant":"西部（乾川）"},"short":{"ko":"서부","ja":"西部","en":"West","zh-Hans":"西部","zh-Hant":"西部"}},
+      {"id":"gj-south","name":{"ko":"남부 (내남·외동)","ja":"南部 (内南・外東)","en":"South (Naenam)","zh-Hans":"南部（内南）","zh-Hant":"南部（內南）"},"short":{"ko":"남부","ja":"南部","en":"South","zh-Hans":"南部","zh-Hant":"南部"}}
+    ]
+  },
+  "landmarks": {
+    "seoul": [
+      {"id":"gmp","art":"plane","kind":"airport","name":{"ko":"김포공항","ja":"金浦空港","en":"Gimpo Airport","zh-Hans":"金浦机场","zh-Hant":"金浦機場"},"lat":37.5583,"lng":126.7906},
+      {"id":"seoul-st","art":"train","kind":"station","name":{"ko":"서울역","ja":"ソウル駅","en":"Seoul Station","zh-Hans":"首尔站","zh-Hant":"首爾站"},"lat":37.5547,"lng":126.9707},
+      {"id":"gbg","art":"palace","kind":"sight","name":{"ko":"경복궁","ja":"景福宮","en":"Gyeongbokgung","zh-Hans":"景福宫","zh-Hant":"景福宮"},"lat":37.5796,"lng":126.977},
+      {"id":"namsan","art":"tower","kind":"sight","name":{"ko":"N서울타워","ja":"Nソウルタワー","en":"N Seoul Tower","zh-Hans":"N首尔塔","zh-Hant":"N首爾塔"},"lat":37.5512,"lng":126.9882},
+      {"id":"lotte","art":"nightview","kind":"sight","name":{"ko":"롯데월드타워","ja":"ロッテワールドタワー","en":"Lotte World Tower","zh-Hans":"乐天世界塔","zh-Hant":"樂天世界塔"},"lat":37.5126,"lng":127.1025},
+      {"id":"museum","art":"museum","kind":"sight","name":{"ko":"국립중앙박물관","ja":"国立中央博物館","en":"National Museum of Korea","zh-Hans":"国立中央博物馆","zh-Hant":"國立中央博物館"},"lat":37.524,"lng":126.9804},
+      {"id":"hongdae","art":"street","kind":"sight","name":{"ko":"홍대","ja":"弘大","en":"Hongdae","zh-Hans":"弘大","zh-Hant":"弘大"},"lat":37.5563,"lng":126.922},
+      {"id":"dongdaemun","art":"market","kind":"sight","name":{"ko":"동대문","ja":"東大門","en":"Dongdaemun","zh-Hans":"东大门","zh-Hant":"東大門"},"lat":37.5665,"lng":127.0092},
+      {"id":"bukchon","art":"hanok","kind":"sight","name":{"ko":"북촌한옥마을","ja":"北村韓屋村","en":"Bukchon Hanok Village","zh-Hans":"北村韩屋村","zh-Hant":"北村韓屋村"},"lat":37.5826,"lng":126.983},
+      {"id":"suseo","art":"train","kind":"station","name":{"ko":"수서역","ja":"水西駅","en":"Suseo Station","zh-Hans":"水西站","zh-Hant":"水西站"},"lat":37.4875,"lng":127.1018}
+    ],
+    "daegu": [
+      {"id":"tae","art":"plane","kind":"airport","name":{"ko":"대구공항","ja":"大邱空港","en":"Daegu Airport","zh-Hans":"大邱机场","zh-Hant":"大邱機場"},"lat":35.8941,"lng":128.6588},
+      {"id":"dongdaegu","art":"train","kind":"station","name":{"ko":"동대구역","ja":"東大邱駅","en":"Dongdaegu Station","zh-Hans":"东大邱站","zh-Hant":"東大邱站"},"lat":35.8793,"lng":128.6286},
+      {"id":"seomun","art":"market","kind":"sight","name":{"ko":"서문시장","ja":"西門市場","en":"Seomun Market","zh-Hans":"西门市场","zh-Hant":"西門市場"},"lat":35.8687,"lng":128.5806},
+      {"id":"83tower","art":"tower","kind":"sight","name":{"ko":"83타워","ja":"83タワー","en":"83 Tower","zh-Hans":"83塔","zh-Hant":"83塔"},"lat":35.8533,"lng":128.5664},
+      {"id":"apsan","art":"mountain","kind":"sight","name":{"ko":"앞산","ja":"前山","en":"Apsan","zh-Hans":"前山","zh-Hant":"前山"},"lat":35.8296,"lng":128.5845},
+      {"id":"suseongmot","art":"park","kind":"sight","name":{"ko":"수성못","ja":"寿城池","en":"Suseongmot Lake","zh-Hans":"寿城池","zh-Hant":"壽城池"},"lat":35.8278,"lng":128.6178},
+      {"id":"donghwasa","art":"pagoda","kind":"sight","name":{"ko":"동화사","ja":"桐華寺","en":"Donghwasa Temple","zh-Hans":"桐华寺","zh-Hant":"桐華寺"},"lat":35.9926,"lng":128.6966},
+      {"id":"modern","art":"street","kind":"sight","name":{"ko":"근대골목","ja":"近代路地","en":"Modern Alleys","zh-Hans":"近代胡同","zh-Hant":"近代胡同"},"lat":35.8665,"lng":128.5873},
+      {"id":"daegu-st","art":"train","kind":"station","name":{"ko":"대구역","ja":"大邱駅","en":"Daegu Station","zh-Hans":"大邱站","zh-Hant":"大邱站"},"lat":35.8757,"lng":128.5962},
+      {"id":"kimgwangseok","art":"photo","kind":"sight","name":{"ko":"김광석길","ja":"金光石通り","en":"Kim Gwang-seok Street","zh-Hans":"金光石街","zh-Hant":"金光石街"},"lat":35.8597,"lng":128.6067}
+    ],
+    "busan": [
+      {"id":"pus","art":"plane","kind":"airport","name":{"ko":"김해공항","ja":"金海空港","en":"Gimhae Airport","zh-Hans":"金海机场","zh-Hant":"金海機場"},"lat":35.1795,"lng":128.9382},
+      {"id":"busan-st","art":"train","kind":"station","name":{"ko":"부산역","ja":"釜山駅","en":"Busan Station","zh-Hans":"釜山站","zh-Hant":"釜山站"},"lat":35.1151,"lng":129.0422},
+      {"id":"haeundae","art":"sea","kind":"sight","name":{"ko":"해운대","ja":"海雲台","en":"Haeundae","zh-Hans":"海云台","zh-Hant":"海雲臺"},"lat":35.1587,"lng":129.1604},
+      {"id":"gamcheon","art":"photo","kind":"sight","name":{"ko":"감천문화마을","ja":"甘川文化村","en":"Gamcheon Culture Village","zh-Hans":"甘川文化村","zh-Hant":"甘川文化村"},"lat":35.0975,"lng":129.0106},
+      {"id":"jagalchi","art":"market","kind":"sight","name":{"ko":"자갈치시장","ja":"チャガルチ市場","en":"Jagalchi Market","zh-Hans":"札嘎其市场","zh-Hant":"札嘎其市場"},"lat":35.0967,"lng":129.0305},
+      {"id":"gwangan","art":"nightview","kind":"sight","name":{"ko":"광안리","ja":"広安里","en":"Gwangalli","zh-Hans":"广安里","zh-Hant":"廣安里"},"lat":35.1532,"lng":129.1187},
+      {"id":"yonggungsa","art":"pagoda","kind":"sight","name":{"ko":"해동용궁사","ja":"海東龍宮寺","en":"Haedong Yonggungsa","zh-Hans":"海东龙宫寺","zh-Hant":"海東龍宮寺"},"lat":35.1884,"lng":129.2233},
+      {"id":"taejongdae","art":"mountain","kind":"sight","name":{"ko":"태종대","ja":"太宗台","en":"Taejongdae","zh-Hans":"太宗台","zh-Hant":"太宗臺"},"lat":35.0532,"lng":129.087},
+      {"id":"beomeosa","art":"pagoda","kind":"sight","name":{"ko":"범어사","ja":"梵魚寺","en":"Beomeosa Temple","zh-Hans":"梵鱼寺","zh-Hant":"梵魚寺"},"lat":35.2838,"lng":129.0687}
+    ],
+    "gyeongju": [
+      {"id":"singj","art":"train","kind":"station","name":{"ko":"신경주역","ja":"新慶州駅","en":"Singyeongju Station","zh-Hans":"新庆州站","zh-Hant":"新慶州站"},"lat":35.7983,"lng":129.139},
+      {"id":"hwangni","art":"street","kind":"sight","name":{"ko":"황리단길","ja":"皇理団ギル","en":"Hwangridan-gil","zh-Hans":"皇理团路","zh-Hant":"皇理團路"},"lat":35.8384,"lng":129.2097},
+      {"id":"bulguksa","art":"pagoda","kind":"sight","name":{"ko":"불국사","ja":"仏国寺","en":"Bulguksa","zh-Hans":"佛国寺","zh-Hant":"佛國寺"},"lat":35.79,"lng":129.332},
+      {"id":"donggung","art":"nightview","kind":"sight","name":{"ko":"동궁과 월지","ja":"東宮と月池","en":"Donggung & Wolji","zh-Hans":"东宫与月池","zh-Hant":"東宮與月池"},"lat":35.8347,"lng":129.2266},
+      {"id":"bomun","art":"park","kind":"sight","name":{"ko":"보문호","ja":"普門湖","en":"Bomun Lake","zh-Hans":"普门湖","zh-Hant":"普門湖"},"lat":35.843,"lng":129.29},
+      {"id":"munmu","art":"sea","kind":"sight","name":{"ko":"문무대왕릉","ja":"文武大王陵","en":"Tomb of King Munmu","zh-Hans":"文武大王陵","zh-Hant":"文武大王陵"},"lat":35.7417,"lng":129.479},
+      {"id":"yangdong","art":"hanok","kind":"sight","name":{"ko":"양동마을","ja":"良洞村","en":"Yangdong Village","zh-Hans":"良洞村","zh-Hant":"良洞村"},"lat":35.999,"lng":129.257}
+    ]
+  },
+  "focus": {
+    "seoul": [126.84, 37.47, 127.14, 37.64],
+    "daegu": [128.5, 35.8, 128.7, 35.92],
+    "busan": [128.93, 35.04, 129.2, 35.24],
+    "gyeongju": [129.13, 35.74, 129.37, 35.9]
+  }
+}
