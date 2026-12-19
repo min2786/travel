@@ -22,6 +22,8 @@ export interface Prefs {
   showFood: boolean;
   /** 메인 화면을 왼쪽으로 밀면 지도가 열릴지 (민 2026-12-17). 꺼도 지도 버튼으로는 열려요 */
   swipeMap: boolean;
+  /** 누를 때 손끝 진동(햅틱) 반응. 꺼도 눌림 효과는 남아요 (2026-12-19) */
+  haptics: boolean;
 }
 
 export const defaultPrefs = (): Prefs => ({
@@ -29,6 +31,7 @@ export const defaultPrefs = (): Prefs => ({
   currency: null,
   showFood: false,
   swipeMap: false,
+  haptics: true,
 });
 
 export const CURRENCIES: Currency[] = ['JPY', 'USD', 'CNY', 'HKD', 'TWD', 'EUR'];

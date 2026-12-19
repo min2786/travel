@@ -12,12 +12,13 @@ import {
   Animated,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+
+import { Tap as Pressable } from '../ui/Tap';
 
 import {
   defaultSharers,

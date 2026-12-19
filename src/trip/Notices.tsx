@@ -4,7 +4,8 @@
  * 새 알림이 위, 안 읽은 줄은 옅은 바탕과 점으로 표시해요.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 
 import { fmt } from '../engine';
 import { useI18n } from '../i18n';

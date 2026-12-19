@@ -5,17 +5,8 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Dimensions,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {

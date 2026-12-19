@@ -4,7 +4,8 @@
  * 대구 10미 = 대구시가 고른 대표 음식 10가지. 일정에서 그 음식점을 마치면 자동으로 채워져요.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 
 import { useI18n, type Localized } from '../i18n';
 import { ART } from '../ui/art';

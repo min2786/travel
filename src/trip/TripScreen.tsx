@@ -10,25 +10,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AppState,
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  Dimensions,
-  Image,
-  PanResponder,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type ScrollViewInstance,
-} from 'react-native';
+import { AppState, AccessibilityInfo, Animated, Easing, Dimensions, Image, PanResponder, Platform, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
@@ -117,6 +100,7 @@ import { SettleAsk, SettleScreen } from './Settle';
 import { AppGates, TopBanner } from './RemoteBits';
 import { openRoute } from '../lib/route';
 import { getPrefs, usePrefs } from './prefsStore';
+import { haptic } from '../ui/feedback';
 import { transitKind, transitLines, useTransit } from '../lib/transit';
 
 // 차례가 된 카드 위 여백: 도착 = 상자 바로 아래 12px, 이동 중 = 위 이동 줄(길찾기)까지 보이게
@@ -535,6 +519,7 @@ export function TripScreen() {
 
   const press = () => {
     if (live && shownDay === D3) return;
+    haptic.success();
     trip.done();
     setViewDay(null);
     setMenu(null);
@@ -696,6 +681,7 @@ export function TripScreen() {
   const onMain = () => {
     if (shownDay === D3) {
       if (mainDisabled) return;
+      haptic.success();
       trip.setD3((x) => ({ ...x, locked: true }));
       note(
         trip.d3.editingAgain ? '修正した予定でもう一度確定しました' : '3日目のスケジュールを確定しました',
@@ -972,6 +958,7 @@ export function TripScreen() {
                         const k = items.findIndex((x) => x.stop.id === id);
                         const prevId = k > 0 ? items[k - 1].stop.id : null;
                         if (!trip.removeAt(d, id)) return;
+                        haptic.warning();
                         setEditingStack(null);
                         setGap({ d, after: prevId, name: pick(c.name), id });
                         if (prevId) pendingScroll.current = `card-${prevId}`;
@@ -1194,6 +1181,7 @@ export function TripScreen() {
                     dayAct === d && { borderColor: colors.coral, borderWidth: 2 },
                   ]}
                   delayLongPress={450}
+                  haptic="select"
                   onLongPress={() => setDayAct(d)}
                   onPress={() => {
                     if (dayAct !== null) return setDayAct(null);
@@ -1406,6 +1394,7 @@ export function TripScreen() {
           </Pressable>
           <Pressable
             testID="main"
+            haptic="none"
             onPress={onMain}
             style={({ pressed }) => [
               styles.btn,
@@ -2173,6 +2162,7 @@ export function TripScreen() {
             setMoveAsk(null);
             const c = trip.moveStopTo(d, id, to);
             if (!c?.ok) return;
+            haptic.success();
             setGap(null);
             pendingScroll.current = `card-${id}`;
             showUndo(

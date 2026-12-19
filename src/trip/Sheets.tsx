@@ -3,7 +3,9 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Image, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Image, Linking, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { haptic } from '../ui/feedback';
+import { Tap as Pressable } from '../ui/Tap';
 
 import { CONTENT, TRIP_DATES, TRIP_TITLE } from '../data/daegu';
 import { NEAR, NEAR_KIND, mapLinks, modeOptions, type NearCat, type NearPlace, type Tone } from '../data/scenario';
@@ -624,7 +626,10 @@ export function ShareSheet({
           <Text style={s.optTitle}>{tx('旅程表PDFも一緒に送る', '일정표 PDF 같이 보내기')}</Text>
           <Text style={s.optSub}>{tx('日別の時間表・地図・営業時間', '날짜별 시간표·지도·영업시간')}</Text>
         </View>
-        <Switch value={pdf} onValueChange={setPdf} trackColor={{ true: colors.teal, false: '#d5dae0' }} />
+        <Switch value={pdf} onValueChange={(v) => {
+          haptic.select();
+          setPdf(v);
+        }} trackColor={{ true: colors.teal, false: '#d5dae0' }} />
       </View>
       {pdf ? pdfRow(() => setView('pdf')) : null}
       <Text style={[s.secLabel, { marginTop: 12 }]}>{tx('ほかの方法で送る', '다른 방법으로 보내기')}</Text>
@@ -920,7 +925,10 @@ export function JoinSheet({ onStart, onLater }: { onStart: (p: JoinPrefs) => voi
             <Switch
               testID={`join-${k}`}
               value={p[k]}
-              onValueChange={(v) => setP((o) => ({ ...o, [k]: v }))}
+              onValueChange={(v) => {
+                haptic.select();
+                setP((o) => ({ ...o, [k]: v }));
+              }}
               trackColor={{ true: '#34c759', false: '#e9e9eb' }}
             />
           </View>
