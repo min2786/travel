@@ -726,7 +726,7 @@ function CurrencyPage({ prefs, setPrefs, onBack }: { prefs: Prefs; setPrefs: (p:
       },
     },
     ...CURRENCIES.map((k) => ({ id: k, name: CURRENCY_NAME[k] })),
-    { id: 'none', name: { ja: 'ウォンだけ', ko: '원만', en: 'Won only' } },
+    { id: 'none', name: { ja: 'ウォン (KRW)', ko: '원 (KRW)', en: 'Korean won (KRW)' } },
   ];
   const value = prefs.currency ?? 'auto';
   return (
