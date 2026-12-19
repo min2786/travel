@@ -7,6 +7,7 @@ import type { Leg, Minutes, OpeningHours } from '../engine/types';
 import type { CityPlace } from '../lib/cityCore';
 import { parseHoursFor } from './hours';
 import type { MasterConfig } from './config';
+import { layer, scoreFor } from './profiles';
 
 type Cat = 'eat' | 'cafe' | 'shop' | 'see';
 const CAT: Record<string, Cat> = { eat: 'eat', cafe: 'cafe', shop: 'shop', must: 'see' };
@@ -21,6 +22,10 @@ const EXPECT_CATS: Record<string, Cat[]> = { sight: ['see'], food: ['eat'], shop
 export interface DayTaste {
   who?: string | null;
   avoid?: string[];
+  /** 여행자 지역 (jp · tw · en · zh) */
+  region?: string | null;
+  /** 직접 만든 선택지 id */
+  picks?: string[];
   expect: string | null;
   likes: string[];
   pace: number;
@@ -83,6 +88,7 @@ export function makeCands(
 ): Cand[] {
   const w = cfg.weights;
   const out: Cand[] = [];
+  const lay = layer(cfg, taste);
   for (const p of places) {
     const cat = CAT[p.kind];
     if (!cat || used.has(p.id) || excluded.has(p.id)) continue;
@@ -112,6 +118,7 @@ export function makeCands(
       parts.push(`에디터 픽 +${w.editorPick}`);
     }
     const nm = `${p.name.ko} ${p.name.ja}`;
+    if (lay.exclude.some((re) => re.test(nm))) continue;
     if (cat === 'eat') {
       const bad = (taste.avoid ?? []).find((a) => cfg.avoidRules[a] && new RegExp(cfg.avoidRules[a]).test(nm));
       if (bad) continue;
@@ -128,6 +135,11 @@ export function makeCands(
         parts.push(`${r.note} ${r.score}`);
       }
     }
+    const fx = scoreFor(lay, cat, nm);
+    if (fx.score) {
+      s += fx.score;
+      parts.push(...fx.parts);
+    }
     const ab = areaBonus(p.geo);
     if (ab) {
       s += ab;
@@ -142,6 +154,10 @@ export function makeCands(
         stayNote = r.note;
         break;
       }
+    }
+    if (lay.stayMul !== 1 && cat !== 'eat') {
+      stay = Math.max(10, Math.round(stay * lay.stayMul));
+      stayNote = `${stayNote ? stayNote + ' · ' : ''}선택에 따라 ×${lay.stayMul.toFixed(2)}`;
     }
     if (stayOver[p.id] != null) {
       stay = stayOver[p.id];
@@ -194,7 +210,7 @@ interface State {
 export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayResult {
   const w = cfg.weights;
   const move = req.taste.move ?? 'transit';
-  const maxStops = cfg.pace.maxStops[Math.max(0, Math.min(2, req.taste.pace))];
+  const maxStops = Math.max(2, cfg.pace.maxStops[Math.max(0, Math.min(2, req.taste.pace))] + layer(cfg, req.taste).stopsDelta);
   const ratio = cfg.pace.fillRatio[Math.max(0, Math.min(2, req.taste.pace))];
   const tail = (pos: Geo) => req.finish(pos)?.minutes;
   const free0 = req.deadline - req.start - (tail(req.startPos) ?? 0);

@@ -2,6 +2,53 @@
  * 마스터플랜(일정 엔진) 규칙 값. 숫자만 모아 둬서 관리자 "마스터플랜" 탭에서 바꿀 수 있게 했어요.
  * 코드 안에 숫자를 따로 박지 않고 모두 여기서 읽어요 (민 2026-12-19).
  */
+/** 한 가지 선택(여행자 지역 · 커플 · 쇼핑 같은 것)이 일정에 미치는 효과. 선택이 여러 개면 점수는 더하고, 시간 배수는 곱하고, 뺄 장소는 합쳐요 */
+export interface Effect {
+  /** 이름 (일정표 "왜 여기예요?"에 보여요) */
+  label?: string;
+  /** 장소 종류별 점수 가감 */
+  cat?: Partial<Record<'see' | 'eat' | 'shop' | 'cafe', number>>;
+  /** 이름에 이 글이 든 장소의 점수 가감 (올리브영 · 유적 같은 것) */
+  rules?: { pattern: string; score: number; note?: string }[];
+  /** 머무는 시간 배수 (1 = 그대로) */
+  stayMul?: number;
+  /** 하루 최대 곳 수 가감 */
+  stopsDelta?: number;
+  /** 이름에 이 글이 든 장소는 아예 뺀다 */
+  exclude?: string[];
+}
+
+/** 앱 처음 화면에 나오는 질문 하나(묶음)와 그 선택지 */
+export interface ChoiceGroup {
+  id: string;
+  title: Record<string, string>;
+  /** 하나만 · 여러 개 */
+  select: 'one' | 'multi';
+  max?: number;
+  /** designs 의 서식 이름 */
+  design: string;
+  /** 앱에 원래 들어 있는 묶음이면 true (삭제 대신 숨기기만) */
+  builtin?: boolean;
+  hidden?: boolean;
+  /** 이 지역에서만 보여요 (jp · tw · en · zh). 비면 모두 */
+  show?: string[];
+  choices: { id: string; label: Record<string, string>; desc?: Record<string, string>; icon?: string; hidden?: boolean }[];
+}
+
+/** 선택지 디자인 서식 (앱이 지원하는 모양 안에서 고르는 값) */
+export interface ChoiceDesign {
+  card: 'grid' | 'row' | 'chip' | 'tile';
+  button: 'raised' | 'flat' | 'outline';
+  line: 'thin' | 'thick' | 'none' | 'title';
+  cols: number;
+  height: number;
+  radius: number;
+  accent: string;
+  icon: 'left' | 'top' | 'none';
+  desc: boolean;
+  numbers: boolean;
+}
+
 export interface MasterConfig {
   /** 점수 (높을수록 먼저 골라요) */
   weights: {
@@ -83,6 +130,15 @@ export interface MasterConfig {
   /** 마지막 날 짐: hotel = 숙소에 들러 찾기 · carry = 들고 다니기 · auto = 둘 다 계산해 좋은 쪽 */
   bags: 'hotel' | 'carry' | 'auto';
   search: { beam: number; maxWait: number; cafeMax: number; sameSpotKm: number };
+  /**
+   * 겹치는 순서: 기본 규칙 → 여행자 지역(regions) → 사용자가 앱에서 고른 선택(choices).
+   * choices 의 열쇠는 "who:couple" · "like:shop" · "expect:food" · "pace:2" · "avoid:meat" 또는 직접 만든 선택지 id.
+   */
+  profiles: { regions: Record<string, Effect>; choices: Record<string, Effect> };
+  /** 앱 처음 화면 질문(묶음) 목록. 비어 있으면 앱에 들어 있는 기본 질문을 써요 */
+  groups: ChoiceGroup[];
+  /** 선택지 디자인 서식 모음 (이름 → 서식) */
+  designs: Record<string, ChoiceDesign>;
 }
 
 const h = (hh: number, mm = 0) => hh * 60 + mm;
@@ -137,17 +193,51 @@ export const DEFAULT_CONFIG: MasterConfig = {
   day: { start: h(9, 40), end: h(21), airportBuffer: 120, arrivalBuffer: 105, bagDrop: 10, bagPick: 15 },
   bags: 'auto',
   search: { beam: 120, maxWait: 30, cafeMax: 1, sameSpotKm: 0.15 },
+  profiles: {
+    // 여행자 지역별 기본 취향 (민 2026-12-20): 일본 = 조용한 카페·올리브영 같은 쇼핑, 대만 = 요즘 유행하는 곳, 영어권 = 문화재·유적
+    regions: {
+      jp: {
+        label: '일본 여행자',
+        cat: { shop: 1.5, cafe: 1 },
+        rules: [{ pattern: '올리브영|OLIVE ?YOUNG|オリーブヤング|다이소|드럭', score: 2, note: '일본 여행자가 즐겨 찾는 뷰티·생활 쇼핑' }],
+      },
+      tw: {
+        label: '대만 여행자',
+        cat: { shop: 1, cafe: 1 },
+        rules: [{ pattern: '핫플|팝업|포토|스타일난다|젠틀몬스터|성수', score: 2, note: '요즘 유행하는 곳' }],
+      },
+      en: {
+        label: '영어권 여행자',
+        cat: { see: 1.5 },
+        rules: [{ pattern: '궁|사찰|사원|종묘|한옥|박물관|유적|성곽|향교', score: 2, note: '문화재·유적' }],
+      },
+      zh: { label: '중화권 여행자', cat: { shop: 1.5, eat: 0.5 } },
+    },
+    choices: {},
+  },
+  groups: [],
+  designs: {
+    기본: { card: 'grid', button: 'raised', line: 'thin', cols: 2, height: 44, radius: 14, accent: '#FC573F', icon: 'left', desc: false, numbers: false },
+    '한 줄 설명': { card: 'row', button: 'flat', line: 'thin', cols: 1, height: 56, radius: 14, accent: '#FC573F', icon: 'left', desc: true, numbers: false },
+    '칩 여러 개': { card: 'chip', button: 'outline', line: 'none', cols: 3, height: 34, radius: 99, accent: '#FC573F', icon: 'none', desc: false, numbers: false },
+    '그림 타일': { card: 'tile', button: 'raised', line: 'thick', cols: 2, height: 96, radius: 16, accent: '#FC573F', icon: 'top', desc: false, numbers: false },
+  },
 };
 
 type Deep<T> = { [K in keyof T]?: T[K] extends object ? (T[K] extends unknown[] ? T[K] : Deep<T[K]>) : T[K] };
 
 /** 바꾼 값만 담은 설정을 기본값 위에 덮어요 (관리자 화면에서 저장한 값) */
 export function mergeConfig(over?: Deep<MasterConfig>): MasterConfig {
-  const walk = (base: unknown, o: unknown): unknown => {
+  // 이름 → 값 모음(지역 · 선택 · 서식)은 보낸 것으로 통째로 바꿔요. 그래야 관리자 화면에서 지운 항목이 기본값으로 되살아나지 않아요
+  const WHOLE = new Set(['profiles.regions', 'profiles.choices', 'designs']);
+  const walk = (base: unknown, o: unknown, path = ''): unknown => {
     if (o === undefined || o === null) return base;
+    if (WHOLE.has(path)) return o;
     if (Array.isArray(base) || typeof base !== 'object' || base === null) return o;
     const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
-    for (const k of Object.keys(o as object)) out[k] = walk((base as Record<string, unknown>)[k], (o as Record<string, unknown>)[k]);
+    for (const k of Object.keys(o as object)) {
+      out[k] = walk((base as Record<string, unknown>)[k], (o as Record<string, unknown>)[k], path ? `${path}.${k}` : k);
+    }
     return out;
   };
   return walk(DEFAULT_CONFIG, over) as MasterConfig;

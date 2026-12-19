@@ -135,3 +135,33 @@ describe('영업시간 읽기 (요일)', () => {
     assert.equal(parseHoursFor('상시 개방', 3).hours, undefined);
   });
 });
+
+describe('선택값별 행동 (지역 · 선택지 겹치기)', () => {
+  const ids = (o: ReturnType<typeof buildMasterPlans>) => o.trace.flatMap((d) => d.rows.map((r) => r.id));
+  it('선택에 "뺄 장소"가 있으면 그 장소가 일정에 안 나와요', () => {
+    const base = ids(buildMasterPlans(input()));
+    assert.ok(base.includes('cg') || base.includes('mall'));
+    const cfg = { profiles: { regions: {}, choices: { 'x:nomall': { label: '쇼핑몰 제외', exclude: ['백화점|커먼그라운드'] } } } };
+    const out = ids(buildMasterPlans(input({ config: cfg, taste: { ...input().taste, picks: ['x:nomall'] } })));
+    assert.ok(!out.includes('cg') && !out.includes('mall'));
+  });
+  it('지역 효과는 점수에 더해지고 이유로 남아요', () => {
+    const cfg = { profiles: { regions: { en: { label: '영어권', cat: { see: 5 } } }, choices: {} } };
+    const out = buildMasterPlans(input({ config: cfg, taste: { ...input().taste, region: 'en' } }));
+    const why = out.trace.flatMap((d) => d.rows.flatMap((r) => r.why)).join('|');
+    assert.match(why, /영어권 \+5/);
+  });
+  it('머무는 시간 배수와 곳 수 가감이 적용돼요', () => {
+    const cfg = { profiles: { regions: {}, choices: { 'who:couple': { stayMul: 2, stopsDelta: -3 } } } };
+    const base = buildMasterPlans(input());
+    const out = buildMasterPlans(input({ config: cfg }));
+    const n = (o: typeof base) => o.trace[1].rows.length;
+    assert.ok(n(out) <= n(base));
+  });
+  it('설정이 없으면 지역을 줘도 기본 결과와 같아요 (지역 프로필 비움)', () => {
+    const cfg = { profiles: { regions: {}, choices: {} } };
+    const a = ids(buildMasterPlans(input({ config: cfg })));
+    const b = ids(buildMasterPlans(input({ config: cfg, taste: { ...input().taste, region: 'jp' } })));
+    assert.deepEqual(a, b);
+  });
+});

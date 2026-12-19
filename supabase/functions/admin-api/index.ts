@@ -498,10 +498,10 @@ Deno.serve(async (req) => {
   // ── 마스터플랜(일정 엔진) 규칙 값: 임시본(시험용) → 실제 적용(버전 기록) · 되돌리기 ──
   if (a.startsWith('mp_cfg_')) {
     const actor = String(me.email);
-    const TOP = ['weights', 'stay', 'stayRules', 'whoRules', 'placeRules', 'avoidRules', 'meals', 'pace', 'travel', 'airportMin', 'day', 'bags', 'search'];
+    const TOP = ['weights', 'stay', 'stayRules', 'whoRules', 'placeRules', 'avoidRules', 'meals', 'pace', 'travel', 'airportMin', 'day', 'bags', 'search', 'profiles', 'groups', 'designs'];
     const regexOk = (x: unknown) => { try { new RegExp(String(x)); return String(x).length <= 300; } catch { return false; } };
     const numbersOk = (o: unknown, depth = 0): boolean => {
-      if (depth > 4) return false;
+      if (depth > 9) return false;
       if (typeof o === 'number') return Number.isFinite(o);
       if (Array.isArray(o)) return o.length <= 60 && o.every((x) => numbersOk(x, depth + 1));
       if (o && typeof o === 'object') return Object.values(o as object).every((x) => numbersOk(x, depth + 1));
@@ -519,6 +519,16 @@ Deno.serve(async (req) => {
         if (!Array.isArray(c[k])) return `${k} 모양이 올바르지 않아요`;
         for (const r of c[k]) if (!r || typeof r.pattern !== 'string' || !regexOk(r.pattern)) return `이름 규칙의 글 패턴이 올바르지 않아요: ${String(r?.pattern ?? '').slice(0, 40)}`;
       }
+      for (const grp of ['regions', 'choices']) {
+        const m = c.profiles?.[grp];
+        if (m === undefined) continue;
+        if (!m || typeof m !== 'object' || Array.isArray(m)) return '지역·선택 효과 모양이 올바르지 않아요';
+        for (const fx of Object.values(m) as any[]) {
+          for (const r of fx?.rules ?? []) if (typeof r?.pattern !== 'string' || !regexOk(r.pattern)) return '선택 효과의 이름 규칙 글이 올바르지 않아요';
+          for (const x of fx?.exclude ?? []) if (!regexOk(x)) return '뺄 장소 글이 올바르지 않아요';
+        }
+      }
+      if (c.groups !== undefined && (!Array.isArray(c.groups) || c.groups.length > 40)) return '질문 목록이 올바르지 않아요';
       if (c.avoidRules !== undefined) for (const v of Object.values(c.avoidRules ?? {})) if (!regexOk(v)) return '못 먹는 것 패턴이 올바르지 않아요';
       return null;
     };
