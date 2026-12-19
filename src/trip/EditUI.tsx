@@ -545,10 +545,15 @@ export function DragGrip({
 /** 끄는 동안 놓을 자리 표시: 놓을 수 없는 자리는 빨강 */
 export function DropSlot({ state, here, label }: { state: 'ok' | 'bad'; here: boolean; label?: string }) {
   if (state === 'ok' && !here) return <View style={{ height: 0 }} />;
-  const c = state === 'ok' ? '#17a35a' : '#d93a2b';
+  // 옮길 자리 = 붉은 계열 점선 둥근 사각형 (민 2026-12-19). 못 가는 자리는 더 진한 빨강
+  const c = state === 'ok' ? '#e5483a' : '#b3261e';
   return (
     <View style={{ height: 0, zIndex: 5 }} pointerEvents="none">
-      <View style={[s.slot, { backgroundColor: c, height: here ? 5 : 3, opacity: here ? 1 : 0.55 }]} />
+      {here ? (
+        <View style={[s.slotBox, { borderColor: c, backgroundColor: state === 'ok' ? 'rgba(229,72,58,0.08)' : 'rgba(179,38,30,0.12)' }]} />
+      ) : (
+        <View style={[s.slot, { backgroundColor: c, height: 3, opacity: 0.45 }]} />
+      )}
       {here && label ? (
         <View style={[s.slotTag, { backgroundColor: c }]}>
           <Text style={s.slotTagT}>{label}</Text>
@@ -719,6 +724,7 @@ const s = StyleSheet.create({
   undoLink: { fontSize: 13, fontWeight: '800', color: 'rgba(255,255,255,0.75)', textDecorationLine: 'underline' },
   grip: { width: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginRight: -6 },
   slot: { position: 'absolute', left: 6, right: 6, top: -3, borderRadius: 3 },
+  slotBox: { position: 'absolute', left: 8, right: 8, top: -30, height: 60, borderRadius: 16, borderWidth: 2.5, borderStyle: 'dashed' },
   slotTag: { position: 'absolute', right: 10, top: -24, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   slotTagT: { color: '#fff', fontSize: 11, fontWeight: '900' },
   dimWrap: { backgroundColor: 'rgba(20,28,38,0.45)', alignItems: 'center', justifyContent: 'center', zIndex: 120, padding: 24 },
