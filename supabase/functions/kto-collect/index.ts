@@ -172,19 +172,35 @@ async function stepPick(c: any) {
   const rows = await listRows(c.city);
   const lists: Record<string, any[]> = byLang(() => [] as any[]);
   for (const r of rows) lists[r.lang]?.push({ ...r.item, _type: typeOf(r.type) });
-  const keyName = (x: unknown) => (plain(String(x ?? '')) ?? '').replace(/[(（][^)）]*[)）]|\[[^\]]*\]/g, '').replace(/\s+/g, '').toLowerCase();
-  const koName = (t: unknown) => { const ms = [...String(t ?? '').matchAll(/[(（]([^()（）]*[가-힣][^()（）]*)[)）]/g)]; return ms.length ? keyName(ms.at(-1)![1]) : null; };
+  // CPU 시간 제한(WORKER_RESOURCE_LIMIT) 때문에: 이름 계산은 같은 글자면 한 번만, 거리는 위·경도 차가 크면 삼각함수 없이 건너뜀
+  const keyCache = new Map<string, string>(), koCache = new Map<string, string | null>();
+  const keyName = (x: unknown) => {
+    const k = String(x ?? '');
+    let v = keyCache.get(k);
+    if (v === undefined) { v = (plain(k) ?? '').replace(/[(（][^)）]*[)）]|\[[^\]]*\]/g, '').replace(/\s+/g, '').toLowerCase(); keyCache.set(k, v); }
+    return v;
+  };
+  const koName = (t: unknown) => {
+    const k = String(t ?? '');
+    let v = koCache.get(k);
+    if (v === undefined) { const ms = [...k.matchAll(/[(（]([^()（）]*[가-힣][^()（）]*)[)）]/g)]; v = ms.length ? keyName(ms.at(-1)![1]) : null; koCache.set(k, v); }
+    return v;
+  };
+  const mfast = (a: any, b: any) => {
+    if (typeof a?.lat === 'number' && typeof b?.lat === 'number' && (Math.abs(a.lat - b.lat) > 0.05 || Math.abs(a.lng - b.lng) > 0.05)) return Infinity;
+    return meters(a, b);
+  };
   const near = (it: any, pool: any[]) => {
     const kn = pool === lists.ko ? koName(it.title) : null;
     if (kn) {
-      const hit = pool.find((o) => !o._used && o._type.key === it._type.key && keyName(o.title) === kn && meters(pt(it), pt(o)) <= 2000);
+      const hit = pool.find((o) => !o._used && o._type.key === it._type.key && keyName(o.title) === kn && mfast(pt(it), pt(o)) <= 2000);
       if (hit) { hit._used = true; return hit; }
     }
     let best: any = null, bd = Infinity;
     for (const o of pool) {
       if (o._type.key !== it._type.key || o._used) continue;
       if (kn && pool === lists.ko && !keyName(o.title).includes(kn) && !kn.includes(keyName(o.title))) continue;
-      const d = meters(pt(it), pt(o));
+      const d = mfast(pt(it), pt(o));
       if (d < bd) [best, bd] = [o, d];
     }
     if (best && bd <= SAME_PLACE_M) { best._used = true; return best; }
@@ -193,14 +209,14 @@ async function stepPick(c: any) {
   const nearEn = (ja: any) => {
     const kn = koName(ja.title);
     if (kn) {
-      const hit = lists.en.find((o) => !o._used && o._type.key === ja._type.key && koName(o.title) === kn && meters(pt(ja), pt(o)) <= 2000);
+      const hit = lists.en.find((o) => !o._used && o._type.key === ja._type.key && koName(o.title) === kn && mfast(pt(ja), pt(o)) <= 2000);
       if (hit) { hit._used = true; return hit; }
       let best: any = null, bd = Infinity;
       for (const o of lists.en) {
         if (o._type.key !== ja._type.key || o._used) continue;
         const on = koName(o.title);
         if (on && on !== kn) continue;
-        const d = meters(pt(ja), pt(o));
+        const d = mfast(pt(ja), pt(o));
         if (d < bd) [best, bd] = [o, d];
       }
       if (best && bd <= SAME_PLACE_M) { best._used = true; return best; }
@@ -240,7 +256,7 @@ async function stepPick(c: any) {
           if (x.type.key !== it._type.key || famous.includes(x)) continue;
           const b = x.ja ?? x.en;
           if (!b) continue;
-          const d = meters(pt(b), pt(it));
+          const d = mfast(pt(b), pt(it));
           if (d <= SAME_PLACE_M && d < bd) [g, bd] = [x, d];
         }
         if (g) g.ko = it;
@@ -265,14 +281,14 @@ async function stepPick(c: any) {
     for (const g of picked) {
       const b = base(g);
       const kn = (g.ko ? keyName(g.ko.title) : null) || koName(g.ja?.title) || koName(g.en?.title);
-      let hit: any = kn ? pool.find((o) => !o._used && o._type.key === g.type.key && koName(o.title) === kn && meters(pt(b), pt(o)) <= 2000) : null;
+      let hit: any = kn ? pool.find((o) => !o._used && o._type.key === g.type.key && koName(o.title) === kn && mfast(pt(b), pt(o)) <= 2000) : null;
       if (!hit) {
         let bd = Infinity;
         for (const o of pool) {
           if (o._used || o._type.key !== g.type.key) continue;
           const on = koName(o.title);
           if (kn && on && on !== kn) continue;
-          const d = meters(pt(b), pt(o));
+          const d = mfast(pt(b), pt(o));
           if (d < bd) [hit, bd] = [o, d];
         }
         if (bd > SAME_PLACE_M) hit = null;
