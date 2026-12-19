@@ -10,7 +10,8 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
-import { Animated, Image, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { Animated, Image, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { NEAR, type NearPlace } from '../data/scenario';
 import { useI18n, type StringKey } from '../i18n';
@@ -154,7 +155,11 @@ function EditActions({ locked, rested, onRemove, onRest, onSwap, onPrivacy }: Ed
   );
 }
 
-/** 길게 누른 일정 바로 아래에 펼쳐지는 설정 패널 */
+/**
+ * 길게 누른 일정 카드가 갈라지며 카드 안(머리 줄 아래)에 펼쳐지는 설정 패널 (민 2026-12-19, 기획 문서 수정목록 10번 참고 이미지)
+ * 연분홍 머리줄(일정 설정 | 장소 · 날짜 · 시각 ^) + 아이콘 4칸(삭제 · 숙소 휴식 · 다른 일정 · 공개 설정).
+ * 누르면 칸이 살짝 눌리고(작아짐 + 연분홍 바탕) 가벼운 진동.
+ */
 export function InlineEditPanel({
   name,
   time,
@@ -164,27 +169,122 @@ export function InlineEditPanel({
   onRest,
   onSwap,
   onPrivacy,
+  onExpense,
   onClose,
-}: EditSheetProps) {
-  const { tx } = useI18n();
+}: EditSheetProps & {
+  /** 경비: 이 일정에 쓴 돈을 여행정산에 바로 기록 */
+  onExpense?: () => void;
+}) {
+  const { tx, lang } = useI18n();
+  const open = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(open, { toValue: 1, stiffness: 260, damping: 22, mass: 0.8, useNativeDriver: true }).start();
+  }, [open]);
   return (
-    <View style={s.inlineEdit} testID="inline-edit">
-      <View style={s.inlineHead}>
-        <View style={s.inlineIcon}>
-          <Ionicons name="options-outline" size={17} color={colors.coralDark} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={s.inlineTitle}>{tx('予定の設定', '일정 설정', 'Stop options')}</Text>
-          <Text style={s.inlineSub} numberOfLines={1}>{name} · {time}</Text>
-        </View>
-        <Pressable onPress={onClose} hitSlop={8} style={s.inlineClose} accessibilityLabel={tx('閉じる', '닫기', 'Close')}>
-          <Ionicons name="chevron-up" size={17} color={colors.navy} />
-        </Pressable>
+    <Animated.View
+      style={[
+        s.inlineEdit,
+        {
+          opacity: open,
+          transform: [{ translateY: open.interpolate({ inputRange: [0, 1], outputRange: [-6, 0] }) }],
+        },
+      ]}
+      testID="inline-edit"
+    >
+      <Pressable
+        onPress={onClose}
+        style={({ pressed }) => [s.inlineHead, pressed && { backgroundColor: '#fbe2db' }]}
+        accessibilityRole="button"
+        accessibilityLabel={tx('閉じる', '닫기', 'Close')}
+      >
+        <Ionicons name="options-outline" size={22} color={colors.coral} />
+        <Text style={s.inlineTitle}>{tx('予定の設定', '일정 설정', 'Stop options')}</Text>
+        <View style={s.inlineBar} />
+        <Text style={s.inlineSub} numberOfLines={1}>
+          {name} · {time}
+        </Text>
+        <Ionicons name="chevron-up" size={20} color={colors.coral} />
+      </Pressable>
+      <View style={s.inlineBtns}>
+        <PanelBtn icon="trash-outline" label={tx('削除', '삭제', 'Remove')} onPress={onRemove} off={locked} testID="ed-remove" />
+        <View style={s.inlineDiv} />
+        <PanelBtn icon="bed-outline" label={tx('宿で休む', '숙소 휴식', 'Rest')} onPress={onRest} off={locked || rested} testID="ed-rest" />
+        <View style={s.inlineDiv} />
+        <PanelBtn icon="swap-horizontal-outline" label={tx('ほかの予定', '다른 일정', 'Swap')} onPress={onSwap} off={locked} testID="ed-swap" />
+        <View style={s.inlineDiv} />
+        <PanelBtn icon="person-outline" label={tx('公開設定', '공개 설정', 'Visibility')} onPress={onPrivacy} testID="ed-pv" />
+        {onExpense ? (
+          <>
+            <View style={s.inlineDiv} />
+            <PanelBtn
+              glyph={lang === 'ko' ? '₩' : lang === 'en' ? '$' : '¥'}
+              label={tx('経費', '경비', 'Expense')}
+              onPress={onExpense}
+              testID="ed-expense"
+            />
+          </>
+        ) : null}
       </View>
-      <View style={s.inlineRows}>
-        <EditActions locked={locked} rested={rested} onRemove={onRemove} onRest={onRest} onSwap={onSwap} onPrivacy={onPrivacy} />
-      </View>
-    </View>
+      {locked ? (
+        <Text style={s.inlineLock}>
+          {tx(
+            '空港・宿・時間が決まった予定、もう行った予定はそのままにします。',
+            '공항 · 숙소 · 시간이 정해진 일정과 이미 다녀온 일정은 그대로 둬요.',
+            'Airport, hotel, fixed-time and finished stops stay as they are.',
+          )}
+        </Text>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+/** 패널 아이콘 칸: 누르는 동안 살짝 작아지고 바탕이 연분홍 */
+function PanelBtn({
+  icon,
+  glyph,
+  label,
+  onPress,
+  off,
+  testID,
+}: {
+  icon?: IconName;
+  /** 아이콘 대신 화폐 기호 (₩ ¥ $) */
+  glyph?: string;
+  label: string;
+  onPress: () => void;
+  off?: boolean;
+  testID?: string;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const to = (v: number) => Animated.spring(scale, { toValue: v, stiffness: 420, damping: 20, useNativeDriver: true }).start();
+  return (
+    <Pressable
+      disabled={off}
+      onPressIn={() => {
+        to(0.9);
+        if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {});
+      }}
+      onPressOut={() => to(1)}
+      onPress={onPress}
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!off }}
+      style={({ pressed }) => [s.inlineBtn, pressed && s.inlineBtnOn]}
+    >
+      <Animated.View style={{ alignItems: 'center', gap: 6, transform: [{ scale }] }}>
+        {glyph ? (
+          <View style={[s.coin, off && { borderColor: '#c3c9cf' }]}>
+            <Text style={[s.coinT, off && { color: '#c3c9cf' }]}>{glyph}</Text>
+          </View>
+        ) : icon ? (
+          <Ionicons name={icon} size={26} color={off ? '#c3c9cf' : colors.coral} />
+        ) : null}
+        <Text style={[s.inlineBtnT, off && { color: '#aab2ba' }]} numberOfLines={1} adjustsFontSizeToFit>
+          {label}
+        </Text>
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -649,24 +749,26 @@ const s = StyleSheet.create({
   },
   toastT: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '700' },
   toastU: { color: '#ffb59f', fontSize: 14, fontWeight: '900' },
-  inlineEdit: {
-    marginTop: 8,
-    marginBottom: 10,
-    padding: 12,
-    borderRadius: 18,
-    backgroundColor: '#fffaf7',
-    borderWidth: 1,
-    borderColor: '#f2ddd5',
-    shadowColor: '#493126',
-    shadowOpacity: 0.09,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 3,
+  inlineEdit: { backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#efcdc2' },
+  inlineHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    backgroundColor: '#fdeeea',
+    // 위 카드 머리 줄이 드리운 듯한 안쪽 그림자 (민 2026-12-19)
+    boxShadow: 'inset 0px 7px 9px -5px rgba(120, 52, 30, 0.22)',
   },
-  inlineHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 2, paddingBottom: 8 },
-  inlineIcon: { width: 32, height: 32, borderRadius: 11, backgroundColor: '#ffebe4', alignItems: 'center', justifyContent: 'center' },
-  inlineTitle: { fontSize: 13.5, fontWeight: '900', color: colors.navy },
-  inlineSub: { fontSize: 11.5, color: colors.sub, marginTop: 2 },
-  inlineClose: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#f1f3f5', alignItems: 'center', justifyContent: 'center' },
-  inlineRows: { paddingHorizontal: 2, borderTopWidth: 1, borderTopColor: '#f1e8e3', paddingTop: 4 },
+  inlineTitle: { fontSize: 16, fontWeight: '900', color: colors.navy },
+  inlineBar: { width: 1, height: 16, backgroundColor: '#e2cfc9' },
+  inlineSub: { flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: '600', color: colors.sub },
+  inlineBtns: { flexDirection: 'row', alignItems: 'stretch', paddingVertical: 8, paddingHorizontal: 4 },
+  inlineDiv: { width: 1, marginVertical: 10, backgroundColor: colors.line },
+  inlineBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 12, marginHorizontal: 2, borderRadius: 14 },
+  coin: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colors.coral, alignItems: 'center', justifyContent: 'center' },
+  coinT: { fontSize: 14, lineHeight: 17, fontWeight: '900', color: colors.coral },
+  inlineBtnOn: { backgroundColor: '#fff1ec' },
+  inlineBtnT: { fontSize: 12.5, fontWeight: '800', color: colors.navy },
+  inlineLock: { fontSize: 11.5, color: colors.sub, lineHeight: 16, paddingHorizontal: 16, paddingBottom: 12, marginTop: -2 },
 });
