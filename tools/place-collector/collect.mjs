@@ -12,7 +12,7 @@ const DELAY_MS = [6000, 12000];  // 장소 사이 대기(랜덤)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rnd = ([a, b]) => a + Math.random() * (b - a);
 
-const STOP = new Set(('그리고 하지만 그래서 있는 있다 없는 없다 이다 입니다 합니다 했다 했습니다 같은 정말 너무 진짜 아주 가장 그냥 이번 오늘 우리 저희 여기 저기 이곳 에서 에게 으로 까지 부터 라고 하는 되는 위해 통해 대한 에는 에도 에서는 후기 리뷰 블로그 맛집 추천 방문 다녀왔 다녀온 내돈내산 네이버 카페 포스팅 가게 근처').split(/\s+/));
+const STOP = new Set(('그리고 하지만 그래서 있는 있다 없는 없다 이다 입니다 합니다 했다 했습니다 같은 정말 너무 진짜 아주 가장 그냥 이번 오늘 우리 저희 여기 저기 이곳 에서 에게 으로 까지 부터 라고 하는 되는 위해 통해 대한 에는 에도 에서는 후기 리뷰 블로그 맛집 추천 방문 다녀왔 다녀온 내돈내산 네이버 카페 포스팅 가게 근처 열림 멤버십 내정보 프로필 보기 임직원혜택 사진 주소 서울 부산 마포구 해운대구 마포 해운대 영업시간 출구에서 도보 시간 위치 정보 이용 로그인 메뉴 전체 검색').split(/\s+/));
 
 const places = JSON.parse(fs.readFileSync(new URL('./places.json', import.meta.url), 'utf8')).slice(0, MAX_PLACES);
 fs.mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
@@ -48,7 +48,7 @@ for (const p of places) {
       const seen = new Set();
       for (const a of document.querySelectorAll('a[href*="blog.naver.com"], a[href*="cafe.naver.com"], a[href*="tistory.com"]')) {
         const href = a.href.split('?')[0];
-        if (seen.has(href)) continue;
+        if (seen.has(href) || /MyBlog\.naver|section\.cafe\.naver\.com\/?$/.test(href)) continue;
         const box = a.closest('li, div.total_wrap, div.view_wrap, div.detail_box') || a.parentElement;
         const text = (box?.innerText || a.innerText || '').slice(0, 600);
         if (text.length < 30) continue;
