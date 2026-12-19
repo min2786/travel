@@ -35,6 +35,8 @@
         -webkit-touch-callout: none;
         -webkit-tap-highlight-color: transparent;
       }
+      /* 아이폰 사파리는 글자 16px 미만 입력칸에 포커스하면 화면을 확대해요. 16px로 고정해서 확대를 막아요 (민 2026-12-19) */
+      input, textarea, select { font-size: 16px !important; }
       input, textarea, [contenteditable="true"] {
         -webkit-user-select: text;
         user-select: text;
