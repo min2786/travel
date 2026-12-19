@@ -21,6 +21,7 @@ import { CURRENCIES, currencyFor, usePrefs, type NavApp, type Prefs } from './pr
 import { CURRENCY_NAME, formatApprox, useRates } from '../lib/fx';
 import { EFFECTIVE, PRIVACY, TERMS, legalFor, type LegalBlock } from '../data/legal';
 import { deleteAccount } from '../lib/account';
+import { linkProvider, listLinked, unlinkProvider, type AuthProvider, type LinkedIdentity } from '../lib/auth';
 import { Avatar } from '../ui/Avatar';
 import { AVATAR_GROUPS } from '../data/avatars';
 import { NAME_MAX, cleanName } from '../lib/sync';
@@ -195,6 +196,7 @@ export function SettingsScreen({
     | 'privacy'
     | 'delete'
     | 'profile'
+    | 'linked'
     | null
   >(null);
   const [prefs, setPrefs] = usePrefs();
@@ -322,15 +324,7 @@ export function SettingsScreen({
             icon="link-outline"
             label={tx('連携アカウント', '연결된 계정')}
             value={user ? (user === 'mail' ? tx('メール', '메일') : user) : tx('なし', '없음')}
-            onPress={
-              user
-                ? () =>
-                    onNote(
-                      'Google・Apple・LINE・カカオのアカウントを連携できます',
-                      'LINE · Apple · Google 계정을 연결할 수 있어요',
-                    )
-                : onLogin
-            }
+            onPress={user ? () => setSub('linked') : onLogin}
           />
           <Row
             icon="help-circle-outline"
@@ -573,6 +567,7 @@ export function SettingsScreen({
         />
       ) : null}
 
+      {sub === 'linked' ? <LinkedPage current={user} onBack={() => setSub(null)} onNote={onNote} /> : null}
       {sub === 'delete' ? <DeletePage onBack={() => setSub(null)} onDeleted={onDeleted} onNote={onNote} /> : null}
     </>
   );
@@ -897,6 +892,163 @@ function DeletePage({
           </>
         )}
       </Group>
+    </Page>
+  );
+}
+
+const LINK_ORDER: AuthProvider[] = ['Google', 'Apple', 'LINE', 'Kakao', 'mail'];
+
+/** 연결된 계정 (민 2026-12-19): 로그인 방법을 더 붙이거나 떼요. 마지막 하나는 못 떼요 */
+function LinkedPage({
+  current,
+  onBack,
+  onNote,
+}: {
+  current: Provider | null;
+  onBack: () => void;
+  onNote: (ja: string, ko: string) => void;
+}) {
+  const { tx } = useI18n();
+  const [list, setList] = useState<LinkedIdentity[] | null | undefined>(undefined);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [ask, setAsk] = useState<AuthProvider | null>(null);
+  const reload = () => listLinked().then(setList).catch(() => setList(null));
+  useEffect(() => {
+    reload();
+  }, []);
+  const name = (p: AuthProvider) => (p === 'mail' ? tx('メール', '메일') : p);
+  // 서버에 연결 정보가 없으면(체험판) 지금 로그인한 방법만 보여 줘요
+  const linked: LinkedIdentity[] = list ?? (current ? [{ provider: current as AuthProvider }] : []);
+  const has = (p: AuthProvider) => linked.some((l) => l.provider === p);
+  const only = linked.length <= 1;
+  const add = async (p: Exclude<AuthProvider, 'mail'>) => {
+    setBusy(p);
+    const r = await linkProvider(p);
+    setBusy(null);
+    if (r.ok) {
+      if (r.redirecting) return;
+      await reload();
+      onNote(`${p}を連携しました`, `${p} 계정을 연결했어요`);
+    } else if (r.error === 'cancelled') return;
+    else if (r.error === 'taken')
+      onNote(
+        'このアカウントはすでに別のユーザーで使われています',
+        '이 계정은 이미 다른 사용자가 쓰고 있어요',
+      );
+    else if (r.error === 'unavailable')
+      onNote('いまはこのアカウントを連携できません', '지금은 이 계정을 연결할 수 없어요');
+    else onNote('連携できませんでした・もう一度お試しください', '연결하지 못했어요 · 다시 시도해 주세요');
+  };
+  const remove = async (p: AuthProvider) => {
+    setAsk(null);
+    setBusy(p);
+    const r = await unlinkProvider(p);
+    setBusy(null);
+    if (r === 'ok') {
+      await reload();
+      onNote(`${p === 'mail' ? 'メール' : p}の連携を解除しました`, `${p === 'mail' ? '메일' : p} 연결을 해제했어요`);
+    } else if (r === 'last')
+      onNote(
+        '最後のログイン方法は解除できません',
+        '마지막 로그인 방법은 해제할 수 없어요',
+      );
+    else onNote('解除できませんでした・もう一度お試しください', '해제하지 못했어요 · 다시 시도해 주세요');
+  };
+  return (
+    <Page title={tx('連携アカウント', '연결된 계정')} onBack={onBack}>
+      {list === undefined ? (
+        <View style={{ padding: 30 }}>
+          <ActivityIndicator color={colors.navy} />
+        </View>
+      ) : (
+        <>
+          <Head text={tx('連携中', '연결됨')} />
+          <Group>
+            {linked.length === 0 ? (
+              <Row label={tx('なし', '없음')} last />
+            ) : (
+              LINK_ORDER.filter(has).map((p, i, a) => (
+                <View key={p}>
+                  <Row
+                    label={name(p)}
+                    value={linked.find((l) => l.provider === p)?.email ?? undefined}
+                    last={i === a.length - 1 && ask !== p}
+                    right={
+                      busy === p ? (
+                        <ActivityIndicator color={colors.navy} />
+                      ) : only ? (
+                        <Text style={st.value}>{tx('ログイン中', '로그인 방법')}</Text>
+                      ) : (
+                        <Pressable onPress={() => setAsk(ask === p ? null : p)} testID={`lk-un-${p}`} hitSlop={8}>
+                          <Text style={{ color: '#ff3b30', fontSize: 15, fontWeight: '600' }}>
+                            {tx('解除', '해제')}
+                          </Text>
+                        </Pressable>
+                      )
+                    }
+                  />
+                  {ask === p ? (
+                    <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 8 }}>
+                      <Text style={st.confirmText}>
+                        {tx(
+                          `${name(p)}の連携を解除しますか？ほかの方法でログインできます。`,
+                          `${name(p)} 연결을 해제할까요? 다른 방법으로 로그인할 수 있어요.`,
+                        )}
+                      </Text>
+                      <Pressable style={st.logout} onPress={() => remove(p)} testID={`lk-un-ok-${p}`}>
+                        <Text style={[st.logoutText, { fontWeight: '800' }]}>{tx('解除する', '해제하기')}</Text>
+                      </Pressable>
+                      <Pressable style={st.logout} onPress={() => setAsk(null)}>
+                        <Text style={[st.logoutText, { color: colors.navy }]}>{tx('やめる', '그만두기')}</Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </View>
+              ))
+            )}
+          </Group>
+          {only && linked.length ? (
+            <Note
+              text={tx(
+                'ログイン方法が1つだけのときは解除できません。先にほかのアカウントを連携してください。',
+                '로그인 방법이 하나뿐일 때는 해제할 수 없어요. 먼저 다른 계정을 연결해 주세요.',
+              )}
+            />
+          ) : null}
+          {(['Google', 'Apple', 'LINE', 'Kakao'] as const).some((p) => !has(p)) ? (
+            <>
+              <Head text={tx('連携できるアカウント', '연결할 수 있는 계정')} />
+              <Group>
+                {(['Google', 'Apple', 'LINE', 'Kakao'] as const)
+                  .filter((p) => !has(p))
+                  .map((p, i, a) => (
+                    <Row
+                      key={p}
+                      label={p}
+                      last={i === a.length - 1}
+                      onPress={busy ? undefined : () => add(p)}
+                      right={
+                        busy === p ? (
+                          <ActivityIndicator color={colors.navy} />
+                        ) : (
+                          <Text style={{ color: colors.navy, fontSize: 15, fontWeight: '700' }}>
+                            {tx('連携する', '연결하기')}
+                          </Text>
+                        )
+                      }
+                    />
+                  ))}
+              </Group>
+              <Note
+                text={tx(
+                  '連携すると、どのアカウントでログインしても同じ旅行・スタンプが使えます。',
+                  '연결하면 어느 계정으로 로그인해도 같은 여행 · 도장을 쓸 수 있어요.',
+                )}
+              />
+            </>
+          ) : null}
+        </>
+      )}
     </Page>
   );
 }

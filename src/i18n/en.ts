@@ -1278,4 +1278,17 @@ export const EN: Record<string, string> = {
   '割り勘を使うにはログインが必要です。': 'Log in to use Trip Settle-up.',
   // 온보딩 자세한 구역 지도 (2026-12-19)
   '{}か所を選びました': '{0} picked',
+  "連携中": "Linked",
+  "ログイン中": "Sign-in method",
+  "解除": "Remove",
+  "解除する": "Remove",
+  "連携できるアカウント": "Accounts you can link",
+  "連携する": "Link",
+  "ログイン方法が1つだけのときは解除できません。先にほかのアカウントを連携してください。": "You can't remove your only sign-in method. Link another account first.",
+  "連携すると、どのアカウントでログインしても同じ旅行・スタンプが使えます。": "Once linked, you get the same trips and stamps whichever account you sign in with.",
+  "このアカウントはすでに別のユーザーで使われています": "This account is already used by another user",
+  "いまはこのアカウントを連携できません": "This account can't be linked right now",
+  "連携できませんでした・もう一度お試しください": "Couldn't link it. Please try again",
+  "解除できませんでした・もう一度お試しください": "Couldn't remove it. Please try again",
+  "最後のログイン方法は解除できません": "You can't remove your last sign-in method",
 };
