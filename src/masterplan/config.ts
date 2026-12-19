@@ -79,6 +79,10 @@ export interface MasterConfig {
     missingMeal: number;
     /** 짐을 들고 다닐 때(숙소에 안 들를 때) 감점 */
     carryBags: number;
+    /** 방금 들른 곳에서 한국인이 이어서 많이 가는 곳일 때(연관 1위 기준 · 순위가 내려가면 줄어요) */
+    related: number;
+    /** 연관 순위 몇 위까지 점수를 줄지 */
+    relatedMaxRank: number;
   };
   /** 종류별 머무는 시간(분) */
   stay: { must: number; eat: number; cafe: number; shop: number };
@@ -159,6 +163,8 @@ export const DEFAULT_CONFIG: MasterConfig = {
     fillPerMin: 0.08,
     missingMeal: 30,
     carryBags: 6,
+    related: 2.5,
+    relatedMaxRank: 10,
   },
   stay: { must: 70, eat: 60, cafe: 40, shop: 50 },
   stayRules: [
