@@ -455,6 +455,16 @@ export function useTrip(baseDates: string[]) {
     }
   }, [s, cur, plan, plans, dates, contentOf, emit, arrive, later]);
 
+  // 건너뛰기 되돌리기: 건너뛰기 직전 상태로 (민 2026-12-19)
+  const skipSnap = useRef<State | null>(null);
+  const undoSkip = useCallback(() => {
+    const snap = skipSnap.current;
+    skipSnap.current = null;
+    if (!snap) return;
+    if (travelT.current) clearTimeout(travelT.current);
+    setS(snap);
+  }, []);
+
   // ⋯ 메뉴 → 이번 장소 건너뛰기: 도장 없이 다음 장소로 (처음부터 버튼 D안, 2026-12-15)
   const skip = useCallback((): boolean => {
     if (s.finished || !cur) return false;
@@ -463,6 +473,7 @@ export function useTrip(baseDates: string[]) {
     if (lastOfDay && lastDay) return false;
     const leftAt = s.now;
     const legMin = plan.stops[s.i]?.legToNext?.minutes ?? 0;
+    skipSnap.current = s;
     setS((x) => {
       const actuals = padA(x.actuals, x.d).map((a, d) => (d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a));
       const base = { ...x, actuals, skipped: { ...x.skipped, [`${x.d}-${cur.id}`]: true as const }, flash: null };
@@ -1066,6 +1077,7 @@ export function useTrip(baseDates: string[]) {
     moveStopTo,
     replaceAt,
     undoEdit,
+    undoSkip,
     canUndo: !!s.prevEdits,
     behaviorFor,
     moment,

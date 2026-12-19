@@ -13,6 +13,7 @@ import type { StopContext } from '../data/scenario';
 import { useI18n } from '../i18n';
 import { addReview, deleteReviewPhotos, removeReview, uploadReviewPhotos } from '../lib/sync';
 import { Evidence } from '../ui/StopCard';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { colors } from '../ui/theme';
 import { toneColors } from './Sheets';
@@ -263,7 +264,9 @@ export function MyReview({
     setPhotos(mine.photos ?? []);
     setEditing(true);
   };
+  const [askDel, setAskDel] = useState(false);
   const remove = () => {
+    setAskDel(false);
     setState((s) => {
       const m = { ...s.mine };
       delete m[id];
@@ -323,6 +326,14 @@ export function MyReview({
     return (
       <View style={i.c1} testID="my-review">
         {viewer}
+        <ConfirmDialog
+          open={askDel}
+          title={tx('この口コミを削除しますか？', '이 후기를 지울까요?', 'Delete this review?')}
+          body={tx('写真も一緒に消え、元に戻せません。', '사진도 함께 지워지고 되돌릴 수 없어요.', 'Its photos are removed too. This can’t be undone.')}
+          onYes={remove}
+          onNo={() => setAskDel(false)}
+          testID="review-del-ask"
+        />
         <View style={[i.fa, { backgroundColor: colors.coral }]}>
           <Text style={i.faText}>{tx('私', '나')}</Text>
         </View>
@@ -334,7 +345,7 @@ export function MyReview({
             <Pressable onPress={startEdit} hitSlop={6} testID="review-edit">
               <Text style={i.mineAct}>{tx('編集', '수정')}</Text>
             </Pressable>
-            <Pressable onPress={remove} hitSlop={6} testID="review-delete">
+            <Pressable onPress={() => setAskDel(true)} hitSlop={6} testID="review-delete">
               <Text style={[i.mineAct, { color: colors.coralDark }]}>{tx('削除', '삭제')}</Text>
             </Pressable>
           </View>
