@@ -58,7 +58,6 @@ import {
   AsFriendBar,
   FriendLocLine,
   IosLocAlert,
-  PrivateBlock,
   PvTag,
   BusChip,
   CoToast,
@@ -694,6 +693,7 @@ export function TripScreen() {
         : tx('スケジュール確定', '스케쥴 확정');
   }
   const onMain = () => {
+    if (asFr) return;
     if (shownDay === D3) {
       if (mainDisabled) return;
       trip.setD3((x) => ({ ...x, locked: true }));
@@ -894,12 +894,14 @@ export function TripScreen() {
           ) : null}
         </>
       );
+      // 친구 화면 보기: 그 사람이 '나만'으로 한 일정은 아예 안 보여요 (민 2026-12-19)
+      if (asFr && pv[id]) return <Fragment key={id} />;
       const isDragged = dragging?.id === id;
       const movable = !asFr && !editLocked(d, id);
       return (
         <Fragment key={id}>
           {dragging ? slotFor(d, k <= dragging.from ? k : k - 1) : null}
-          {gap && gap.d === d && gap.after === null && k === 0 ? (
+          {!asFr && gap && gap.d === d && gap.after === null && k === 0 ? (
             <GapCard
               moment={trip.moment}
               name={gap.name}
@@ -937,9 +939,7 @@ export function TripScreen() {
               },
             ]}
           >
-            {asFr && pv[id] ? (
-              <PrivateBlock time={fmt(item.start)} min={item.stop.stayMin || 40} />
-            ) : (
+            {(
               <StopCard
                 item={item}
                 content={c}
@@ -961,7 +961,7 @@ export function TripScreen() {
                 }
                 below={below}
                 panel={
-                  editingStack?.d === d && editingStack.id === id ? (
+                  !asFr && editingStack?.d === d && editingStack.id === id ? (
                     <InlineEditPanel
                       name={pick(c.name)}
                       time={`${dates[d]} · ${fmt(item.start)}`}
@@ -1000,7 +1000,7 @@ export function TripScreen() {
                     />
                   ) : null
                 }
-                onLong={() => toggleInlineEdit(d, id)}
+                onLong={asFr ? undefined : () => toggleInlineEdit(d, id)}
                 grip={
                   movable ? (
                     <DragGrip onStart={() => startDrag(d, id)} onMove={moveDrag} onEnd={endDrag} />
@@ -1010,7 +1010,7 @@ export function TripScreen() {
                   if (!/^(ap|lug|co|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
                 }}
                 footer={
-                  (done || isCur) && !/^(ap|lug|co|bag|fly)$/.test(id) ? (
+                  !asFr && (done || isCur) && !/^(ap|lug|co|bag|fly)$/.test(id) ? (
                     <Reviews
                       id={id}
                       content={c}
@@ -1039,7 +1039,7 @@ export function TripScreen() {
               />
             </View>
           ) : null}
-          {gap && gap.d === d && gap.after === id ? (
+          {!asFr && gap && gap.d === d && gap.after === id ? (
             <GapCard
               moment={trip.moment}
               name={gap.name}
@@ -1060,7 +1060,7 @@ export function TripScreen() {
               }}
             />
           ) : null}
-          {next ? (
+          {next && !(asFr && pv[next.stop.id]) ? (
             <LegRow
               item={next}
               // 이동 줄은 아래 카드(목적지)의 것 (민 2026-12-15): 목적지에 도착해야 회색.
@@ -1117,7 +1117,7 @@ export function TripScreen() {
       <SafeAreaView edges={['top']} style={styles.headerWrap} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
         <View style={styles.bar}>
           {/* 시연용: 로고를 길게 누르면 첫 실행(로그인 → 지역 고르기)을 다시 보여 줘요 */}
-          <Pressable onLongPress={startFirstRun} delayLongPress={700}>
+          <Pressable onLongPress={asFr ? undefined : startFirstRun} delayLongPress={700}>
             <Image
               source={require('../../assets/brand/wordmark.png')}
               style={styles.brand}
@@ -1135,6 +1135,7 @@ export function TripScreen() {
           {crew > 0 ? <FaceStack n={crew} online={1} count={tripType === 'team'} people={others} /> : null}
           <Pressable
             style={[styles.iconBtn, menu === 'br' && styles.iconBtnOn]}
+            disabled={asFr}
             onPress={() => {
               if (mapOpen) closeMap();
               setMenu((m) => (m === 'br' ? null : 'br'));
@@ -1194,7 +1195,7 @@ export function TripScreen() {
                     dayAct === d && { borderColor: colors.coral, borderWidth: 2 },
                   ]}
                   delayLongPress={450}
-                  onLongPress={() => setDayAct(d)}
+                  onLongPress={asFr ? undefined : () => setDayAct(d)}
                   onPress={() => {
                     if (dayAct !== null) return setDayAct(null);
                     setViewDay(d === trip.d ? null : d);
@@ -1307,6 +1308,7 @@ export function TripScreen() {
           scrollEnabled={!drag}
         >
           {shownDay === D3 ? (
+            <View pointerEvents={asFr ? 'none' : 'auto'}>
             <Day3List
               d3={trip.d3}
               setD3={trip.setD3}
@@ -1314,6 +1316,7 @@ export function TripScreen() {
               onPick={(pos) => setSheet({ type: 'd3', pos })}
               onNote={note}
             />
+            </View>
           ) : (
             <>
               <View style={styles.listHead}>
@@ -1343,7 +1346,7 @@ export function TripScreen() {
       {moreOpen ? <Pressable style={StyleSheet.absoluteFill} onPress={() => setMoreOpen(false)} /> : null}
       {/* 웹(홈 화면 앱): 홈 인디케이터와 겹치지 않게 아래 여백을 넉넉히 (민 2026-12-16) */}
       <SafeAreaView edges={Platform.OS === 'web' ? [] : ['bottom']} style={[styles.foot, WEB_FOOT]}>
-        {moreOpen ? (
+        {moreOpen && !asFr ? (
           <View style={styles.moreMenu}>
             {(
               [
@@ -1394,6 +1397,7 @@ export function TripScreen() {
         ) : null}
         <View style={styles.footRow}>
           <Pressable
+            disabled={asFr}
             onPress={() => setMoreOpen((o) => !o)}
             // 개발용: 길게 누르면 빈 화면 · 오류 화면 6종. 출시용 빌드에서는 숨겨요 (민 2026-12-17)
             onLongPress={__DEV__ ? () => setEsDemo(true) : undefined}
@@ -1409,9 +1413,9 @@ export function TripScreen() {
             onPress={onMain}
             style={({ pressed }) => [
               styles.btn,
-              mainDisabled ? [styles.btnOff, { boxShadow: '0 5px 0 #9aa1a9' }] : depthStyle(CORAL_DEPTH)(pressed),
+              mainDisabled || asFr ? [styles.btnOff, { boxShadow: '0 5px 0 #9aa1a9' }] : depthStyle(CORAL_DEPTH)(pressed),
             ]}
-            disabled={mainDisabled}
+            disabled={mainDisabled || asFr}
           >
             <Text style={styles.btnText} numberOfLines={1} adjustsFontSizeToFit>
               {mainLabel}

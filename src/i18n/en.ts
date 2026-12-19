@@ -587,7 +587,7 @@ export const EN: Record<string, string> = {
   '1度だけ許可': 'Allow Once',
   Appの使用中は許可: 'Allow While Using App',
   許可しない: "Don't Allow",
-  '{}の画面で表示中・🔒自分だけの予定はグレーで見えます': 'Viewing as {0} · 🔒 private stops show in gray',
+  '{}の画面で表示中・見るだけです・🔒自分だけの予定は見えません': "Viewing as {0} · view only · 🔒 private stops are hidden",
   自分の画面: 'My view',
   'ユイの自由時間・{}分': "Yui's free time · {0} min",
   AIが先に準備しました: 'AI got this ready for you',
