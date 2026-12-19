@@ -1458,7 +1458,8 @@ function mpPhone(g,ds,sel){
   return `<div class="ph-dev"><div class="ph-nt"></div><div class="ph-bar"><span>9:41</span><span>●●●</span></div><div class="ph-scr"><div class="ph-q">${esc(ttl)}</div><div class="ph-hint">${g.select==='multi'?(g.max?g.max+'つまで選べます':'いくつでも選べます'):'1つ選んでください'}</div><div class="ph-fc"><div class="ph-fh" style="${ds.line==='title'?`border-bottom:2px solid ${a};`:''}"><b>${esc(g.title.ja||g.title.ko||'')}</b></div>${inner}${line}</div><div class="ph-cta" style="background:${a};${bsh};${ds.button==='outline'?`background:#fff;color:${a};border:2px solid ${a};box-shadow:none`:''}${ds.button==='flat'?'box-shadow:none':''}">次へ</div></div></div>`;
 }
 function mpGroupPanel(){
-  const gs=MPS.cfg.groups||[],D=MPS.cfg.designs||{};
+  // 서버에 묶음이 아직 없으면 앱에 들어 있는 기본 질문을 바로 펼쳐 보여줘요 (고치기 전까지는 임시본에 저장하지 않아요)
+  const gs=MPS.cfg.groups&&MPS.cfg.groups.length?MPS.cfg.groups:MP_BUILTIN(),D=MPS.cfg.designs||MPS.def.designs||{};
   if(!gs.length)return `<div class="pan"><h2>선택지 만들기</h2><p class="sub">지금 앱 처음 질문(누구와·기대하는 것·좋아하는 것·여행 속도·못 먹는 것)은 앱에 고정돼 있어요. 서버 목록으로 가져오면 여기서 이름·순서·모양을 고치고 새 질문과 선택지를 만들 수 있어요. 저장하고 "실제 적용"하면 앱에 반영돼요.</p><button class="btn p s" id="mpgseed">앱 기본 질문 가져와서 시작하기</button></div>`;
   const gi=Math.min(MPS.gi||0,gs.length-1),g=gs[gi],dn=Object.keys(D),ds=D[g.design]||D[dn[0]];
   const T=(path,label,v,w)=>`<label class="fld" style="${w?`max-width:${w}px`:''}"><span>${label}</span><input class="mpg" data-g="${path}" value="${esc(v??'')}"></label>`;
@@ -1503,7 +1504,7 @@ function mpGroupPanel(){
 }
 
 const mpSet2=(o,p,v)=>{const k=p.split('.');const l=k.pop();let a=o;for(const x of k){if(a[x]===undefined||a[x]===null)a[x]=/^\d+$/.test(l)||/^\d+$/.test(x)?{}:{};a=a[x]}a[l]=v};
-const mpGrp=()=>{MPS.cfg.groups=MPS.cfg.groups||[];MPS.cfg.designs=MPS.cfg.designs||JSON.parse(JSON.stringify(MPS.def.designs));return MPS.cfg.groups};
+const mpGrp=()=>{if(!(MPS.cfg.groups&&MPS.cfg.groups.length))MPS.cfg.groups=MP_BUILTIN();MPS.cfg.designs=MPS.cfg.designs||JSON.parse(JSON.stringify(MPS.def.designs));return MPS.cfg.groups};
 async function masterplan(){
   await mpBoot();
   const c=MPS.sc,regs=Object.keys(MPS.by),dis=MP.DISTRICTS[c.city]||[];
