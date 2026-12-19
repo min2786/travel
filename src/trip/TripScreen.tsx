@@ -82,6 +82,7 @@ import {
   LocPermSheet,
   PrivacySheet,
   JoinSheet,
+  QrInviteSheet,
   LegSheet,
   NearSheet,
   SearchSheet,
@@ -159,6 +160,7 @@ type SheetState =
   | { type: 'swap'; d: number; id: string }
   | { type: 'leg'; id: string }
   | { type: 'share'; view?: 'share' | 'pdf' | 'recv' }
+  | { type: 'qr' }
   | { type: 'place'; id: string }
   | { type: 'nearPlace'; p: NearPlace }
   | { type: 'd3'; pos: number }
@@ -227,6 +229,8 @@ export function TripScreen() {
   const [me, setMe] = useState<MyProfile | null>(null);
   const [viewDay, setViewDay] = useState<number | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
+  const [qrLink, setQrLink] = useState<string | null>(null);
+  const [qrBusy, setQrBusy] = useState(false);
   const [editingStack, setEditingStack] = useState<{ d: number; id: string } | null>(null);
   const [login, setLogin] = useState<string | null>(null);
   // 첫 실행: 로그인(또는 둘러보기) → 1단계 여행 지역 고르기 (민 2026-12-15)
@@ -1838,6 +1842,9 @@ export function TripScreen() {
           }}
         />
       ) : null}
+      {sheet?.type === 'qr' ? (
+        <QrInviteSheet link={qrLink} coEdit={coEdit} loading={qrBusy} onClose={() => setSheet(null)} />
+      ) : null}
       {sheet?.type === 'share' ? (
         <ShareSheet
           rows={shareRows}
@@ -1859,6 +1866,17 @@ export function TripScreen() {
               return;
             }
             setCoEdit(on);
+          }}
+          onQr={() => {
+            // 같이 가기 QR 초대 (민 2026-12-19): 진짜 초대 링크를 만들어 QR 로 보여줘요
+            setSheet({ type: 'qr' });
+            setQrLink(null);
+            setQrBusy(true);
+            const real = !!trip.user && !!supabase;
+            (real ? createInvite(coEdit ? 'editor' : 'viewer') : Promise.resolve(null))
+              .then((tk) => setQrLink(inviteLink(tk)))
+              .catch(() => setQrLink(null))
+              .finally(() => setQrBusy(false));
           }}
           onSend={(ch, pdf) => {
             setSheet(null);
