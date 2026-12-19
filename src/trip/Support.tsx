@@ -6,7 +6,8 @@
 import Constants from 'expo-constants';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 
 import { useI18n, type Lang } from '../i18n';
 import { currentUserId } from '../lib/auth';

@@ -5,21 +5,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Easing,
-  Image,
-  useWindowDimensions,
-  ImageBackground,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type ScrollViewInstance,
-  type ImageSourcePropType,
-} from 'react-native';
+import { Animated, Easing, Image, useWindowDimensions, ImageBackground, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type ImageSourcePropType } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { StopContent } from '../data/daegu';

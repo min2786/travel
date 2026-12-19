@@ -2,7 +2,8 @@
  * 언어 고르기 (민 2026-12-15): 아래에서 올라오는 시트, 라디오 줄. 기본은 일본어.
  * 2026-12-17 简体中文 · 繁體中文 (대만) 추가.
  */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 
 import { useI18n, type Lang } from '../i18n';
 import { colors } from '../ui/theme';

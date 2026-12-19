@@ -2,7 +2,8 @@
 // + 여행 형식 (다 같이 · 팀으로 · 따로 또 같이) 확정안 2026-12-15
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 
 import { useI18n } from '../i18n';
 import { colors } from '../ui/theme';
@@ -428,8 +429,8 @@ export function AsFriendBar({ onExit }: { onExit: () => void }) {
       <Text style={st.asfrT}>
         👀{' '}
         {tx(
-          `${pick(FRIEND)}の画面で表示中・🔒自分だけの予定はグレーで見えます`,
-          `${pick(FRIEND)} 화면으로 보는 중 · 🔒 나만 일정은 회색으로 보여요`,
+          `${pick(FRIEND)}の画面で表示中・見るだけです・🔒自分だけの予定は見えません`,
+          `${pick(FRIEND)} 화면으로 보는 중 · 보기만 가능해요 · 🔒 나만 일정은 안 보여요`,
         )}
       </Text>
       <Pressable onPress={onExit} style={st.asfrBtn} testID="asfr-exit">

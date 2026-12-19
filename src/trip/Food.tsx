@@ -4,7 +4,9 @@
  * 대구 10미 = 대구시가 고른 대표 음식 10가지. 일정에서 그 음식점을 마치면 자동으로 채워져요.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 
 import { useI18n, type Localized } from '../i18n';
 import { ART } from '../ui/art';
@@ -111,8 +113,28 @@ export function FoodCard({
     ...(nx !== undefined ? [nx] : []),
     ...FOODS.map((_, i) => i).filter((i) => !st.eaten[i] && i !== nx),
   ];
+  // 편집 모드: 살짝 떨리는 효과 (민 2026-12-19)
+  const wig = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!editMode) {
+      wig.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(wig, { toValue: 1, duration: 90, easing: Easing.linear, useNativeDriver: true }),
+        Animated.timing(wig, { toValue: -1, duration: 180, easing: Easing.linear, useNativeDriver: true }),
+        Animated.timing(wig, { toValue: 0, duration: 90, easing: Easing.linear, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [editMode, wig]);
+  const wigStyle = editMode
+    ? { transform: [{ rotate: wig.interpolate({ inputRange: [-1, 1], outputRange: ['-0.7deg', '0.7deg'] }) }] }
+    : null;
   return (
-    <View style={f.card}>
+    <Animated.View style={[f.card, wigStyle]}>
       {/* 민이 만든 대구 해질녘 배경 (83타워 오른쪽 위): 오른쪽 기준, 높이 100% */}
       <View style={f.bg} pointerEvents="none">
         <Image source={FOOD_BG} style={{ width: '100%', height: '100%' }} />
@@ -206,7 +228,7 @@ export function FoodCard({
         </Text>
         <Text style={f.pillCh}>›</Text>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 

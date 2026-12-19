@@ -3,7 +3,9 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Image, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Image, Linking, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { haptic } from '../ui/feedback';
+import { Tap as Pressable } from '../ui/Tap';
 
 import { CONTENT, TRIP_DATES, TRIP_TITLE } from '../data/daegu';
 import { NEAR, NEAR_KIND, mapLinks, modeOptions, type NearCat, type NearPlace, type Tone } from '../data/scenario';
@@ -17,7 +19,6 @@ import { moveArt } from '../ui/move';
 import { colors, kindColors, kindIcons } from '../ui/theme';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { BrandTile, LineLogo, QrMark } from './Brand';
-import { PrivateBlock } from './Group';
 import { byTaste, useTaste } from './tasteStore';
 import { useMoney } from '../lib/fx';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
@@ -624,7 +625,10 @@ export function ShareSheet({
           <Text style={s.optTitle}>{tx('旅程表PDFも一緒に送る', '일정표 PDF 같이 보내기')}</Text>
           <Text style={s.optSub}>{tx('日別の時間表・地図・営業時間', '날짜별 시간표·지도·영업시간')}</Text>
         </View>
-        <Switch value={pdf} onValueChange={setPdf} trackColor={{ true: colors.teal, false: '#d5dae0' }} />
+        <Switch value={pdf} onValueChange={(v) => {
+          haptic.select();
+          setPdf(v);
+        }} trackColor={{ true: colors.teal, false: '#d5dae0' }} />
       </View>
       {pdf ? pdfRow(() => setView('pdf')) : null}
       <Text style={[s.secLabel, { marginTop: 12 }]}>{tx('ほかの方法で送る', '다른 방법으로 보내기')}</Text>
@@ -920,7 +924,10 @@ export function JoinSheet({ onStart, onLater }: { onStart: (p: JoinPrefs) => voi
             <Switch
               testID={`join-${k}`}
               value={p[k]}
-              onValueChange={(v) => setP((o) => ({ ...o, [k]: v }))}
+              onValueChange={(v) => {
+                haptic.select();
+                setP((o) => ({ ...o, [k]: v }));
+              }}
               trackColor={{ true: '#34c759', false: '#e9e9eb' }}
             />
           </View>
@@ -1047,12 +1054,12 @@ export function PrivacySheet({
         true,
         '🔒',
         tx('自分だけ', '나만'),
-        tx('ミキには名前・場所なしで「自由時間」とだけ見えます', '미키에게는 이름·장소 없이 "개인 시간"으로만 보여요'),
+        tx('ミキの画面には出ません(完全に非表示)', '미키 화면에는 아예 안 보여요'),
       )}
       <View style={s.pvpre}>
         <Text style={s.pvpreT}>{tx('ミキの画面では', '미키 화면에서는')}</Text>
         {mine ? (
-          <PrivateBlock time={time} min={min} />
+          <Text style={{ fontSize: 12, color: colors.sub }}>{tx('表示されません', '안 보여요')}</Text>
         ) : (
           <Text style={{ fontSize: 12, color: colors.sub }}>
             {time} {name} · {tx('そのまま見えます', '그대로 보여요')}
