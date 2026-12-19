@@ -77,7 +77,16 @@ function toContent(r: PlaceRow, c: unknown): StopContent | undefined {
 
 function toInfo(i: unknown, src?: unknown): PlaceDetail | undefined {
   if (!isObj(i)) return undefined;
-  const desc = loc(i.desc);
+  // 요약(info.summary, 2026-12-19)이 있으면 그걸 보여주고, 없는 언어(특히 중국어)는 공식 설명(info.desc)으로 채워요
+  const full = loc(i.desc);
+  const brief = loc(i.summary);
+  const desc = brief
+    ? {
+        ...brief,
+        ...(!brief['zh-Hans'] && full?.['zh-Hans'] ? { 'zh-Hans': full['zh-Hans'] } : {}),
+        ...(!brief['zh-Hant'] && full?.['zh-Hant'] ? { 'zh-Hant': full['zh-Hant'] } : {}),
+      }
+    : full;
   if (!desc) return undefined;
   const reviews: Review[] = Array.isArray(i.reviews)
     ? i.reviews.flatMap((v) => {
