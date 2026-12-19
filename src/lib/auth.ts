@@ -205,3 +205,76 @@ export async function currentProvider(): Promise<AuthProvider | null> {
   if (p.includes('line')) return 'LINE';
   return 'mail';
 }
+
+/* ───────── 연결된 계정 (설정 > 연결된 계정) ─────────
+ * Supabase 계정 하나에 여러 로그인 방법(identity)을 붙이고 떼요.
+ * 대시보드 Authentication → Sign In / Providers 의 "Allow manual linking" 이 켜져 있어야 붙이기가 돼요.
+ * 마지막 하나 남은 로그인 방법은 뗄 수 없어요 (계정에 못 들어오게 되니까).
+ */
+const PROVIDER_OF: Record<string, AuthProvider> = {
+  google: 'Google',
+  apple: 'Apple',
+  kakao: 'Kakao',
+  'custom:line': 'LINE',
+  line: 'LINE',
+  email: 'mail',
+};
+
+export type LinkedIdentity = { provider: AuthProvider; email?: string | null };
+
+/** 이 계정에 붙어 있는 로그인 방법들. 데모(비로그인)면 null */
+export async function listLinked(): Promise<LinkedIdentity[] | null> {
+  if (!supabase) return null;
+  const { data: s } = await supabase.auth.getSession();
+  if (!s.session) return null;
+  const { data, error } = await supabase.auth.getUserIdentities();
+  if (error || !data) return null;
+  const out: LinkedIdentity[] = [];
+  for (const i of data.identities) {
+    const p = PROVIDER_OF[i.provider];
+    if (p && !out.some((o) => o.provider === p))
+      out.push({ provider: p, email: (i.identity_data as any)?.email ?? null });
+  }
+  return out;
+}
+
+export type LinkResult =
+  | { ok: true; redirecting?: boolean }
+  | { ok: false; error: 'cancelled' | 'unavailable' | 'taken' | 'failed' };
+
+/** 다른 로그인 방법을 이 계정에 붙여요 (로그인한 상태에서 한 번 더 그 서비스로 확인) */
+export async function linkProvider(p: Exclude<AuthProvider, 'mail'>): Promise<LinkResult> {
+  if (!supabase) return { ok: false, error: 'unavailable' };
+  if (!(await providerReady(p))) return { ok: false, error: 'unavailable' };
+  const { data, error } = await supabase.auth.linkIdentity({
+    provider: OAUTH[p] as any,
+    options: { redirectTo: redirectTo(), skipBrowserRedirect: Platform.OS !== 'web' },
+  });
+  if (error || !data?.url) {
+    const m = error?.message ?? '';
+    if (/manual linking/i.test(m)) return { ok: false, error: 'unavailable' };
+    return { ok: false, error: 'failed' };
+  }
+  if (Platform.OS === 'web') return { ok: true, redirecting: true };
+  const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo());
+  if (res.type !== 'success') return { ok: false, error: 'cancelled' };
+  const { queryParams } = Linking.parse(res.url);
+  const desc = String(queryParams?.error_description ?? queryParams?.error ?? '');
+  if (/already (linked|exists|been)|identity_already_exists/i.test(desc)) return { ok: false, error: 'taken' };
+  return (await finishFromUrl(res.url)) ? { ok: true } : { ok: false, error: desc ? 'taken' : 'failed' };
+}
+
+/** 로그인 방법 하나를 떼요. 마지막 하나면 'last' */
+export async function unlinkProvider(p: AuthProvider): Promise<'ok' | 'last' | 'failed'> {
+  if (!supabase) return 'failed';
+  const { data, error } = await supabase.auth.getUserIdentities();
+  if (error || !data) return 'failed';
+  const mine = data.identities.filter((i) => PROVIDER_OF[i.provider] === p);
+  if (!mine.length) return 'ok';
+  if (data.identities.length - mine.length < 1) return 'last';
+  for (const i of mine) {
+    const { error: e } = await supabase.auth.unlinkIdentity(i);
+    if (e) return 'failed';
+  }
+  return 'ok';
+}
