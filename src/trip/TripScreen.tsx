@@ -2111,7 +2111,7 @@ export function TripScreen() {
         </View>
       ) : null}
       {confirmTrip ? (
-        <View style={[styles.cfWrap, { zIndex: 60 }]}>
+        <View style={[styles.cfWrap, { zIndex: 120 }]}>
           <View style={styles.cfBox}>
             {(() => {
               const own = !trip.ownerId || !me || trip.ownerId === me.id;

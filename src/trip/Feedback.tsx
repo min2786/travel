@@ -246,7 +246,7 @@ const st = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 60,
   },
-  snackWrap: { position: 'absolute', left: 0, right: 0, bottom: 110, alignItems: 'center', zIndex: 70 },
+  snackWrap: { position: 'absolute', left: 0, right: 0, bottom: 110, alignItems: 'center', zIndex: 130 },
   snack: {
     maxWidth: '88%',
     backgroundColor: 'rgba(31,45,61,0.94)',
@@ -255,7 +255,7 @@ const st = StyleSheet.create({
     paddingVertical: 11,
   },
   snackText: { color: '#fff', fontSize: 13, fontWeight: '700', textAlign: 'center' },
-  push: { position: 'absolute', left: 10, right: 10, zIndex: 80 },
+  push: { position: 'absolute', left: 10, right: 10, zIndex: 130 },
   pushIn: {
     flexDirection: 'row',
     gap: 10,

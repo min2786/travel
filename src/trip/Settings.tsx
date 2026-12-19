@@ -4,7 +4,7 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Linking, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, Linking, PanResponder, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { haptic } from '../ui/feedback';
 import { Tap as Pressable } from '../ui/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,6 +37,17 @@ export function Page({ title, onBack, children }: { title: string; onBack: () =>
     Animated.timing(x, { toValue: 0, duration: 260, useNativeDriver: true }).start();
   }, [x]);
   const back = () => Animated.timing(x, { toValue: W, duration: 220, useNativeDriver: true }).start(onBack);
+  // 왼쪽 가장자리에서 오른쪽으로 쓸면 이전 화면으로 (앱 처음 화면으로 튀지 않게 이 화면에서 직접 처리)
+  const backRef = useRef(back);
+  backRef.current = back;
+  const edge = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderRelease: (_e, g) => {
+        if (g.dx > 40 && Math.abs(g.dy) < 60) backRef.current();
+      },
+    }),
+  ).current;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, st.page, { transform: [{ translateX: x }] }]}>
       <View style={[st.nav, { paddingTop: insets.top + 6 }]}>
@@ -53,6 +64,7 @@ export function Page({ title, onBack, children }: { title: string; onBack: () =>
       >
         {children}
       </ScrollView>
+      <View style={{ position: 'absolute', left: 0, top: 90, bottom: 0, width: 22 }} {...edge.panHandlers} />
     </Animated.View>
   );
 }
@@ -714,7 +726,7 @@ function CurrencyPage({ prefs, setPrefs, onBack }: { prefs: Prefs; setPrefs: (p:
       },
     },
     ...CURRENCIES.map((k) => ({ id: k, name: CURRENCY_NAME[k] })),
-    { id: 'none', name: { ja: 'ウォンだけ', ko: '원만', en: 'Won only' } },
+    { id: 'none', name: { ja: 'ウォン (KRW)', ko: '원 (KRW)', en: 'Korean won (KRW)' } },
   ];
   const value = prefs.currency ?? 'auto';
   return (
