@@ -10,6 +10,8 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { useI18n } from '../i18n';
 import { ART } from '../ui/art';
+import { useServerChoices } from '../lib/engineConfig';
+import { ServerGroupCard, visibleGroups } from './ServerGroups';
 import type { Avoid, Expect, Like, Move, Taste, Who } from './tasteStore';
 
 const NAVY = '#102F5A';
@@ -316,7 +318,13 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
 /** 설정 화면용: 카드 4장을 그대로 세로로 */
 export function TasteForm({ t, set }: { t: Taste; set: (t: Taste) => void }) {
   const { tx, lang } = useI18n();
-  return <View style={{ gap: 12, padding: 16 }}>{tasteCards(t, set, tx, lang === 'ja')}</View>;
+  const sc = useServerChoices();
+  return (
+    <View style={{ gap: 12, padding: 16 }}>
+      {tasteCards(t, set, tx, lang === 'ja')}
+      {sc ? visibleGroups(sc, lang).map((g) => <ServerGroupCard key={g.id} g={g} sc={sc} t={t} set={set} lang={lang} />) : null}
+    </View>
+  );
 }
 
 const s = StyleSheet.create({
