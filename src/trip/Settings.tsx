@@ -194,6 +194,7 @@ export function SettingsScreen({
     | 'cur'
     | 'terms'
     | 'privacy'
+    | 'sources'
     | 'delete'
     | 'profile'
     | 'linked'
@@ -341,6 +342,7 @@ export function SettingsScreen({
               ) : undefined
             }
           />
+          <Row icon="information-circle-outline" label={tx('情報の出典', '정보 출처')} onPress={() => setSub('sources')} />
           <Row icon="document-text-outline" label={tx('利用規約', '이용약관')} onPress={() => setSub('terms')} />
           <Row
             icon="shield-checkmark-outline"
@@ -556,6 +558,7 @@ export function SettingsScreen({
 
       {sub === 'cur' ? <CurrencyPage prefs={prefs} setPrefs={setPrefs} onBack={() => setSub(null)} /> : null}
 
+      {sub === 'sources' ? <SourcesPage onBack={() => setSub(null)} /> : null}
       {sub === 'terms' ? (
         <LegalPage title={tx('利用規約', '이용약관')} blocks={legalFor(TERMS, lang)} onBack={() => setSub(null)} />
       ) : null}
@@ -755,6 +758,29 @@ function CurrencyPage({ prefs, setPrefs, onBack }: { prefs: Prefs; setPrefs: (p:
       <Pressable onPress={() => Linking.openURL('https://www.exchangerate-api.com').catch(() => {})} hitSlop={6}>
         <Text style={st.credit}>Rates By Exchange Rate API</Text>
       </Pressable>
+    </Page>
+  );
+}
+
+/** 정보 출처 (민 2026-12-19): 앱에 나오는 공공데이터 출처를 한곳에 */
+function SourcesPage({ onBack }: { onBack: () => void }) {
+  const { tx } = useI18n();
+  const items: [string, string][] = [
+    [tx('お祭り・イベント', '축제·행사', 'Festivals & events'), tx('公共データ（文化祭り標準データ）', '공공데이터(전국문화축제표준데이터)', 'Korea public data (cultural festival standard data)')],
+    [tx('観光地の写真・情報', '관광지 사진·정보', 'Sight photos & info'), tx('韓国観光公社（TourAPI）・公共データ', '한국관광공사(TourAPI)·공공데이터', 'Korea Tourism Organization (TourAPI) · public data')],
+    [tx('バス・地下鉄', '버스·지하철', 'Bus & subway'), tx('公共データ（国土交通部・各自治体）', '공공데이터(국토교통부·지자체)', 'Korea public data (MOLIT & local governments)')],
+    [tx('為替レート', '환율', 'Exchange rates'), 'Exchange Rate API'],
+  ];
+  return (
+    <Page title={tx('情報の出典', '정보 출처')} onBack={onBack}>
+      <View style={{ gap: 10 }}>
+        {items.map(([k, v]) => (
+          <View key={k} style={st.sourceRow}>
+            <Text style={st.sourceK}>{k}</Text>
+            <Text style={st.sourceV}>{v}</Text>
+          </View>
+        ))}
+      </View>
     </Page>
   );
 }
@@ -1385,6 +1411,9 @@ const st = StyleSheet.create({
   badgeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   version: { textAlign: 'center', fontSize: 12, color: '#8a8a8e', marginTop: 18 },
   deleteLink: { alignSelf: 'center', marginTop: 16, padding: 6 },
+  sourceRow: { backgroundColor: '#fff', borderRadius: 12, padding: 14, gap: 3 },
+  sourceK: { fontSize: 14, fontWeight: '800', color: '#1f2d3d' },
+  sourceV: { fontSize: 13, color: '#5b6876', lineHeight: 19 },
   credit: { fontSize: 11.5, color: '#8a8a8e', textDecorationLine: 'underline', marginHorizontal: 18, marginTop: 10 },
   deleteLinkText: {
     fontSize: 13,
