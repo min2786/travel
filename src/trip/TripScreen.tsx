@@ -99,6 +99,7 @@ import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
 import { QuickExpense } from './QuickExpense';
 import { SettleAsk, SettleScreen } from './Settle';
 import { AppGates, TopBanner } from './RemoteBits';
+import { OfflineBar } from './OfflineBar';
 import { openRoute } from '../lib/route';
 import { getPrefs, resetPrefsLocal, usePrefs } from './prefsStore';
 import { haptic } from '../ui/feedback';
@@ -1316,6 +1317,7 @@ export function TripScreen() {
           </Pressable>
         </View>
         <TopBanner />
+        <OfflineBar />
         {menu === 'days' ? (
           <View style={styles.dayStrip}>
             {dates.map((date, d) => {
@@ -2122,6 +2124,11 @@ export function TripScreen() {
                 note(
                   'ログインリンクをメールで送りました・メールのリンクを開いてください',
                   '로그인 링크를 메일로 보냈어요 · 메일 속 링크를 눌러 주세요',
+                );
+              else if (r.error === 'offline')
+                note(
+                  'ネットにつながっていません・つながってからログインしてください',
+                  '인터넷에 연결되지 않았어요 · 연결된 뒤에 로그인해 주세요',
                 );
               else if (!r.cancelled)
                 note('ログインできませんでした・もう一度お試しください', '로그인하지 못했어요 · 다시 시도해 주세요');

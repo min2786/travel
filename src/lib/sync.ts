@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { currentUserId } from './auth';
+import { reportFailure } from './online';
 import { isLang, type Lang } from '../i18n/lookup';
 
 type Json = Record<string, unknown>;
@@ -17,7 +18,15 @@ async function ready() {
 }
 
 function quiet<T>(p: PromiseLike<{ error: { message: string } | null } & T>, what: string) {
-  Promise.resolve(p).then((r) => r.error && console.warn(`[sync] ${what}:`, r.error.message));
+  Promise.resolve(p).then(
+    (r) => {
+      if (r.error) {
+        console.warn(`[sync] ${what}:`, r.error.message);
+        reportFailure();
+      }
+    },
+    () => reportFailure(),
+  );
 }
 
 /* ── 프로필 · 여행 취향 ─────────────────────────── */
@@ -205,11 +214,19 @@ export async function loadMyTrip(preferId?: string | null): Promise<LoadedTrip |
   let data: LoadedTrip | null = null;
   if (preferId) {
     const r = await pick(db.from('trips')).eq('id', preferId).maybeSingle();
+    if (r.error && !r.data) {
+      reportFailure();
+      throw new Error(r.error.message); // 못 읽은 것과 "여행이 없다"를 구분해요 (오프라인이면 새 여행을 만들지 않게)
+    }
     data = r.data ?? null;
   }
   if (!data) {
     const r = await pick(db.from('trips')).order('updated_at', { ascending: false }).limit(1).maybeSingle();
-    if (r.error) console.warn('[sync] load trip:', r.error.message);
+    if (r.error) {
+      console.warn('[sync] load trip:', r.error.message);
+      reportFailure();
+      throw new Error(r.error.message);
+    }
     data = r.data ?? null;
   }
   if (data) serverTrip = data.id;
@@ -299,14 +316,20 @@ export function watchTrip(tripId: string, on: { onState: (s: Json) => void; onMe
   };
 }
 
-export function saveMyTrip(meta: TripInput, appState: Json, items: ItemInput[]) {
-  chain = chain.then(() => doSave(meta, appState, items)).catch((e) => console.warn('[sync] save trip:', e));
-  return chain;
+/** true = 서버에 저장됨 · false = 실패 (나중에 다시 보내야 함) · null = 서버를 안 쓰는 중 (로그인 전) */
+export function saveMyTrip(meta: TripInput, appState: Json, items: ItemInput[]): Promise<boolean | null> {
+  const p = chain.then(() => doSave(meta, appState, items)).catch((e) => {
+    console.warn('[sync] save trip:', e);
+    reportFailure();
+    return false as boolean | null;
+  });
+  chain = p.then(() => {});
+  return p;
 }
 
-async function doSave(meta: TripInput, state: Json, items: ItemInput[]) {
+async function doSave(meta: TripInput, state: Json, items: ItemInput[]): Promise<boolean | null> {
   const db = await ready();
-  if (!db) return;
+  if (!db) return null;
   const appState = { ...state, _client: CLIENT_ID };
   if (!serverTrip) {
     const { data, error } = await db
@@ -314,7 +337,7 @@ async function doSave(meta: TripInput, state: Json, items: ItemInput[]) {
       .insert({ ...meta, app_state: appState })
       .select('id')
       .single();
-    if (error || !data) return void console.warn('[sync] new trip:', error?.message);
+    if (error || !data) return console.warn('[sync] new trip:', error?.message), reportFailure(), false;
     serverTrip = data.id;
   } else {
     // 제목 · 날짜도 같이 바꿔요 (처음 만든 대구 샘플 제목이 그대로 남지 않게)
@@ -322,22 +345,23 @@ async function doSave(meta: TripInput, state: Json, items: ItemInput[]) {
       .from('trips')
       .update({ title: meta.title, start_date: meta.start_date, end_date: meta.end_date, app_state: appState })
       .eq('id', serverTrip);
-    if (error) return void console.warn('[sync] trip state:', error.message);
+    if (error) return console.warn('[sync] trip state:', error.message), reportFailure(), false;
   }
   const tripId = serverTrip!;
   // 일정 정리본은 통째로 바꿔요 (나만 일정은 친구 것까지 지우지 않게 RLS 가 막아 줘요)
   await db.from('items').delete().eq('trip_id', tripId);
-  if (!items.length) return;
+  if (!items.length) return true;
   const { data: rows, error } = await db
     .from('items')
     .insert(items.map(({ detail, ...row }) => ({ ...row, trip_id: tripId })))
     .select('id, day, app_key');
-  if (error || !rows) return void console.warn('[sync] items:', error?.message);
+  if (error || !rows) return console.warn('[sync] items:', error?.message), reportFailure(), false;
   const idOf = new Map(rows.map((r) => [`${r.day}-${r.app_key}`, r.id as string]));
   const details = items
     .map((it) => ({ ...it.detail, item_id: idOf.get(`${it.day}-${it.app_key}`) }))
     .filter((d) => d.item_id);
   quiet(db.from('item_details').insert(details), 'item details');
+  return true;
 }
 
 /** 새 여행을 통째로 올려요. 돌려주는 값 = 서버 trip id (없으면 null) */

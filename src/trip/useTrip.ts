@@ -24,6 +24,8 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { stampKindOf, type StampKind } from '../ui/StampArt';
 import { setPickedAreas } from '../lib/districts';
+import { currentUserId } from '../lib/auth';
+import { onReconnect } from '../lib/online';
 import { cityPlaces, ensureCities, isServerPlace, useCityRev } from '../lib/cityData';
 import { buildCityPlans, cityLabel, isGenerated, shiftMD } from '../lib/cityPlan';
 
@@ -260,6 +262,18 @@ function nextDayAt(p: DayPlan) {
 /** 서버 places 에 들어 있는 장소 id (seed_daegu_places + 서버에서 받은 도시 장소) */
 const SEED_PLACES = new Set([...Object.keys(CONTENT), ...Object.values(NEAR).flatMap((xs) => xs.map((p) => p.id))]);
 const KNOWN_PLACES = { has: (id: string) => SEED_PLACES.has(id) || isServerPlace(id) };
+
+/** 이 기기에 둔 일정 저장본 (오프라인에서도 앱을 껐다 켜면 남게) */
+const LOCAL_TRIP = 'tripLocal:v1';
+interface LocalTrip {
+  v: 1;
+  state: Record<string, unknown>;
+  /** 서버에 아직 못 올린 변경이 있는지 */
+  dirty: boolean;
+  /** dirty 일 때 누구 것인지 (다른 계정에 섞이지 않게) */
+  uid: string | null;
+  tripId: string | null;
+}
 
 /** 서버에 저장·복원하는 진행 상태 (화면 효과용 popped/flash 는 빼요) */
 const SAVE_KEYS = [
@@ -781,9 +795,53 @@ export function useTrip(baseDates: string[]) {
     [emit],
   );
 
+  // ── 이 기기에도 저장 (민 2026-12-20 오프라인 보강): 서버에 못 올려도 앱을 껐다 켜면 그대로 남아요 ──
+  // 로그인한 사람은 "아직 서버에 못 올린 변경(dirty)"을 같이 적어 두고, 연결되면 다시 올려요.
+  const localReady = useRef<Promise<void>>(Promise.resolve());
+  const localOk = useRef(false); // 이 기기 저장본을 읽기 전엔 쓰지 않아요 (처음 상태로 덮어쓰기 방지)
+  const dirtyRef = useRef(false);
+  const localRec = useRef<LocalTrip | null>(null);
+  const latestSave = useRef<Record<string, unknown>>({});
+  const tripIdRef = useRef<string | null>(null);
+  const prevKey = useRef<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const persistLocal = useCallback(async () => {
+    if (!localOk.current) return;
+    const rec: LocalTrip = {
+      v: 1,
+      state: latestSave.current,
+      dirty: dirtyRef.current,
+      uid: dirtyRef.current ? await currentUserId().catch(() => null) : null,
+      tripId: tripIdRef.current,
+    };
+    AsyncStorage.setItem(LOCAL_TRIP, JSON.stringify(rec)).catch(() => {});
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    localReady.current = AsyncStorage.getItem(LOCAL_TRIP)
+      .then((raw) => {
+        const rec = raw ? (JSON.parse(raw) as LocalTrip) : null;
+        if (!rec || rec.v !== 1 || !rec.state || typeof rec.state !== 'object') return;
+        localRec.current = rec;
+        dirtyRef.current = !!rec.dirty;
+        if (alive) applyLocal(rec.state as Partial<State>);
+      })
+      .catch(() => {})
+      .finally(() => {
+        localOk.current = true;
+      });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // ── 서버 저장 · 불러오기 (민 2026-12-16): 로그인하면 내 최근 여행을 불러오고, 바뀔 때마다 2초 뒤 저장 ──
   // 함께 편집 (민 2026-12-16): 초대 링크로 들어온 여행도 같은 방법으로 열고, 다른 사람이 고치면 실시간으로 받아요
   const [synced, setSynced] = useState(false);
+  const [localTick, setLocalTick] = useState(0);
+  const [loadFail, setLoadFail] = useState(0);
+  const [loadTick, setLoadTick] = useState(0);
   const [tripId, setTripId] = useState<string | null>(null);
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -798,14 +856,31 @@ export function useTrip(baseDates: string[]) {
       return m;
     });
   }, []);
+  /** 이 기기 저장본 복원: 서버에 올릴 일이 아니니 remoteKey 를 맞춰 둬요 (안 올린 변경이 있으면 아래서 다시 올려요) */
+  const applyLocal = useCallback((saved: Partial<State>) => {
+    setS((x) => {
+      const m = { ...x, ...saved, popped: null, flash: null };
+      prevKey.current = JSON.stringify({ ...Object.fromEntries(SAVE_KEYS.map((k) => [k, m[k]])), now: 0 });
+      if (!dirtyRef.current) {
+        remoteKey.current = JSON.stringify({ ...Object.fromEntries(SAVE_KEYS.map((k) => [k, m[k]])), now: 0 });
+      }
+      return m;
+    });
+  }, []);
   const openServerTrip = useCallback(
     async (prefer?: string | null, quiet?: boolean) => {
-      const t = await loadMyTrip(prefer);
+      await localReady.current;
+      const t = await loadMyTrip(prefer); // 못 읽으면 던져요 (오프라인이면 아래 effect 가 연결 뒤에 다시 해요)
       if (!t) return null;
       setTripId(t.id);
       setOwnerId(t.owner_id);
       await AsyncStorage.setItem('activeTrip', t.id).catch(() => {});
-      if (t.app_state) {
+      // 이 기기에 아직 서버에 못 올린 변경이 있으면(같은 계정·같은 여행) 서버 것으로 덮지 않고 그걸 올려요
+      const rec = localRec.current;
+      const keepLocal =
+        dirtyRef.current && !!rec && (rec.tripId == null || rec.tripId === t.id) && rec.uid === (await currentUserId().catch(() => null));
+      if (!keepLocal) dirtyRef.current = false;
+      if (t.app_state && !keepLocal) {
         applyRemote(t.app_state as Partial<State>);
         if (!quiet) emit({ type: 'snack', text: L('保存した旅程を読み込みました', '저장된 일정을 불러왔어요') });
       }
@@ -825,12 +900,21 @@ export function useTrip(baseDates: string[]) {
     let alive = true;
     AsyncStorage.getItem('activeTrip')
       .then((prefer) => openServerTrip(prefer))
-      .catch(() => {})
-      .finally(() => alive && setSynced(true));
+      .then(
+        () => alive && setSynced(true),
+        () => {
+          // 서버에서 못 읽었어요 (오프라인): 저장은 보류하고(새 여행을 또 만들지 않게), 연결되면 다시 불러와요
+          if (alive) setLoadFail((n) => n + 1);
+        },
+      );
     return () => {
       alive = false;
     };
-  }, [user, openServerTrip]);
+  }, [user, openServerTrip, loadTick]);
+  useEffect(() => {
+    if (!loadFail) return;
+    return onReconnect(() => setLoadTick((n) => n + 1));
+  }, [loadFail]);
   /** 초대 링크로 친구 여행에 들어가요. 성공하면 그 여행 id */
   const joinByToken = useCallback(
     async (token: string) => {
@@ -888,10 +972,34 @@ export function useTrip(baseDates: string[]) {
   const saveKey = useMemo(() => JSON.stringify({ ...saveState, now: 0 }), [saveState]);
   const latest = useRef({ saveState, plans, timelines, contentOf });
   latest.current = { saveState, plans, timelines, contentOf };
+  latestSave.current = saveState;
+  tripIdRef.current = tripId;
+  const userRef = useRef(user);
+  userRef.current = user;
+  // 이 기기에 저장: 바뀐 뒤 0.5초 (처음 읽기 전엔 안 해요)
+  useEffect(() => {
+    if (!localOk.current) {
+      // 아직 저장본을 읽는 중: 다 읽으면 한 번 더 확인해요
+      let alive = true;
+      localReady.current.then(() => alive && setLocalTick((n) => n + 1));
+      return () => {
+        alive = false;
+      };
+    }
+    // 로그인한 채로 사용자가 바꾼 변경(서버에서 받은 것 · 저장본 복원 · 첫 상태는 제외)이면 "아직 서버에 못 올림"으로 표시.
+    // 서버 읽기가 끝났거나 실패했을 때만: 읽는 중의 첫 상태가 서버 여행을 덮지 않게
+    const changed = prevKey.current !== null && prevKey.current !== saveKey;
+    prevKey.current = saveKey;
+    if (changed && userRef.current && (synced || loadFail > 0) && saveKey !== remoteKey.current) dirtyRef.current = true;
+    const t = setTimeout(() => void persistLocal(), 500);
+    return () => clearTimeout(t);
+  }, [saveKey, localTick, persistLocal]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 연결이 돌아오면 못 올린 변경을 다시 올려요
+  useEffect(() => onReconnect(() => dirtyRef.current && setRetry((n) => n + 1)), []);
   useEffect(() => {
     if (!synced) return;
-    // 방금 서버에서 받은 내용이면 다시 올리지 않아요
-    if (saveKey === remoteKey.current) return;
+    // 방금 서버에서 받은 내용이면 다시 올리지 않아요 (못 올린 변경이 남아 있으면 올려요)
+    if (saveKey === remoteKey.current && !dirtyRef.current) return;
     const t = setTimeout(() => {
       const { saveState: st, plans: ps, timelines: tls, contentOf: cOf } = latest.current;
       const items: ItemInput[] = ps.flatMap((p, d) =>
@@ -915,7 +1023,7 @@ export function useTrip(baseDates: string[]) {
           };
         }),
       );
-      saveMyTrip(
+      void saveMyTrip(
         {
           title: generated ? tripTitle(s.setup?.days ?? []).ja : TRIP_TITLE.ja,
           regions: generated ? [...new Set((s.setup?.days ?? []).flat())] : ['daegu'],
@@ -924,10 +1032,16 @@ export function useTrip(baseDates: string[]) {
         },
         st as Record<string, unknown>,
         items,
-      );
+      ).then((ok) => {
+        if (ok === true) {
+          // 이 사이에 또 바뀌었으면(saveKey 가 달라졌으면) 그 변경은 다음 저장이 챙겨요
+          if (JSON.stringify({ ...latest.current.saveState, now: 0 }) === JSON.stringify({ ...st, now: 0 })) dirtyRef.current = false;
+        } else if (ok === false) dirtyRef.current = true;
+        void persistLocal();
+      });
     }, 2000);
     return () => clearTimeout(t);
-  }, [saveKey, synced]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [saveKey, synced, retry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /**
    * 여행을 지운 뒤: 화면을 빈 처음 상태로 돌리고 서버 여행과 끊어요.
@@ -939,6 +1053,9 @@ export function useTrip(baseDates: string[]) {
     setTripId(null);
     setOwnerId(null);
     setMembers([]);
+    dirtyRef.current = false;
+    localRec.current = null;
+    AsyncStorage.removeItem(LOCAL_TRIP).catch(() => {});
     const fresh = initial();
     remoteKey.current = JSON.stringify({ ...Object.fromEntries(SAVE_KEYS.map((k) => [k, fresh[k]])), now: 0 });
     setS(fresh);
@@ -958,6 +1075,8 @@ export function useTrip(baseDates: string[]) {
     setAnswered({});
     setPassport(false);
     // 숙소 · 꼭 지킬 일정은 처음부터 다시 해도 남겨요
+    dirtyRef.current = false; // 이 기기의 안 올린 변경도 함께 버려요 (다른 계정에 섞이지 않게)
+    localRec.current = null;
     setS((x) => ({ ...initial(), setup: x.setup }));
   }, []);
 
