@@ -2,7 +2,8 @@
 // + 여행 형식 (다 같이 · 팀으로 · 따로 또 같이) 확정안 2026-12-15
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 
 import { useI18n } from '../i18n';
 import { colors } from '../ui/theme';

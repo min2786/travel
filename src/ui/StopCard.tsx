@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from './Tap';
 
 import type { StopContent } from '../data/daegu';
 import { fmt, type Leg, type TimelineStop } from '../engine';

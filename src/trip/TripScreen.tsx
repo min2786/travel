@@ -10,25 +10,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AppState,
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  Dimensions,
-  Image,
-  PanResponder,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type ScrollViewInstance,
-} from 'react-native';
+import { AppState, AccessibilityInfo, Animated, Easing, Dimensions, Image, PanResponder, Platform, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
@@ -116,6 +99,7 @@ import { SettleAsk, SettleScreen } from './Settle';
 import { AppGates, TopBanner } from './RemoteBits';
 import { openRoute } from '../lib/route';
 import { getPrefs, usePrefs } from './prefsStore';
+import { haptic } from '../ui/feedback';
 import { transitKind, transitLines, useTransit } from '../lib/transit';
 
 // 차례가 된 카드 위 여백: 도착 = 상자 바로 아래 12px, 이동 중 = 위 이동 줄(길찾기)까지 보이게
@@ -494,6 +478,7 @@ export function TripScreen() {
     // Ignore the panel's own animated layout changes so they don't trigger auto-fold again.
     suppressAutoFoldUntil.current = Date.now() + 1400;
   }, []);
+  const contentH = useRef(0);
   const onListScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = e.nativeEvent.contentOffset.y;
@@ -503,15 +488,26 @@ export function TripScreen() {
       }
       const dy = y - lastY.current;
       lastY.current = y;
+      // 맨 위·맨 아래에서 튕기는 구간은 무시 (박스가 접혔다 펴졌다 하며 떨리던 원인, 민 2026-12-19)
+      const maxY = Math.max(0, contentH.current - viewH.current);
+      if (y <= 0 || (maxY > 0 && y >= maxY - 1)) return;
       const c = trip.cur && ys.current[`card-${trip.cur.id}`];
       if (!c || !trip.here || Math.abs(dy) < 2) return;
       // 아래로 넘기면(목록이 위로) 지금 카드 윗부분을 지나자마자 접고,
       // 다시 올리다가 지금 카드 끝이 화면 위에 보이기 시작하면 펼쳐요
-      if (dy > 0 && y > c.y + 24) setAutoFold(true);
-      else if (dy < 0 && y < c.y + c.h - 24) setAutoFold(false);
+      // 접고 펴는 동안 목록 높이가 바뀌어 스크롤 이벤트가 또 나오니, 바뀐 직후엔 잠시 무시해요
+      if (dy > 0 && y > c.y + 24 && !autoFoldRef.current) {
+        suppressAutoFoldUntil.current = Date.now() + 900;
+        setAutoFold(true);
+      } else if (dy < 0 && y < c.y + c.h - 24 && autoFoldRef.current) {
+        suppressAutoFoldUntil.current = Date.now() + 900;
+        setAutoFold(false);
+      }
     },
     [trip.cur, trip.here],
   );
+  const autoFoldRef = useRef(false);
+  autoFoldRef.current = autoFold;
   // 다른 장소로 바뀌면 자동 접힘은 풀어요
   useEffect(() => setAutoFold(false), [trip.cur?.id]);
   // 도착해서 머문 시간 상자가 나오면 지금 카드를 상자 바로 아래로 (민 2026-12-15 스크린샷)
@@ -534,6 +530,7 @@ export function TripScreen() {
 
   const press = () => {
     if (live && shownDay === D3) return;
+    haptic.success();
     trip.done();
     setViewDay(null);
     setMenu(null);
@@ -696,6 +693,7 @@ export function TripScreen() {
     if (asFr) return;
     if (shownDay === D3) {
       if (mainDisabled) return;
+      haptic.success();
       trip.setD3((x) => ({ ...x, locked: true }));
       note(
         trip.d3.editingAgain ? '修正した予定でもう一度確定しました' : '3日目のスケジュールを確定しました',
@@ -972,6 +970,7 @@ export function TripScreen() {
                         const k = items.findIndex((x) => x.stop.id === id);
                         const prevId = k > 0 ? items[k - 1].stop.id : null;
                         if (!trip.removeAt(d, id)) return;
+                        haptic.warning();
                         setEditingStack(null);
                         setGap({ d, after: prevId, name: pick(c.name), id });
                         if (prevId) pendingScroll.current = `card-${prevId}`;
@@ -1195,6 +1194,7 @@ export function TripScreen() {
                     dayAct === d && { borderColor: colors.coral, borderWidth: 2 },
                   ]}
                   delayLongPress={450}
+                  haptic="select"
                   onLongPress={asFr ? undefined : () => setDayAct(d)}
                   onPress={() => {
                     if (dayAct !== null) return setDayAct(null);
@@ -1301,7 +1301,18 @@ export function TripScreen() {
         <ScrollView
           ref={scroll}
           contentContainerStyle={styles.list}
-          onLayout={(e) => (viewH.current = e.nativeEvent.layout.height)}
+          onLayout={(e) => {
+            const h = e.nativeEvent.layout.height;
+            const d = h - viewH.current;
+            viewH.current = h;
+            // 머문 자리 박스가 접히고 펴지는 동안엔 목록 높이가 바뀌어도 카드가 제자리에 보이게 스크롤을 같이 옮겨요
+            if (d !== 0 && Math.abs(d) < 400 && lastY.current > 2 && Date.now() < suppressAutoFoldUntil.current) {
+              const ny = Math.max(0, lastY.current - d);
+              lastY.current = ny;
+              scroll.current?.scrollTo({ y: ny, animated: false });
+            }
+          }}
+          onContentSizeChange={(_w, h) => (contentH.current = h)}
           onScroll={onListScroll}
           scrollEventThrottle={32}
           keyboardShouldPersistTaps="handled"
@@ -1410,6 +1421,7 @@ export function TripScreen() {
           </Pressable>
           <Pressable
             testID="main"
+            haptic="none"
             onPress={onMain}
             style={({ pressed }) => [
               styles.btn,
@@ -2177,6 +2189,7 @@ export function TripScreen() {
             setMoveAsk(null);
             const c = trip.moveStopTo(d, id, to);
             if (!c?.ok) return;
+            haptic.success();
             setGap(null);
             pendingScroll.current = `card-${id}`;
             showUndo(

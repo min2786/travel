@@ -4,7 +4,8 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { StopContent } from '../data/daegu';

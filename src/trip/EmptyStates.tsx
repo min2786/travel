@@ -4,7 +4,8 @@
  * 시연: ⋯ 버튼을 길게 누르면 6종을 차례로 넘겨 볼 수 있어요.
  */
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useI18n, type Localized } from '../i18n';

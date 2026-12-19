@@ -4,7 +4,8 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { useI18n } from '../i18n';
