@@ -20,12 +20,13 @@ const RUN_CALLS = 70; // 한 번 불릴 때 최대 호출
 const RUN_MS = 110_000;
 const RELIST_DAYS = 7;
 const SAME_PLACE_M = 120;
+// lDongSignguCd 는 시군구 3자리(경주 130)예요. 5자리(47130)를 넣으면 결과가 0건이에요.
 const CITIES: Record<string, { regn: string; signgu?: string; name: Record<string, string> }> = {
   seoul: { regn: '11', name: { ko: '서울', ja: 'ソウル', en: 'Seoul' } },
   busan: { regn: '26', name: { ko: '부산', ja: '釜山', en: 'Busan' } },
   daegu: { regn: '27', name: { ko: '대구', ja: '大邱', en: 'Daegu' } },
   daejeon: { regn: '30', name: { ko: '대전', ja: '大田', en: 'Daejeon' } },
-  gyeongju: { regn: '47', signgu: '47130', name: { ko: '경주', ja: '慶州', en: 'Gyeongju' } },
+  gyeongju: { regn: '47', signgu: '130', name: { ko: '경주', ja: '慶州', en: 'Gyeongju' } },
 };
 type T = { key: string; ko: number; foreign: number; kind: string };
 const TYPES: T[] = [
