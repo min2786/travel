@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { computeTimeline, fmt, hm } from '../../engine';
+import type { CityPlace } from '../../lib/cityCore';
+import { buildMasterPlans, mergeConfig, parseHoursFor, type MasterInput } from '../index';
+
+/** 종로 숙소 · 송파/잠실 · 광진 건대 근처를 흉내 낸 작은 자료 (서버 없이 돌아요) */
+const P = (id: string, kind: string, ko: string, lng: number, lat: number, hours?: string, curators = 0): CityPlace => ({
+  id,
+  kind,
+  name: { ja: ko, ko },
+  geo: [lng, lat],
+  info: hours ? { desc: { ja: '', ko: '' }, reviews: [], hours: { ja: hours, ko: hours } } : undefined,
+  content: curators ? { name: { ja: ko, ko }, note: { ja: '', ko: '' }, stamp: { ja: '', ko: '' }, stampColor: '#000', evidence: { curators, editorPick: false, media: [] } } : undefined,
+});
+const PLACES: CityPlace[] = [
+  P('tower', 'must', '롯데월드타워', 127.1026, 37.5126, '10:30~22:00 (입장 마감 21:00)'),
+  P('lake', 'must', '석촌호수', 127.1017, 37.5095, '상시 개방'),
+  P('aqua', 'must', '아쿠아리움', 127.1041, 37.5121, '10:00~20:00'),
+  P('mall', 'shop', '롯데백화점 잠실점', 127.0985, 37.5113, '10:30~20:00'),
+  P('cg', 'shop', '커먼그라운드', 127.0688, 37.5405, '10:30~21:00'),
+  P('park', 'must', '뚝섬한강공원', 127.0668, 37.5311, '상시 개방'),
+  P('lunch1', 'eat', '잠실 한식당', 127.1003, 37.5109, '11:00~21:00'),
+  P('lunch2', 'eat', '건대 칼국수', 127.0709, 37.5402, '11:00~21:00'),
+  P('dinner1', 'eat', '잠실 고깃집', 127.1005, 37.5101, '17:00~23:00'),
+  P('cafe1', 'cafe', '건대 카페', 127.0711, 37.5409, '10:00~22:00'),
+  P('kids', 'must', '어린이 상상나라', 127.0814, 37.5493, '09:00~17:00'),
+  P('closedMon', 'must', '월요일 쉬는 박물관', 127.1, 37.51, '10:00~18:00 매주 월요일 휴무'),
+];
+const hotel = { name: '종로 숙소', lat: 37.5704, lng: 126.9876, checkIn: hm('15:00'), checkOut: hm('09:00') };
+const input = (over: Partial<MasterInput> = {}): MasterInput => ({
+  days: [['seoul'], ['seoul']],
+  hotels: [hotel, hotel],
+  dates: ['12.20', '12.21'], // 일요일 · 월요일
+  fin: { airport: 'ICN', at: hm('11:05') },
+  fout: { airport: 'GMP', at: hm('19:00') },
+  taste: { who: 'couple', expect: null, likes: ['food', 'shop', 'sight'], pace: 1, move: 'transit' },
+  places: () => PLACES,
+  areas: {},
+  ...over,
+});
+const lastDay = (o: ReturnType<typeof buildMasterPlans>) => o.plans[o.plans.length - 1];
+
+describe('마스터플랜 출국일', () => {
+  const out = buildMasterPlans(input());
+  const day = lastDay(out);
+  const tl = computeTimeline(day);
+
+  it('시간 계산기가 문제를 못 찾아요', () => {
+    assert.deepEqual(out.trace[1].issues, []);
+    for (const r of tl.stops) assert.notEqual(r.feasibility, 'impossible', r.stop.id);
+  });
+  it('공항에 마감 안에 도착해요 (비행 19:00 → 17:00)', () => {
+    const fly = tl.stops[tl.stops.length - 1];
+    assert.equal(fly.stop.id, 'fly');
+    assert.ok(fly.arrive <= hm('17:00'), `도착 ${fmt(fly.arrive)}`);
+  });
+  it('점심 시간 식당이 들어가요', () => {
+    const eat = tl.stops.find((s) => s.stop.kind === 'eat');
+    assert.ok(eat, '식당 없음');
+    assert.ok(eat!.start >= hm('11:00') && eat!.start <= hm('14:00'));
+  });
+  it('9시 체크아웃부터 시작해요', () => {
+    assert.equal(day.startAt, hm('09:00'));
+    assert.equal(day.stops[0].id, 'co');
+  });
+  it('좋아하는 종류(쇼핑·볼거리)를 골고루 넣어요', () => {
+    const kinds = new Set(day.stops.map((s) => s.kind));
+    assert.ok(kinds.has('shop') && kinds.has('must'), [...kinds].join());
+  });
+  it('커플 여행에는 어린이 장소를 뒤로 미뤄요', () => {
+    assert.ok(!day.stops.some((s) => s.id === 'kids'));
+  });
+  it('월요일 휴무 장소는 안 넣어요', () => {
+    assert.ok(!day.stops.some((s) => s.id === 'closedMon'));
+  });
+  it('고른 이유가 장소마다 남아요', () => {
+    for (const r of out.trace[1].rows) assert.ok(r.why.length > 0, r.id);
+  });
+  it('짐 모드 auto: 둘 중 하나를 골라요', () => {
+    assert.ok(['hotel', 'carry'].includes(out.trace[1].bags!));
+  });
+});
+
+describe('마스터플랜 규칙 값', () => {
+  it('짐을 숙소에서 찾기로 정하면 bag 이 들어가요', () => {
+    const o = buildMasterPlans(input({ config: { bags: 'hotel' } }));
+    assert.ok(lastDay(o).stops.some((s) => s.id === 'bag'));
+    assert.deepEqual(o.trace[1].issues, []);
+  });
+  it('짐을 들고 다니기로 하면 숙소에 안 돌아가요', () => {
+    const o = buildMasterPlans(input({ config: { bags: 'carry' } }));
+    assert.ok(!lastDay(o).stops.some((s) => s.id === 'bag'));
+  });
+  it('제외한 장소는 안 쓰고, 정한 머무는 시간을 따라요', () => {
+    const o = buildMasterPlans(input({ excluded: ['tower'], stayOver: { lake: 25 }, config: { bags: 'carry' } }));
+    const ids = o.plans.flatMap((p) => p.stops.map((s) => s.id));
+    assert.ok(!ids.includes('tower'));
+    const lake = o.plans.flatMap((p) => p.stops).find((s) => s.id === 'lake');
+    if (lake) assert.equal(lake.stayMin, 25);
+  });
+  it('느긋하게는 알차게보다 장소가 적거나 같아요', () => {
+    const n = (pace: number) =>
+      buildMasterPlans(input({ taste: { who: 'couple', expect: null, likes: ['sight'], pace, move: 'transit' }, config: { bags: 'carry' } })).trace[1].rows.length;
+    assert.ok(n(0) <= n(2));
+  });
+  it('mergeConfig 는 바꾼 값만 덮어요', () => {
+    const c = mergeConfig({ weights: { area: 20 }, stay: { eat: 90 } });
+    assert.equal(c.weights.area, 20);
+    assert.equal(c.weights.meal, 20);
+    assert.equal(c.stay.eat, 90);
+    assert.equal(c.stay.must, 70);
+  });
+  it('도시를 옮기는 날이 있으면 기존 방식으로 넘겨요', () => {
+    const o = buildMasterPlans(input({ days: [['seoul'], ['seoul', 'busan']] }));
+    assert.ok(o.fallback);
+  });
+});
+
+describe('영업시간 읽기 (요일)', () => {
+  const t = '[월요일~목요일/일요일]- 10:00~21:00 (입장 마감 20:00)[금요일~토요일]- 10:00~22:00 (입장 마감 21:00)';
+  it('요일 묶음에 맞는 시간을 골라요', () => {
+    assert.equal(parseHoursFor(t, 1).hours?.close, hm('21:00'));
+    assert.equal(parseHoursFor(t, 5).hours?.close, hm('22:00'));
+    assert.equal(parseHoursFor(t, 0).hours?.lastEntry, hm('20:00'));
+  });
+  it('평일 · 주말', () => {
+    const x = '- 평일 10:00~18:30 - 주말 10:00~19:30';
+    assert.equal(parseHoursFor(x, 3).hours?.close, hm('18:30'));
+    assert.equal(parseHoursFor(x, 6).hours?.close, hm('19:30'));
+  });
+  it('쉬는 날 · 상시', () => {
+    assert.equal(parseHoursFor('10:00~18:00 매주 월요일 휴무', 1).closed, true);
+    assert.equal(parseHoursFor('10:00~18:00 매주 월요일 휴무', 2).closed, undefined);
+    assert.equal(parseHoursFor('상시 개방', 3).hours, undefined);
+  });
+});
