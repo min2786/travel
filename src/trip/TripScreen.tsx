@@ -90,7 +90,7 @@ import {
 import { useTrip } from './useTrip';
 import { DragGrip, DropSlot, GapCard, InlineEditPanel, MoveDialog, SwapSheet, UndoToast, usePicks } from './EditUI';
 import type { MoveCheck } from './edits';
-import { adoptTaste, getTaste, useTaste, type Taste } from './tasteStore';
+import { adoptTaste, getTaste, resetTasteLocal, useTaste, type Taste } from './tasteStore';
 import { NoticePanel } from './Notices';
 import { trackScreen } from '../lib/analytics';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
@@ -98,7 +98,7 @@ import { QuickExpense } from './QuickExpense';
 import { SettleAsk, SettleScreen } from './Settle';
 import { AppGates, TopBanner } from './RemoteBits';
 import { openRoute } from '../lib/route';
-import { getPrefs, usePrefs } from './prefsStore';
+import { getPrefs, resetPrefsLocal, usePrefs } from './prefsStore';
 import { haptic } from '../ui/feedback';
 import { transitKind, transitLines, useTransit } from '../lib/transit';
 
@@ -176,7 +176,7 @@ const FALLBACK: PlaceDetail = {
 };
 
 export function TripScreen() {
-  const { t, pick, tx, lang, setLang } = useI18n();
+  const { t, pick, tx, lang, setLang, resetLang } = useI18n();
   const trip = useTrip(DATES);
   // 날짜 · 3일차 자유 일정 칸 (샘플 대구 여행에만 있어요. 새로 짠 여행은 고른 날짜 그대로)
   const dates = trip.dates;
@@ -305,6 +305,26 @@ export function TripScreen() {
     trip.reset();
     // 처음 화면처럼 로그인을 띄우지만, 다시 로그인하면 지역 고르기 없이 바로 일정으로 (시뮬레이터와 같게)
     relogin.current = true;
+    startFirstRun();
+  };
+  // ⋯ → 처음부터 다시 (개발·데모용): 이 기기를 앱을 처음 깐 상태로 돌려요 → 로그인 → 지역 고르기부터.
+  // 서버(계정·저장된 여행)는 건드리지 않아요: 로그아웃만 하고, 이 기기에 둔 값만 지워요.
+  const fullReset = async () => {
+    // 먼저 로그아웃해서 아래 초기화가 서버에 저장되지 않게 해요
+    trip.setUser(null);
+    await signOut().catch(() => {});
+    await AsyncStorage.multiRemove(['firstRunDone', 'pendingJoin', 'activeTrip', 'nowFolded', 'avatarEmoji']).catch(() => {});
+    trip.clearTrip();
+    resetTasteLocal();
+    resetPrefsLocal();
+    resetLang();
+    setMe(null);
+    setMenu(null);
+    setSettings(false);
+    setSheet(null);
+    setRegion(false);
+    afterLogin.current = null;
+    relogin.current = false;
     startFirstRun();
   };
   const relogin = useRef(false);
@@ -2081,7 +2101,11 @@ export function TripScreen() {
           <View style={styles.cfBox}>
             <Text style={styles.cfTitle}>{tx('最初からやり直しますか？', '처음부터 다시 할까요?')}</Text>
             <Text style={styles.cfBody}>
-              {tx('押したスタンプと進み具合がすべて消えます。', '찍은 도장과 진행 상황이 모두 지워져요.')}
+              {tx(
+                'ログイン状態・地域・日程・好みなど、この端末の内容がすべて消えて、最初の画面に戻ります（サーバーのデータは消えません）。',
+                '로그인 상태·지역·일정·취향 등 이 기기의 내용이 모두 지워지고 처음 화면으로 돌아가요 (서버 데이터는 지워지지 않아요).',
+                'Login, region, dates, tastes and everything on this device are cleared and you return to the very first screen. Server data is not deleted.',
+              )}
             </Text>
             <View style={styles.cfBtns}>
               <Pressable
@@ -2095,7 +2119,7 @@ export function TripScreen() {
                 testID="reset-yes"
                 onPress={() => {
                   setConfirmReset(false);
-                  trip.reset();
+                  void fullReset();
                   setViewDay(null);
                   setRv({ open: {}, mine: {} });
                   setLegPick({});

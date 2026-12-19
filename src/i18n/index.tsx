@@ -104,6 +104,8 @@ export function translate(lang: Lang, key: StringKey, vars: Record<string, strin
 interface I18n {
   lang: Lang;
   setLang: (l: Lang) => void;
+  /** 개발·데모 "처음부터 다시": 저장된 언어를 지우고 기기 지역 기준 첫 언어로 (서버에는 저장하지 않아요) */
+  resetLang: () => void;
   t: (key: StringKey, vars?: Record<string, string | number>) => string;
   /** 데이터에 들어 있는 다국어 문구 고르기 */
   pick: (text: Localized) => string;
@@ -121,6 +123,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       if (isLang(v)) setLangState(v);
     });
   }, []);
+  const resetLang = useCallback(() => {
+    AsyncStorage.removeItem('lang').catch(() => {});
+    setLangState(firstLang());
+  }, []);
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
     if (PREVIEW) return; // 관리자 "미리 실행" 창: 언어만 바꾸고 저장 · 계정 동기화는 안 해요
@@ -132,11 +138,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     () => ({
       lang,
       setLang,
+      resetLang,
       t: (key, vars) => translate(lang, key, vars),
       pick: (text) => pickText(text, lang),
       tx: (ja, ko, en) => txFor(lang, ja, ko, en),
     }),
-    [lang, setLang],
+    [lang, setLang, resetLang],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

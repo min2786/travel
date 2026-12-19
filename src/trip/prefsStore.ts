@@ -57,6 +57,14 @@ export function setPrefs(p: Prefs) {
   subs.forEach((f) => f(p));
 }
 
+/** 개발·데모 "처음부터 다시": 이 기기의 설정만 기본값으로 */
+export function resetPrefsLocal() {
+  cur = defaultPrefs();
+  loaded = true;
+  AsyncStorage.removeItem('prefs').catch(() => {});
+  subs.forEach((f) => f(cur));
+}
+
 export function usePrefs(): [Prefs, (p: Prefs) => void] {
   const [p, setP] = useState(cur);
   useEffect(() => {
