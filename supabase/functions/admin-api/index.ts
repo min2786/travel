@@ -1,0 +1,823 @@
+// 관리자 사이트 전용 서버 (앱 로그인과 별개). 관리자 가입 → 승인 → 로그인 → 관리 기능.
+// 비밀번호는 PBKDF2 해시로만 저장, 토큰은 DB 의 admin_secret(서버 전용)으로 서명(12시간).
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  auth: { persistSession: false },
+});
+let SECRET = '';
+async function loadSecret() {
+  if (SECRET) return;
+  const { data } = await db.from('admin_secret').select('v').eq('k', 'token').maybeSingle();
+  SECRET = data?.v ?? '';
+}
+const enc = new TextEncoder();
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'content-type, authorization, apikey, x-client-info, x-admin-token',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'content-type': 'application/json' } });
+const fail = (m: string, s = 400) => json({ error: m }, s);
+
+const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
+const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const b64u = (u: Uint8Array) => b64(u).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = (s: string) => unb64(s.replace(/-/g, '+').replace(/_/g, '/'));
+
+async function pbkdf2(pw: string, salt: Uint8Array) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, k, 256));
+}
+function same(a: Uint8Array, b: Uint8Array) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+}
+async function hmac(data: string) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(data)));
+}
+async function sign(sub: string) {
+  const p = b64u(enc.encode(JSON.stringify({ sub, exp: Date.now() + 12 * 3600e3 })));
+  return `${p}.${b64u(await hmac(p))}`;
+}
+async function verify(tok: string): Promise<string | null> {
+  if (!SECRET) return null;
+  const [p, s] = tok.split('.');
+  if (!p || !s) return null;
+  if (!same(await hmac(p), unb64u(s))) return null;
+  const o = JSON.parse(new TextDecoder().decode(unb64u(p)));
+  return o.exp > Date.now() ? o.sub : null;
+}
+
+
+// ── 텔레그램 알람 · 용량 예측 ──
+async function secretGet(k: string) {
+  const { data } = await db.from('admin_secret').select('v').eq('k', k).maybeSingle();
+  return data?.v ?? '';
+}
+async function secretSet(k: string, v: string) {
+  await db.from('admin_secret').upsert({ k, v });
+}
+async function tg(text: string): Promise<string | null> {
+  const token = await secretGet('telegram_token');
+  const chat = await secretGet('telegram_chat');
+  if (!token || !chat) return '텔레그램이 아직 설정되지 않았어요';
+  const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ chat_id: chat, text }),
+  });
+  return r.ok ? null : `텔레그램 전송 실패 (${r.status})`;
+}
+// 같은 알람은 24시간에 한 번만
+async function alertOnce(key: string, text: string) {
+  const last = Number(await secretGet('alert:' + key)) || 0;
+  if (Date.now() - last < 24 * 3600e3) return false;
+  const err = await tg(text);
+  if (!err) await secretSet('alert:' + key, String(Date.now()));
+  return !err;
+}
+// Supabase 무료 한도 (DB 500MB, Storage 1GB) · Pro 는 8GB / 100GB 포함
+const LIMITS = { db: 500e6, storage: 1e9 };
+async function forecast() {
+  const { data: rows } = await db.from('usage_snapshots').select('*').order('day', { ascending: true }).limit(60);
+  const pts = rows ?? [];
+  const calc = (key: 'db_bytes' | 'storage_bytes', limit: number) => {
+    const cur = pts.length ? Number(pts[pts.length - 1][key]) : 0;
+    let perDay = 0, daysLeft: number | null = null;
+    if (pts.length >= 2) {
+      const first = pts[0], last = pts[pts.length - 1];
+      const span = Math.max(1, (new Date(last.day).getTime() - new Date(first.day).getTime()) / 86400e3);
+      perDay = (Number(last[key]) - Number(first[key])) / span;
+      if (perDay > 0) daysLeft = Math.max(0, Math.round((limit - cur) / perDay));
+    }
+    return { cur, limit, perDay: Math.round(perDay), daysLeft, pct: cur / limit };
+  };
+  const db_ = calc('db_bytes', LIMITS.db), st = calc('storage_bytes', LIMITS.storage);
+  const soon = [db_, st].some((x) => x.pct > 0.8 || (x.daysLeft !== null && x.daysLeft < 30));
+  return { points: pts.length, db: db_, storage: st,
+    advice: soon ? '무료 한도에 가까워지고 있어요. Supabase Pro($25/월) 전환을 검토하세요.' : '지금 추세면 무료 한도로 충분해요.' };
+}
+async function dailyCheck() {
+  await db.rpc('take_usage_snapshot');
+  const f = await forecast(), sent: string[] = [];
+  for (const [n, x] of [['DB', f.db], ['사진 저장소', f.storage]] as const) {
+    if (x.pct > 0.8 && await alertOnce('cap:' + n, `⚠️ ${n} 용량이 무료 한도의 ${(x.pct * 100).toFixed(0)}% 에요.`)) sent.push(n);
+    else if (x.daysLeft !== null && x.daysLeft < 30 && await alertOnce('soon:' + n, `⚠️ 지금 추세면 ${n} 가 약 ${x.daysLeft}일 뒤 무료 한도에 닿아요. 요금제 검토가 필요해요.`)) sent.push(n + ' 추세');
+  }
+  try { await makeBackup(); } catch (e) {
+    await alertOnce('backup', `⚠️ 자동 백업에 실패했어요: ${String((e as Error).message).slice(0, 120)}`);
+  }
+  const { count: errs } = await db.from('app_errors').select('*', { count: 'exact', head: true })
+    .gt('at', new Date(Date.now() - 24 * 3600e3).toISOString());
+  if ((errs ?? 0) >= 5 && await alertOnce('errors', `🐞 최근 24시간 앱 오류가 ${errs}건 기록됐어요. 관리자 사이트의 오류 탭을 확인해 주세요.`)) sent.push('errors');
+  // 반복 오류: 24시간에 3번 이상 났거나 이틀 이상 이어진 같은 오류
+  const { data: er } = await db.rpc('admin_errors', { days: 7 });
+  for (const r of (er?.rows ?? []) as any[]) {
+    if ((r.c24 >= 3 || r.days_seen >= 2) && r.c >= 3 && await alertOnce('rep:' + String(r.msg).slice(0, 60), `🔁 반복 오류: ${String(r.msg).slice(0, 100)} (${r.c}번, ${r.days_seen}일째, ${r.screen ?? '화면 모름'})`)) sent.push('repeat error');
+  }
+  // 반복되는 화면 이상 (3일 이상 이어진 종료·이탈·오래 머묾 등)
+  const { data: si } = await db.rpc('admin_screen_issues', { days: 7 });
+  const SIT: Record<string, string> = { exit: '앱을 끄는 화면', quick: '바로 나가는 화면', long: '너무 오래 머무는 화면', loop: '계속 되돌아오는 화면', error: '오류가 나는 화면' };
+  for (const r of (si ?? []) as any[]) {
+    if (r.repeated && await alertOnce(`scr:${r.type}:${r.screen}`, `📉 반복되는 화면 이상: ${r.screen} · ${SIT[r.type] ?? r.type} (${r.repeat_days}일째). 앱 분석 > 화면 분석 > 문제점을 확인해 주세요.`)) sent.push('screen ' + r.screen);
+  }
+  // 새로 올라온 낮은 별점 후기 (2점 이하, 24시간 이내)
+  const { count: lows } = await db.from('reviews').select('*', { count: 'exact', head: true }).lte('stars', 2)
+    .gt('created_at', new Date(Date.now() - 24 * 3600e3).toISOString());
+  if ((lows ?? 0) > 0 && await alertOnce('lowstar', `⭐ 별점 2점 이하 후기가 최근 24시간에 ${lows}건 올라왔어요. 후기 탭의 집중 관리를 확인해 주세요.`)) sent.push('lowstar');
+  const { count } = await db.from('admin_accounts').select('*', { count: 'exact', head: true }).eq('status', 'pending');
+  if ((count ?? 0) > 0 && await alertOnce('pending', `🔔 승인 대기 중인 관리자 가입이 ${count}건 있어요.`)) sent.push('pending');
+  return { sent, forecast: f };
+}
+
+// ── 백업: 앱 DB와 통계·오류·용량·비용 표를 JSON 한 파일로 비공개 버킷(admin-backups)에 저장, 최근 14개만 보관 ──
+async function fetchAll(table: string, order: string[], cap = 100000) {
+  const out: unknown[] = [];
+  for (let from = 0; from < cap; from += 1000) {
+    let q = db.from(table).select('*');
+    for (const o of order) q = q.order(o, { ascending: true });
+    const { data, error } = await q.range(from, from + 999);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+async function makeBackup() {
+  const dump: Record<string, unknown> = { made_at: new Date().toISOString() };
+  const counts: Record<string, number> = {};
+  // 앱 DB(일정·도장·후기·프로필 등)와 통계 표 전부. 표 목록은 DB가 알려줘서, 새 표가 생기면 자동으로 포함돼요.
+  const { data: list, error: le } = await db.rpc('admin_backup_tables');
+  if (le) throw new Error(le.message);
+  for (const { t, o } of list as { t: string; o: string[] }[]) {
+    const rows = await fetchAll(t, o);
+    dump[t] = rows; counts[t] = rows.length;
+  }
+  const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const name = `backup-${day}.json`;
+  const { error } = await db.storage.from('admin-backups').upload(name, new Blob([JSON.stringify(dump)], { type: 'application/json' }), { upsert: true, contentType: 'application/json' });
+  if (error) throw new Error(error.message);
+  const { data: all } = await db.storage.from('admin-backups').list('', { limit: 200, sortBy: { column: 'name', order: 'desc' } });
+  const old = (all ?? []).map((f) => f.name).filter((n) => n.startsWith('backup-')).slice(14);
+  if (old.length) await db.storage.from('admin-backups').remove(old);
+  return { name, counts };
+}
+
+
+// ── Cloudflare 사용량 (읽기 전용 토큰, 대표가 관리자 사이트에서 입력 · admin_secret 에 보관) ──
+async function cfCall(path: string, token: string, body?: unknown) {
+  const r = await fetch('https://api.cloudflare.com/client/v4' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return await r.json().catch(() => ({}));
+}
+async function cfUsage() {
+  const token = await secretGet('cf_token');
+  if (!token) return { connected: false };
+  let acc = await secretGet('cf_account');
+  if (!acc) {
+    const j: any = await cfCall('/accounts', token);
+    acc = j?.result?.[0]?.id ?? '';
+    if (!acc) return { connected: true, error: '계정을 찾지 못했어요. 토큰 권한과 계정 리소스를 확인해 주세요.' };
+    await secretSet('cf_account', acc);
+  }
+  const now = new Date();
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+  const q = `query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){
+    workersInvocationsAdaptive(limit:100,filter:{datetime_geq:$s,datetime_leq:$e}){sum{requests errors} dimensions{scriptName}}}}}`;
+  const j: any = await cfCall('/graphql', token, { query: q, variables: { a: acc, s: start, e: now.toISOString() } });
+  if (j?.errors?.length) return { connected: true, error: String(j.errors[0].message).slice(0, 160) };
+  const rows = (j?.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive ?? []) as any[];
+  const by: Record<string, { requests: number; errors: number }> = {};
+  for (const r of rows) {
+    const n = r.dimensions?.scriptName ?? '?';
+    by[n] = { requests: (by[n]?.requests ?? 0) + r.sum.requests, errors: (by[n]?.errors ?? 0) + r.sum.errors };
+  }
+  const scripts = Object.entries(by).map(([name, v]) => ({ name, ...v })).sort((a, b) => b.requests - a.requests);
+  return { connected: true, since: start, total: scripts.reduce((a, x) => a + x.requests, 0), errors: scripts.reduce((a, x) => a + x.errors, 0), limit: 100000, scripts };
+}
+
+const LIST_TABLES: Record<string, string> = {
+  inquiries: 'created_at', announcements: 'created_at', admin_costs: 'month', admin_requests: 'created_at', admin_request_comments: 'created_at',
+};
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+  if (req.method !== 'POST') return fail('POST only', 405);
+  let b: any;
+  try { b = await req.json(); } catch { return fail('bad json'); }
+  const a = String(b.action ?? '');
+  await loadSecret();
+  if (!SECRET) return fail('server not ready', 500);
+
+  // ── 공개: 가입 · 로그인 ──
+  if (a === 'daily_check') {
+    if (!b.key || b.key !== await secretGet('cron')) return fail('forbidden', 403);
+    return json(await dailyCheck());
+  }
+  if (a === 'signup') {
+    const email = String(b.email ?? '').trim().toLowerCase();
+    const pw = String(b.password ?? '');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('이메일 형식이 맞지 않아요');
+    if (pw.length < 10) return fail('비밀번호는 10자 이상이어야 해요');
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const { error } = await db.from('admin_accounts').insert({
+      email, name: String(b.name ?? '').slice(0, 40), pw_salt: b64(salt), pw_hash: b64(await pbkdf2(pw, salt)),
+      status: 'pending', role: 'admin',
+    });
+    if (error) return fail(error.code === '23505' ? '이미 가입된 이메일이에요' : '가입에 실패했어요');
+    await alertOnce('signup:' + email, `🔔 관리자 가입 신청: ${email}. 관리자 사이트에서 승인해 주세요.`);
+    return json({ ok: true, message: '가입 신청이 접수됐어요. 관리자 승인 후 로그인할 수 있어요.' });
+  }
+  if (a === 'login') {
+    const email = String(b.email ?? '').trim().toLowerCase();
+    const since = new Date(Date.now() - 15 * 60e3).toISOString();
+    const { count } = await db.from('admin_login_attempts').select('*', { count: 'exact', head: true })
+      .eq('email', email).eq('ok', false).gt('at', since);
+    if ((count ?? 0) >= 5) return fail('시도가 너무 많아요. 15분 뒤에 다시 해 주세요', 429);
+    const { data: acc } = await db.from('admin_accounts').select('*').eq('email', email).maybeSingle();
+    const good = acc ? same(await pbkdf2(String(b.password ?? ''), unb64(acc.pw_salt)), unb64(acc.pw_hash)) : false;
+    await db.from('admin_login_attempts').insert({ email, ok: good });
+    if (!good) return fail('이메일 또는 비밀번호가 맞지 않아요', 401);
+    if (acc.status === 'pending') return fail('아직 승인 대기 중이에요', 403);
+    if (acc.status !== 'approved') return fail('승인되지 않은 계정이에요', 403);
+    return json({ token: await sign(acc.id), me: { email: acc.email, name: acc.name, role: acc.role, must_change: acc.must_change } });
+  }
+
+  // ── 이후는 전부 승인된 관리자 토큰 필요 ──
+  const id = await verify((req.headers.get('x-admin-token') ?? '').trim());
+  if (!id) return fail('로그인이 필요해요', 401);
+  const { data: me } = await db.from('admin_accounts').select('*').eq('id', id).maybeSingle();
+  if (!me || me.status !== 'approved') return fail('권한이 없어요', 403);
+
+  if (a === 'me') return json({ email: me.email, name: me.name, role: me.role, must_change: me.must_change });
+  if (a === 'change_password') {
+    if (!same(await pbkdf2(String(b.old ?? ''), unb64(me.pw_salt)), unb64(me.pw_hash))) return fail('현재 비밀번호가 맞지 않아요');
+    const pw = String(b.password ?? '');
+    if (pw.length < 10) return fail('새 비밀번호는 10자 이상이어야 해요');
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    await db.from('admin_accounts').update({ pw_salt: b64(salt), pw_hash: b64(await pbkdf2(pw, salt)), must_change: false }).eq('id', id);
+    return json({ ok: true });
+  }
+  if (me.must_change) return fail('먼저 비밀번호를 바꿔 주세요', 403);
+
+  if (a === 'accounts') {
+    const { data } = await db.from('admin_accounts').select('id,email,name,role,status,created_at').order('created_at');
+    return json({ rows: data });
+  }
+  if (a === 'account_set') {
+    if (b.id === id) return fail('내 계정은 바꿀 수 없어요');
+    const { data: t } = await db.from('admin_accounts').select('role').eq('id', b.id).maybeSingle();
+    if (!t) return fail('없는 계정이에요');
+    if (t.role === 'owner') return fail('대표 계정은 바꿀 수 없어요');
+    if (!['approved', 'rejected', 'pending'].includes(b.status)) return fail('bad status');
+    await db.from('admin_accounts').update({ status: b.status }).eq('id', b.id);
+    return json({ ok: true });
+  }
+  if (a === 'forecast') return json(await forecast());
+  if (a === 'screens') {
+    const { data, error } = await db.rpc('admin_screens', { days: Math.min(90, Math.max(1, Number(b.days) || 7)) });
+    return error ? fail(error.message, 500) : json({ rows: data });
+  }
+  if (a === 'paths') {
+    const { data, error } = await db.rpc('admin_paths', { days: Math.min(90, Math.max(1, Number(b.days) || 7)) });
+    return error ? fail(error.message, 500) : json(data);
+  }
+  if (a === 'backup_now') {
+    try { return json(await makeBackup()); } catch (e) { return fail(String((e as Error).message), 500); }
+  }
+  if (a === 'backup_list') {
+    const { data, error } = await db.storage.from('admin-backups').list('', { limit: 100, sortBy: { column: 'name', order: 'desc' } });
+    if (error) return fail(error.message, 500);
+    return json({ rows: (data ?? []).filter((f) => f.name.startsWith('backup-')).map((f) => ({ name: f.name, size: f.metadata?.size ?? 0, at: f.created_at })) });
+  }
+  if (a === 'backup_url') {
+    const n = String(b.name ?? '');
+    if (!/^backup-\d{4}-\d{2}-\d{2}\.json$/.test(n)) return fail('bad name');
+    const { data, error } = await db.storage.from('admin-backups').createSignedUrl(n, 120, { download: n });
+    return error ? fail(error.message, 500) : json({ url: data.signedUrl });
+  }
+  if (a === 'visits') {
+    const { data, error } = await db.rpc('admin_visits', { days: Math.min(30, Math.max(1, Number(b.days) || 7)) });
+    return error ? fail(error.message, 500) : json(data);
+  }
+  if (a === 'errors') {
+    const { data, error } = await db.rpc('admin_errors', { days: Math.min(90, Math.max(1, Number(b.days) || 7)) });
+    return error ? fail(error.message, 500) : json(data);
+  }
+  if (a === 'retention') {
+    const { data, error } = await db.rpc('admin_retention');
+    return error ? fail(error.message, 500) : json(data);
+  }
+  if (a === 'screen_issues') {
+    const { data, error } = await db.rpc('admin_screen_issues', { days: Math.min(30, Math.max(1, Number(b.days) || 7)) });
+    return error ? fail(error.message, 500) : json({ rows: data });
+  }
+  if (a === 'cf_usage') return json(await cfUsage());
+  if (a === 'cf_save') {
+    if (me.role !== 'owner') return fail('대표만 바꿀 수 있어요', 403);
+    const t = String(b.token ?? '').trim();
+    if (!t) { await secretSet('cf_token', ''); await secretSet('cf_account', ''); return json({ ok: true }); }
+    const v: any = await cfCall('/user/tokens/verify', t);
+    let ok = !!v?.success;
+    if (!ok) { const al: any = await cfCall('/accounts', t); ok = !!al?.result?.length; }
+    if (!ok) return fail('토큰이 맞지 않아요. 다시 확인해 주세요');
+    await secretSet('cf_token', t); await secretSet('cf_account', '');
+    return json({ ok: true });
+  }
+  if (a === 'tg_status') {
+    return json({ token: !!(await secretGet('telegram_token')), chat: !!(await secretGet('telegram_chat')) });
+  }
+  if (a === 'tg_save' || a === 'tg_find' || a === 'tg_test') {
+    if (me.role !== 'owner') return fail('대표만 바꿀 수 있어요', 403);
+    if (a === 'tg_save') {
+      if (b.token) await secretSet('telegram_token', String(b.token).trim());
+      if (b.chat) await secretSet('telegram_chat', String(b.chat).trim());
+      return json({ ok: true });
+    }
+    if (a === 'tg_find') {
+      const token = await secretGet('telegram_token');
+      if (!token) return fail('먼저 봇 토큰을 저장해 주세요');
+      const r = await fetch(`https://api.telegram.org/bot${token}/getUpdates`);
+      const j = await r.json().catch(() => ({}));
+      const c = (j.result ?? []).map((u: any) => u.message?.chat).filter(Boolean).pop();
+      if (!c) return fail('봇에게 먼저 아무 말이나 보내 주세요');
+      await secretSet('telegram_chat', String(c.id));
+      return json({ ok: true });
+    }
+    const err = await tg('✅ 관리자 알람 테스트예요. 잘 도착했어요!');
+    return err ? fail(err) : json({ ok: true });
+  }
+  // ── 공공데이터(TourAPI) 자동 수집 (민 2026-12-17): 서버 함수 kto-collect 가 10분마다 한도 안에서 받아요 ──
+  if (a.startsWith('kto_')) {
+    const owner = me.role === 'owner';
+    const CITY_RE = /^[a-z]{2,20}$/;
+    if (a === 'kto_status') {
+      const { data, error } = await db.rpc('admin_kto_status');
+      if (error) return fail('불러오지 못했어요', 500);
+      return json({ ...(data as Record<string, unknown>), key: !!(await secretGet('kto_key')), owner });
+    }
+    if (a === 'kto_save') {
+      if (!owner) return fail('대표만 바꿀 수 있어요', 403);
+      const k = String(b.key ?? '').trim();
+      if (!k) { await secretSet('kto_key', ''); return json({ ok: true }); }
+      if (/\s/.test(k) || k.length < 20 || k.length > 300) return fail('키 모양이 맞지 않아요. 공공데이터포털의 일반 인증키를 그대로 붙여 주세요');
+      // 국문 서비스를 한 번(1건) 불러서 키를 확인해요
+      let raw = k;
+      try { if (/%[0-9A-Fa-f]{2}/.test(k)) raw = decodeURIComponent(k); } catch { /* 그대로 */ }
+      await db.rpc('kto_use', { p_service: 'KorService2', p_cap: 1000 });
+      let msg = '';
+      try {
+        const u = 'https://apis.data.go.kr/B551011/KorService2/areaBasedList2?' + new URLSearchParams({
+          serviceKey: raw, MobileOS: 'ETC', MobileApp: 'michikusa', _type: 'json', numOfRows: '1', pageNo: '1', lDongRegnCd: '11', contentTypeId: '12' });
+        const t = await (await fetch(u, { signal: AbortSignal.timeout(15000) })).text();
+        try { const j = JSON.parse(t); const c = j?.response?.header?.resultCode; if (c && c !== '0000') msg = String(j.response.header.resultMsg ?? c); }
+        catch { msg = t.match(/<returnAuthMsg>([^<]+)/)?.[1] ?? t.match(/<resultMsg>([^<]+)/)?.[1] ?? '응답을 읽지 못했어요'; }
+      } catch { msg = 'net'; }
+      if (/SERVICE_KEY|NOT_REGISTERED|UNREGISTERED/.test(msg))
+        return fail('공공데이터포털이 이 키를 받지 않아요. 키를 다시 확인하거나, 국문 관광정보 서비스 활용신청이 승인됐는지 봐 주세요');
+      await secretSet('kto_key', k);
+      return json({ ok: true, checked: !msg, note: msg === 'net' ? '공공데이터포털에 연결이 안 돼 확인은 못 했지만 저장했어요' : msg || null });
+    }
+    if (a === 'kto_run') {
+      const tok = await secretGet('kto_cron');
+      const city = b.city && CITY_RE.test(String(b.city)) ? String(b.city) : null;
+      const p = fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/kto-collect`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-region': 'ap-northeast-2', 'x-kto-token': tok },
+        body: JSON.stringify(city ? { city } : {}),
+      }).then((r) => r.json()).catch(() => null);
+      // 한 번에 최대 2분쯤 걸려요. 화면은 기다리지 않고 현황을 다시 불러요
+      // deno-lint-ignore no-explicit-any
+      const ER = (globalThis as any).EdgeRuntime;
+      if (ER?.waitUntil) { ER.waitUntil(p); return json({ ok: true, started: true }); }
+      return json({ ok: true, result: await p });
+    }
+    if (a === 'kto_city') {
+      if (!owner) return fail('대표만 바꿀 수 있어요', 403);
+      const city = String(b.city ?? '');
+      if (!CITY_RE.test(city)) return fail('도시를 확인해 주세요');
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (typeof b.enabled === 'boolean') patch.enabled = b.enabled;
+      if (b.max != null) { const m = Math.trunc(Number(b.max)); if (!(m >= 20 && m <= 400)) return fail('받을 곳 수는 20~400 사이로 정해 주세요'); patch.max = m; }
+      if (b.refresh === true) Object.assign(patch, { phase: 'list', cursor: {}, list_started_at: null, next_list_at: null, note: null });
+      const { error } = await db.from('kto_city').update(patch).eq('city', city);
+      return error ? fail('바꾸지 못했어요', 500) : json({ ok: true });
+    }
+    if (a === 'kto_data') {
+      const city = String(b.city ?? '');
+      if (!CITY_RE.test(city)) return fail('도시를 확인해 주세요');
+      const { data } = await db.from('kto_city').select('data').eq('city', city).maybeSingle();
+      return data?.data?.places ? json({ data: data.data }) : fail('아직 묶은 자료가 없어요', 404);
+    }
+    return fail('unknown action');
+  }
+  if (a === 'stats') { const { data, error } = await db.rpc('admin_stats'); return error ? fail(error.message, 500) : json(data); }
+  if (a === 'users') { const { data, error } = await db.rpc('admin_users'); return error ? fail(error.message, 500) : json({ rows: data }); }
+  if (a === 'reviews') { const { data, error } = await db.rpc('admin_reviews'); return error ? fail(error.message, 500) : json({ rows: data }); }
+  if (a === 'review_delete') { await db.from('reviews').delete().eq('id', b.id); return json({ ok: true }); }
+
+  // ── 고객문의 (앱 설정 → 문의, support_tickets). 기존 inquiries 와는 따로예요 ──
+  if (a === 'sup_list') { const { data, error } = await db.rpc('admin_support_tickets'); return error ? fail(error.message, 500) : json({ rows: data }); }
+  if (a === 'sup_reply' || a === 'sup_status') {
+    const id = String(b.id ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(id)) return fail('bad id');
+    let row: Record<string, unknown>;
+    if (a === 'sup_reply') {
+      const ans = String(b.answer ?? '').trim();
+      if (!ans || ans.length > 4000) return fail('답변은 1~4000자로 써 주세요');
+      row = { answer: ans, status: 'answered', answered_by: String(me.email), answered_at: new Date().toISOString() };
+    } else {
+      const st = String(b.status ?? '');
+      if (!['received', 'checking', 'answered'].includes(st)) return fail('bad status');
+      row = { status: st };
+    }
+    const { error } = await db.from('support_tickets').update(row).eq('id', id);
+    return error ? fail(error.message, 500) : json({ ok: true });
+  }
+
+  // ── 고객문의 답변 틀 (support_reply_templates) ──
+  if (a === 'tpl_list') {
+    const { data, error } = await db.from('support_reply_templates').select('*').order('sort').order('created_at');
+    return error ? fail(error.message, 500) : json({ rows: data });
+  }
+  if (a === 'tpl_save') {
+    const t = (v: unknown, n: number) => { const s = String(v ?? '').trim(); return s ? s.slice(0, n) : null; };
+    const title = t(b.title, 60);
+    const row = { title, body_ko: t(b.body_ko, 4000), body_ja: t(b.body_ja, 4000), body_en: t(b.body_en, 4000), sort: Number.isFinite(+b.sort) ? Math.trunc(+b.sort) : 0, updated_by: String(me.email) };
+    if (!title) return fail('제목을 써 주세요');
+    if (!row.body_ko && !row.body_ja && !row.body_en) return fail('한 언어 이상 내용을 써 주세요');
+    const id = String(b.id ?? '');
+    if (id && !/^[0-9a-f-]{36}$/.test(id)) return fail('bad id');
+    const q = id ? db.from('support_reply_templates').update(row).eq('id', id) : db.from('support_reply_templates').insert(row);
+    const { error } = await q;
+    return error ? fail(error.message, 500) : json({ ok: true });
+  }
+  if (a === 'tpl_delete') {
+    const id = String(b.id ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(id)) return fail('bad id');
+    const { error } = await db.from('support_reply_templates').delete().eq('id', id);
+    return error ? fail(error.message, 500) : json({ ok: true });
+  }
+
+  // ── 제휴문의 (공식 홈페이지 사업제휴 폼 → partner_inquiries) ──
+  if (a === 'pi_list') {
+    const { data, error } = await db.from('partner_inquiries')
+      .select('id,company,name,email,phone,industry,kind,message,lang,country,status,memo,handled_by,created_at,updated_at')
+      .order('created_at', { ascending: false }).limit(500);
+    return error ? fail(error.message, 500) : json({ rows: data });
+  }
+  if (a === 'pi_update') {
+    const id = String(b.id ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(id)) return fail('bad id');
+    const row: Record<string, unknown> = { handled_by: String(me.email) };
+    if (b.status !== undefined) {
+      if (!['new', 'checking', 'done'].includes(String(b.status))) return fail('bad status');
+      row.status = String(b.status);
+    }
+    if (b.memo !== undefined) {
+      const m = String(b.memo ?? '').trim();
+      if (m.length > 2000) return fail('메모는 2000자까지예요');
+      row.memo = m || null;
+    }
+    const { error } = await db.from('partner_inquiries').update(row).eq('id', id);
+    return error ? fail(error.message, 500) : json({ ok: true });
+  }
+  if (a === 'pi_delete') {
+    const id = String(b.id ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(id)) return fail('bad id');
+    const { error } = await db.from('partner_inquiries').delete().eq('id', id);
+    return error ? fail(error.message, 500) : json({ ok: true });
+  }
+
+  // ── 앱 관리: 임시본(자동 저장) → 게시본, 게시 기록·되돌리기·변경 로그 (앱은 게시본만 읽어요) ──
+  if (a.startsWith('app_cfg_')) {
+    const actor = String(me.email);
+    const nice = (m: string) =>
+      /nothing to publish/.test(m) ? '게시할 변경이 없어요'
+      : /no such version/.test(m) ? '그 버전을 찾지 못했어요'
+      : /already same/.test(m) ? '지금 게시본과 같아서 되돌릴 게 없어요'
+      : /bad item/.test(m) ? '항목 이름이 올바르지 않아요'
+      : '처리하지 못했어요';
+    if (a === 'app_cfg_get') {
+      const [d, p, r] = await Promise.all([
+        db.from('app_config_drafts').select('screen,item,value,updated_by,updated_at'),
+        db.from('app_config').select('screen,item,value,version,updated_at'),
+        db.from('app_config_releases').select('version,kind,rollback_of,note,changes,published_by,published_at').order('version', { ascending: false }).limit(1),
+      ]);
+      if (d.error || p.error || r.error) return fail('불러오지 못했어요', 500);
+      return json({ drafts: d.data, published: p.data, last: r.data?.[0] ?? null });
+    }
+    if (a === 'app_cfg_draft' || a === 'app_cfg_save') {
+      const items = Array.isArray(b.items) ? b.items : [];
+      if (items.length > 80) return fail('한 번에 저장할 수 있는 항목이 너무 많아요');
+      for (const it of items) if (JSON.stringify(it?.value ?? null).length > 20000) return fail('내용이 너무 길어요');
+      const { data, error } = await db.rpc('admin_app_draft_save', { p_actor: actor, p_items: items, p_manual: a === 'app_cfg_save' });
+      if (error) return fail(nice(error.message));
+      let pending = 0;
+      if (a === 'app_cfg_save') {
+        const pr = await db.rpc('admin_app_pending');
+        pending = Array.isArray(pr.data) ? pr.data.length : 0;
+        await db.from('app_config_log').insert({ actor, action: 'save', note: `저장 · 게시 전 변경 ${pending}곳` });
+      }
+      return json({ ok: true, changed: data, pending });
+    }
+    if (a === 'app_cfg_pending') {
+      const { data, error } = await db.rpc('admin_app_pending');
+      return error ? fail(nice(error.message), 500) : json({ rows: data });
+    }
+    if (a === 'app_cfg_publish') {
+      const { data, error } = await db.rpc('admin_app_publish', { p_actor: actor, p_note: String(b.note ?? '').slice(0, 500) });
+      return error ? fail(nice(error.message)) : json({ ok: true, version: data });
+    }
+    if (a === 'app_cfg_discard') {
+      const { data, error } = await db.rpc('admin_app_discard', { p_actor: actor });
+      return error ? fail(nice(error.message)) : json({ ok: true, removed: data });
+    }
+    if (a === 'app_cfg_rollback') {
+      const to = Number(b.to);
+      if (!Number.isInteger(to) || to < 1) return fail('버전 번호를 확인해 주세요');
+      const { data, error } = await db.rpc('admin_app_rollback', { p_actor: actor, p_to: to });
+      return error ? fail(nice(error.message)) : json({ ok: true, version: data });
+    }
+    if (a === 'app_cfg_history') {
+      const [r, l] = await Promise.all([
+        db.from('app_config_releases').select('version,kind,rollback_of,note,changes,published_by,published_at').order('version', { ascending: false }).limit(50),
+        db.from('app_config_log').select('*').order('id', { ascending: false }).limit(300),
+      ]);
+      if (r.error || l.error) return fail('불러오지 못했어요', 500);
+      return json({ releases: r.data, log: l.data });
+    }
+    if (a === 'app_cfg_fetch_stats') {
+      // 앱이 게시본을 받은 결과 (버전별 받은 수 · 실패 수 · 되돌림 · OS), app_config_fetch_log
+      const { data, error } = await db.rpc('admin_config_fetch_stats');
+      return error ? fail('불러오지 못했어요', 500) : json({ rows: data ?? [] });
+    }
+    if (a === 'app_cfg_note') {
+      const v = Number(b.version);
+      const note = String(b.note ?? '').slice(0, 500);
+      const { data: old } = await db.from('app_config_releases').select('note').eq('version', v).maybeSingle();
+      if (!old) return fail('그 버전을 찾지 못했어요');
+      const { error } = await db.from('app_config_releases').update({ note }).eq('version', v);
+      if (error) return fail('저장하지 못했어요');
+      await db.from('app_config_log').insert({ actor, action: 'note', version: v, before: old.note ?? null, after: note });
+      return json({ ok: true });
+    }
+    if (a === 'app_cfg_upload_url') {
+      const s = String(b.screen ?? ''), i = String(b.item ?? '');
+      const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as Record<string, string>)[String(b.type ?? '')];
+      if (!/^[a-z0-9_]{1,40}$/.test(s) || !/^[a-z0-9_]{1,60}$/.test(i)) return fail('항목 이름이 올바르지 않아요');
+      if (!ext) return fail('jpg · png · webp 사진만 올릴 수 있어요');
+      const path = `${s}/${i}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      const { data, error } = await db.storage.from('app-assets').createSignedUploadUrl(path);
+      if (error) return fail('올릴 주소를 만들지 못했어요', 500);
+      const pub = db.storage.from('app-assets').getPublicUrl(path).data.publicUrl;
+      await db.from('app_config_log').insert({ actor, action: 'upload', screen: s, item: i, after: pub });
+      return json({ signedUrl: data.signedUrl, path, url: pub });
+    }
+    if (a === 'app_cfg_deploys') {
+      // 웹 앱·관리자 사이트가 마지막으로 언제 올라갔는지 (Cloudflare 토큰이 있을 때만, 읽기만)
+      const token = await secretGet('cf_token');
+      const acc = await secretGet('cf_account');
+      if (!token || !acc) return json({ connected: false });
+      const out: Record<string, unknown> = {};
+      for (const name of ['travel', 'travel-admin']) {
+        const j: any = await cfCall(`/accounts/${acc}/workers/scripts/${name}/deployments`, token);
+        const d = j?.result?.deployments?.[0];
+        out[name] = d ? { at: d.created_on, by: d.author_email ? String(d.author_email).replace(/(.).*@/, '$1…@') : null, message: d.annotations?.['workers/message'] ?? null }
+          : { error: String(j?.errors?.[0]?.message ?? '확인 못 함').slice(0, 120) };
+      }
+      return json({ connected: true, ...out });
+    }
+    return fail('unknown action');
+  }
+
+  // ── 데이터 탭 (앱 관리 > 데이터): 장소·후기 보기·고치기·숨기기. 모든 변경은 admin_data_log 에 전·후로 남겨요 ──
+  if (a.startsWith('data_')) {
+    const actor = String(me.email);
+    const UUID = /^[0-9a-f-]{36}$/;
+    const PID = /^[a-z0-9][a-z0-9_-]{1,60}$/;
+    const log = (target: string, target_id: string, action: string, before: unknown, after: unknown, note: string | null = null) =>
+      db.from('admin_data_log').insert({ actor, target, target_id, action, before, after, note });
+    const PLACE_COLS = ['region', 'kind', 'name', 'lat', 'lng', 'hours', 'curators', 'editor_pick', 'detail'] as const;
+    const diff = (o: any, n: any) => {
+      const bf: Record<string, unknown> = {}, af: Record<string, unknown> = {};
+      for (const k of Object.keys(n)) if (JSON.stringify(o?.[k] ?? null) !== JSON.stringify(n[k] ?? null)) { bf[k] = o?.[k] ?? null; af[k] = n[k]; }
+      return { bf, af, n: Object.keys(af).length };
+    };
+    const cleanPlace = (p: any): Record<string, unknown> | string => {
+      const row: Record<string, unknown> = {};
+      const region = String(p.region ?? ''), kind = String(p.kind ?? '');
+      if (!/^[a-z]{2,20}$/.test(region)) return '도시를 확인해 주세요';
+      if (!/^[a-z]{2,12}$/.test(kind)) return '종류를 확인해 주세요';
+      if (!p.name || typeof p.name !== 'object' || !String(p.name.ko ?? '').trim()) return '한국어 이름을 써 주세요';
+      const name: Record<string, string> = {};
+      for (const [k, v] of Object.entries(p.name)) if ((/^[a-z]{2}$/.test(k) || k === 'zh-Hans' || k === 'zh-Hant') && String(v ?? '').trim()) name[k] = String(v).trim().slice(0, 120);
+      const lat = Number(p.lat), lng = Number(p.lng);
+      if (!(lat > 32 && lat < 39.5 && lng > 124 && lng < 132)) return '위치(위도·경도)가 한국 안이 아니에요';
+      if (p.hours != null && typeof p.hours !== 'object') return '영업시간 형식이 맞지 않아요';
+      if (p.detail != null && (typeof p.detail !== 'object' || Array.isArray(p.detail))) return '상세 정보 형식이 맞지 않아요';
+      const cur = Math.trunc(Number(p.curators ?? 0));
+      Object.assign(row, { region, kind, name, lat, lng, hours: p.hours ?? null, curators: Number.isFinite(cur) && cur >= 0 ? cur : 0,
+        editor_pick: !!p.editor_pick, detail: p.detail ?? {} });
+      if (JSON.stringify(row).length > 60000) return '내용이 너무 길어요';
+      return row;
+    };
+    const refs = async (pid: string) => {
+      const [it, st, rv] = await Promise.all([
+        db.from('item_details').select('*', { count: 'exact', head: true }).eq('place_id', pid),
+        db.from('stamps').select('*', { count: 'exact', head: true }).eq('place_id', pid),
+        db.from('reviews').select('*', { count: 'exact', head: true }).eq('place_id', pid),
+      ]);
+      return { items: it.count ?? 0, stamps: st.count ?? 0, reviews: rv.count ?? 0 };
+    };
+
+    if (a === 'data_places') {
+      const { data, error } = await db.from('places').select('*').order('region').order('kind').order('id').limit(5000);
+      if (error) return fail('불러오지 못했어요', 500);
+      const { data: lg } = await db.from('admin_data_log').select('target_id,at,actor').eq('target', 'place').order('id', { ascending: false }).limit(2000);
+      const last: Record<string, { at: string; actor: string }> = {};
+      for (const r of lg ?? []) if (!last[r.target_id]) last[r.target_id] = { at: r.at, actor: r.actor };
+      return json({ rows: data, last });
+    }
+    if (a === 'data_reviews') {
+      const { data, error } = await db.rpc('admin_reviews');
+      return error ? fail('불러오지 못했어요', 500) : json({ rows: data });
+    }
+    if (a === 'data_place_save') {
+      const p = b.place ?? {};
+      const pid = String(p.id ?? '').trim();
+      if (!PID.test(pid)) return fail('장소 ID는 영문 소문자·숫자·-·_ 로 2~61자예요');
+      const row = cleanPlace(p);
+      if (typeof row === 'string') return fail(row);
+      const { data: old } = await db.from('places').select('*').eq('id', pid).maybeSingle();
+      if (b.create) {
+        if (old) return fail('같은 ID의 장소가 이미 있어요');
+        const { error } = await db.from('places').insert({ id: pid, ...row, photos: [], updated_at: new Date().toISOString() });
+        if (error) return fail('추가하지 못했어요: ' + error.message);
+        await log('place', pid, 'create', null, row);
+        return json({ ok: true });
+      }
+      if (!old) return fail('그 장소를 찾지 못했어요');
+      if (b.base && String(old.updated_at) !== String(b.base)) return fail('그 사이에 다른 곳에서 이 장소를 고쳤어요. 새로 불러온 뒤 다시 고쳐 주세요', 409);
+      const d = diff(old, row);
+      if (!d.n) return json({ ok: true, changed: 0 });
+      const { data: upd, error } = await db.from('places').update({ ...d.af, updated_at: new Date().toISOString() }).eq('id', pid).select('updated_at').single();
+      if (error) return fail('저장하지 못했어요: ' + error.message);
+      await log('place', pid, 'update', d.bf, d.af, b.note ? String(b.note).slice(0, 300) : null);
+      return json({ ok: true, changed: d.n, updated_at: upd.updated_at });
+    }
+    if (a === 'data_place_delete') {
+      const pid = String(b.id ?? '');
+      if (!PID.test(pid)) return fail('bad id');
+      const { data: old } = await db.from('places').select('*').eq('id', pid).maybeSingle();
+      if (!old) return fail('그 장소를 찾지 못했어요');
+      const r = await refs(pid);
+      if (r.items || r.stamps || r.reviews) return fail(`여행 일정 ${r.items}곳 · 도장 ${r.stamps}개 · 후기 ${r.reviews}개에서 쓰고 있어서 지울 수 없어요`, 409);
+      const { error } = await db.from('places').delete().eq('id', pid);
+      if (error) return fail('지우지 못했어요: ' + error.message);
+      await log('place', pid, 'delete', old, null, b.note ? String(b.note).slice(0, 300) : null);
+      return json({ ok: true });
+    }
+    if (a === 'data_photo_url') {
+      const pid = String(b.id ?? '');
+      const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as Record<string, string>)[String(b.type ?? '')];
+      if (!PID.test(pid)) return fail('bad id');
+      if (!ext) return fail('jpg · png · webp 사진만 올릴 수 있어요');
+      const path = `${pid}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      const { data, error } = await db.storage.from('place-photos').createSignedUploadUrl(path);
+      if (error) return fail('올릴 주소를 만들지 못했어요', 500);
+      return json({ signedUrl: data.signedUrl, path, url: db.storage.from('place-photos').getPublicUrl(path).data.publicUrl });
+    }
+    if (a === 'data_photos_set') {
+      const pid = String(b.id ?? '');
+      if (!PID.test(pid)) return fail('bad id');
+      const list = Array.isArray(b.photos) ? b.photos : [];
+      if (list.length > 20) return fail('사진은 20장까지예요');
+      const out: { url: string; path: string; by: string; at: string; cap?: string }[] = [];
+      for (const ph of list) {
+        const path = String(ph?.path ?? '');
+        if (!path.startsWith(pid + '/') || path.includes('..')) return fail('사진 경로가 올바르지 않아요');
+        out.push({ url: db.storage.from('place-photos').getPublicUrl(path).data.publicUrl, path, by: String(ph.by ?? actor), at: String(ph.at ?? new Date().toISOString()),
+          ...(ph.cap ? { cap: String(ph.cap).slice(0, 120) } : {}) });
+      }
+      const { data: old } = await db.from('places').select('photos').eq('id', pid).maybeSingle();
+      if (!old) return fail('그 장소를 찾지 못했어요');
+      const was = (old.photos ?? []) as { path: string }[];
+      const gone = was.filter((x) => !out.some((y) => y.path === x.path)).map((x) => x.path);
+      const { error } = await db.from('places').update({ photos: out, updated_at: new Date().toISOString() }).eq('id', pid);
+      if (error) return fail('저장하지 못했어요');
+      if (gone.length) await db.storage.from('place-photos').remove(gone);
+      const added = out.filter((y) => !was.some((x) => x.path === y.path)).length;
+      await log('place', pid, added ? 'photo_add' : gone.length ? 'photo_remove' : 'photo_order', { photos: was }, { photos: out });
+      return json({ ok: true, photos: out });
+    }
+    if (a === 'data_review_hide') {
+      const rid = String(b.id ?? '');
+      if (!UUID.test(rid)) return fail('bad id');
+      const hide = !!b.hidden;
+      const reason = String(b.reason ?? '').trim().slice(0, 200);
+      if (hide && !reason) return fail('숨기는 이유를 골라 주세요');
+      const { data: old } = await db.from('reviews').select('hidden,hidden_reason').eq('id', rid).maybeSingle();
+      if (!old) return fail('그 후기를 찾지 못했어요');
+      const row = hide ? { hidden: true, hidden_reason: reason, hidden_by: actor, hidden_at: new Date().toISOString() }
+        : { hidden: false, hidden_reason: null, hidden_by: null, hidden_at: null };
+      const { error } = await db.from('reviews').update(row).eq('id', rid);
+      if (error) return fail('바꾸지 못했어요');
+      await log('review', rid, hide ? 'hide' : 'unhide', old, { hidden: hide, hidden_reason: row.hidden_reason });
+      return json({ ok: true });
+    }
+    if (a === 'data_review_delete') {
+      const rid = String(b.id ?? '');
+      if (!UUID.test(rid)) return fail('bad id');
+      const { data: old } = await db.from('reviews').select('*').eq('id', rid).maybeSingle();
+      if (!old) return fail('그 후기를 찾지 못했어요');
+      const { error } = await db.from('reviews').delete().eq('id', rid);
+      if (error) return fail('지우지 못했어요');
+      await log('review', rid, 'delete', old, null, b.note ? String(b.note).slice(0, 300) : null);
+      return json({ ok: true });
+    }
+    if (a === 'data_log') {
+      let q = db.from('admin_data_log').select('*').order('id', { ascending: false }).limit(300);
+      if (b.target) q = q.eq('target', String(b.target));
+      if (b.target_id) q = q.eq('target_id', String(b.target_id));
+      const { data, error } = await q;
+      return error ? fail('불러오지 못했어요', 500) : json({ rows: data });
+    }
+    if (a === 'data_undo') {
+      // 장소 고친 기록 하나를 되돌려요 (그 칸들만 고치기 전 값으로). 지운 장소는 그대로 다시 만들어요.
+      const lid = Number(b.log_id);
+      const { data: L } = await db.from('admin_data_log').select('*').eq('id', lid).maybeSingle();
+      if (!L || L.target !== 'place') return fail('되돌릴 수 있는 기록이 아니에요');
+      const pid = L.target_id;
+      if (L.action === 'update') {
+        const { data: old } = await db.from('places').select('*').eq('id', pid).maybeSingle();
+        if (!old) return fail('그 장소가 지금은 없어요');
+        const back: Record<string, unknown> = {};
+        for (const k of Object.keys(L.before ?? {})) if ((PLACE_COLS as readonly string[]).includes(k)) back[k] = L.before[k];
+        const d = diff(old, back);
+        if (!d.n) return fail('이미 그 값이에요');
+        const { error } = await db.from('places').update({ ...d.af, updated_at: new Date().toISOString() }).eq('id', pid);
+        if (error) return fail('되돌리지 못했어요');
+        await log('place', pid, 'update', d.bf, d.af, `기록 #${lid} 되돌림`);
+        return json({ ok: true });
+      }
+      if (L.action === 'delete') {
+        const { data: now } = await db.from('places').select('id').eq('id', pid).maybeSingle();
+        if (now) return fail('같은 ID의 장소가 이미 있어요');
+        const { error } = await db.from('places').insert({ ...L.before, updated_at: new Date().toISOString() });
+        if (error) return fail('되돌리지 못했어요: ' + error.message);
+        await log('place', pid, 'restore', null, L.before, `기록 #${lid} 되돌림`);
+        return json({ ok: true });
+      }
+      return fail('이 기록은 되돌릴 수 없어요');
+    }
+    return fail('unknown action');
+  }
+
+  // 문의·공지·비용 공통 목록/추가/수정/삭제
+  const t = String(b.table ?? '');
+  if (a === 'list' && t in LIST_TABLES) {
+    const { data, error } = await db.from(t).select('*').order(LIST_TABLES[t], { ascending: false });
+    return error ? fail(error.message, 500) : json({ rows: data });
+  }
+  if (t === 'admin_requests' && (a === 'insert' || a === 'update')) {
+    // 작성자는 서버가 로그인한 계정으로 채우고, 바꿀 수 있는 칸만 받아요. 긴급이 켜지면 텔레그램으로 알려요
+    const r = b.row ?? {};
+    const row: Record<string, unknown> = {};
+    for (const k of ['kind', 'title', 'body', 'status', 'urgent']) if (r[k] !== undefined) row[k] = r[k];
+    if (a === 'insert') {
+      row.author = me.email;
+      const { data, error } = await db.from(t).insert(row).select('id,title,urgent').single();
+      if (error) return fail('내용을 확인해 주세요');
+      if (data.urgent) await alertOnce('urgent:' + data.id, `🚨 긴급 수정요청: ${String(data.title).slice(0, 80)} (${me.email.split('@')[0]})`);
+      return json({ ok: true });
+    }
+    row.updated_at = new Date().toISOString();
+    const { data, error } = await db.from(t).update(row).eq('id', b.id).select('id,title,urgent').single();
+    if (error) return fail('내용을 확인해 주세요');
+    if (row.urgent === true) await alertOnce('urgent:' + data.id, `🚨 긴급으로 바뀐 수정요청: ${String(data.title).slice(0, 80)} (${me.email.split('@')[0]})`);
+    return json({ ok: true });
+  }
+  if (t === 'admin_request_comments' && a === 'insert') {
+    const r = b.row ?? {};
+    const { error } = await db.from(t).insert({ request_id: r.request_id, parent_id: r.parent_id ?? null, body: r.body, author: me.email });
+    return error ? fail('내용을 확인해 주세요') : json({ ok: true });
+  }
+  if (t === 'admin_request_comments' && a === 'update') return fail('댓글은 고칠 수 없어요');
+  if (a === 'insert' && t in LIST_TABLES && t !== 'inquiries') {
+    const { error } = await db.from(t).insert(b.row); return error ? fail(error.message) : json({ ok: true });
+  }
+  if (a === 'update' && t in LIST_TABLES) {
+    const { error } = await db.from(t).update(b.row).eq('id', b.id); return error ? fail(error.message) : json({ ok: true });
+  }
+  if (a === 'delete' && t in LIST_TABLES) {
+    const { error } = await db.from(t).delete().eq('id', b.id); return error ? fail(error.message) : json({ ok: true });
+  }
+  return fail('unknown action');
+});

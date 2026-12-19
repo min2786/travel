@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "ミチクサ韓国",
+    "slug": "michikusa-kankoku",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.min2786.michikusa",
+      "usesAppleSignIn": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FC573F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.min2786.michikusa"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#FC573F"
+        }
+      ],
+      "expo-web-browser",
+      "expo-sharing",
+      "expo-notifications",
+      "expo-apple-authentication",
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "口コミに写真を添えるため、写真ライブラリを使います。",
+          "cameraPermission": false
+        }
+      ]
+    ],
+    "scheme": "michikusa",
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

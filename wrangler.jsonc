@@ -1,0 +1,15 @@
+// Cloudflare Workers web demo (static assets only).
+// Build: npx expo export -p web  ->  dist/
+// Deploy: npx wrangler deploy
+{
+  "name": "travel",
+  // 미리보기(wrangler preview)는 웹 빌드를 따로 안 돌려서 dist 가 없어요 → 배포 전에 직접 빌드
+  "build": { "command": "npm run build:web" },
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  // PR/브랜치 미리보기 빌드(npx wrangler preview)에 필요해요 (비어 있어도 돼요)
+  "previews": {}
+}
