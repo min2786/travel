@@ -2,7 +2,7 @@
 // + 여행 형식 (다 같이 · 팀으로 · 따로 또 같이) 확정안 2026-12-15
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Tap as Pressable } from '../ui/Tap';
 
 import { useI18n } from '../i18n';
@@ -442,6 +442,43 @@ export function AsFriendBar({ onExit }: { onExit: () => void }) {
         <Text style={st.asfrBtnText}>{tx('自分の画面', '내 화면')}</Text>
       </Pressable>
     </View>
+  );
+}
+
+/** 친구 화면으로 보는 중 앱 전체 테두리 안쪽에 번지는 파란 빛 (배너 색 #2f6f9f). 아주 천천히 밝아졌다 어두워짐.
+ *  터치는 통과, 모션 줄이기면 정지된 옅은 테두리 */
+export function FriendGlow() {
+  const o = useRef(new Animated.Value(0.5)).current;
+  const reduce = useRef(false);
+  useEffect(() => {
+    let loop: Animated.CompositeAnimation | null = null;
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((r) => {
+      if (!alive) return;
+      reduce.current = r;
+      if (r) {
+        o.setValue(0.75);
+        return;
+      }
+      loop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(o, { toValue: 1, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(o, { toValue: 0.45, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        ]),
+      );
+      loop.start();
+    });
+    return () => {
+      alive = false;
+      loop?.stop();
+    };
+  }, [o]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { opacity: o, boxShadow: 'inset 0 0 90px 22px rgba(30,100,200,0.95), inset 0 0 26px 6px rgba(30,100,200,1)', zIndex: 999 }]}
+      testID="friend-glow"
+    />
   );
 }
 

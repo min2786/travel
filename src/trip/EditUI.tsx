@@ -523,7 +523,7 @@ export function DragGrip({
   onEnd,
 }: {
   onStart: () => void;
-  onMove: (dy: number) => void;
+  onMove: (dy: number, pageY: number) => void;
   onEnd: (cancel: boolean) => void;
 }) {
   const cb = useRef({ onStart, onMove, onEnd });
@@ -538,7 +538,7 @@ export function DragGrip({
         haptic.longPress();
         cb.current.onStart();
       },
-      onPanResponderMove: (_e, g) => cb.current.onMove(g.dy),
+      onPanResponderMove: (_e, g) => cb.current.onMove(g.dy, g.moveY),
       onPanResponderRelease: () => {
         haptic.select();
         cb.current.onEnd(false);
