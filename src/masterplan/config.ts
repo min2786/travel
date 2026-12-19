@@ -83,11 +83,11 @@ export interface MasterConfig {
   /** 종류별 머무는 시간(분) */
   stay: { must: number; eat: number; cafe: number; shop: number };
   /** 이름·종류에 이 글이 있으면 머무는 시간을 바꿔요 (위에서부터 먼저 맞는 것) */
-  stayRules: { pattern: string; minutes: number; note: string }[];
+  stayRules: { pattern: string; minutes: number; note: string; off?: boolean }[];
   /** 누구와 가는지에 따라 이름에 이 글이 든 장소의 점수를 바꿔요 (+ 더 먼저, − 덜) */
-  whoRules: { who: string[]; pattern: string; score: number; note: string }[];
+  whoRules: { who: string[]; pattern: string; score: number; note: string; off?: boolean }[];
   /** 이름에 이 글이 든 장소의 점수를 바꿔요 (브랜드 단독 매장처럼 여행지로 약한 곳) */
-  placeRules: { pattern: string; score: number; note: string }[];
+  placeRules: { pattern: string; score: number; note: string; off?: boolean }[];
   /** 못 먹는 것: 식당 이름에 이 글이 있으면 빼요 */
   avoidRules: Record<string, string>;
   meals: {
