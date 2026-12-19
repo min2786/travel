@@ -67,3 +67,8 @@ test('요약(info.summary)이 있으면 요약을, 없는 중국어는 공식 �
   assert.equal(withSummary.desc['zh-Hans'], '官方说明');
   assert.equal(info({ summary: { ja: '要約', 'zh-Hans': '摘要' } }).desc['zh-Hans'], '摘要');
 });
+
+test('detail.hidden=true 인 장소는 앱에서 빠져요', () => {
+  assert.ok(parsePlace({ ...row, detail: { hidden: false } }));
+  assert.equal(parsePlace({ ...row, detail: { hidden: true } }), null);
+});

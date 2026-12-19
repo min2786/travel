@@ -152,6 +152,8 @@ export function parsePlace(x: unknown): CityPlace | null {
   if (!isObj(x) || !isStr(x.id) || !x.id || x.id.length > 80 || !isStr(x.kind)) return null;
   const name = loc(x.name);
   if (!name) return null;
+  // 숨김(detail.hidden=true): 서버 행은 두고 앱에서만 안 보여요 (클리닉·명품 매장 등, 2026-12-20)
+  if (isObj(x.detail) && x.detail.hidden === true) return null;
   const r: PlaceRow = {
     id: x.id,
     kind: x.kind,
