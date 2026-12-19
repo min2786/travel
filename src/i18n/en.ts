@@ -1246,6 +1246,8 @@ export const EN: Record<string, string> = {
   'キャラクターなし（名前の最初の文字）': "No character (first letter of your name)",
   '選んだキャラクターは、メニュー・一緒に旅する人のリストにも表示されます。': "Your character also shows in the menu and in your travel buddies' list.",
   '予定の設定': "Stop options",
+  'ほかの予定': 'Swap',
+  '公開設定': 'Visibility',
   '旅をお手伝い': "Trip helper",
   '今の旅程から選べます': "Pick from your current trip",
   '周辺から探す': "Find nearby",
