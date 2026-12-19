@@ -124,13 +124,13 @@ export function makeCands(
       if (bad) continue;
     }
     for (const r of cfg.whoRules) {
-      if (taste.who && r.who.includes(taste.who) && new RegExp(r.pattern).test(nm)) {
+      if (!r.off && taste.who && r.who.includes(taste.who) && new RegExp(r.pattern).test(nm)) {
         s += r.score;
         parts.push(`${r.note} ${r.score > 0 ? '+' : ''}${r.score}`);
       }
     }
     for (const r of cfg.placeRules) {
-      if (new RegExp(r.pattern).test(nm)) {
+      if (!r.off && new RegExp(r.pattern).test(nm)) {
         s += r.score;
         parts.push(`${r.note} ${r.score}`);
       }
@@ -149,7 +149,7 @@ export function makeCands(
     let stayNote: string | undefined;
     const name = `${p.name.ko} ${p.name.ja}`;
     for (const r of cfg.stayRules) {
-      if (new RegExp(r.pattern).test(name) && cat !== 'eat') {
+      if (!r.off && new RegExp(r.pattern).test(name) && cat !== 'eat') {
         stay = r.minutes;
         stayNote = r.note;
         break;

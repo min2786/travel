@@ -104,6 +104,13 @@ describe('마스터플랜 규칙 값', () => {
       buildMasterPlans(input({ taste: { who: 'couple', expect: null, likes: ['sight'], pace, move: 'transit' }, config: { bags: 'carry' } })).trace[1].rows.length;
     assert.ok(n(0) <= n(2));
   });
+  it('끈 규칙(off)은 점수에 안 들어가요', () => {
+    const rule = { pattern: '.', score: -1, note: '시험 규칙' };
+    const why = (off: boolean) =>
+      buildMasterPlans(input({ config: { bags: 'carry', placeRules: [{ ...rule, off }] } })).trace.flatMap((t) => t.rows.flatMap((r) => r.why)).join(' ');
+    assert.ok(why(false).includes('시험 규칙'));
+    assert.ok(!why(true).includes('시험 규칙'));
+  });
   it('mergeConfig 는 바꾼 값만 덮어요', () => {
     const c = mergeConfig({ weights: { area: 20 }, stay: { eat: 90 } });
     assert.equal(c.weights.area, 20);

@@ -91,6 +91,66 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .mpbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border-radius:18px;padding:12px 16px;margin-bottom:14px;box-shadow:0 1px 0 var(--line)}.mpchip{background:var(--sea);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--ink-2)}.mp2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:16px;align-items:start}.mp2l,.mp2r{min-width:0}@media(max-width:1100px){.mp2{grid-template-columns:1fr}}.mprgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media(max-width:900px){.mprgs{grid-template-columns:1fr}}.mprg{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}.mprg h3{font-size:15px;margin:0 0 6px}.mprow{font-size:13.5px;padding:2px 0}.mprow b{display:inline-block;width:46px;color:var(--ink-3)}.mpstick{position:sticky;bottom:10px;z-index:30;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(16,32,58,.18);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
 .tl{margin-top:6px}.tlr{display:flex;gap:10px}.tlt{width:52px;flex:none;display:flex;flex-direction:column;align-items:flex-end;padding-top:12px}.tlt b{font-size:13px;color:var(--ink-2)}.tlt i{display:none}.tlc{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff}.tlh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tlh b{font-size:15px}.tlw{margin-top:6px;font-size:12.5px;color:var(--ink-2)}.tlw summary{cursor:pointer;color:var(--coral);font-weight:700}.tlw ul{margin:4px 0 0 16px;padding:0}.tlf{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.tlf input{width:64px;border:1.5px solid var(--line-2);border-radius:8px;padding:4px 6px;text-align:center;font-weight:700}.tlx{margin-left:auto}.tll{margin:0 0 0 62px;border-left:2px dotted var(--line-2);padding:6px 0 6px 14px;font-size:12.5px;color:var(--ink-3)}
 .mpr{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px}.mpr .fld{flex:1 1 130px;margin:0;min-width:0}.mpk{display:inline-flex;align-items:center;gap:6px;margin-right:16px;font-size:13.5px;font-weight:600;color:var(--ink-2)}.mpk input{width:auto!important}.nbx input{width:64px!important}.nbx{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--ink-3);margin-right:12px}.nbx input{width:64px;border:1.5px solid var(--line-2);border-radius:9px;padding:6px 8px;text-align:center;font-weight:700}
+/* ── 마스터플랜 시안 v3 그대로 (2026-12-20) ── */
+.mx{max-width:1280px}
+.mx-cond{background:#fff;border-radius:22px;padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;box-shadow:0 1px 0 var(--line);margin-bottom:18px}
+.mx-cond .lead{color:var(--ink-3);margin-right:4px}
+.mx-pill{background:var(--sea);border-radius:99px;padding:6px 13px;font-weight:600;font-size:14px}.mx-pill i{font-style:normal;color:var(--ink-3);font-weight:500}
+.mx-cond .edit{margin-left:auto;border:1.5px solid var(--line-2);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}
+.mx-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
+.mx-panel{background:#fff;border-radius:22px;padding:22px 24px;box-shadow:0 1px 0 var(--line)}
+.mx-wide{margin-top:20px}
+.mx-panel h2{font-size:21px;margin:0 0 2px}.mx-panel .sub{color:var(--ink-3);margin:0 0 14px}
+.mx-days{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.mx-days button{border:1.5px solid var(--line-2);background:#fff;border-radius:99px;padding:7px 16px;font-weight:700;color:var(--ink-2);cursor:pointer}.mx-days .on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mx-verdict{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.mx-verdict .v{border-radius:99px;padding:4px 12px;font-weight:700;font-size:14px}.mx-verdict .ok{background:#e6f5ef;color:var(--good)}.mx-verdict .tight{background:#fff3df;color:var(--warn)}.mx-verdict .bad{background:#fde8e5;color:var(--bad)}.mx-verdict .t{color:var(--ink-2)}
+.mx-msg{margin:-6px 0 12px;font-size:13.5px;color:var(--bad)}
+.mx-bar{display:flex;height:46px;border-radius:12px;overflow:hidden;background:var(--sea)}
+.mx-seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;border-right:2px solid #fff;flex:none}
+.mx-seg.move{color:var(--ink-3)}.mx-seg.wait{background:#eef1f6}.mx-seg.buf{background:repeating-linear-gradient(135deg,#f6f7fb 0 8px,#e9ecf4 8px 16px);color:var(--ink-3)}
+.mx-axis{position:relative;height:34px;margin-top:6px;color:var(--ink-3);font-size:12.5px}.mx-axis span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.mx-axis .dead{color:var(--coral);font-weight:800;top:12px}.mx-axis .dead::before{content:"";position:absolute;left:50%;top:-12px;height:10px;border-left:2px solid var(--coral)}
+.mx-legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--ink-2);font-size:13px;margin:6px 0 20px}.mx-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.mx-stop{display:grid;grid-template-columns:54px 14px 1fr;gap:12px;align-items:start}
+.mx-time{font-weight:700;color:var(--ink-2);padding-top:12px;text-align:right;font-variant-numeric:tabular-nums}
+.mx-dot{width:12px;height:12px;border-radius:50%;margin-top:17px}
+.mx-card{border:1.5px solid var(--line);border-radius:16px;padding:12px 16px;background:#fff;min-width:0}.mx-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mx-top b{font-size:16.5px}
+.mx-ja{color:var(--ink-3);font-size:12.5px;margin-top:1px}.mx-gu{color:var(--ink-2);font-size:13px}.mx-tag{background:var(--coral-wash);color:var(--coral);border-radius:99px;padding:2px 9px;font-size:12.5px;font-weight:700}
+.mx-chip{border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:700;color:#fff}
+.mx-card details{margin-top:8px}.mx-card summary{cursor:pointer;color:var(--s1);font-weight:600;font-size:13.5px;list-style:none}.mx-card summary::-webkit-details-marker{display:none}.mx-card summary::before{content:"▸ "}.mx-card details[open] summary::before{content:"▾ "}
+.mx-card ul{margin:6px 0 2px;padding-left:18px;color:var(--ink-2);font-size:13.5px}
+.mx-ctl{display:flex;align-items:center;gap:12px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line-2);font-size:13.5px;color:var(--ink-2)}.mx-ctl input{width:54px;border:1.5px solid var(--line-2);border-radius:8px;padding:5px 8px;text-align:center}
+.mx-ghost{margin-left:auto;border:0;background:none;color:var(--ink-3);font-weight:600;text-decoration:underline;cursor:pointer;padding:0}
+.mx-leg{margin:2px 0 2px 71px;padding:7px 0 7px 18px;border-left:2px dashed var(--line-2);color:var(--ink-3);font-size:13px}
+.mx-side h2{font-size:19px}.mx-side .sub{margin-bottom:16px}
+.mx-who{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.mx-who button{border:1.5px solid var(--line-2);border-radius:99px;padding:7px 16px;font-weight:700;color:var(--ink-2);background:#fff;cursor:pointer}.mx-who .on{background:var(--ink);border-color:var(--ink);color:#fff}
+.mx-seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--sea);border-radius:14px;padding:5px;margin-bottom:18px}.mx-seg3 button{border:0;background:none;border-radius:10px;padding:10px 4px;font-weight:700;color:var(--ink-2);cursor:pointer}.mx-seg3 .on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(23,32,58,.15)}.mx-seg3 small{display:block;font-weight:500;color:var(--ink-3);font-size:12px}
+.mx-q{padding:14px 0;border-top:1px solid var(--line)}.mx-q h3{font-size:15.5px;margin:0 0 8px}
+.mx-sl{display:flex;align-items:center;gap:14px}
+input.mx-rng{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:30px;background:transparent;margin:0;padding:0;cursor:pointer;--p:50%}
+input.mx-rng::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--coral) var(--p),var(--line-2) var(--p))}
+input.mx-rng::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--coral);margin-top:-7px;box-sizing:border-box}
+input.mx-rng::-moz-range-track{height:6px;border-radius:3px;background:var(--line-2)}input.mx-rng::-moz-range-progress{height:6px;border-radius:3px;background:var(--coral)}
+input.mx-rng::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--coral)}
+.mx-nb{display:flex;align-items:center;gap:6px;color:var(--ink-3);font-size:13px;flex:none}.mx-nb input{width:62px;border:1.5px solid var(--line-2);border-radius:9px;padding:6px 8px;font-weight:700;color:var(--ink);text-align:center;background:#fff}
+.mx-ends{display:flex;justify-content:space-between;color:var(--ink-3);font-size:12.5px}.mx-now{margin-top:8px;background:var(--coral-wash);border-radius:10px;padding:7px 11px;font-size:13.5px;color:#a53423}
+.mx-time2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mx-b{border:1.5px solid var(--line-2);border-radius:9px;padding:6px 12px;font-weight:700;display:inline-flex;align-items:center;gap:4px;background:#fff}.mx-b input{border:0;padding:0;margin:0;font-weight:700;width:3.1em;background:none;outline-offset:3px}
+.mx-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mx-opts button{text-align:left;border:1.5px solid var(--line-2);border-radius:12px;padding:9px 10px;font-size:13.5px;font-weight:600;color:var(--ink-2);background:#fff;cursor:pointer}.mx-opts .on{border-color:var(--coral);background:var(--coral-wash);color:var(--ink)}.mx-opts small{display:block;font-weight:500;color:var(--ink-3);font-size:12px}
+.mx-rule{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;width:100%;background:#fff;text-align:left}
+.mx-rule em{font-style:normal;font-weight:800}.mx-rule.off .t{color:var(--ink-3)}.mx-rule.add{color:var(--ink-3);border-style:dashed;cursor:pointer;font-weight:400}
+.mx-sw{width:38px;height:22px;border-radius:99px;background:var(--coral);position:relative;flex:none;border:0;cursor:pointer;padding:0}.mx-sw::after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:right .15s}.mx-sw.off{background:var(--line-2)}.mx-sw.off::after{right:19px}
+.mx-more>summary{color:var(--ink-3);font-weight:700;margin-top:10px;cursor:pointer;list-style:none}.mx-more>summary::-webkit-details-marker{display:none}.mx-more>summary::before{content:"▸ "}.mx-more[open]>summary::before{content:"▾ "}
+.mx-more .pan{box-shadow:none;padding:14px 0 0;border-top:1px solid var(--line);border-radius:0;margin:14px 0 0}.mx-more h2{font-size:15px}
+.mx-lay{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--sea);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:600;color:var(--ink-2)}.mx-lay b{background:#fff;border-radius:99px;padding:3px 12px}.mx-lay i{font-style:normal;color:var(--ink-3)}.mx-lay b.fin{background:var(--coral);color:#fff}
+table.mx-m{width:100%;border-collapse:collapse;font-size:14px}table.mx-m th{text-align:left;color:var(--ink-3);font-weight:600;font-size:13px;padding:6px 8px;border-bottom:1.5px solid var(--line-2)}table.mx-m td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}table.mx-m td:first-child{font-weight:700}
+table.mx-m input{width:58px;border:1.5px solid var(--line-2);border-radius:8px;padding:5px 6px;text-align:center;font-weight:700}table.mx-m input::placeholder{color:var(--ink);opacity:1}table.mx-m input.chg{border-color:var(--coral);background:var(--coral-wash)}table.mx-m input.nx{width:50px}
+table.mx-m tr.grp td{background:#f7f8fb;font-size:13px;color:var(--ink-2);padding:6px 8px}
+table.mx-m tr.tot td{background:#f7f8fb;font-weight:800;border-bottom:0}table.mx-m tr.tot td:first-child{color:var(--coral)}
+.mx-lnk{border:0;background:none;padding:0;color:var(--ink-2);cursor:pointer;font-weight:600;text-align:left}.mx-lnk:hover{text-decoration:underline}
+.mx-note{color:var(--ink-3);font-size:13px;margin:10px 0 0}
+.mx-cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.mx-cmp>div{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13.5px}.mx-cmp h5{margin:0 0 6px;font-size:14.5px}.mx-cmp p{margin:3px 0;color:var(--ink-2)}.mx-cmp p.s{color:var(--ink-3)}
+.mx-bottom{position:sticky;bottom:14px;z-index:5;margin-top:20px;border-radius:18px;background:#fff;border:1px solid var(--line-2);padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:0 -8px 24px -16px rgba(23,32,58,.25)}
+.mx-bottom .st{font-weight:700}.mx-bottom .st small{display:block;font-weight:500;color:var(--ink-3)}.mx-bottom .sp{flex:1}.mx-bottom button{border:1.5px solid var(--line-2);background:#fff;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}.mx-bottom button:disabled{opacity:.45;cursor:default}.mx-bottom .p{background:var(--coral);border-color:var(--coral);color:#fff}
+@media (max-width:1100px){.mx-grid{grid-template-columns:1fr}.mx-cmp{grid-template-columns:1fr}}
 .fld{display:block;margin-bottom:12px}
 .fld span{display:block;font-size:13px;color:var(--ink-2);margin-bottom:5px;font-weight:600}
 .fld textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--line-2);border-radius:var(--r-s);padding:11px 12px;background:#fff;font:inherit;resize:vertical}
@@ -1300,7 +1360,7 @@ async function mpBoot(){
     MPS.def=JSON.parse(JSON.stringify(MP.DEFAULT_CONFIG));
     let sv;try{sv=JSON.parse(localStorage.getItem('mpdraft')||'null')}catch{}
     MPS.cfg=sv?.cfg?MP.mergeConfig(sv.cfg):JSON.parse(JSON.stringify(MPS.def));
-    MPS.sc=sv?.sc||{city:'seoul',n:2,date:'2026-12-20',hot:'종로2가',lat:37.5704,lng:126.9876,ci:'15:00',co:'09:00',fa:'ICN',ft:'11:05',oa:'GMP',ot:'19:00',who:'couple',likes:['food','shop','sight'],expect:'',pace:1,move:'transit',avoid:[],areas:[]};
+    MPS.sc=sv?.sc||{city:'seoul',n:2,date:'2026-12-20',hot:'종로2가',lat:37.5704,lng:126.9876,ci:'15:00',co:'09:00',fa:'ICN',ft:'11:05',oa:'GMP',ot:'19:00',who:'couple',likes:['shop','food','sight'],expect:'',pace:1,move:'transit',avoid:[],areas:['11710','11215'],region:'jp'};
     MPS.excl=new Set(sv?.excl||[]);MPS.stay=sv?.stay||{};MPS.ready=true;
     try{MPS.srv=await api('mp_cfg_get');MPS.srvOk=true;
       const base=MPS.srv.draft?.config||MPS.srv.live?.config;if(base)MPS.cfg=MP.mergeConfig(base)}catch{MPS.srvOk=false}
@@ -1312,7 +1372,7 @@ const mpLbl=p=>{for(const g of MP_F)for(const it of g[2])if(it[0]===p)return it[
 const mpV=v=>v===null||v===undefined?'-':typeof v==='object'?JSON.stringify(v).slice(0,80):String(v);
 function mpSrvDraw(){
   const el=$('mpsrv');if(!el)return;
-  if(!MPS.srvOk){{const sb=$('mpstick');if(sb)sb.innerHTML='<div class="mut">서버가 준비되지 않아 고친 값은 이 브라우저에만 저장돼요.</div>'}el.innerHTML='<div class="pan"><h2>서버 저장 · 실제 적용</h2><p class="sub">아직 서버가 준비되지 않았어요. 설정 표를 만들고 관리자 서버를 다시 올리면 켜져요. 그 전에는 고친 값이 이 브라우저에만 저장돼요.</p></div>';return}
+  if(!MPS.srvOk){{const sb=$('mpstick');if(sb)sb.innerHTML='<div class="st">서버가 준비되지 않았어요<small>고친 값은 이 브라우저에만 저장돼요.</small></div>'}el.innerHTML='<div class="pan"><h2>서버 저장 · 실제 적용</h2><p class="sub">아직 서버가 준비되지 않았어요. 설정 표를 만들고 관리자 서버를 다시 올리면 켜져요. 그 전에는 고친 값이 이 브라우저에만 저장돼요.</p></div>';return}
   const L=MPS.srv.live,rel=MPS.srv.releases||[];
   const base=L?.config?MP.mergeConfig(L.config):MPS.def;
   const ch=mpDiff(base,MPS.cfg);
@@ -1325,7 +1385,7 @@ function mpSrvDraw(){
     <div class="links"><button class="btn p s" id="mppub" ${ch.length?'':'disabled'}>실제 적용하기</button><button class="btn g s" id="mpdisc" ${ch.length?'':'disabled'}>임시본 버리기</button></div></div><div id="mpsm" class="msg"></div>
    <h3 style="font-size:15px;margin:16px 0 6px">적용 기록</h3>
    ${rel.length?`<div class="tw"><table><thead><tr><th>버전</th><th>종류</th><th>언제 · 누가</th><th>바뀐 곳</th><th>메모</th><th></th></tr></thead><tbody>${rel.map(r=>`<tr><td data-label="버전">v${r.version}</td><td data-label="종류">${kind[r.kind]||r.kind}${r.rollback_of?` (v${r.rollback_of}로)`:''}</td><td data-label="언제 · 누가">${fmtD(r.published_at)} · ${esc((r.published_by||'').split('@')[0])}</td><td data-label="바뀐 곳">${(r.changes||[]).length}곳${(r.changes||[]).slice(0,3).map(c=>`<div class="mut" style="font-size:12px">${esc(mpLbl(c.path))}: ${esc(mpV(c.before))} → ${esc(mpV(c.after))}</div>`).join('')}</td><td data-label="메모">${esc(r.note||'')}</td><td>${L&&r.version===L.version?'<span class="chip approved">지금</span>':`<button class="btn g s" data-rb="${r.version}">이 버전으로 되돌리기</button> <button class="btn g s" data-rl="${r.version}">값 불러오기</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 적용 기록이 없어요.</div>'}</div>`;
-  {const sb=$('mpstick');if(sb)sb.innerHTML=`<div><b>${ch.length?`아직 적용하지 않은 변경 ${ch.length}곳`:'임시본 = 적용본 (바뀐 곳 없음)'}</b><div class="mut" style="font-size:12.5px">${L?`지금 앱에는 v${L.version} 적용돼 있어요 · ${fmtD(L.published_at)}`:'아직 적용한 적 없어요 (기본값 사용)'}</div></div><div class="links"><button class="btn g s" data-sc="#mpsrv">변경 보기</button><button class="btn g s" data-prox="mpdisc" ${ch.length?'':'disabled'}>임시본 버리기</button><button class="btn p s" data-prox="mppub" ${ch.length?'':'disabled'}>실제 적용하기</button></div>`}
+  {const sb=$('mpstick');if(sb)sb.innerHTML=`<div class="st">${ch.length?`아직 적용하지 않은 변경 ${ch.length}곳`:'임시본 = 적용본 (바뀐 곳 없음)'}<small>${L?`지금 앱에는 v${L.version}이 적용돼 있어요 · ${fmtD(L.published_at)}`:'아직 적용한 적 없어요 (기본값 사용)'}</small></div><span class="sp"></span><button id="mxsrvbtn">${MPS.srvOpen?'변경 닫기':'변경 보기'}</button><button data-prox="mpdisc" ${ch.length?'':'disabled'}>임시본 버리기</button><button class="p" data-prox="mppub" ${ch.length?'':'disabled'}>실제 적용하기</button>`}
 }
 let mpTm;
 const mpSync=()=>{if(!MPS.srvOk)return;clearTimeout(mpTm);mpTm=setTimeout(async()=>{try{await api('mp_cfg_draft',{config:MPS.cfg})}catch(e){const m=$('mpsm');if(m){m.className='msg err';m.textContent='임시본을 서버에 저장하지 못했어요: '+e.message}}},900)};
@@ -1361,33 +1421,141 @@ const MP_WHO={solo:'혼자',couple:'커플',friends:'친구',family:'가족'};
 function mpBar(){
   const c=MPS.sc,CN={seoul:'서울',daegu:'대구',busan:'부산',gyeongju:'경주',daejeon:'대전'};
   const d0=new Date(c.date+'T00:00:00Z'),d1=new Date(d0.getTime()+(c.n-1)*864e5),md=d=>(d.getUTCMonth()+1)+'/'+d.getUTCDate();
+  const rng=c.n<2?md(d0):d0.getUTCMonth()===d1.getUTCMonth()?md(d0)+'~'+d1.getUTCDate():md(d0)+'~'+md(d1);
   const dis=(MP.DISTRICTS[c.city]||[]).filter(x=>c.areas.includes(x.id)).map(x=>x.name.ko);
   const lk=c.likes.map(k=>(MP_LIKE.find(x=>x[0]===k)||[k,k])[1]).join(' · ');
-  const chips=[CN[c.city]||c.city,c.n+'일 '+md(d0)+'~'+md(d1),MP_WHO[c.who]||'',lk,'숙소 '+c.hot,dis.length?'가고 싶은 곳 '+dis.join(', '):'',c.oa+' '+mpT(mpM(c.ot))+' 출국',c.region?(MP_REG.find(x=>x[0]===c.region)||[0,''])[1]:''].filter(Boolean);
-  return `<span class="mut">이런 여행이라면</span>${chips.map(x=>`<span class="mpchip">${esc(x)}</span>`).join('')}<button class="btn g s" id="mpcondbtn" style="margin-left:auto">${MPS.condOpen?'조건 닫기':'조건 바꾸기'}</button>`;
+  const pills=[esc(CN[c.city]||c.city),`${c.n}일 <i>${rng}</i>`,esc(MP_WHO[c.who]||''),esc(lk),'숙소 '+esc(c.hot),dis.length?'가고 싶은 곳 '+esc(dis.join(', ')):'',`출국 ${esc(MP_AP[c.oa]||c.oa)} ${mpT(mpM(c.ot))}`].filter(Boolean);
+  return `<span class="lead">이런 여행이라면</span>${pills.map(x=>`<span class="mx-pill">${x}</span>`).join('')}<button class="edit" id="mpcondbtn">${MPS.condOpen?'조건 닫기':'조건 바꾸기'}</button>`;
 }
+const MX_COL={must:'#257de0',eat:'#f47230',shop:'#00b894',cafe:'#8b5cf6',fixed:'#b9c1d3',stay:'#b9c1d3',end:'#17203a'};
+const MX_CHIP={stay:'#8892aa',fixed:'#8892aa'};
+const MX_KL={must:'볼거리',eat:'식당',shop:'쇼핑',cafe:'카페',stay:'숙소',fixed:'고정',end:'공항'};
+const MX_PLACE=new Set(['must','eat','shop','cafe']);
+const mxHM=m=>{m=Math.round(m);const h=Math.floor(m/60),x=m%60;return h?(h+'시간'+(x?' '+x+'분':'')):x+'분'};
+const mxP=(w,a,b)=>{const c=String(w||'').trim().slice(-1).charCodeAt(0);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?a:b};
+const mxGu=g=>{if(!g)return '';const id=MP.districtAt(MPS.sc.city,g[1],g[0]);return (MP.DISTRICTS[MPS.sc.city]||[]).find(x=>x.id===id)?.name.ko||''};
 function mpRegionHtml(){
-  const regs=[['jp','일본'],['tw','대만'],['en','영어권']];
+  const regs=[['jp','일본'],['tw','대만'],['en','영어권']];let di=0;
   const cols=regs.map(([k,l])=>{
-    let out;try{out=mpRun(k)}catch(e){return `<div class="mprg"><h3>${l}</h3><p class="mut">계산하지 못했어요</p></div>`}
-    let bi=0;out.plans.forEach((p,i)=>{if(p.stops.length>out.plans[bi].stops.length)bi=i});
-    const plan=out.plans[bi],tl=MP.computeTimeline(plan),byId={};for(const q of out.pl)byId[q.id]=q;
-    const rows=tl.stops.map(r=>{const st=r.stop,ct=out.content[st.id],pl=byId[st.id];return `<div class="mprow"><b>${MP.fmt(r.start)}</b> ${esc(ct?.name.ko||pl?.name.ko||st.id)}</div>`}).join('');
-    const kinds={};for(const r of tl.stops){const k=r.stop.kind;kinds[k]=(kinds[k]||0)+1}
-    return `<div class="mprg"><h3>${l}</h3><div class="mut" style="font-size:12px;margin-bottom:6px">${bi+1}일차 기준</div>${rows}<div class="mut" style="font-size:12.5px;margin-top:8px">${Object.entries(kinds).filter(([k])=>MPK[k]&&!['stay','end'].includes(k)).map(([k,n])=>MPK[k]+' '+n).join(' · ')}</div></div>`;
+    let out;try{out=mpRun(k)}catch(e){return `<div><h5>${l}</h5><p>계산하지 못했어요</p></div>`}
+    di=Math.min(MPS.day??out.plans.length-1,out.plans.length-1);
+    const tl=MP.computeTimeline(out.plans[di]),byId={};for(const q of out.pl)byId[q.id]=q;
+    const ps=tl.stops.filter(r=>MX_PLACE.has(r.stop.kind)),kinds={};ps.forEach(r=>{kinds[r.stop.kind]=(kinds[r.stop.kind]||0)+1});
+    return `<div><h5>${l}</h5>${ps.map(r=>`<p>${MP.fmt(r.start)} ${esc(out.content[r.stop.id]?.name.ko||byId[r.stop.id]?.name.ko||r.stop.id)}</p>`).join('')}<p class="s">${Object.entries(kinds).map(([k,n])=>MX_KL[k]+' '+n).join(' · ')} · ${ps.length}곳</p></div>`;
   }).join('');
-  return `<div class="pan"><h2>여행자 지역별로 비교하기</h2><p class="sub">같은 조건으로 지역 설정만 바꿔서 일정이 어떻게 달라지는지 나란히 봐요. 위에서 고른 조건(누구와·좋아하는 것·숙소 등)은 그대로예요.</p><div class="mprgs">${cols}</div><p class="mut" style="font-size:12.5px;margin-top:10px">"핫플", "올리브영", "유적" 같은 이름 규칙은 장소 이름에 그 글이 있어야 맞아요. 지금 데이터에는 태그가 적어서 차이가 작게 나올 수 있어요.</p></div>`;
+  return `<h2>여행자 지역별로 비교하기</h2><p class="sub">같은 조건으로 지역 프로필만 바꿔서 일정이 어떻게 달라지는지 나란히 봐요. ${di+1}일차 기준이에요.</p><div class="mx-cmp">${cols}</div><p class="mx-note">"핫플", "올리브영", "유적" 같은 규칙은 장소 이름이나 태그가 맞아야 정확해져요. 지금 데이터에는 태그가 부족해서 차이가 작게 나올 수 있어요.</p>`;
 }
+let mxRegTm;const mpRegDraw=()=>{clearTimeout(mxRegTm);mxRegTm=setTimeout(()=>{const r=$('mpreg');if(r)r.innerHTML=mpRegionHtml()},250)};
 function mpDraw(){
-  const out=mpRun(),c=MPS.sc;
-  {const b=$('mpbar');if(b)b.innerHTML=mpBar();const r=$('mpreg');if(r)r.innerHTML=mpRegionHtml()}
-  const days=out.plans.map((p,i)=>{
-    const tr=out.trace[i];
-    const chips=tr?`<span class="chip ${tr.issues.length?'rejected':'approved'}">${tr.issues.length?'시간 문제 '+tr.issues.length+'건':'시간 문제 없음'}</span> <span class="chip">마감 여유 ${tr.slack}분</span> ${tr.bags?`<span class="chip">짐: ${tr.bags==='hotel'?'숙소에서 찾기':'들고 다니기'}</span>`:''} <span class="chip">점수 ${tr.score.toFixed(1)}</span>`:'';
-    return `<div class="pan"><h2>${i+1}일차 · ${out.dates[i]}${i===0?' (도착)':i===out.plans.length-1?' (출국)':''}</h2><div class="stat" style="margin:6px 0 10px">${chips}</div>${(tr?.notes||[]).map(x=>`<p class="msg err">${esc(x)}</p>`).join('')}${(tr?.issues||[]).map(x=>`<p class="msg err">${esc(x)}</p>`).join('')}${mpTable(p,out,tr)}</div>`}).join('');
-  const old=out.legacy?`<div class="pan"><h2>지금 앱 방식(buildCityPlans)</h2><p class="sub">같은 조건으로 지금 앱이 짜는 결과예요. 비교용이에요.</p>${out.legacy.plans.map((p,i)=>`<h3 style="margin:10px 0 6px;font-size:14px">${i+1}일차</h3>${mpTable(p,{...out,content:out.legacy.content,geo:out.legacy.geo},null,true)}`).join('')}</div>`:'';
-  $('mpres').innerHTML=`${out.fallback?`<p class="msg err">마스터플랜이 못 짜서 기존 방식으로 넘겼어요: ${esc(out.fallback)}</p>`:''}<p class="mut" style="font-size:13px;margin:0 0 10px">계산 ${out.ms}ms · 장소 ${out.pl.length}곳${MPS.excl.size?` · 뺀 장소 ${MPS.excl.size}곳 <button class="btn g s" id="mpexr">모두 되돌리기</button>`:''}</p>${days}${old}`;
+  const out=mpRun(),c=MPS.sc,C=MPS.cfg;
+  {const b=$('mpbar');if(b)b.innerHTML=mpBar()}
+  const n=out.plans.length;if(MPS.day==null||MPS.day>=n)MPS.day=n-1;
+  const i=MPS.day,plan=out.plans[i],tr=out.trace[i],last=i===n-1;
+  const tl=MP.computeTimeline(plan),S=tl.stops,byId={};for(const p of out.pl)byId[p.id]=p;
+  const tabs=`<div class="mx-days">${out.plans.map((p,k)=>`<button data-day="${k}" class="${k===i?'on':''}">${k+1}일차${k===0?' 도착':k===n-1?' 출국':''}</button>`).join('')}</div>`;
+  if(!S.length){$('mpres').innerHTML=tabs+'<p class="mut">이 날은 일정이 없어요.</p>';mpRegDraw();return}
+  // 판정 한 줄
+  const places=S.filter(r=>MX_PLACE.has(r.stop.kind));
+  const moveSum=S.reduce((a,r)=>a+(r.stop.legToNext?.minutes||0),0);
+  const L=C.meals.lunch,D=C.meals.dinner;
+  const lunch=places.some(r=>r.stop.kind==='eat'&&r.start>=L[0]-30&&r.start<=L[1]);
+  const endR=S.find(r=>r.stop.arriveBy!=null);
+  const slack=tr?tr.slack:endR?endR.stop.arriveBy-endR.arrive:0;
+  const vc=slack<0?'bad':slack<=20?'tight':'ok';
+  const vt=slack<0?`마감을 ${-slack}분 넘겨요`:slack<=20?`마감까지 ${slack}분이에요. 빠듯해요`:`마감까지 ${mxHM(slack)} 남아요. 여유 있어요`;
+  const bag=last&&tr?.bags?(tr.bags==='hotel'?'짐은 숙소에서 찾아요':'짐은 들고 가요'):'';
+  const info=[`장소 ${places.length}곳`,`이동 합계 ${mxHM(moveSum)}`,lunch?'점심 있음':'점심 없음',bag].filter(Boolean).join(' · ');
+  const msgs=[...(tr?.notes||[]),...(tr?.issues||[])];
+  // 시간 막대
+  const t0=S[0].arrive,flight=last?mpM(c.ot):null,lastR=S[S.length-1];
+  const tEnd=Math.max(flight??lastR.end,lastR.end,t0+60),W=tEnd-t0,pc=m=>(m/W*100).toFixed(3)+'%';
+  const seg=[];
+  S.forEach((r,k)=>{const st=r.stop,nm=out.content[st.id]?.name.ko||byId[st.id]?.name.ko||st.id;
+    if(r.start>r.arrive)seg.push(`<div class="mx-seg wait" style="width:${pc(r.start-r.arrive)}" title="${MP.fmt(r.arrive)}~${MP.fmt(r.start)} 기다림"></div>`);
+    if(r.end>r.start)seg.push(`<div class="mx-seg" style="width:${pc(r.end-r.start)};background:${MX_COL[st.kind]||'#b9c1d3'}" title="${MP.fmt(r.start)}~${MP.fmt(r.end)} ${esc(nm)}"></div>`);
+    const nx=S[k+1];if(nx&&nx.arrive>r.end){const lg=st.legToNext;seg.push(`<div class="mx-seg move" style="width:${pc(nx.arrive-r.end)};background:#dfe4ee" title="${MP.fmt(r.end)}~${MP.fmt(nx.arrive)} ${lg?(MPM[lg.mode]||lg.mode)+' '+lg.minutes+'분':'이동'}"></div>`)}});
+  if(last&&flight>lastR.end)seg.push(`<div class="mx-seg buf" style="width:${pc(flight-lastR.end)}" title="${MP.fmt(lastR.end)}~${MP.fmt(flight)}"><span>공항 수속·여유 ${mxHM(flight-lastR.end)}</span></div>`);
+  const ax=[`<span style="left:0">${MP.fmt(t0)}</span>`],dead=endR?.stop.arriveBy;
+  for(let h=Math.floor(t0/60)+2;h*60<tEnd-50;h+=2){const m=h*60;if(dead!=null&&Math.abs(m-dead)<70)continue;ax.push(`<span style="left:${pc(m-t0)}">${String(h).padStart(2,'0')}:00</span>`)}
+  if(dead!=null)ax.push(`<span class="dead" style="left:${pc(dead-t0)}">${MP.fmt(dead)} 공항 도착 마감</span>`);
+  ax.push(`<span style="left:100%;transform:translateX(-100%)">${last?MP.fmt(flight)+' 비행':MP.fmt(tEnd)+' 숙소 도착'}</span>`);
+  const ks=new Set(S.map(r=>r.stop.kind));
+  const legend=[['must','볼거리'],['eat','식사'],['shop','쇼핑'],['cafe','카페']].filter(([k])=>ks.has(k)).map(([k,l])=>`<span><i style="background:${MX_COL[k]}"></i>${l}</span>`).join('')+`<span><i style="background:#dfe4ee"></i>이동</span>`;
+  // 장소 카드
+  const rows=tr?.rows||[];let firstWhy=true;
+  const list=S.map((r,k)=>{
+    const st=r.stop,ct=out.content[st.id],pl=byId[st.id],g=pl?.geo||out.geo[st.id];
+    const why=rows.find(x=>x.id===st.id)?.why||[];
+    const nm=ct?.name.ko||pl?.name.ko||st.id,ja=ct?.name.ja||pl?.name.ja||'',col=MX_COL[st.kind]||'#b9c1d3';
+    let tag='';if(st.kind==='eat')tag=r.start>=L[0]-30&&r.start<=L[1]?'점심':r.start>=D[0]-30&&r.start<=D[1]?'저녁':'';
+    if(st.arriveBy!=null)tag='마감 '+MP.fmt(st.arriveBy);
+    const kl=st.kind==='fixed'&&/공항/.test(nm)?'공항':(MX_KL[st.kind]||st.kind);
+    const op=why.length&&pl&&firstWhy;if(op)firstWhy=false;
+    const lg=st.legToNext&&S[k+1]?`<div class="mx-leg"><span>${MPM[st.legToNext.mode]||st.legToNext.mode} ${st.legToNext.minutes}분</span></div>`:'';
+    return `<div class="mx-stop"><div class="mx-time">${MP.fmt(r.start)}</div><div class="mx-dot" style="background:${col}"></div>
+    <div class="mx-card"><div class="mx-top"><b>${esc(nm)}</b><span class="mx-chip" style="background:${MX_CHIP[st.kind]||col}">${kl}</span>${mxGu(g)?`<span class="mx-gu">${esc(mxGu(g))}</span>`:''}${tag?`<span class="mx-tag">${tag}</span>`:''}</div>
+    ${ja&&ja!==nm?`<div class="mx-ja">${esc(ja)}</div>`:''}${why.length?`<details ${op?'open':''}><summary>왜 여기예요?</summary><ul>${why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
+    ${pl?`<div class="mx-ctl"><label>머무는 시간 <input type="number" class="mpst" data-id="${esc(st.id)}" value="${st.stayMin}" min="5" max="480" step="5"> 분</label><button class="mx-ghost" data-ex="${esc(st.id)}">이 장소 빼기</button></div>`:''}</div></div>${lg}`}).join('');
+  const old=out.legacy?`<h2 style="margin-top:22px">지금 앱 방식(buildCityPlans)</h2><p class="sub">같은 조건으로 지금 앱이 짜는 결과예요. 비교용이에요.</p>${out.legacy.plans.map((p,k)=>`<h3 style="margin:10px 0 6px;font-size:14px">${k+1}일차</h3>${mpTable(p,{...out,content:out.legacy.content,geo:out.legacy.geo},null,true)}`).join('')}`:'';
+  $('mpres').innerHTML=`${out.fallback?`<p class="mx-msg">마스터플랜이 못 짜서 기존 방식으로 넘겼어요: ${esc(out.fallback)}</p>`:''}${tabs}
+   <div class="mx-verdict"><span class="v ${vc}">${vt}</span><span class="t">${info}</span></div>${msgs.map(x=>`<p class="mx-msg">${esc(x)}</p>`).join('')}
+   <div class="mx-bar">${seg.join('')}</div><div class="mx-axis">${ax.join('')}</div><div class="mx-legend">${legend}</div>
+   ${MPS.excl.size?`<p class="mut" style="font-size:13px;margin:-8px 0 14px">뺀 장소 ${MPS.excl.size}곳 · <button class="mx-lnk" id="mpexr" style="text-decoration:underline">모두 되돌리기</button></p>`:''}
+   ${list}${old}`;
+  mpRegDraw();
 }
+/* 오른쪽 "짜는 방식 바꾸기" */
+function mxNow(p){
+  const C=MPS.cfg,c=MPS.sc,v=mpGet(C,p);
+  if(p==='weights.area'){const dis=(MP.DISTRICTS[c.city]||[]).filter(x=>c.areas.includes(x.id)).map(x=>x.name.ko.replace(/구$/,''));const nm=dis.length?dis.join('·'):'고른 구역';
+    if(v<=0)return '지금: 가고 싶은 구역을 따로 챙기지 않아요';if(v<4)return `지금: ${nm} 장소가 조금 먼저 나와요`;if(v<12)return `지금: ${nm} 장소가 다른 구보다 확실히 먼저 나와요`;return `지금: 거의 ${nm} 안에서만 골라요`}
+  if(p==='weights.travelPerMin'){if(v<0.02)return '지금: 멀어도 좋은 곳이면 가요';if(v<0.09)return '지금: 20분 이상 걸리는 곳은 좋은 곳일 때만 가요';return '지금: 가까운 곳끼리 묶어요. 먼 곳은 거의 안 가요'}
+  if(p==='weights.newCat'){const w=c.likes.filter(x=>x==='shop'||x==='sight').map(x=>x==='shop'?'쇼핑':'볼거리')[0]||'고른 취향';if(v<=0)return '지금: 잘 맞는 종류만 계속 넣어요';if(v<6)return `지금: 하루에 ${w}${mxP(w,'을','를')} 적어도 한 곳 넣으려 해요`;return '지금: 고른 취향을 하루에 모두 넣으려고 강하게 애써요'}
+  if(p==='day.airportBuffer'){const ot=mpM(c.ot);return `${MP.fmt(ot)} 비행이면 ${MP.fmt(ot-v)}까지 도착해요`}
+  if(p==='day.airportBuffer.h')return mxHM(C.day.airportBuffer)+' 전';
+  if(p.startsWith('pace.maxStops'))return `하루 ${v}곳까지`;
+  return '';
+}
+function mxSync(src,path){
+  const v=mpGet(MPS.cfg,path);
+  document.querySelectorAll(`[data-p="${path}"]`).forEach(x=>{if(x!==src)x.value=x.dataset.k==='time'?mpT(v):v});
+  document.querySelectorAll('input.mx-rng').forEach(x=>x.style.setProperty('--p',Math.max(0,Math.min(100,(+x.value-+x.min)/(+x.max-+x.min)*100))+'%'));
+  document.querySelectorAll('[data-now]').forEach(x=>{x.textContent=mxNow(x.dataset.now)});
+}
+function mxSubj(r){let s=(r.note||'').split(/는 |은 | \(/)[0].trim();if(!s||/요$/.test(s))s=String(r.pattern).replace(/[\^$]/g,'').split('|').slice(0,3).join('·');return s}
+function mxRuleTxt(k,r){
+  const s=mxSubj(r),e=`<em>${esc(s)}</em>${mxP(s,'은','는')}`;
+  if(k==='stayRules')return `${e} <em>${mxHM(r.minutes)}</em> 머물러요`;
+  if(k==='whoRules'){const w=(r.who||[]).map(x=>MP_WHO[x]||x).join('·');return `${esc(w)}${mxP(w,'이면','면')} ${e} ${r.score<0?'뒤로 미뤄요':'먼저 넣어요'}`}
+  return `${e} 점수를 ${Math.abs(r.score)>=5?'많이':'조금'} ${r.score<0?'낮춰요':'높여요'}`;
+}
+function mpSide(){
+  const c=MPS.sc,C=MPS.cfg;
+  const rg=[['','모든 여행자 (기본)'],['jp','일본'],['tw','대만'],['en','영어권'],['zh','중화권']];
+  const sl=(path,title,min,max,step,unit,l,r)=>{const v=mpGet(C,path);return `<div class="mx-q"><h3>${title}</h3><div class="mx-sl"><input type="range" class="mx-rng" aria-label="${title}" data-p="${path}" min="${min}" max="${max}" step="${step}" value="${v}" style="--p:${Math.max(0,Math.min(100,(v-min)/(max-min)*100))}%"><span class="mx-nb"><input type="number" aria-label="${title} 숫자" data-p="${path}" min="${min}" max="${max}" step="${step}" value="${v}">${unit}</span></div><div class="mx-ends"><span>${l}</span><span>${r}</span></div><div class="mx-now" data-now="${path}">${mxNow(path)}</div></div>`};
+  const tb=(path,lab)=>`<label class="mx-b">${lab?lab+' ':''}<input type="text" inputmode="numeric" maxlength="5" aria-label="${lab||'끝'} 시각" data-p="${path}" data-k="time" value="${mpT(mpGet(C,path))}"></label>`;
+  const bags=[['hotel','숙소에서 찾아요','돌아가는 시간 필요'],['carry','들고 다녀요','더 많이 돌아볼 수 있어요'],['auto','알아서 골라 줘요','더 좋은 쪽으로']];
+  const rules=[...C.stayRules.map((r,i)=>['stayRules',i,r]),...C.whoRules.map((r,i)=>['whoRules',i,r]),...C.placeRules.map((r,i)=>['placeRules',i,r])];
+  return `<h2>짜는 방식 바꾸기</h2><p class="sub">바꾸면 왼쪽 일정이 바로 바뀌어요.</p>
+  <div class="mx-who">${rg.map(([k,l])=>`<button data-rg="${k}" class="${(c.region||'')===k?'on':''}">${l}</button>`).join('')}</div>
+  <div class="mx-seg3">${['느긋하게','보통','알차게'].map((l,k)=>`<button data-pace="${k}" class="${+c.pace===k?'on':''}">${l}<small data-now="pace.maxStops.${k}">${mxNow('pace.maxStops.'+k)}</small></button>`).join('')}</div>
+  ${sl('weights.area','가고 싶은 구역을 얼마나 먼저 넣을까요?',0,20,.5,'점','조금만','꼭 먼저')}
+  ${sl('weights.travelPerMin','이동은 얼마나 줄일까요?',0,.15,.01,'점/분','많이 돌아도 좋아요','가까운 곳끼리만')}
+  ${sl('weights.newCat','고른 취향을 골고루 넣을까요?',0,10,.5,'점','잘 맞는 것 위주','쇼핑·볼거리 골고루')}
+  <div class="mx-q"><h3>점심과 저녁은 몇 시쯤인가요?</h3><div class="mx-time2">${tb('meals.lunch.0','점심')}~${tb('meals.lunch.1')}</div><div class="mx-time2" style="margin-top:8px">${tb('meals.dinner.0','저녁')}~${tb('meals.dinner.1')}</div></div>
+  <div class="mx-q"><h3>마지막 날 짐은 어떻게 할까요?</h3><div class="mx-opts">${bags.map(([k,l,s])=>`<button data-bags="${k}" class="${C.bags===k?'on':''}">${l}<small>${s}</small></button>`).join('')}</div></div>
+  <div class="mx-q"><h3>공항에는 출발 몇 시간 전에 갈까요?</h3><div class="mx-time2"><span class="mx-b" data-now="day.airportBuffer.h">${mxNow('day.airportBuffer.h')}</span><span class="mx-nb"><input type="number" aria-label="공항 도착 여유(분)" data-p="day.airportBuffer" min="30" max="300" step="10" value="${C.day.airportBuffer}">분</span><span style="color:var(--ink-3);font-size:13px" data-now="day.airportBuffer">${mxNow('day.airportBuffer')}</span></div></div>
+  <div class="mx-q"><h3>특정 장소에 대한 규칙</h3>${rules.map(([k,i,r])=>`<div class="mx-rule ${r.off?'off':''}"><button class="mx-sw ${r.off?'off':''}" data-rt="${k}|${i}" role="switch" aria-checked="${!r.off}" aria-label="${esc(mxSubj(r))} 규칙 켜기"></button><span class="t" title="이름에 '${esc(r.pattern)}'가 들어간 장소">${mxRuleTxt(k,r)}</span></div>`).join('')}<button class="mx-rule add" id="mxradd">+ 규칙 추가</button></div>
+  <details class="mx-more" id="mpmore" ${MPS.moreOpen?'open':''}><summary>숫자로 자세히 설정하기</summary>
+   <p class="sub" style="margin-top:8px">숫자를 바꾸면 왼쪽 일정이 바로 바뀌어요. 바뀐 칸은 주황 선으로 표시돼요.</p>
+   ${MP_F.map(([t,h,items],gi)=>`<div style="margin:14px 0"><h3 style="font-size:15px;margin:0">${t} <button class="btn g s" data-reset="${gi}">기본값으로</button></h3><p class="sub" style="margin:2px 0 8px">${h}</p><div class="row">${items.map(it=>mpFld(...it)).join('')}</div></div>`).join('')}
+   ${mpList('stayRules','이름 규칙: 머무는 시간 바꾸기 (예: 테마파크는 3시간)',[['pattern','이름에 들어가는 글(| 로 여러 개)'],['minutes','분','number'],['note','메모']])}
+   ${mpList('placeRules','이름 규칙: 점수 바꾸기 (예: 브랜드 단독 매장은 −3)',[['pattern','이름에 들어가는 글'],['score','점수','number'],['note','메모']])}
+   ${mpList('whoRules','누구와 가는지 규칙 (예: 커플은 어린이 장소 −12)',[['who','누구(solo,couple,friends,family)'],['pattern','이름에 들어가는 글'],['score','점수','number'],['note','메모']])}
+   <div style="margin-top:14px"><button class="btn d s" id="mpall">모든 규칙 값 기본으로 되돌리기</button></div>
+  </details>`;
+}
+const mpSideDraw=()=>{const x=$('mpside');if(x)x.innerHTML=mpSide()};
 function mpFld(path,label,help,min,max,step,kind){
   const v=mpGet(MPS.cfg,path),d=mpGet(MPS.def,path),ch=JSON.stringify(v)!==JSON.stringify(d);
   const inp=kind==='time'?`<input type="time" data-p="${path}" data-k="time" value="${mpT(v)}">`:`<input type="number" data-p="${path}" value="${v}" min="${min}" max="${max}" step="${step}">`;
@@ -1422,25 +1590,31 @@ function mpFxSet(kind,key,f,v){
 }
 const mpN=v=>v===undefined?'':v;
 function mpEffectPanel(){
-  const rows=mpRowList(),sc=MPS.sc,tt=mpTasteOf();
-  const lay=MP.layer(MPS.cfg,tt);
+  const rows=mpRowList(),tt=mpTasteOf(),lay=MP.layer(MPS.cfg,tt);
   const sum={shop:0,see:0,eat:0,cafe:0};for(const s of lay.sources)for(const k in (s.fx.cat||{}))sum[k]+=s.fx.cat[k];
+  const key=r=>r.kind==='regions'?'region:'+r.key:r.key;
+  const sel=new Set([tt.region?'region:'+tt.region:'',tt.who?'who:'+tt.who:'',tt.expect?'expect:'+tt.expect:'',...(tt.likes||[]).map(x=>'like:'+x),tt.pace!=null?'pace:'+tt.pace:'',...(tt.avoid||[]).map(x=>'avoid:'+x),...(tt.picks||[])].filter(Boolean));
+  const act=r=>sel.has(key(r));
+  const show=MPS.fxAll?rows:rows.filter(act);
+  const sg=v=>v===undefined?'':(v>0?'+':'')+v;
+  const cell=(r,fx,f,cls)=>{const v=f.startsWith('cat.')?fx.cat?.[f.slice(4)]:fx[f];return `<input class="mpfx ${cls||''} ${v!==undefined?'chg':''}" data-fxk="${r.kind}|${r.key}|${f}" inputmode="decimal" aria-label="${esc(r.name)} ${f}" value="${f==='stayMul'?mpN(v):sg(v)}" placeholder="${f==='stayMul'?'1.0':'0'}">`};
   let last='';
-  const body=rows.map(r=>{const fx=mpFx(r.kind,r.key)||{};const on=lay.sources.some(s=>s.key===(r.kind==='regions'?'region:'+r.key:r.key));
-    const head=r.grp!==last?`<tr><td colspan="9" style="background:#f7f8fb;font-weight:800;font-size:13px;color:var(--ink-2)">${esc(r.grp)}</td></tr>`:'';last=r.grp;
-    const n=(f,w)=>`<td><input class="mpfx" data-fxk="${r.kind}|${r.key}|${f}" type="number" step="${f.startsWith('cat')?.5:f==='stayMul'?.05:1}" value="${mpN(f.startsWith('cat.')?fx.cat?.[f.slice(4)]:fx[f])}" placeholder="${f==='stayMul'?'1':'0'}" style="width:${w||60}px;text-align:center;${(f.startsWith('cat.')?fx.cat?.[f.slice(4)]:fx[f])!==undefined?'border-color:var(--coral);background:var(--coral-wash);font-weight:700':''}"></td>`;
-    const nr=(fx.rules||[]).length;
-    return head+`<tr style="${on?'background:#fffaf8':''}"><td style="font-weight:700;white-space:nowrap">${esc(r.name)}${on?' <span class="chip approved" style="font-size:11px">지금 조건에 적용</span>':''}</td>${MP_CATS.map(([k])=>n('cat.'+k)).join('')}${n('stayMul',54)}${n('stopsDelta',54)}<td><button class="btn g s" data-fxr="${r.kind}|${r.key}">이름 규칙 ${nr}</button></td></tr>`
-     +(MPS.fxopen===r.id?`<tr><td colspan="9"><div style="padding:6px 10px;background:#fafbfd;border-radius:12px">
+  const body=show.map(r=>{const fx=mpFx(r.kind,r.key)||{};const head=MPS.fxAll&&r.grp!==last?`<tr class="grp"><td colspan="8">${esc(r.grp)}</td></tr>`:'';last=r.grp;const nr=(fx.rules||[]).length;
+    return head+`<tr><td>${esc(r.name)}</td>${MP_CATS.map(([k])=>`<td>${cell(r,fx,'cat.'+k)}</td>`).join('')}<td>×${cell(r,fx,'stayMul','nx')}</td><td>±${cell(r,fx,'stopsDelta','nx')}</td><td><button class="mx-lnk" data-fxr="${r.kind}|${r.key}" title="뺄 장소·이름 규칙 고치기">${(fx.exclude||[]).length?esc(fx.exclude.join(', ')):'―'}${nr?` · 규칙 ${nr}`:''}</button></td></tr>`
+     +(MPS.fxopen===r.id?`<tr><td colspan="8" style="white-space:normal"><div style="padding:6px 10px;background:#fafbfd;border-radius:12px">
         <label class="fld"><span>아예 뺄 장소 (이름에 이 글이 있으면 뺌, 쉼표로 여러 개)</span><input class="mpfx" data-fxk="${r.kind}|${r.key}|exclude" value="${esc((fx.exclude||[]).join(', '))}" placeholder="예: 키즈카페, 놀이터"></label>
         ${(fx.rules||[]).map((q,i)=>`<div class="mpr" style="align-items:end"><label class="fld"><span>이름에 들어가는 글</span><input class="mpfr" data-fr="${r.kind}|${r.key}|${i}|pattern" value="${esc(q.pattern)}"></label><label class="fld" style="max-width:90px"><span>점수</span><input class="mpfr" data-fr="${r.kind}|${r.key}|${i}|score" type="number" step=".5" value="${q.score}"></label><label class="fld"><span>메모</span><input class="mpfr" data-fr="${r.kind}|${r.key}|${i}|note" value="${esc(q.note||'')}"></label><button class="btn d s" data-frd="${r.kind}|${r.key}|${i}">지우기</button></div>`).join('')}
         <button class="btn g s" data-fra="${r.kind}|${r.key}">+ 이름 규칙 추가</button></div></td></tr>`:'');
   }).join('');
-  const nm={};for(const r of rows)nm[r.kind==='regions'?'region:'+r.key:r.key]=r.name;const names=lay.sources.map(s=>esc(nm[s.key]||s.fx.label||s.key)).join(' + ')||'없음';
-  return `<div class="pan"><h2>선택값별 행동</h2><p class="sub">앱에서 고른 선택이 일정에 어떻게 반영되는지 정해요. 빈 칸은 영향 없음이에요. 겹치면 점수는 더하고, 머무는 시간은 곱하고, 뺄 장소는 합쳐요. 순서는 기본 규칙 → 여행자 지역 → 고른 선택이에요.</p>
-   <div class="tw"><table><thead><tr><th>선택</th>${MP_CATS.map(([,l])=>`<th>${l} 점수</th>`).join('')}<th>머무는 시간 ×</th><th>하루 곳 수 ±</th><th></th></tr></thead><tbody>${body}
-   <tr style="background:#f7f8fb;font-weight:800"><td style="color:var(--coral)">합계 (시험 조건)</td>${MP_CATS.map(([k])=>`<td style="text-align:center">${sum[k]>0?'+':''}${+sum[k].toFixed(2)}</td>`).join('')}<td style="text-align:center">×${+lay.stayMul.toFixed(2)}</td><td style="text-align:center">${lay.stopsDelta>0?'+':''}${lay.stopsDelta}</td><td></td></tr></tbody></table></div>
-   <p class="mut" style="font-size:13px;margin-top:8px">지금 시험 조건에서 겹치는 것: ${names}. 위 "시험 조건"에서 선택을 바꾸면 합계가 바뀌고, 일정표 "왜 여기예요?"에 이유가 나와요.</p></div>`;
+  const nm={};for(const r of rows)nm[key(r)]=r.name;
+  const rs=tt.region?{key:'region:'+tt.region}:null,cs=[...sel].filter(k=>!k.startsWith('region:')&&!k.startsWith('pace:')).map(k=>({key:k,fx:{}}));
+  const ex=[...new Set(lay.sources.flatMap(s=>s.fx.exclude||[]))];
+  const n2=v=>(v>0?'+':'')+(+v.toFixed(2));
+  return `<h2>선택값별 행동</h2><p class="sub">앱 처음에 고르는 선택이 일정에 어떻게 반영되는지 정해요. 선택이 여러 개면 아래 합계로 합쳐져요.</p>
+   <div class="mx-lay"><i>겹치는 순서</i><b>① 기본 규칙</b>＋<b>② 여행자 지역 (${rs?esc((nm[rs.key]||rs.key).replace(' 여행자','')):'없음'})</b>＋<b>③ 사용자 선택 (${cs.length?cs.map(s=>esc(nm[s.key]||s.fx.label||s.key)).join(' · '):'없음'})</b>＝<b class="fin">최종</b></div>
+   <div class="tw" style="margin:0"><table class="mx-m"><thead><tr><th>선택</th><th>쇼핑 점수</th><th>볼거리</th><th>맛집</th><th>카페</th><th>머무는 시간</th><th>하루 최대 곳</th><th>뺄 장소</th></tr></thead><tbody>${body||'<tr><td colspan="8" class="mut" style="font-weight:400">지금 조건에 겹치는 선택이 없어요.</td></tr>'}
+   <tr class="tot"><td>합계 (이 여행)</td>${MP_CATS.map(([k])=>`<td>${sum[k]?n2(sum[k]):0}</td>`).join('')}<td>×${+lay.stayMul.toFixed(2)}</td><td>±${lay.stopsDelta}</td><td>${ex.length?esc(ex.join(', ')):'―'}</td></tr></tbody></table></div>
+   <p class="mx-note">숫자는 "이 종류 장소에 점수를 더하거나 뺀다"는 뜻이에요. 일정표의 "왜 여기예요?"에 "커플이라 +1"처럼 이유로 나와요. <button class="mx-lnk" id="mxfxall" style="color:var(--s1)">${MPS.fxAll?'지금 조건에 쓰이는 것만 보기':`모든 선택 보기 (${rows.length}개)`}</button></p>`;
 }
 function mpTasteOf(c){c=c||MPS.sc;return{who:c.who||null,expect:c.expect||null,likes:c.likes,pace:+c.pace,move:c.move,avoid:c.avoid,region:c.region||null,picks:c.picks||[]}}
 /* 대표 조건 자동 점검: 비슷한 여행 몇 개를 한꺼번에 돌려 문제를 표로 알려줘요 (AI 없이 규칙으로 계산) */
@@ -1536,8 +1710,9 @@ async function masterplan(){
   const chip=(arr,cur,key)=>arr.map(([k,l])=>`<button class="btn g s ${cur.includes(k)?'on':''}" data-ch="${key}" data-v="${k}" style="${cur.includes(k)?'background:var(--ink);color:#fff':''}">${l}</button>`).join(' ');
   const sel=(id,opts,cur)=>`<select id="${id}" data-s="${id==='mp_city'?'city':id==='mp_n'?'n':id}">${opts.map(([k,l])=>`<option value="${k}" ${String(cur)===String(k)?'selected':''}>${l}</option>`).join('')}</select>`;
   const ap=Object.entries(MP_AP);
-  put('masterplan','조건을 바꿔 시험 돌려 보고, 규칙 값을 고치면 바로 결과가 바뀌어요',`
-  <div class="mpbar" id="mpbar"></div>
+  put('masterplan','여행 조건을 넣으면 하루 일정이 어떻게 짜이는지 보여 주고, 짜는 방식을 여기서 바꿀 수 있어요.',`
+  <div class="mx">
+  <div class="mx-cond" id="mpbar"></div>
   <div id="mpcond" style="display:${MPS.condOpen?'block':'none'}">
   <div class="pan"><h2>시험 조건</h2><p class="sub">여행 조건을 넣으면 아래에 날짜별 일정표가 나와요. 서울 당일 출국 예시가 기본으로 들어 있어요.</p>
    <div class="row"><label class="fld"><span>도시</span>${sel('mp_city',regs.map(r=>[r,{seoul:'서울',daegu:'대구',busan:'부산',gyeongju:'경주',daejeon:'대전'}[r]||r]),c.city)}</label>
@@ -1558,37 +1733,32 @@ async function masterplan(){
    ${dis.length?`<div class="fld"><span>가고 싶은 구역</span>${chip(dis.map(d=>[d.id,d.name.ko]),c.areas,'areas')}</div>`:''}
    <div class="links"><button class="btn g s" id="mpleg">${MPS.legacy?'지금 앱 방식 숨기기':'지금 앱 방식과 비교'}</button><button class="btn g s" id="mpexp">설정 내보내기(복사)</button><button class="btn g s" id="mpimp">설정 가져오기</button></div><div id="mpm" class="msg"></div></div>
   </div>
-  <div class="mp2"><div class="mp2l">
-  <div id="mpres"></div>
-  </div><div class="mp2r">
-  <details class="pan" open><summary style="cursor:pointer;font-weight:700;font-size:16px">규칙 값 고치기</summary><p class="sub" style="margin-top:6px">숫자를 바꾸면 위 결과가 바로 바뀌어요. 바뀐 칸은 주황 선으로 표시돼요. 이 값은 이 브라우저에 임시 저장돼요(앱에 적용하려면 서버 저장이 필요해요).</p>
-   ${MP_F.map(([t,h,items],gi)=>`<div style="margin:14px 0"><h3 style="font-size:15px;margin:0">${t} <button class="btn g s" data-reset="${gi}">기본값으로</button></h3><p class="sub" style="margin:2px 0 8px">${h}</p><div class="row">${items.map(it=>mpFld(...it)).join('')}</div></div>`).join('')}
-   <div style="margin:14px 0"><h3 style="font-size:15px;margin:0">마지막 날 짐</h3><div class="row"><label class="fld"><span>짐 처리</span>${sel('bags',[['auto','자동(좋은 쪽)'],['hotel','숙소에서 찾기'],['carry','들고 다니기']],MPS.cfg.bags)}</label></div></div></details>
-  ${mpList('stayRules','이름 규칙: 머무는 시간 바꾸기 (예: 테마파크는 3시간)',[['pattern','이름에 들어가는 글(| 로 여러 개)'],['minutes','분','number'],['note','메모']])}
-  ${mpList('placeRules','이름 규칙: 점수 바꾸기 (예: 브랜드 단독 매장은 −3)',[['pattern','이름에 들어가는 글'],['score','점수','number'],['note','메모']])}
-  ${mpList('whoRules','누구와 가는지 규칙 (예: 커플은 어린이 장소 −12)',[['who','누구(solo,couple,friends,family)'],['pattern','이름에 들어가는 글'],['score','점수','number'],['note','메모']])}
-  <div class="pan"><button class="btn d s" id="mpall">모든 규칙 값 기본으로 되돌리기</button></div>
-  </div></div>
-  <div id="mpfxp">${mpEffectPanel()}</div>
-  <div id="mpgrp">${mpGroupPanel()}</div>
-  <div id="mpreg"></div>
-  <div class="pan"><h2>대표 조건 자동 점검</h2><p class="sub">일본 커플, 가족, 대만 친구, 영어권 혼자 같은 대표 여행 5가지를 지금 규칙 값으로 한꺼번에 돌려서 점심 빠짐, 마감 초과, 쇼핑 빠짐 같은 문제를 찾아요. AI 없이 규칙으로 계산해요.</p><button class="btn p s" id="mpchk">대표 조건 돌려 보기</button><div id="mpchkr">${mpCheckHtml()}</div></div>
-  <div id="mpsrv"></div>
-  <div class="mpstick" id="mpstick"></div>`);
+  <div class="mx-grid"><section class="mx-panel" id="mpres"></section><section class="mx-panel mx-side" id="mpside">${mpSide()}</section></div>
+  <section class="mx-panel mx-wide" id="mpfxp">${mpEffectPanel()}</section>
+  <div id="mpgrp" class="mx-wide">${mpGroupPanel()}</div>
+  <section class="mx-panel mx-wide" id="mpreg"></section>
+  <div class="pan mx-wide"><h2>대표 조건 자동 점검</h2><p class="sub">일본 커플, 가족, 대만 친구, 영어권 혼자 같은 대표 여행 5가지를 지금 규칙 값으로 한꺼번에 돌려서 점심 빠짐, 마감 초과, 쇼핑 빠짐 같은 문제를 찾아요. AI 없이 규칙으로 계산해요.</p><button class="btn p s" id="mpchk">대표 조건 돌려 보기</button><div id="mpchkr">${mpCheckHtml()}</div></div>
+  <div id="mpsrv" class="mx-wide" style="display:${MPS.srvOpen?'block':'none'}"></div>
+  <div class="mx-bottom" id="mpstick"></div>
+  </div>`);
   mpDraw();mpSrvDraw();
   const m=$('main');
   const redraw=()=>{mpSave();mpDraw();mpSrvDraw()};
   const fxp=()=>setTimeout(()=>{const x=$('mpfxp');if(x)x.innerHTML=mpEffectPanel()},0);const grp=()=>setTimeout(()=>{const x=$('mpgrp');if(x)x.innerHTML=mpGroupPanel()},0);
-  m.onchange=m.oninput=e=>{
+  // 칸을 고친 채 버튼을 누르면, 칸의 change로 화면이 다시 그려져 그 버튼 누름이 사라졌어요. 누르는 동안 생긴 change는 누름이 끝난 뒤 처리해요.
+  m.onpointerdown=()=>{MPS.ptr=true};
+  if(!window.__mxpu){window.__mxpu=1;const up=()=>setTimeout(()=>{MPS.ptr=false;const f=MPS.pend;MPS.pend=null;if(f)f()},0);document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true)}
+  m.onchange=e=>{if(MPS.ptr){MPS.pend=()=>mpOnIn(e);return}mpOnIn(e)};
+  const mpOnIn=m.oninput=e=>{
     const t=e.target;
     if(t.classList.contains('mpfx')){const [kd,ky,f]=t.dataset.fxk.split('|');mpFxSet(kd,ky,f,f==='exclude'?t.value:(t.value===''?'':+t.value));redraw();if(e.type==='change')fxp();return}
     if(t.classList.contains('mpfr')){const [kd,ky,i,f]=t.dataset.fr.split('|');const r=MPS.cfg.profiles[kd][ky].rules[+i];r[f]=f==='score'?+t.value:t.value;redraw();return}
     if(t.classList.contains('mpg')){mpGrp();const v=t.type==='checkbox'?t.checked:t.type==='number'?(t.value===''?undefined:+t.value):t.value;const pth=t.dataset.g;if(v===undefined){const k=pth.split('.'),l=k.pop();delete k.reduce((a,x)=>a?.[x],MPS.cfg)?.[l]}else mpSet2(MPS.cfg,pth,v);redraw();if(e.type==='change')grp();return}
-    if(t.dataset.p){let v=t.dataset.k==='time'?mpM(t.value):+t.value;if(Number.isNaN(v))return;mpSet(MPS.cfg,t.dataset.p,v);redraw();return}
+    if(t.dataset.p){if(t.dataset.k==='time'&&!/^\d{1,2}:\d{2}$/.test(t.value))return;if(t.value==='')return;let v=t.dataset.k==='time'?mpM(t.value):+t.value;if(Number.isNaN(v))return;mpSet(MPS.cfg,t.dataset.p,v);mxSync(t,t.dataset.p);redraw();if(e.type==='change')fxp();return}
     if(t.dataset.l){const a=mpGet(MPS.cfg,t.dataset.l)[+t.dataset.i],k=t.dataset.k;a[k]=k==='who'?t.value.split(',').map(x=>x.trim()).filter(Boolean):(t.type==='number'?+t.value:t.value);redraw();return}
-    if(t.id==='bags'){MPS.cfg.bags=t.value;redraw();return}
-    if(t.classList.contains('mpst')){MPS.stay[t.dataset.id]=+t.value;redraw();return}
-    const s=t.dataset.s;if(s){MPS.sc[s]=['n','pace'].includes(s)?+t.value:t.value;if(s==='city'){MPS.sc.areas=[]}mpSave();if(['city','pace','n'].includes(s))masterplan();else{mpDraw();fxp()}}
+    if(t.id==='bags'){MPS.cfg.bags=t.value;redraw();mpSideDraw();return}
+    if(t.classList.contains('mpst')){if(e.type!=='change')return;MPS.stay[t.dataset.id]=+t.value;redraw();return}
+    const s=t.dataset.s;if(s){MPS.sc[s]=['n','pace'].includes(s)?+t.value:t.value;if(s==='city'){MPS.sc.areas=[]}mpSave();if(['city','pace','n'].includes(s))masterplan();else{mpDraw();fxp();mpSideDraw()}}
   };
   m.ondragstart=e=>{const r=e.target.closest&&e.target.closest('.cb-grp');if(r){MPS.dragGi=+r.dataset.gi;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(MPS.dragGi))}catch(_){}}};
   m.ondragover=e=>{const r=e.target.closest&&e.target.closest('.cb-grp');if(r&&MPS.dragGi!==undefined){e.preventDefault();m.querySelectorAll('.cb-grp.over').forEach(x=>x.classList.remove('over'));r.classList.add('over')}};
@@ -1596,7 +1766,16 @@ async function masterplan(){
   m.ondragend=()=>{MPS.dragGi=undefined;m.querySelectorAll('.cb-grp.over').forEach(x=>x.classList.remove('over'))};
   m.onclick=async e=>{
     const pv=e.target.closest('[data-pv]');if(pv){const gs=mpGroups(),g=gs[Math.min(MPS.gi||0,gs.length-1)];if(g.select==='multi'){MPS.gsel2=pv.dataset.pv}MPS.gsel=pv.dataset.pv;grp();return}
+    if(e.target.closest('#mpmore>summary')){MPS.moreOpen=!$('mpmore').open;return}
     const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+    if(d.day!==undefined){MPS.day=+d.day;mpDraw();return}
+    if(d.rg!==undefined){MPS.sc.region=d.rg;mpSave();mpDraw();mpSideDraw();fxp();return}
+    if(d.pace!==undefined){MPS.sc.pace=+d.pace;mpSave();mpDraw();mpSideDraw();fxp();return}
+    if(d.bags){MPS.cfg.bags=d.bags;redraw();mpSideDraw();return}
+    if(d.rt){const [k,i]=d.rt.split('|');const r=MPS.cfg[k][+i];if(r.off)delete r.off;else r.off=true;redraw();mpSideDraw();return}
+    if(t.id==='mxradd'){MPS.moreOpen=true;mpSideDraw();const x=document.getElementById('ls-stayRules');if(x)x.scrollIntoView({behavior:'smooth',block:'center'});return}
+    if(t.id==='mxfxall'){MPS.fxAll=!MPS.fxAll;fxp();return}
+    if(t.id==='mxsrvbtn'){MPS.srvOpen=!MPS.srvOpen;const x=$('mpsrv');x.style.display=MPS.srvOpen?'block':'none';t.textContent=MPS.srvOpen?'변경 닫기':'변경 보기';if(MPS.srvOpen)x.scrollIntoView({behavior:'smooth',block:'start'});return}
     if(t.id==='mpcondbtn'){MPS.condOpen=!MPS.condOpen;const x=$('mpcond');if(x)x.style.display=MPS.condOpen?'block':'none';t.textContent=MPS.condOpen?'조건 닫기':'조건 바꾸기';return}
     if(d.prox){const x=$(d.prox);if(x&&!x.disabled)x.click();return}
     if(d.sc){const x=document.querySelector(d.sc);if(x)x.scrollIntoView({behavior:'smooth',block:'start'});return}
