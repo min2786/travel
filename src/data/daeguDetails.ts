@@ -19,6 +19,8 @@ export interface PlaceDetail {
   reviews: Review[];
   /** 장소 사진 주소 (서버 자료에만 있어요 · 장소 창을 열 때만 받아요) */
   photos?: string[];
+  /** 사진 출처 ('kto' = 한국관광공사 공공데이터 사진, 출처 표시 의무 · 있으면 사진 위에 출처로 보여줘요) */
+  photoCredit?: 'kto';
 }
 
 const R = (name: string, color: string, stars: number, ja: string, ko: string): Review => ({

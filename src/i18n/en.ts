@@ -5,6 +5,14 @@
  * Missing keys fall back to Japanese.
  */
 export const EN: Record<string, string> = {
+  "一緒に行く・QRで招待": "Go together · invite by QR",
+  "近くの友だちがカメラで読み取ると、すぐ参加できます。": "A friend nearby can scan this with their camera to join right away.",
+  "QRを作っています…": "Making your QR…",
+  "QRを作れませんでした": "Couldn't make the QR",
+  "参加すると一緒に編集できます": "They can edit together once they join",
+  "参加すると旅程を見られます": "They can view the itinerary once they join",
+  "AirDropなどで近くの人に送る": "Send to people nearby with AirDrop etc.",
+  "招待はこの端末から直接送られ、位置情報は保存されません。": "The invite goes straight from this device. Your location isn't saved.",
   一緒に旅する人が旅程を更新しました: 'Your travel buddy updated the itinerary',
   '口コミありがとう！ログインすると保存されます・いまはこの端末だけに表示されます':
     'Thanks for the review! Log in to save it · for now it shows only on this device',
@@ -61,6 +69,7 @@ export const EN: Record<string, string> = {
   '{}で荷物を受け取る': 'Pick up bags at {0}',
   'チェックイン{}・荷物だけ先に': 'Check-in {0} · drop bags first',
   'チェックアウト{}まで・荷物はフロントに預ける': 'Check out by {0} · leave bags at the front desk',
+  '📷 出典: 韓国観光公社': '📷 Source: Korea Tourism Organization',
   '📷 旅行者の写真 {}枚': '📷 {0} traveler photos',
   メールアドレスかパスワードが違います: 'Wrong email or password',
   'メールの確認がまだです・届いたメールのリンクを開いてください':

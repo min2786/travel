@@ -18,7 +18,9 @@ import { Evidence } from '../ui/StopCard';
 import { moveArt } from '../ui/move';
 import { colors, kindColors, kindIcons } from '../ui/theme';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
+import QRCode from 'react-native-qrcode-svg';
 import { BrandTile, LineLogo, QrMark } from './Brand';
+import { shareOther } from '../lib/share';
 import { byTaste, byTasteArea, useTaste } from './tasteStore';
 import { useMoney } from '../lib/fx';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
@@ -411,6 +413,7 @@ export function ShareSheet({
   setCoEdit,
   onSend,
   onJoin,
+  onQr,
   onClose,
 }: {
   rows: ShareRow[];
@@ -419,6 +422,7 @@ export function ShareSheet({
   setCoEdit: (on: boolean) => void;
   onSend: (ch: Localized | null, pdf: boolean) => void;
   onJoin: () => void;
+  onQr?: () => void;
   onClose: () => void;
 }) {
   const { tx, pick } = useI18n();
@@ -617,13 +621,14 @@ export function ShareSheet({
         </View>
         <Text style={s.lineText}>{tx('LINEで招待を送る', 'LINE으로 초대 보내기')}</Text>
       </Pressable>
-      <View style={s.qr}>
+      <Pressable style={s.qr} onPress={onQr} testID="share-qr">
         <QrMark />
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={s.qrT}>{tx('近くにいるならQRで', '옆에 있으면 QR로')}</Text>
           <Text style={s.qrS}>{tx('友だちのカメラで読み取るとすぐ参加', '친구 카메라로 찍으면 바로 합류')}</Text>
         </View>
-      </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.sub} />
+      </Pressable>
       <View style={s.opt}>
         <View style={{ flex: 1 }}>
           <Text style={s.optTitle}>{tx('旅程表PDFも一緒に送る', '일정표 PDF 같이 보내기')}</Text>
@@ -1079,6 +1084,72 @@ export function PrivacySheet({
       </Pressable>
       <Text style={[sheetStyles.sub, { marginTop: 10 }]}>
         {tx('予定カードを長押しすればいつでも変えられます。', '일정 카드를 길게 누르면 언제든 바꿀 수 있어요.')}
+      </Text>
+    </Sheet>
+  );
+}
+
+/**
+ * 같이 가기 초대 (민 2026-12-19): 옆에 있는 친구에게 진짜 QR 로 바로 합류 + AirDrop(공유 시트).
+ * 서버·위치 저장 없음. 최종은 Swift 앱의 근처 기기 연결로 바꿀 예정, 지금은 QR·공유 시트로 대신해요.
+ */
+export function QrInviteSheet({
+  link,
+  coEdit,
+  loading,
+  onClose,
+}: {
+  link: string | null;
+  coEdit: boolean;
+  loading: boolean;
+  onClose: () => void;
+}) {
+  const { tx, pick } = useI18n();
+  const tt = pick(TRIP_TITLE);
+  const msg = coEdit
+    ? tx(`${tt}の旅程を一緒に作ろう！ミチクサ韓国で参加→ ${link}`, `${tt} 일정 같이 짜요! 미치쿠사 칸코쿠에서 참가 → ${link}`)
+    : tx(`${tt}の旅程を一緒に見よう！ミチクサ韓国で開く→ ${link}`, `${tt} 일정 같이 봐요! 미치쿠사 칸코쿠에서 열기 → ${link}`);
+  return (
+    <Sheet
+      onClose={onClose}
+      head={
+        <SheetHead
+          icon="qr-code-outline"
+          title={tx('一緒に行く・QRで招待', '같이 가기 · QR로 초대')}
+          sub={tx(
+            '近くの友だちがカメラで読み取ると、すぐ参加できます。',
+            '근처 친구가 카메라로 찍으면 바로 합류해요.',
+          )}
+          onClose={onClose}
+        />
+      }
+    >
+      <View style={{ alignItems: 'center', paddingVertical: 14, gap: 10 }}>
+        <View style={{ backgroundColor: '#fff', padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: colors.line }}>
+          {link ? (
+            <QRCode value={link} size={200} color="#1f2d3d" backgroundColor="#fff" />
+          ) : (
+            <View style={{ width: 200, height: 200, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={s.qrS}>
+                {loading ? tx('QRを作っています…', 'QR을 만들고 있어요…') : tx('QRを作れませんでした', 'QR을 만들지 못했어요')}
+              </Text>
+            </View>
+          )}
+        </View>
+        <Text style={s.qrS}>
+          {coEdit ? tx('参加すると一緒に編集できます', '합류하면 함께 편집할 수 있어요') : tx('参加すると旅程を見られます', '합류하면 일정을 볼 수 있어요')}
+        </Text>
+      </View>
+      <Pressable
+        style={({ pressed }) => [s.lineBtn, { backgroundColor: colors.navy }, depthStyle(NAVY_DEPTH)(pressed)]}
+        onPress={() => link && shareOther(msg)}
+        testID="qr-airdrop"
+      >
+        <Ionicons name="share-outline" size={22} color="#fff" />
+        <Text style={s.lineText}>{tx('AirDropなどで近くの人に送る', 'AirDrop 등으로 근처 사람에게 보내기')}</Text>
+      </Pressable>
+      <Text style={[s.qrS, { textAlign: 'center', marginTop: 8 }]}>
+        {tx('招待はこの端末から直接送られ、位置情報は保存されません。', '초대는 이 기기에서 바로 전달되고, 위치 정보는 저장되지 않아요.')}
       </Text>
     </Sheet>
   );
