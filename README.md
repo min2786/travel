@@ -124,3 +124,7 @@ npx eas-cli@latest build --profile development --platform ios
 ```
 
 iOS 빌드에는 Apple Developer 계정(연 $99)이 필요해요. `app.json` 의 `bundleIdentifier`(`com.min2786.michikusa`)는 임시 값이에요.
+
+## 기능 이름
+
+여행 경비 정산 기능: 일본어 割り勘, 한국어 여행정산, 영어 Trip Settle-up, 중국어 旅行结算(간체)·旅行結算(번체).
