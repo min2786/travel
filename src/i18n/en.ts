@@ -1248,6 +1248,7 @@ export const EN: Record<string, string> = {
   '予定の設定': "Stop options",
   'ほかの予定': 'Swap',
   '公開設定': 'Visibility',
+  '経費': 'Expense',
   '旅をお手伝い': "Trip helper",
   '今の旅程から選べます': "Pick from your current trip",
   '周辺から探す': "Find nearby",

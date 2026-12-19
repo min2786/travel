@@ -413,6 +413,8 @@ export function TripScreen() {
   const [settings, setSettings] = useState(false);
   // 여행정산 (여행 경비 정산, 민 2026-12-19)
   const [settle, setSettle] = useState(false);
+  /** 일정 설정 패널 "경비"로 열 때 미리 채울 일정 이름·날짜 */
+  const [settleQuick, setSettleQuick] = useState<{ title: string; date?: string; private?: boolean } | null>(null);
   const [settleAsk, setSettleAsk] = useState(false);
   useEffect(() => {
     if (!settleAsk) return;
@@ -985,6 +987,13 @@ export function TripScreen() {
                       onPrivacy={() => {
                         setEditingStack(null);
                         setSheet({ type: 'pv', id });
+                      }}
+                      onExpense={() => {
+                        setEditingStack(null);
+                        needLogin(tx('割り勘を使うにはログインが必要です。', '여행정산을 쓰려면 로그인이 필요해요.'), () => {
+                          setSettleQuick({ title: pick(c.name), date: dates[d], private: mine || !!pv[id] });
+                          setSettle(true);
+                        });
                       }}
                     />
                   ) : null
@@ -1857,7 +1866,11 @@ export function TripScreen() {
       ) : null}
       {settle ? (
         <SettleScreen
-          onClose={() => setSettle(false)}
+          onClose={() => {
+            setSettle(false);
+            setSettleQuick(null);
+          }}
+          quick={settleQuick}
           tripId={trip.tripId}
           members={trip.members}
           myName={me?.name ?? null}

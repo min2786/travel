@@ -169,9 +169,13 @@ export function InlineEditPanel({
   onRest,
   onSwap,
   onPrivacy,
+  onExpense,
   onClose,
-}: EditSheetProps) {
-  const { tx } = useI18n();
+}: EditSheetProps & {
+  /** 경비: 이 일정에 쓴 돈을 여행정산에 바로 기록 */
+  onExpense?: () => void;
+}) {
+  const { tx, lang } = useI18n();
   const open = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.spring(open, { toValue: 1, stiffness: 260, damping: 22, mass: 0.8, useNativeDriver: true }).start();
@@ -209,6 +213,17 @@ export function InlineEditPanel({
         <PanelBtn icon="swap-horizontal-outline" label={tx('ほかの予定', '다른 일정', 'Swap')} onPress={onSwap} off={locked} testID="ed-swap" />
         <View style={s.inlineDiv} />
         <PanelBtn icon="person-outline" label={tx('公開設定', '공개 설정', 'Visibility')} onPress={onPrivacy} testID="ed-pv" />
+        {onExpense ? (
+          <>
+            <View style={s.inlineDiv} />
+            <PanelBtn
+              glyph={lang === 'ko' ? '₩' : lang === 'en' ? '$' : '¥'}
+              label={tx('経費', '경비', 'Expense')}
+              onPress={onExpense}
+              testID="ed-expense"
+            />
+          </>
+        ) : null}
       </View>
       {locked ? (
         <Text style={s.inlineLock}>
@@ -226,12 +241,15 @@ export function InlineEditPanel({
 /** 패널 아이콘 칸: 누르는 동안 살짝 작아지고 바탕이 연분홍 */
 function PanelBtn({
   icon,
+  glyph,
   label,
   onPress,
   off,
   testID,
 }: {
-  icon: IconName;
+  icon?: IconName;
+  /** 아이콘 대신 화폐 기호 (₩ ¥ $) */
+  glyph?: string;
   label: string;
   onPress: () => void;
   off?: boolean;
@@ -255,7 +273,13 @@ function PanelBtn({
       style={({ pressed }) => [s.inlineBtn, pressed && s.inlineBtnOn]}
     >
       <Animated.View style={{ alignItems: 'center', gap: 6, transform: [{ scale }] }}>
-        <Ionicons name={icon} size={27} color={off ? '#c3c9cf' : colors.coral} />
+        {glyph ? (
+          <View style={[s.coin, off && { borderColor: '#c3c9cf' }]}>
+            <Text style={[s.coinT, off && { color: '#c3c9cf' }]}>{glyph}</Text>
+          </View>
+        ) : icon ? (
+          <Ionicons name={icon} size={26} color={off ? '#c3c9cf' : colors.coral} />
+        ) : null}
         <Text style={[s.inlineBtnT, off && { color: '#aab2ba' }]} numberOfLines={1} adjustsFontSizeToFit>
           {label}
         </Text>
@@ -739,10 +763,12 @@ const s = StyleSheet.create({
   inlineTitle: { fontSize: 16, fontWeight: '900', color: colors.navy },
   inlineBar: { width: 1, height: 16, backgroundColor: '#e2cfc9' },
   inlineSub: { flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: '600', color: colors.sub },
-  inlineBtns: { flexDirection: 'row', alignItems: 'stretch', paddingVertical: 8, paddingHorizontal: 6 },
+  inlineBtns: { flexDirection: 'row', alignItems: 'stretch', paddingVertical: 8, paddingHorizontal: 4 },
   inlineDiv: { width: 1, marginVertical: 10, backgroundColor: colors.line },
-  inlineBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 12, marginHorizontal: 3, borderRadius: 14 },
+  inlineBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 12, marginHorizontal: 2, borderRadius: 14 },
+  coin: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colors.coral, alignItems: 'center', justifyContent: 'center' },
+  coinT: { fontSize: 14, lineHeight: 17, fontWeight: '900', color: colors.coral },
   inlineBtnOn: { backgroundColor: '#fff1ec' },
-  inlineBtnT: { fontSize: 13, fontWeight: '800', color: colors.navy },
+  inlineBtnT: { fontSize: 12.5, fontWeight: '800', color: colors.navy },
   inlineLock: { fontSize: 11.5, color: colors.sub, lineHeight: 16, paddingHorizontal: 16, paddingBottom: 12, marginTop: -2 },
 });
