@@ -443,7 +443,7 @@ export function AsFriendBar({ onExit }: { onExit: () => void }) {
 /** 친구 화면으로 보는 중 앱 전체 테두리 안쪽에 번지는 파란 빛 (배너 색 #2f6f9f). 아주 천천히 밝아졌다 어두워짐.
  *  터치는 통과, 모션 줄이기면 정지된 옅은 테두리 */
 export function FriendGlow() {
-  const o = useRef(new Animated.Value(0.35)).current;
+  const o = useRef(new Animated.Value(0.5)).current;
   const reduce = useRef(false);
   useEffect(() => {
     let loop: Animated.CompositeAnimation | null = null;
@@ -452,13 +452,13 @@ export function FriendGlow() {
       if (!alive) return;
       reduce.current = r;
       if (r) {
-        o.setValue(0.3);
+        o.setValue(0.75);
         return;
       }
       loop = Animated.loop(
         Animated.sequence([
           Animated.timing(o, { toValue: 1, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-          Animated.timing(o, { toValue: 0.25, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(o, { toValue: 0.45, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
         ]),
       );
       loop.start();
@@ -471,7 +471,7 @@ export function FriendGlow() {
   return (
     <Animated.View
       pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { opacity: o, boxShadow: 'inset 0 0 38px 6px rgba(47,111,159,0.55)', zIndex: 999 }]}
+      style={[StyleSheet.absoluteFill, { opacity: o, boxShadow: 'inset 0 0 90px 22px rgba(30,100,200,0.95), inset 0 0 26px 6px rgba(30,100,200,1)', zIndex: 999 }]}
       testID="friend-glow"
     />
   );
