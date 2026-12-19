@@ -10,25 +10,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AppState,
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  Dimensions,
-  Image,
-  PanResponder,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type ScrollViewInstance,
-} from 'react-native';
+import { AppState, AccessibilityInfo, Animated, Easing, Dimensions, Image, PanResponder, Platform, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
@@ -112,10 +95,12 @@ import { adoptTaste, getTaste, useTaste, type Taste } from './tasteStore';
 import { NoticePanel } from './Notices';
 import { trackScreen } from '../lib/analytics';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
+import { QuickExpense } from './QuickExpense';
 import { SettleAsk, SettleScreen } from './Settle';
 import { AppGates, TopBanner } from './RemoteBits';
 import { openRoute } from '../lib/route';
 import { getPrefs, usePrefs } from './prefsStore';
+import { haptic } from '../ui/feedback';
 import { transitKind, transitLines, useTransit } from '../lib/transit';
 
 // 차례가 된 카드 위 여백: 도착 = 상자 바로 아래 12px, 이동 중 = 위 이동 줄(길찾기)까지 보이게
@@ -338,7 +323,7 @@ export function TripScreen() {
     null,
   );
   const [moveAsk, setMoveAsk] = useState<{ d: number; id: string; to: number; check: MoveCheck } | null>(null);
-  const [undo, setUndo] = useState<{ text: string; k: number } | null>(null);
+  const [undo, setUndo] = useState<{ text: string; k: number; skip?: boolean } | null>(null);
   const showUndo = (ja: string, ko: string, en: string) => setUndo((u) => ({ text: tx(ja, ko, en), k: (u?.k ?? 0) + 1 }));
   // 추천 3곳 (AI 연결 전: 취향 + 영업 중, 이미 일정에 있는 곳은 빼요)
   const planNames = useMemo(
@@ -415,6 +400,8 @@ export function TripScreen() {
   const [settle, setSettle] = useState(false);
   /** 일정 설정 패널 "경비"로 열 때 미리 채울 일정 이름·날짜 */
   const [settleQuick, setSettleQuick] = useState<{ title: string; date?: string; private?: boolean } | null>(null);
+  /** 일정 설정 패널 "경비": 금액 + 무엇에만 적는 간단입력 팝업 */
+  const [quickExp, setQuickExp] = useState<{ title: string; date?: string; private?: boolean } | null>(null);
   const [settleAsk, setSettleAsk] = useState(false);
   useEffect(() => {
     if (!settleAsk) return;
@@ -445,7 +432,7 @@ export function TripScreen() {
 
   const shownDay = viewDay ?? trip.d;
   const live = shownDay === trip.d;
-  const busy = !!sheet || editingStack !== null || login !== null || region || trip.passport || mapOpen || settings;
+  const busy = !!sheet || editingStack !== null || quickExp !== null || login !== null || region || trip.passport || mapOpen || settings;
   // 대구 맛 도감: 일정 순서대로, 마친 음식점은 먹었어요
   const food = useMemo(
     () =>
@@ -544,6 +531,7 @@ export function TripScreen() {
 
   const press = () => {
     if (live && shownDay === D3) return;
+    haptic.success();
     trip.done();
     setViewDay(null);
     setMenu(null);
@@ -705,6 +693,7 @@ export function TripScreen() {
   const onMain = () => {
     if (shownDay === D3) {
       if (mainDisabled) return;
+      haptic.success();
       trip.setD3((x) => ({ ...x, locked: true }));
       note(
         trip.d3.editingAgain ? '修正した予定でもう一度確定しました' : '3日目のスケジュールを確定しました',
@@ -981,6 +970,7 @@ export function TripScreen() {
                         const k = items.findIndex((x) => x.stop.id === id);
                         const prevId = k > 0 ? items[k - 1].stop.id : null;
                         if (!trip.removeAt(d, id)) return;
+                        haptic.warning();
                         setEditingStack(null);
                         setGap({ d, after: prevId, name: pick(c.name), id });
                         if (prevId) pendingScroll.current = `card-${prevId}`;
@@ -1003,8 +993,7 @@ export function TripScreen() {
                       onExpense={() => {
                         setEditingStack(null);
                         needLogin(tx('割り勘を使うにはログインが必要です。', '여행정산을 쓰려면 로그인이 필요해요.'), () => {
-                          setSettleQuick({ title: pick(c.name), date: dates[d], private: mine || !!pv[id] });
-                          setSettle(true);
+                          setQuickExp({ title: pick(c.name), date: dates[d], private: mine || !!pv[id] });
                         });
                       }}
                     />
@@ -1204,6 +1193,7 @@ export function TripScreen() {
                     dayAct === d && { borderColor: colors.coral, borderWidth: 2 },
                   ]}
                   delayLongPress={450}
+                  haptic="select"
                   onLongPress={() => setDayAct(d)}
                   onPress={() => {
                     if (dayAct !== null) return setDayAct(null);
@@ -1392,10 +1382,15 @@ export function TripScreen() {
                   const curId = trip.cur?.id;
                   if (viewDay !== null && viewDay !== trip.d) setViewDay(null);
                   if (!trip.skip()) return note('いまはスキップできる場所がありません', '지금은 건너뛸 장소가 없어요');
-                  note(
-                    `「${name}」をスキップしました・次の予定を計算し直しました`,
-                    `'${name}' 건너뛰었어요 · 다음 일정 다시 계산했어요`,
-                  );
+                  setUndo((u) => ({
+                    text: tx(
+                      `「${name}」をスキップしました・次の予定を計算し直しました`,
+                      `'${name}' 건너뛰었어요 · 다음 일정 다시 계산했어요`,
+                      `Skipped ${name} · next stops recalculated`,
+                    ),
+                    k: (u?.k ?? 0) + 1,
+                    skip: true,
+                  }));
                   if (curId) {
                     const nx = trip.timelines[trip.d].stops[trip.i + 1];
                     if (nx) pendingScroll.current = `card-${nx.stop.id}`;
@@ -1422,6 +1417,7 @@ export function TripScreen() {
           </Pressable>
           <Pressable
             testID="main"
+            haptic="none"
             onPress={onMain}
             style={({ pressed }) => [
               styles.btn,
@@ -1887,6 +1883,24 @@ export function TripScreen() {
           onNo={() => setSettleAsk(false)}
         />
       ) : null}
+      {quickExp && !settle ? (
+        <QuickExpense
+          place={quickExp.title}
+          date={quickExp.date}
+          isPrivate={!!quickExp.private}
+          tripId={trip.tripId}
+          members={trip.members}
+          myName={me?.name ?? null}
+          dates={dates}
+          onClose={() => setQuickExp(null)}
+          onMore={() => {
+            setSettleQuick(quickExp);
+            setQuickExp(null);
+            setSettle(true);
+          }}
+          note={(ja, ko, en) => trip.emit({ type: 'snack', text: { ja, ko, en } })}
+        />
+      ) : null}
       {settle ? (
         <SettleScreen
           onClose={() => {
@@ -2171,6 +2185,7 @@ export function TripScreen() {
             setMoveAsk(null);
             const c = trip.moveStopTo(d, id, to);
             if (!c?.ok) return;
+            haptic.success();
             setGap(null);
             pendingScroll.current = `card-${id}`;
             showUndo(
@@ -2181,13 +2196,14 @@ export function TripScreen() {
           }}
         />
       ) : null}
-      {undo && trip.canUndo ? (
+      {undo && (undo.skip || trip.canUndo) ? (
         <UndoToast
           text={undo.text}
           k={undo.k}
           onHide={() => setUndo(null)}
           onUndo={() => {
-            trip.undoEdit();
+            if (undo.skip) trip.undoSkip();
+            else trip.undoEdit();
             setUndo(null);
             setGap(null);
             note('元に戻しました', '되돌렸어요');

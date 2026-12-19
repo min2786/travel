@@ -3,17 +3,8 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
-import {
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-  type ScrollViewInstance,
-} from 'react-native';
+import { Image, Modal, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { Tap as Pressable } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export function PhotoViewer({

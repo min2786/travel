@@ -10,8 +10,9 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
-import * as Haptics from 'expo-haptics';
-import { Animated, Image, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { haptic } from '../ui/feedback';
+import { Animated, Image, PanResponder, Platform, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 
 import { NEAR, type NearPlace } from '../data/scenario';
 import { useI18n, type StringKey } from '../i18n';
@@ -260,9 +261,11 @@ function PanelBtn({
   return (
     <Pressable
       disabled={off}
+      haptic="none"
+      fx="none"
       onPressIn={() => {
         to(0.9);
-        if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {});
+        haptic.select();
       }}
       onPressOut={() => to(1)}
       onPress={onPress}
@@ -523,9 +526,15 @@ export function DragGrip({
       onStartShouldSetPanResponderCapture: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => cb.current.onStart(),
+      onPanResponderGrant: () => {
+        haptic.longPress();
+        cb.current.onStart();
+      },
       onPanResponderMove: (_e, g) => cb.current.onMove(g.dy),
-      onPanResponderRelease: () => cb.current.onEnd(false),
+      onPanResponderRelease: () => {
+        haptic.select();
+        cb.current.onEnd(false);
+      },
       onPanResponderTerminate: () => cb.current.onEnd(true),
     }),
   ).current;

@@ -5,17 +5,8 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Dimensions,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -44,6 +35,7 @@ import { markKey } from '../lib/ledgerSync';
 import { copyText, preopenWindow, lineShareUrl } from '../lib/share';
 import type { Member } from '../lib/sync';
 import { Avatar } from '../ui/Avatar';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { colors, feasibilityColors, kindColors } from '../ui/theme';
 import { Sheet, SheetHead } from './Sheet';
 import { newId, useLedger, type LedgerApi } from './useLedger';
@@ -1118,6 +1110,7 @@ function EntrySheet({
   const [refundOf, setRefundOf] = useState<string | null>(entry?.refundOf ?? null);
   const [manualRate, setManualRate] = useState(entry?.fx?.manual ? String(entry.fx.rate) : '');
   const [busy, setBusy] = useState(false);
+  const [askDel, setAskDel] = useState(false);
   const amount = parseMoney(digits, cur);
 
   // 이 기록의 환율: 고친 기록은 저장한 값, 새 기록은 오늘 fx_rates. 없으면 직접 넣기
@@ -1369,16 +1362,25 @@ function EntrySheet({
             kind="sub"
             icon="trash-outline"
             label={tx('この記録を消す', '이 기록 지우기', 'Delete this record')}
-            onPress={() =>
-              L.deleteEntry(entry!.id)
-                .then(() => {
-                  ctx.note('記録を消しました・一覧の下から戻せます', '기록을 지웠어요 · 목록 아래에서 되돌릴 수 있어요', 'Deleted · you can restore it at the bottom of the list');
-                  onClose();
-                })
-                .catch(ctx.fail)
-            }
+            onPress={() => setAskDel(true)}
           />
         ) : null}
+        <ConfirmDialog
+          open={askDel}
+          title={tx('この記録を削除しますか？', '이 기록을 지울까요?', 'Delete this record?')}
+          body={tx('一覧の下の「消した記録」から戻せます。', '목록 아래 "지운 기록"에서 되돌릴 수 있어요.', 'You can restore it from “Deleted” at the bottom of the list.')}
+          onYes={() => {
+            setAskDel(false);
+            L.deleteEntry(entry!.id)
+              .then(() => {
+                ctx.note('記録を消しました・一覧の下から戻せます', '기록을 지웠어요 · 목록 아래에서 되돌릴 수 있어요', 'Deleted · you can restore it at the bottom of the list');
+                onClose();
+              })
+              .catch(ctx.fail);
+          }}
+          onNo={() => setAskDel(false)}
+          testID="entry-del-ask"
+        />
       </View>
     </Sheet>
   );

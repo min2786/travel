@@ -4,20 +4,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  Animated,
-  Easing,
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-  type ScrollViewInstance,
-} from 'react-native';
+import { Animated, Easing, Image, Modal, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { ClipPath, Defs, Ellipse, G, Image as SvgImage, Line, Rect } from 'react-native-svg';
@@ -44,6 +32,7 @@ import { LIKE_SHORT, MOVE_SHORT, PACE_SHORT, WHO_SHORT, useTaste } from './taste
 import { toEn, useI18n, type Localized } from '../i18n';
 import { mergeCities, RCBoundary, useRC, type RemoteCity, type Txt } from '../lib/remoteConfig';
 import { ensureCities } from '../lib/cityData';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { interMin } from '../lib/cityPlan';
 
 const NAVY = '#102F5A';
@@ -799,6 +788,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   const [fPop, setFPop] = useState<'' | 'at' | 'dur'>('');
   /** 고치는 중인 꼭 지킬 일정 id */
   const [fEdit, setFEdit] = useState<string | null>(null);
+  const [askFixedDel, setAskFixedDel] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
   const bar = useRef(new Animated.Value(20)).current;
   const [taste, setTaste] = useTaste();
@@ -1018,15 +1008,23 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
         {fEdit ? (
           <Pressable
             style={[r.fBtn, r.fBtnDel]}
-            onPress={() => {
-              up({ fx: ob.fx.filter((y) => y.id !== fEdit) });
-              closeFixed();
-            }}
+            onPress={() => setAskFixedDel(true)}
             testID="fixed-del"
           >
             <Text style={[r.fBtnT, { color: '#cc3a1f' }]}>{tx('削除', '삭제')}</Text>
           </Pressable>
         ) : null}
+        <ConfirmDialog
+          open={askFixedDel}
+          title={tx('この予定を削除しますか？', '이 일정을 지울까요?', 'Delete this item?')}
+          onYes={() => {
+            setAskFixedDel(false);
+            up({ fx: ob.fx.filter((y) => y.id !== fEdit) });
+            closeFixed();
+          }}
+          onNo={() => setAskFixedDel(false)}
+          testID="fixed-del-ask"
+        />
         <Pressable style={[r.fBtn, r.fBtnGhost]} onPress={closeFixed}>
           <Text style={[r.fBtnT, { color: NAVY }]}>{tx('やめる', '취소')}</Text>
         </Pressable>
