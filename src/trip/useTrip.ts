@@ -162,6 +162,7 @@ function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup' | 'edits'
       hotels: s.setup.hotels,
       fin: s.setup.fin,
       fout: s.setup.fout,
+      areas: s.setup.areas,
       taste: getTaste(),
       places: cityPlaces,
     });
