@@ -39,6 +39,14 @@ export interface TripSetup {
   fixed: SetupFixed[];
   fin?: SetupFlight;
   fout?: SetupFlight;
+  /** 날짜마다 머무는 도시 (민 2026-12-17 새 여행 만들기). 첫 도시 = 입국, 마지막 날 마지막 도시 = 출국 */
+  days?: string[][];
+  /** 밤마다 숙소 (0 = 도착일 밤) */
+  hotels?: (SetupHotel | null)[];
+  /** 날짜 ('12.21' 꼴) · 여행 첫날부터 마지막 날까지 */
+  dates?: string[];
+  /** 날을 지우거나 더한 여행 (민 2026-12-17): 대구만 가도 고른 도시의 장소로 새로 짜요 */
+  gen?: boolean;
 }
 
 /** 한국 공항 (도착·출국 칩). 샘플 일정은 대구 기준이라 다른 공항이면 이름만 바뀌어요 */

@@ -17,6 +17,8 @@ export interface PlaceDetail {
   price?: Localized;
   where?: Localized;
   reviews: Review[];
+  /** 장소 사진 주소 (서버 자료에만 있어요 · 장소 창을 열 때만 받아요) */
+  photos?: string[];
 }
 
 const R = (name: string, color: string, stars: number, ja: string, ko: string): Review => ({

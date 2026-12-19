@@ -146,7 +146,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   mainText: { color: '#fff', fontSize: 15, fontWeight: '900' },
-  sub: { fontSize: 13, color: '#5b6876', marginTop: 12 },
+  sub: { fontSize: 13, color: '#5b6876', marginTop: 22 },
   x: {
     position: 'absolute',
     right: 16,

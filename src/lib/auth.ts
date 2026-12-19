@@ -6,7 +6,7 @@
  *  - Google / Kakao: Supabase 기본 제공 OAuth
  *  - LINE: Supabase 커스텀 OIDC 공급자 'custom:line' (대시보드에서 issuer https://access.line.me 로 등록)
  *  - Apple: iOS 는 기기 Apple 로그인 → signInWithIdToken, 그 외는 웹 OAuth
- *  - 메일: 매직 링크 (signInWithOtp). 메일 속 링크를 누르면 앱이 열리며 로그인돼요.
+ *  - 메일: 메일 + 비밀번호 (signInWithPassword / signUp, 찾기는 resetPasswordForEmail).
  * OAuth 는 PKCE: 브라우저 → michikusa://auth?code=… → exchangeCodeForSession.
  */
 import * as WebBrowser from 'expo-web-browser';
@@ -93,19 +93,66 @@ async function appleNative(): Promise<SignInResult | null> {
   }
 }
 
-/** 메일로 온 6자리 코드로 로그인 (홈 화면 웹앱은 메일 링크가 사파리로 열려서 코드가 더 확실해요) */
-export async function verifyEmailCode(email: string, code: string): Promise<SignInResult> {
-  if (!supabase) return { ok: false, error: 'off' };
-  const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
-  if (error || !data?.session) return { ok: false, error: error?.message ?? 'code' };
+/**
+ * 메일 + 비밀번호 로그인 (민 2026-12-16: 메일로 계속하기 = 메일·비번 입력, 아래 회원가입 / 아이디·비번 찾기).
+ * 서버가 없거나 메일 로그인을 아직 안 켰으면 지금처럼 데모로 넘어가요 (체험판 유지).
+ */
+export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
+  if (!isSupabaseConfigured || !supabase) return { ok: true, demo: true };
+  if (!(await providerReady('mail'))) return { ok: true, demo: true };
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data?.session) return { ok: false, error: error?.message ?? 'login' };
   return { ok: true };
 }
 
-/** 메일 보내기만 (로그인 화면의 코드 입력 단계에서 씀). 'sent' | 'demo' | 오류 문구 */
-export async function sendEmailCode(email: string): Promise<'sent' | 'demo' | string> {
-  const r = await signIn('mail', email);
-  if (r.ok) return 'demo';
-  return r.error ?? 'sent';
+/**
+ * 회원가입: 메일 · 비밀번호 · 닉네임만. 닉네임은 profiles.display_name 으로 들어가요 (가입 트리거).
+ * 서버에서 '메일 인증'이 켜져 있으면 세션 없이 돌아와요 → error 'confirm' (메일 속 링크를 눌러야 끝나요)
+ */
+export async function signUpWithPassword(email: string, password: string, nickname: string): Promise<SignInResult> {
+  if (!isSupabaseConfigured || !supabase) return { ok: true, demo: true };
+  if (!(await providerReady('mail'))) return { ok: true, demo: true };
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { nickname, name: nickname }, emailRedirectTo: redirectTo() },
+  });
+  if (error) return { ok: false, error: error.message };
+  // 이미 가입된 메일이면 Supabase 는 오류 대신 신원(identities)이 빈 사용자를 돌려줘요
+  if (data.user && !data.user.identities?.length) return { ok: false, error: 'User already registered' };
+  if (!data.session) return { ok: false, error: 'confirm' };
+  return { ok: true };
+}
+
+/** 비밀번호 찾기: 재설정 메일 보내기. 메일 링크 → /auth?type=recovery → 새 비밀번호 입력 */
+export async function sendPasswordReset(email: string): Promise<'sent' | 'demo' | string> {
+  if (!isSupabaseConfigured || !supabase) return 'demo';
+  if (!(await providerReady('mail'))) return 'demo';
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: Linking.createURL('auth', { queryParams: { type: 'recovery' } }),
+  });
+  return error ? error.message : 'sent';
+}
+
+/** 재설정 링크로 들어온 뒤 새 비밀번호 저장 */
+export async function updatePassword(password: string): Promise<SignInResult> {
+  if (!supabase) return { ok: false, error: 'off' };
+  const { error } = await supabase.auth.updateUser({ password });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+/** Supabase 오류 문구 → 화면에 보일 이유 종류 */
+export type AuthErrKind = 'wrong' | 'unconfirmed' | 'exists' | 'weak' | 'rate' | 'confirm' | 'same' | 'other';
+export function authErrKind(e?: string): AuthErrKind {
+  const m = String(e ?? '');
+  if (m === 'confirm') return 'confirm';
+  if (/invalid login credentials/i.test(m)) return 'wrong';
+  if (/not confirmed/i.test(m)) return 'unconfirmed';
+  if (/already (registered|exists)/i.test(m)) return 'exists';
+  if (/should be different|same.*password/i.test(m)) return 'same';
+  if (/password/i.test(m) && /(at least|weak|short|characters)/i.test(m)) return 'weak';
+  if (/rate|limit|seconds|too many/i.test(m)) return 'rate';
+  return 'other';
 }
 
 export async function signIn(p: AuthProvider, email?: string): Promise<SignInResult> {

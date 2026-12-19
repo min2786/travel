@@ -1,5 +1,6 @@
 /**
- * 언어 고르기 (민 2026-12-15): 아래에서 올라오는 시트, 라디오 줄 3개. 기본은 일본어.
+ * 언어 고르기 (민 2026-12-15): 아래에서 올라오는 시트, 라디오 줄. 기본은 일본어.
+ * 2026-12-17 简体中文 · 繁體中文 (대만) 추가.
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -7,21 +8,44 @@ import { useI18n, type Lang } from '../i18n';
 import { colors } from '../ui/theme';
 import { Sheet } from './Sheet';
 
-const LANGS: [Lang, string, [string, string, string]][] = [
-  ['ja', '日本語', ['標準・日本の方向け', '기본 · 일본 사용자용', 'Default · for travelers from Japan']],
-  ['ko', '한국어', ['Korean', 'Korean', 'Korean']],
-  ['en', 'English', ['ほかの国の旅行者向け', '다른 나라 여행자용', 'For travelers from other countries']],
+const LANGS: [Lang, string, string][] = [
+  ['ja', '日本語', '標準・日本の方向け'],
+  ['ko', '한국어', 'Korean'],
+  ['en', 'English', 'ほかの国の旅行者向け'],
+  ['zh-Hans', '简体中文', '中国大陸の旅行者向け'],
+  ['zh-Hant', '繁體中文', '台湾・香港の旅行者向け'],
 ];
+/** 바꾼 뒤 알림 (그 언어로) */
+const SWITCHED: Record<Lang, string> = {
+  ja: '日本語に切り替えました',
+  ko: '한국어로 바꿨어요',
+  en: 'Switched to English',
+  'zh-Hans': '已切换为简体中文',
+  'zh-Hant': '已切換為繁體中文',
+};
 
-export const LANG_NAME: Record<Lang, string> = { ja: '日本語', ko: '한국어', en: 'English' };
+export const LANG_NAME: Record<Lang, string> = {
+  ja: '日本語',
+  ko: '한국어',
+  en: 'English',
+  'zh-Hans': '简体中文',
+  'zh-Hant': '繁體中文',
+};
 
 export function LangSheet({ onClose, onNote }: { onClose: () => void; onNote?: (ja: string, ko: string) => void }) {
   const { lang, setLang, tx } = useI18n();
-  const sub = (x: [string, string, string]) => (lang === 'ja' ? x[0] : lang === 'ko' ? x[1] : x[2]);
+  const SUB_KO: Record<string, string> = {
+    標準・日本の方向け: '기본 · 일본 사용자용',
+    Korean: 'Korean',
+    ほかの国の旅行者向け: '다른 나라 여행자용',
+    中国大陸の旅行者向け: '중국 본토 여행자용',
+    '台湾・香港の旅行者向け': '대만 · 홍콩 여행자용',
+  };
+  const sub = (ja: string) => (ja === 'Korean' ? ja : tx(ja, SUB_KO[ja] ?? ja));
   return (
-    <Sheet onClose={onClose} maxHeight={0.6}>
+    <Sheet onClose={onClose} maxHeight={0.75}>
       <View style={s.wrap}>
-        <Text style={s.title}>言語 · 언어 · Language</Text>
+        <Text style={s.title}>言語 · 언어 · Language · 语言</Text>
         {LANGS.map(([l, name, d]) => {
           const on = lang === l;
           return (
@@ -30,10 +54,7 @@ export function LangSheet({ onClose, onNote }: { onClose: () => void; onNote?: (
               style={[s.row, on && s.rowOn]}
               onPress={() => {
                 setLang(l);
-                onNote?.(
-                  l === 'ja' ? '日本語に切り替えました' : l === 'ko' ? '한국어로 바꿨어요' : 'Switched to English',
-                  l === 'ja' ? '日本語に切り替えました' : l === 'ko' ? '한국어로 바꿨어요' : 'Switched to English',
-                );
+                onNote?.(SWITCHED[l], SWITCHED[l]);
                 onClose();
               }}
               accessibilityRole="radio"

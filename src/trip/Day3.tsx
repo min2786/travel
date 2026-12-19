@@ -29,7 +29,8 @@ import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
 import { NearRow, toneColors, useCats } from './Sheets';
 import type { D3State } from './useTrip';
 
-const ALL = [...NEAR.apsan, ...NEAR.town];
+/** 3일차 후보 (서버에서 받은 주변 추천이 바뀌면 그때 목록으로) */
+const all = () => [...NEAR.apsan, ...NEAR.town];
 
 export function VerdictPill({ v, small }: { v: Verdict; small?: boolean }) {
   const { pick } = useI18n();
@@ -348,7 +349,7 @@ export function Day3Picker({
   const [taste] = useTaste();
   // 여행 취향 (첫 실행 5단계 · 설정): 좋아하는 종류가 AI 추천과 목록 위쪽에
   const list = byTaste(
-    ALL.filter((x) => (f === 'all' || x.cat === f) && (!q || x.name.ja.includes(q) || x.name.ko.includes(q))),
+    all().filter((x) => (f === 'all' || x.cat === f) && (!q || x.name.ja.includes(q) || x.name.ko.includes(q))),
     (x) => x.cat,
     taste,
   );
@@ -358,7 +359,7 @@ export function Day3Picker({
           aiPicks(
             pos,
             d3.items.map((x) => x.place),
-            ALL,
+            all(),
           ),
           (o) => o.place.cat,
           taste,

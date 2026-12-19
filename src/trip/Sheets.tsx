@@ -5,11 +5,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
+import { CONTENT, TRIP_DATES, TRIP_TITLE } from '../data/daegu';
 import { NEAR, NEAR_KIND, mapLinks, modeOptions, type NearCat, type NearPlace, type Tone } from '../data/scenario';
 import { fmt, type Leg } from '../engine';
 import { openNaverRoute, type RoutePoint } from '../lib/route';
 import { transitKind, useTransit, walkMin, type TransitInfo } from '../lib/transit';
+import { usePrefs } from './prefsStore';
 import { useI18n, type Localized } from '../i18n';
 import { Evidence } from '../ui/StopCard';
 import { moveArt } from '../ui/move';
@@ -18,6 +19,7 @@ import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { BrandTile, LineLogo, QrMark } from './Brand';
 import { PrivateBlock } from './Group';
 import { byTaste, useTaste } from './tasteStore';
+import { useMoney } from '../lib/fx';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
 
 export const toneColors: Record<Tone, { bg: string; fg: string }> = {
@@ -36,6 +38,9 @@ export function useCats(): [NearCat | 'all', string][] {
     ['shop', tx('買い物', '쇼핑')],
   ];
 }
+
+/** 장소 별점: 장소 자료에 있으면 그걸, 없으면 일정 카드 글(CONTENT)의 별점 */
+const ratingOf = (p: NearPlace) => p.rating ?? CONTENT[p.id]?.rating?.score;
 
 export function NearRow({
   p,
@@ -66,6 +71,7 @@ export function NearRow({
         </Text>
         <Text style={s.rowSub}>
           {showDist ? `${pick(p.dist)} · ` : ''}
+          {ratingOf(p) ? `★ ${ratingOf(p)!.toFixed(1)} · ` : ''}
           <Text style={{ color: tc.fg, fontWeight: '800' }}>{pick(p.hours)}</Text>
         </Text>
         {p.curators && !extra ? <Evidence ev={{ curators: p.curators, editorPick: false, media: ['blog'] }} /> : null}
@@ -95,13 +101,14 @@ export function NearSheet({
   const { tx } = useI18n();
   const cats = useCats();
   const [f, setF] = useState<NearCat | 'all'>('all');
+  // 정렬 (민 2026-12-17): 가까운순 · 별점순. 같으면 여행 취향에서 좋아한다고 고른 종류가 먼저
+  const [by, setBy] = useState<'near' | 'star'>('near');
   const [taste] = useTaste();
-  // 여행 취향에서 좋아한다고 고른 종류가 먼저
   const list = byTaste(
     NEAR[area].filter((x) => f === 'all' || x.cat === f),
     (x) => x.cat,
     taste,
-  );
+  ).sort((a, b) => (by === 'near' ? a.leg.minutes - b.leg.minutes : (ratingOf(b) ?? 0) - (ratingOf(a) ?? 0)));
   return (
     <Sheet
       onClose={onClose}
@@ -110,12 +117,25 @@ export function NearSheet({
           icon="locate-outline"
           title={tx(`いま ${hereName} の周辺`, `지금 ${hereName} 주변`)}
           sub={tx(
-            'AIのおすすめで迷ったら、近くから見てみましょう。いま営業中の所だけ表示します。',
-            'AI 추천도 애매하면, 가까운 곳부터 둘러보세요. 지금 영업 중인 곳만 보여요.',
+            '近くから見てみましょう。いま営業中の所だけ表示します。',
+            '가까운 곳부터 둘러보세요. 지금 영업 중인 곳만 보여요.',
           )}
           onClose={onClose}
         >
           <Chips items={cats} value={f} onChange={setF} />
+          <View style={s.sortRow}>
+            {(
+              [
+                ['near', tx('近い順', '가까운순')],
+                ['star', tx('評価順', '별점순')],
+              ] as const
+            ).map(([k, label]) => (
+              <Pressable key={k} testID={`near-sort-${k}`} onPress={() => setBy(k)} hitSlop={6} style={s.sortBtn}>
+                {by === k ? <Ionicons name="checkmark" size={13} color={colors.coral} /> : null}
+                <Text style={[s.sortT, by === k && s.sortTOn]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
         </SheetHead>
       }
     >
@@ -250,6 +270,9 @@ function LiveBody({ x }: { x: TransitInfo }) {
   );
 }
 
+/** 설정 → 길찾기 앱에서 고른 앱 (mapLinks 의 name) */
+const NAV_NAME: Record<string, string> = { naver: 'NAVER', kakao: 'KakaoMap', google: 'Google' };
+
 export function LegSheet({
   fromName,
   toName,
@@ -272,7 +295,13 @@ export function LegSheet({
   onClose: () => void;
 }) {
   const { tx, pick } = useI18n();
-  const opts = modeOptions(leg, toAirport);
+  const [taste] = useTaste();
+  // 이동 취향으로 바꾼 이동이면 원래 이동(base)으로 목록을 만들어요. 첫 줄 = 지금 이동 (기본 버스·지하철 먼저)
+  const opts = modeOptions(leg.base ?? leg, toAirport, taste.move ?? 'transit');
+  // 평소 이동 수단 = 취향의 이동 (민 2026-12-17 하나로 합침): modeOptions가 고른 쪽을 이미 먼저 놓아요. 길찾기 앱은 설정에서
+  const [prefs] = usePrefs();
+  const money = useMoney();
+  const shown = opts.map((o, i) => ({ o, i }));
   const [sel, setSel] = useState(chosen);
   const mode = opts[sel]?.leg.mode ?? leg.mode;
   const verdict = (t: Tone) =>
@@ -292,7 +321,7 @@ export function LegSheet({
         />
       }
     >
-      {opts.map((m, i) => {
+      {shown.map(({ o: m, i }) => {
         const tc = toneColors[m.tone];
         return (
           <Pressable
@@ -306,7 +335,7 @@ export function LegSheet({
             <Image source={moveArt(m.leg.mode, m.art)} style={s.modeIc} />
             <View style={{ flex: 1 }}>
               <Text style={s.modeName}>{pick(m.name)}</Text>
-              <Text style={s.modeDesc}>{pick(m.desc)}</Text>
+              <Text style={s.modeDesc}>{money(pick(m.desc))}</Text>
             </View>
             <View style={[s.tag, { backgroundColor: tc.bg }]}>
               <Text style={[s.tagText, { color: tc.fg }]}>{verdict(m.tone)}</Text>
@@ -325,6 +354,9 @@ export function LegSheet({
       <View style={s.navs}>
         {mapLinks(from, to, mode)
           .filter((x) => !x.taxiOnly || mode === 'taxi')
+          .map((x, k) => ({ x, k: x.name === NAV_NAME[prefs.nav] ? -1 : k }))
+          .sort((a, b) => a.k - b.k)
+          .map(({ x }) => x)
           .map((x) => (
             <Pressable
               key={x.name}
@@ -613,6 +645,10 @@ export function ShareSheet({
 }
 
 const s = StyleSheet.create({
+  sortRow: { flexDirection: 'row', gap: 14, paddingTop: 8 },
+  sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 2 },
+  sortT: { fontSize: 12.5, fontWeight: '700', color: colors.sub },
+  sortTOn: { color: colors.navy, fontWeight: '900' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -897,7 +933,7 @@ export function JoinSheet({ onStart, onLater }: { onStart: (p: JoinPrefs) => voi
       >
         <Text style={s.getAppText}>{tx('共有をはじめる', '공유 시작하기')}</Text>
       </Pressable>
-      <Pressable onPress={onLater} style={{ alignSelf: 'center', padding: 10, marginTop: 2 }}>
+      <Pressable onPress={onLater} style={{ alignSelf: 'center', padding: 10, marginTop: 12 }}>
         <Text style={{ fontSize: 13, fontWeight: '800', color: colors.sub }}>{tx('あとで', '나중에 할게요')}</Text>
       </Pressable>
     </Sheet>

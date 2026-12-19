@@ -26,11 +26,12 @@ import type { StopContent } from '../data/daegu';
 import type { Ask } from '../data/scenario';
 import { fmt, type StopKind } from '../engine';
 import { useI18n } from '../i18n';
+import { RCBoundary, noticeLive, pickTxt, useRC, type Notice, type Txt } from '../lib/remoteConfig';
 import { CORAL_DEPTH, depthStyle } from '../ui/depth';
 import { StampArt, stampKindOf } from '../ui/StampArt';
 import { LineBubble, LoginLogo } from './Brand';
 import { colors } from '../ui/theme';
-import { sendEmailCode, verifyEmailCode } from '../lib/auth';
+import { authErrKind, sendPasswordReset, signInWithPassword, signUpWithPassword } from '../lib/auth';
 import { GpsBadge, Stamp } from './Feedback';
 
 function useFadeIn(instant = false) {
@@ -160,63 +161,110 @@ export function LoginOverlay({
   /** 첫 실행: 페이드 없이 바로 (페이드 중에 뒤의 메인 화면이 비쳐 보였어요) */
   instant?: boolean;
   reason?: string;
-  /** done = 이미 로그인 끝남 (메일 코드 확인) */
+  /** done = 이미 로그인 끝남 (메일·비밀번호 로그인 · 가입) */
   onLogin: (p: Provider, email?: string, done?: boolean) => void;
   onSkip: () => void;
 }) {
-  const { tx } = useI18n();
-  // 메일로 계속하기 (민 2026-12-16): 주소 → 메일 보내기 → 6자리 코드 입력 (메일 속 링크를 눌러도 돼요)
+  const { tx, lang } = useI18n();
+  // 관리자 "앱 관리 → 첫 화면 · 로그인"에서 게시한 값 (앱 연동 ①). 없으면 앱 기본 글자
+  const rcIntro = pickTxt(useRC<Txt>('login.intro'), lang);
+  const rcNotice = noticeLive(useRC<Notice>('login.notice'), lang);
+  const rcHide = useRC<Record<string, boolean>>('login.hide') ?? {};
+  // 다 숨기면 로그인할 수 없으니, 그땐 숨기기를 무시해요
+  const allHidden = ['google', 'apple', 'kakao', 'mail'].every((k) => rcHide[k]);
+  const shown = (p: Provider) => allHidden || !rcHide[p.toLowerCase()];
+  // 메일로 계속하기 (민 2026-12-16): 메일 + 비밀번호 로그인, 아래에 회원가입 / 아이디·비번 찾기.
+  // 회원가입은 메일 · 비밀번호 · 닉네임만 받아요.
   const [mailOpen, setMailOpen] = useState(false);
+  const [mode, setMode] = useState<'login' | 'signup' | 'find' | 'sent'>('login');
+  /** 'sent' 화면에서 보일 안내 (재설정 메일 / 가입 확인 메일) */
+  const [sentWhat, setSentWhat] = useState<'reset' | 'confirm'>('reset');
   const [email, setEmail] = useState('');
-  const [stage, setStage] = useState<'addr' | 'code'>('addr');
-  const [code, setCode] = useState('');
+  const [pw, setPw] = useState('');
+  const [nick, setNick] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [wait, setWait] = useState(0);
   const lgScroll = useRef<ScrollViewInstance>(null);
-  // 메일 칸이 열리거나 코드 단계로 바뀌면 화면 아래로 (칸이 가려지지 않게)
+  // 메일 칸이 열리거나 화면(로그인·가입·찾기)이 바뀌면 아래로 (칸이 가려지지 않게)
   useEffect(() => {
     if (!mailOpen) return;
     const t = setTimeout(() => lgScroll.current?.scrollToEnd({ animated: true }), 80);
     return () => clearTimeout(t);
-  }, [mailOpen, stage]);
-  useEffect(() => {
-    if (!wait) return;
-    const t = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(t);
-  }, [wait]);
+  }, [mailOpen, mode]);
   const okMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const send = async () => {
-    if (!okMail || busy || wait) return;
-    setBusy(true);
+  const okPw = pw.length >= 6;
+  const okNick = nick.trim().length >= 1 && nick.trim().length <= 20;
+  const go = (m: typeof mode) => {
+    setMode(m);
     setErr('');
-    const r = await sendEmailCode(email.trim());
-    setBusy(false);
-    if (r === 'demo') return onLogin('mail');
-    if (r !== 'sent')
-      return setErr(
-        /rate|limit|seconds/i.test(r)
-          ? tx('少し待ってからもう一度送ってください', '잠시 뒤에 다시 보내 주세요')
-          : tx('メールを送れませんでした・アドレスを確認してください', '메일을 보내지 못했어요 · 주소를 확인해 주세요'),
-      );
-    setStage('code');
-    setCode('');
-    setWait(60);
+    setPw('');
+    setShowPw(false);
   };
-  const check = async (c = code) => {
-    if (c.length < 6 || busy) return;
+  const errText = (e?: string) => {
+    switch (authErrKind(e)) {
+      case 'wrong':
+        return tx('メールアドレスかパスワードが違います', '메일 주소나 비밀번호가 맞지 않아요');
+      case 'unconfirmed':
+        return tx(
+          'メールの確認がまだです・届いたメールのリンクを開いてください',
+          '아직 메일 인증 전이에요 · 받은 메일 속 링크를 눌러 주세요',
+        );
+      case 'exists':
+        return tx(
+          'このメールアドレスはもう登録されています・ログインしてください',
+          '이미 가입된 메일이에요 · 로그인해 주세요',
+        );
+      case 'weak':
+        return tx('パスワードは6文字以上にしてください', '비밀번호는 6자 이상으로 해 주세요');
+      case 'rate':
+        return tx('少し待ってからもう一度お試しください', '잠시 뒤에 다시 해 주세요');
+      default:
+        return tx('うまくいきませんでした・もう一度お試しください', '잘 안 됐어요 · 다시 해 주세요');
+    }
+  };
+  const login = async () => {
+    if (!okMail || !okPw || busy) return;
     setBusy(true);
     setErr('');
-    const r = await verifyEmailCode(email.trim(), c);
+    const r = await signInWithPassword(email.trim(), pw);
     setBusy(false);
-    if (!r.ok)
+    if (!r.ok) return setErr(errText(r.error));
+    onLogin('mail', email.trim(), !r.demo);
+  };
+  const signup = async () => {
+    if (!okMail || !okPw || !okNick || busy) return;
+    setBusy(true);
+    setErr('');
+    const r = await signUpWithPassword(email.trim(), pw, nick.trim());
+    setBusy(false);
+    if (!r.ok) {
+      // 서버에서 메일 인증을 켜 두면 링크를 눌러야 가입이 끝나요
+      if (authErrKind(r.error) === 'confirm') {
+        setSentWhat('confirm');
+        return go('sent');
+      }
+      if (authErrKind(r.error) === 'exists') {
+        go('login');
+        return setErr(errText(r.error));
+      }
+      return setErr(errText(r.error));
+    }
+    onLogin('mail', email.trim(), !r.demo);
+  };
+  const find = async () => {
+    if (!okMail || busy) return;
+    setBusy(true);
+    setErr('');
+    const r = await sendPasswordReset(email.trim());
+    setBusy(false);
+    if (r === 'demo')
       return setErr(
-        tx(
-          'コードが違うか期限切れです・もう一度確認してください',
-          '코드가 틀렸거나 시간이 지났어요 · 다시 확인해 주세요',
-        ),
+        tx('おためし版ではパスワード再設定メールを送れません', '체험판에서는 비밀번호 재설정 메일을 보낼 수 없어요'),
       );
-    onLogin('mail', email.trim(), true);
+    if (r !== 'sent') return setErr(errText(r));
+    setSentWhat('reset');
+    go('sent');
   };
   const insets = useSafeAreaInsets();
   const { width: winW, height: winH } = useWindowDimensions();
@@ -274,105 +322,178 @@ export function LoginOverlay({
             <Ionicons name="information-circle-outline" size={18} color={colors.teal} />
             <Text style={o.lgWhyText}>
               {reason ??
-                tx(
-                  'ログインすると旅程が保存され、機種変更しても続きから見られます。友だちと一緒に編集、パスポートのスタンプ記録、口コミもログイン後に使えます。',
-                  '로그인하면 일정이 저장되고, 휴대폰을 바꿔도 이어서 볼 수 있어요. 친구와 함께 편집, 여권 도장 기록, 후기 쓰기도 로그인 후에 쓸 수 있어요.',
-                )}
+                (rcIntro ||
+                  // 한 줄로 줄임 (민 2026-12-16)
+                  tx(
+                    'ログインして、旅程の保存から共有までぜんぶ使ってみてください。',
+                    '로그인하고 일정 저장부터 공유까지 모두 써 보세요.',
+                  ))}
             </Text>
           </View>
-          {btn('Google', tx('Googleでログイン', 'Google로 로그인'))}
-          {btn('Apple', tx('Appleでサインイン', 'Apple로 로그인'))}
+          {rcNotice ? (
+            <RCBoundary name="login-notice">
+              <View style={o.lgNotice} testID="login-notice">
+                <Ionicons name="megaphone-outline" size={16} color="#fff" />
+                <Text style={o.lgNoticeText}>{rcNotice}</Text>
+              </View>
+            </RCBoundary>
+          ) : null}
+          {shown('Google') ? btn('Google', tx('Googleでログイン', 'Google로 로그인')) : null}
+          {shown('Apple') ? btn('Apple', tx('Appleでサインイン', 'Apple로 로그인')) : null}
           {/* LINE 로그인은 잠시 숨김 (민 2026-12-16 · 채널 준비 전) */}
-          {btn('Kakao', tx('カカオでログイン', '카카오로 계속하기'))}
-          {btn('mail', tx('メールアドレスでログイン', '메일로 계속하기'))}
+          {shown('Kakao') ? btn('Kakao', tx('カカオでログイン', '카카오로 계속하기')) : null}
+          {shown('mail') ? btn('mail', tx('メールアドレスでログイン', '메일로 계속하기')) : null}
           {mailOpen ? (
             <View style={o.lgMail} testID="mail-box">
-              {stage === 'addr' ? (
+              {mode === 'sent' ? (
                 <>
+                  <Text style={o.lgMailHead}>{tx('メールを送りました', '메일을 보냈어요')}</Text>
+                  <Text style={o.lgMailSub}>
+                    {sentWhat === 'reset'
+                      ? tx(
+                          `${email.trim()} に届いたメールのリンクを開いて、新しいパスワードを決めてください。`,
+                          `${email.trim()}로 온 메일 속 링크를 눌러 새 비밀번호를 정해 주세요.`,
+                        )
+                      : tx(
+                          `${email.trim()} に届いたメールのリンクを開くと登録が終わります。そのあとログインしてください。`,
+                          `${email.trim()}로 온 메일 속 링크를 누르면 가입이 끝나요. 그다음 로그인해 주세요.`,
+                        )}
+                  </Text>
+                  <Pressable style={o.lgMailGo} onPress={() => go('login')} testID="mail-back">
+                    <Text style={o.lgMailGoText}>{tx('ログイン画面へ', '로그인으로 돌아가기')}</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  {mode !== 'login' ? (
+                    <Text style={o.lgMailHead}>
+                      {mode === 'signup' ? tx('新規登録', '회원가입') : tx('ID・パスワードを探す', '아이디·비번 찾기')}
+                    </Text>
+                  ) : null}
+                  {mode === 'find' ? (
+                    <Text style={o.lgMailSub}>
+                      {tx(
+                        'IDは登録したメールアドレスです。パスワードを忘れたら、メールアドレスを入れて再設定メールを受け取ってください。',
+                        '아이디는 가입할 때 쓴 메일 주소예요. 비밀번호를 잊었으면 메일 주소를 넣고 재설정 메일을 받아 주세요.',
+                      )}
+                    </Text>
+                  ) : null}
                   <TextInput
                     value={email}
                     onChangeText={(t) => {
                       setEmail(t);
                       setErr('');
                     }}
-                    placeholder="you@example.com"
+                    placeholder={tx('メールアドレス', '메일 주소')}
                     autoCapitalize="none"
                     autoComplete="email"
                     keyboardType="email-address"
-                    onSubmitEditing={send}
+                    textContentType="emailAddress"
+                    onSubmitEditing={mode === 'find' ? find : undefined}
                     style={o.lgMailInput}
                     testID="mail-addr"
                   />
-                  <Pressable
-                    style={[o.lgMailGo, (!okMail || busy) && { opacity: 0.4 }]}
-                    disabled={!okMail || busy}
-                    onPress={send}
-                    testID="mail-send"
-                  >
-                    <Text style={o.lgMailGoText}>
-                      {busy ? tx('送信中…', '보내는 중…') : tx('メールでコードを受け取る', '메일로 코드 받기')}
-                    </Text>
-                  </Pressable>
-                </>
-              ) : (
-                <>
-                  <Text style={o.lgMailHead}>{tx('メールを送りました', '메일을 보냈어요')}</Text>
-                  <Text style={o.lgMailSub}>
-                    {tx(
-                      `${email.trim()} に届いた6桁のコードを入れてください。メールのリンクを開いてもログインできます。`,
-                      `${email.trim()}로 온 6자리 코드를 넣어 주세요. 메일 속 링크를 눌러도 로그인돼요.`,
-                    )}
-                  </Text>
-                  <TextInput
-                    value={code}
-                    onChangeText={(t) => {
-                      const c = t.replace(/\D/g, '').slice(0, 6);
-                      setCode(c);
-                      setErr('');
-                      if (c.length === 6) check(c);
-                    }}
-                    placeholder="000000"
-                    keyboardType="number-pad"
-                    autoComplete="one-time-code"
-                    textContentType="oneTimeCode"
-                    maxLength={6}
-                    style={[o.lgMailInput, o.lgCode]}
-                    testID="mail-code"
-                  />
-                  <Pressable
-                    style={[o.lgMailGo, (code.length < 6 || busy) && { opacity: 0.4 }]}
-                    disabled={code.length < 6 || busy}
-                    onPress={() => check()}
-                    testID="mail-verify"
-                  >
-                    <Text style={o.lgMailGoText}>{busy ? tx('確認中…', '확인 중…') : tx('ログイン', '로그인')}</Text>
-                  </Pressable>
-                  <View style={o.lgMailRow}>
-                    <Pressable onPress={send} disabled={!!wait || busy} hitSlop={6}>
-                      <Text style={[o.lgMailLink, !!wait && { color: '#9aa3ad' }]}>
-                        {wait ? tx(`再送信 (${wait}秒)`, `다시 보내기 (${wait}초)`) : tx('再送信', '다시 보내기')}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => {
-                        setStage('addr');
+                  {mode !== 'find' ? (
+                    <View>
+                      <TextInput
+                        value={pw}
+                        onChangeText={(t) => {
+                          setPw(t);
+                          setErr('');
+                        }}
+                        placeholder={
+                          mode === 'signup'
+                            ? tx('パスワード (6文字以上)', '비밀번호 (6자 이상)')
+                            : tx('パスワード', '비밀번호')
+                        }
+                        secureTextEntry={!showPw}
+                        autoCapitalize="none"
+                        autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                        textContentType={mode === 'signup' ? 'newPassword' : 'password'}
+                        onSubmitEditing={mode === 'login' ? login : undefined}
+                        style={[o.lgMailInput, { paddingRight: 46 }]}
+                        testID="mail-pw"
+                      />
+                      <Pressable onPress={() => setShowPw((x) => !x)} hitSlop={8} style={o.lgEye}>
+                        <Ionicons name={showPw ? 'eye-off-outline' : 'eye-outline'} size={20} color="#7b8794" />
+                      </Pressable>
+                    </View>
+                  ) : null}
+                  {mode === 'signup' ? (
+                    <TextInput
+                      value={nick}
+                      onChangeText={(t) => {
+                        setNick(t.slice(0, 20));
                         setErr('');
                       }}
-                      hitSlop={6}
-                    >
-                      <Text style={o.lgMailLink}>{tx('アドレスを変える', '다른 주소로')}</Text>
-                    </Pressable>
+                      placeholder={tx('ニックネーム', '닉네임')}
+                      autoComplete="nickname"
+                      textContentType="nickname"
+                      maxLength={20}
+                      onSubmitEditing={signup}
+                      style={o.lgMailInput}
+                      testID="mail-nick"
+                    />
+                  ) : null}
+                  {(() => {
+                    const ready =
+                      mode === 'login' ? okMail && okPw : mode === 'signup' ? okMail && okPw && okNick : okMail;
+                    const label =
+                      mode === 'login'
+                        ? busy
+                          ? tx('ログイン中…', '로그인 중…')
+                          : tx('ログイン', '로그인')
+                        : mode === 'signup'
+                          ? busy
+                            ? tx('登録中…', '가입하는 중…')
+                            : tx('登録する', '가입하기')
+                          : busy
+                            ? tx('送信中…', '보내는 중…')
+                            : tx('再設定メールを送る', '재설정 메일 보내기');
+                    return (
+                      <Pressable
+                        style={[o.lgMailGo, (!ready || busy) && { opacity: 0.4 }]}
+                        disabled={!ready || busy}
+                        onPress={mode === 'login' ? login : mode === 'signup' ? signup : find}
+                        testID="mail-go"
+                      >
+                        <Text style={o.lgMailGoText}>{label}</Text>
+                      </Pressable>
+                    );
+                  })()}
+                  {err ? (
+                    <Text style={o.lgMailErr} testID="mail-err">
+                      {err}
+                    </Text>
+                  ) : null}
+                  {/* 아래 메뉴: 로그인 화면은 회원가입 | 아이디·비번 찾기, 나머지는 로그인으로 */}
+                  <View style={o.lgMailMenu}>
+                    {mode === 'login' ? (
+                      <>
+                        <Pressable onPress={() => go('signup')} hitSlop={6} testID="mail-to-signup">
+                          <Text style={o.lgMailLink}>{tx('新規登録', '회원가입')}</Text>
+                        </Pressable>
+                        <Text style={o.lgMailBar}>|</Text>
+                        <Pressable onPress={() => go('find')} hitSlop={6} testID="mail-to-find">
+                          <Text style={o.lgMailLink}>{tx('ID・パスワードを探す', '아이디·비번 찾기')}</Text>
+                        </Pressable>
+                      </>
+                    ) : (
+                      <Pressable onPress={() => go('login')} hitSlop={6} testID="mail-to-login">
+                        <Text style={o.lgMailLink}>
+                          {mode === 'signup'
+                            ? tx('アカウントをお持ちの方はログイン', '이미 계정이 있어요 · 로그인')
+                            : tx('ログインに戻る', '로그인으로 돌아가기')}
+                        </Text>
+                      </Pressable>
+                    )}
                   </View>
                 </>
               )}
-              {err ? (
-                <Text style={o.lgMailErr} testID="mail-err">
-                  {err}
-                </Text>
-              ) : null}
             </View>
           ) : null}
-          <Pressable onPress={onSkip} style={{ alignSelf: 'center', padding: 12 }}>
+          {/* 둘러보기: 손가락으로 편하게 (높이 48), 약관 글은 그 아래로 넉넉히 띄워요 (민 2026-12-16) */}
+          <Pressable onPress={onSkip} style={o.lgSkipBtn} hitSlop={6} testID="login-skip">
             <Text style={o.lgSkip}>{tx('ログインせずに見てみる', '로그인 없이 둘러보기')}</Text>
           </Pressable>
           <Text style={o.lgTos}>
@@ -711,8 +832,9 @@ const o = StyleSheet.create({
   lgMailGoText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   lgMailHead: { fontSize: 16, fontWeight: '900', color: colors.navy },
   lgMailSub: { fontSize: 12.5, color: '#5b6876', lineHeight: 18 },
-  lgCode: { fontSize: 24, fontWeight: '900', letterSpacing: 8, textAlign: 'center' },
-  lgMailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 2 },
+  lgMailMenu: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10, paddingTop: 4 },
+  lgMailBar: { fontSize: 12, color: '#c3cad2' },
+  lgEye: { position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center' },
   lgMailLink: { fontSize: 13, fontWeight: '800', color: colors.teal },
   lgMailErr: { fontSize: 12.5, fontWeight: '700', color: '#cc3a1f' },
   dim: { backgroundColor: 'rgba(15,22,30,0.55)', alignItems: 'center', justifyContent: 'center', padding: 22 },
@@ -754,6 +876,16 @@ const o = StyleSheet.create({
   lgBody: { padding: 20, gap: 10 },
   lgWhy: { flexDirection: 'row', gap: 8, backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 14, padding: 12 },
   lgWhyText: { flex: 1, fontSize: 13, color: colors.navy, lineHeight: 19 },
+  lgNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#102F5A',
+    borderRadius: 12,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+  },
+  lgNoticeText: { flex: 1, color: '#fff', fontSize: 13.5, lineHeight: 19, fontWeight: '600' },
   lgBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -767,7 +899,8 @@ const o = StyleSheet.create({
   lgMark: { color: '#fff', fontWeight: '900', fontSize: 13 },
   lgText: { color: '#fff', fontSize: 15, fontWeight: '900' },
   lgSkip: { fontSize: 13, fontWeight: '800', color: colors.sub, textDecorationLine: 'underline' },
-  lgTos: { fontSize: 11, color: colors.sub, textAlign: 'center', lineHeight: 16 },
+  lgSkipBtn: { alignSelf: 'center', minHeight: 48, paddingHorizontal: 24, justifyContent: 'center', marginTop: 14 },
+  lgTos: { fontSize: 11, color: colors.sub, textAlign: 'center', lineHeight: 16, marginTop: 22 },
   pp: { backgroundColor: '#1b2430', zIndex: 95 },
   ppTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ppHead: { color: '#f2d38a', fontSize: 18, fontWeight: '900', letterSpacing: 2 },

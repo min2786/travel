@@ -13,6 +13,8 @@ export type Like = 'food' | 'cafe' | 'shop' | 'sight' | 'kpop' | 'night' | 'natu
 export type Who = 'solo' | 'friends' | 'couple' | 'family';
 export type Expect = 'sight' | 'food' | 'shop' | 'local';
 export type Avoid = 'sea' | 'raw' | 'offal' | 'meat' | 'none';
+/** 이동할 때 (민 2026-12-17: 버스·지하철 같은 대중교통이 먼저) */
+export type Move = 'transit' | 'taxi' | 'walk';
 
 export interface Taste {
   /** 누구와 (기본 없음) */
@@ -25,26 +27,41 @@ export interface Taste {
   avoid: Avoid[];
   /** 0 아끼면서 · 1 보통 · 2 여기선 써요 */
   budget: number;
+  /** 이동 수단 (없으면 버스·지하철) */
+  move?: Move;
 }
 
 export const defaultTaste = (): Taste => ({
   who: null,
   expect: null,
-  likes: ['food', 'cafe'],
+  // 좋아하는 것은 처음엔 아무것도 안 골라 둬요 (민 2026-12-17)
+  likes: [],
   pace: 1,
   avoid: [],
   budget: 1,
+  move: 'transit',
 });
 
 let cur: Taste = defaultTaste();
 let loaded = false;
 const subs = new Set<(t: Taste) => void>();
 
+/** 화면 밖(일정 계산)에서 지금 취향 읽기 */
+export const getTaste = () => cur;
+
 export function setTaste(t: Taste) {
   cur = t;
   AsyncStorage.setItem('taste', JSON.stringify(t));
   saveTaste(t as unknown as Record<string, unknown>);
   subs.forEach((f) => f(t));
+}
+
+/** 로그인했을 때 계정에 저장된 취향을 이 기기에 받아요 (서버로 다시 올리지 않아요) */
+export function adoptTaste(t: Partial<Taste>) {
+  cur = { ...defaultTaste(), ...t };
+  loaded = true;
+  AsyncStorage.setItem('taste', JSON.stringify(cur));
+  subs.forEach((f) => f(cur));
 }
 
 export function useTaste(): [Taste, (t: Taste) => void] {
@@ -117,4 +134,9 @@ export const WHO_SHORT: Record<Who, [string, string]> = {
   friends: ['友だちと', '친구와'],
   couple: ['恋人と', '연인과'],
   family: ['家族と', '가족과'],
+};
+export const MOVE_SHORT: Record<Move, [string, string]> = {
+  transit: ['バス・地下鉄', '버스·지하철'],
+  taxi: ['タクシー', '택시'],
+  walk: ['徒歩', '걸어서'],
 };

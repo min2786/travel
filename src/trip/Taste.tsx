@@ -9,7 +9,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { useI18n } from '../i18n';
 import { ART } from '../ui/art';
-import type { Avoid, Expect, Like, Taste, Who } from './tasteStore';
+import type { Avoid, Expect, Like, Move, Taste, Who } from './tasteStore';
 
 const NAVY = '#102F5A';
 const CORAL = '#FC573F';
@@ -107,7 +107,7 @@ const WHO: [Who, string, string, React.ComponentProps<typeof MaterialCommunityIc
 ];
 const EXPECT: [Expect, string, string, number][] = [
   ['sight', '観光名所', '관광 명소', ART.church],
-  ['food', 'グルメ・食べもの', '맛집·먹거리', ART.bbq],
+  ['food', '食べもの', '먹거리', ART.bbq],
   ['shop', 'ショッピング', '쇼핑', ART.beauty],
   ['local', 'ローカルの雰囲気', '현지 분위기', STK.seomun],
 ];
@@ -132,10 +132,18 @@ const AVOID: [Avoid, string, string][] = [
   ['meat', '肉', '고기'],
   ['none', '特になし', '특별히 없음'],
 ];
-const BUDGET: [string, string, string][] = [
-  ['節約派', '아끼면서', '₩'],
-  ['ふつう', '보통', '₩₩'],
-  ['使うときは使う', '여기선 써요', '₩₩₩'],
+/** 이동할 때 (민 2026-12-17): 기본은 버스·지하철 */
+const MOVE: [Move, string, string, string, string, React.ComponentProps<typeof Ionicons>['name']][] = [
+  ['transit', 'バス・地下鉄', '安くて便利', '버스·지하철', '싸고 편해요', 'bus-outline'],
+  ['taxi', 'タクシー', '楽に移動', '택시', '편하게 이동', 'car-outline'],
+  ['walk', '歩き', '近ければ歩く', '걸어서', '가까우면 걸어요', 'walk-outline'],
+];
+
+// 원화 표시는 빼요 (민 2026-12-17)
+const BUDGET: [string, string][] = [
+  ['節約派', '아끼면서'],
+  ['ふつう', '보통'],
+  ['使うときは使う', '여기선 써요'],
 ];
 
 function Card({
@@ -244,19 +252,41 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
         ))}
       </View>
     </Card>,
+    <Card key="mv" icon={<View style={s.mvIc}><Ionicons name="bus" size={18} color={CORAL} /></View>} title={tx('移動はどれがいい？', '이동할 때 뭐가 좋아요?')}>
+      <View style={s.seg}>
+        {MOVE.map(([k, j, js, ko, ks, ic]) => {
+          const on = (t.move ?? 'transit') === k;
+          return (
+            <Pressable key={k} style={[s.segB, on && s.on]} onPress={() => up({ move: k })} testID={`mv-${k}`}>
+              <Ionicons name={ic} size={20} color={on ? CORAL : NAVY} />
+              <Text style={s.segT}>{tx(j, ko)}</Text>
+              <Text style={[s.segS, on && { color: '#e5533d' }]}>{tx(js, ks)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Card>,
     <Card
       key="fd"
       icon={<Pepper w={20} h={20} />}
       title={tx('苦手な食べもの', '못 먹는 음식')}
       small={tx('あれば選んでください', '있으면 골라 주세요')}
     >
-      <View style={s.ng}>
+      {/* 사각형 버튼 2칸 격자, '특별히 없음'은 한 줄 전체 (민 2026-12-16: 터치하기 편하게) */}
+      <View style={s.grid}>
         {AVOID.map(([k, j, ko]) => {
           const on = t.avoid.includes(k);
           return (
-            <Pressable key={k} style={[s.ngB, on && s.ngOn]} onPress={() => toggleAvoid(k)}>
-              <Text style={[s.ngT, on && { color: '#fff' }]}>
-                {k === 'none' ? '' : '✕ '}
+            <Pressable
+              key={k}
+              style={[s.ngB, k === 'none' && { flexBasis: '100%' }, on && s.on]}
+              onPress={() => toggleAvoid(k)}
+              testID={`ng-${k}`}
+            >
+              {on ? (
+                <Ionicons name={k === 'none' ? 'checkmark-circle' : 'close-circle'} size={18} color={CORAL} />
+              ) : null}
+              <Text style={[s.ngT, on && { color: NAVY }]} numberOfLines={1}>
                 {tx(j, ko)}
               </Text>
             </Pressable>
@@ -264,12 +294,11 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
         })}
       </View>
     </Card>,
-    <Card key="bd" icon={<Wallet />} title={tx('予算のイメージ', '예산 느낌')}>
+    <Card key="bd" icon={<Wallet />} title={tx('予算', '예산')}>
       <View style={s.seg}>
-        {BUDGET.map(([j, ko, w], i) => (
+        {BUDGET.map(([j, ko], i) => (
           <Pressable key={i} style={[s.segB, t.budget === i && s.on]} onPress={() => up({ budget: i })}>
             <Text style={s.segT}>{tx(j, ko)}</Text>
-            <Text style={[s.segS, t.budget === i && { color: '#e5533d' }]}>{w}</Text>
           </Pressable>
         ))}
       </View>
@@ -277,10 +306,7 @@ export function tasteCards(t: Taste, set: (t: Taste) => void, tx: (ja: string, k
     <View key="nt" style={s.note}>
       <Ionicons name="information-circle-outline" size={20} color="#7a8794" />
       <Text style={s.noteT}>
-        {tx(
-          '使いながら選んだ場所・評価も学びます。設定でいつでも変えられます。',
-          '쓰면서 고른 곳·별점도 배워요. 설정에서 언제든 바꿀 수 있어요.',
-        )}
+        {tx('設定でいつでも変えられます。', '설정에서 언제든 바꿀 수 있어요.')}
       </Text>
     </View>,
   ];
@@ -293,6 +319,7 @@ export function TasteForm({ t, set }: { t: Taste; set: (t: Taste) => void }) {
 }
 
 const s = StyleSheet.create({
+  mvIc: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   fc: {
     backgroundColor: '#fff',
     borderRadius: 22,
@@ -344,18 +371,21 @@ const s = StyleSheet.create({
   whoIc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   segT: { fontSize: 13.5, fontWeight: '900', color: NAVY },
   segS: { fontSize: 12, fontWeight: '700', color: '#7a8794' },
-  ng: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 12 },
   ngB: {
-    height: 30,
+    flexGrow: 1,
+    flexBasis: '45%',
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
     borderWidth: 1.5,
     borderColor: '#eef0f3',
-    borderRadius: 999,
-    paddingHorizontal: 11,
+    borderRadius: 14,
+    paddingHorizontal: 10,
     backgroundColor: '#fff',
   },
-  ngOn: { backgroundColor: NAVY, borderColor: NAVY },
-  ngT: { fontSize: 11.5, fontWeight: '800', color: '#5b6876' },
+  ngT: { fontSize: 14, fontWeight: '800', color: '#5b6876' },
   note: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 6, marginTop: 4 },
   noteT: { flex: 1, fontSize: 11.5, color: '#5b6876', letterSpacing: -0.2 },
 });

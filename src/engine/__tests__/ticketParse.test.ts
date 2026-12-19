@@ -46,3 +46,16 @@ test('OCR spaces between Japanese characters', () => {
   assert.equal(h.checkIn, '16:00');
   assert.equal(h.checkOut, '12:00');
 });
+
+test('return flight alone goes to the departure slot, not arrival', () => {
+  const { inb, out } = pickInOut(parseFlights('TW 242  23DEC  DAEGU (TAE) 18:30  NARITA (NRT) 20:40  OK'));
+  assert.equal(inb, undefined);
+  assert.equal(out?.no, 'TW242');
+  assert.equal(out?.dep, '18:30');
+});
+
+test('outbound flight alone goes to the arrival slot only', () => {
+  const { inb, out } = pickInOut(parseFlights('TW 241  21DEC  NARITA (NRT) 08:40  DAEGU (TAE) 11:05  OK'));
+  assert.equal(inb?.no, 'TW241');
+  assert.equal(out, undefined);
+});

@@ -268,6 +268,10 @@ interface Props {
   popped?: boolean;
   /** 방금 추가된 카드 */
   flash?: boolean;
+  /** 기존 계획에 추가·변경된 일정 */
+  modified?: boolean;
+  /** AI 추천으로 추가된 일정 */
+  aiAdded?: boolean;
   /** 들르기로 끼워 넣은 카드 (들여쓰기 + 점선) */
   branch?: boolean;
   /** 장소 이름을 누르면 세부창 */
@@ -284,6 +288,8 @@ interface Props {
   mine?: boolean;
   /** ⋯ 메뉴로 건너뛴 장소: 도장 대신 회색 "건너뜀" */
   skipped?: boolean;
+  /** 끌어서 옮기는 손잡이 (오른쪽 끝) */
+  grip?: ReactNode;
 }
 
 /** 에디터 픽 + 현지인 추천 아바타 + 언급 매체 */
@@ -326,6 +332,8 @@ export function StopCard({
   moving,
   popped,
   flash,
+  modified,
+  aiAdded,
   branch,
   onOpen,
   onLong,
@@ -334,6 +342,7 @@ export function StopCard({
   below,
   mine,
   skipped,
+  grip,
 }: Props) {
   const { t, pick, tx } = useI18n();
   const { stop } = item;
@@ -365,11 +374,20 @@ export function StopCard({
   }, [popped, pop, shake]);
   // 방금 추가: 코랄 테두리가 퍼졌다 사라짐
   const fl = useRef(new Animated.Value(flash ? 0 : 1)).current;
+  const enter = useRef(new Animated.Value(flash ? 0 : 1)).current;
   useEffect(() => {
     if (!flash) return;
     fl.setValue(0);
     Animated.timing(fl, { toValue: 1, duration: 1600, useNativeDriver: true }).start();
-  }, [flash, fl]);
+    enter.setValue(0);
+    Animated.spring(enter, {
+      toValue: 1,
+      stiffness: 210,
+      damping: 13,
+      mass: 0.72,
+      useNativeDriver: true,
+    }).start();
+  }, [flash, fl, enter]);
   const rot = ((pick(content.name).length * 37) % 24) - 12;
 
   return (
@@ -382,9 +400,16 @@ export function StopCard({
           mine && !current && styles.cardMine,
           flash && styles.cardFlash,
           {
+            opacity: enter.interpolate({ inputRange: [0, 1], outputRange: [0.65, 1] }),
             transform: [
               { translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-3, 3] }) },
-              { scale: fl.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0.96, 1.01, 1] }) },
+              { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) },
+              {
+                scale: Animated.multiply(
+                  fl.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0.96, 1.01, 1] }),
+                  enter.interpolate({ inputRange: [0, 0.72, 1], outputRange: [0.86, 1.035, 1] }),
+                ),
+              },
             ],
           },
         ]}
@@ -428,10 +453,18 @@ export function StopCard({
                 </Text>
               </View>
             ) : null}
-            <Text style={[styles.name, past && styles.namePast]} numberOfLines={past ? 1 : 2} suppressHighlighting>
-              {pick(content.name)}
-              {flash ? <Text style={styles.flashTag}> {tx(' いま追加 ', ' 방금 추가 ')} </Text> : null}
-            </Text>
+            <View style={styles.nameRow}>
+              <Text style={[styles.name, styles.nameFlex, past && styles.namePast]} numberOfLines={past ? 1 : 2} suppressHighlighting>
+                {pick(content.name)}
+                {flash ? <Text style={styles.flashTag}> {tx(' いま追加 ', ' 방금 추가 ')} </Text> : null}
+              </Text>
+              {modified ? (
+                <View style={styles.modifiedMark} accessibilityLabel={tx('変更した予定', '변경된 일정')}>
+                  <Ionicons name="pencil" size={10} color="#8b6a22" />
+                  {aiAdded ? <Ionicons name="sparkles" size={10} color="#8b6a22" /> : null}
+                </View>
+              ) : null}
+            </View>
             {nameTag}
             <Text style={[styles.note, past && styles.textPast]} numberOfLines={past ? 1 : 2}>
               {pick(content.note)}
@@ -488,6 +521,7 @@ export function StopCard({
               />
             </Animated.View>
           ) : null}
+          {grip}
         </Pressable>
         {footer}
       </Animated.View>
@@ -589,7 +623,7 @@ const styles = StyleSheet.create({
     right: 8,
     top: 4,
   },
-  cardFlash: { borderColor: colors.coral },
+  cardFlash: { borderColor: colors.coral, backgroundColor: '#fff9f6' },
   flashTag: { fontSize: 10, fontWeight: '900', color: '#fff', backgroundColor: colors.coral },
   movingPill: { backgroundColor: '#fdf1d6' },
   branchWrap: { paddingLeft: 22 },
@@ -606,6 +640,17 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 10,
   },
   branchTag: { fontSize: 9, fontWeight: '900', color: colors.coral, marginTop: 1 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  nameFlex: { flexShrink: 1 },
+  modifiedMark: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    borderRadius: 999,
+    paddingHorizontal: 5,
+    paddingVertical: 3,
+    backgroundColor: '#f7f0df',
+  },
   stampInner: {
     flex: 1,
     borderRadius: 30,

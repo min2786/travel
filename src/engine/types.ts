@@ -28,6 +28,8 @@ export interface Leg {
   minutes: number;
   /** 표시용 이동수단 그림 (공유 자전거·렌터카처럼 mode보다 자세할 때) */
   art?: string;
+  /** 이동 취향(버스·지하철 먼저 등)으로 바꾸기 전 원래 이동. 이동 방법 고르기 목록은 이걸로 계산해요 */
+  base?: Leg;
 }
 
 export interface OpeningHours {

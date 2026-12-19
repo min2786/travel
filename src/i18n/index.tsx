@@ -3,51 +3,17 @@
  * 첫 언어는 접속 지역 언어 (일본 → 일본어, 한국 → 한국어, 그 밖 → 영어, firstLang.ts).
  * 사람 아이콘 메뉴 → 설정 → 언어에서 바꾸면 저장돼서 다음에도 그 언어예요.
  * 영어는 코드마다 따로 쓰지 않고, 일본어 문장을 열쇠로 en.ts 사전에서 찾아요 (없으면 일본어).
+ * 중국어 간체(zh-Hans)·번체(zh-Hant, 대만)도 같은 방식: 일본어 문장을 열쇠로 zh.ts 사전 (민 2026-12-17).
+ * 중국어 사전에 없는 문장은 영어로 보여요 (영어도 없으면 일본어).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { EN } from './en';
 import { firstLang } from './firstLang';
+import { PREVIEW } from '../lib/rcPreview';
 
-export type Lang = 'ja' | 'ko' | 'en';
-export interface Localized {
-  ja: string;
-  ko: string;
-  en?: string;
-}
-
-/** 사전 열쇠에 {}가 있으면 그 자리는 실행 중에 들어가는 값 (이름·숫자) */
-const PATTERNS = Object.keys(EN)
-  .filter((k) => k.includes('{}'))
-  .map((k) => ({
-    re: new RegExp(`^${k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\}/g, '([\\s\\S]*?)')}$`),
-    en: EN[k],
-  }))
-  // 고정 글자가 긴 것부터 (더 구체적인 문장 먼저)
-  .sort((a, b) => b.re.source.length - a.re.source.length);
-const cache = new Map<string, string>();
-
-/** 일본어 문장 → 영어. 사전에 없으면 일본어 그대로 */
-export function toEn(ja: string): string {
-  const hit = EN[ja];
-  if (hit !== undefined) return hit;
-  const c = cache.get(ja);
-  if (c !== undefined) return c;
-  let out = ja;
-  for (const p of PATTERNS) {
-    const m = p.re.exec(ja);
-    if (m) {
-      out = p.en.replace(/\{(\d)\}/g, (_, i: string) => {
-        const v = m[Number(i) + 1] ?? '';
-        return v ? toEn(v) : v;
-      });
-      break;
-    }
-  }
-  cache.set(ja, out);
-  return out;
-}
+export * from './lookup';
+import { isLang, pickText, txFor, type Lang, type Localized } from './lookup';
 
 const STRINGS = {
   arrived: { ja: '到着しました', ko: '도착했어요' },
@@ -138,7 +104,7 @@ const STRINGS = {
 export type StringKey = keyof typeof STRINGS;
 
 export function translate(lang: Lang, key: StringKey, vars: Record<string, string | number> = {}) {
-  const base = lang === 'en' ? toEn(STRINGS[key].ja) : STRINGS[key][lang];
+  const base = pickText(STRINGS[key], lang);
   return base.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
 }
 
@@ -159,11 +125,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   // 예전에 직접 고른 언어가 있으면 그걸로
   useEffect(() => {
     AsyncStorage.getItem('lang').then((v) => {
-      if (v === 'ja' || v === 'ko' || v === 'en') setLangState(v);
+      if (isLang(v)) setLangState(v);
     });
   }, []);
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
+    if (PREVIEW) return; // 관리자 "미리 실행" 창: 언어만 바꾸고 저장 · 계정 동기화는 안 해요
     AsyncStorage.setItem('lang', l);
     // 로그인 중이면 계정에도 저장 → 다른 기기에서도 같은 언어
     import('../lib/sync').then((m) => m.saveLang(l)).catch(() => {});
@@ -173,8 +140,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       lang,
       setLang,
       t: (key, vars) => translate(lang, key, vars),
-      pick: (text) => (lang === 'en' ? (text.en ?? toEn(text.ja)) : text[lang]),
-      tx: (ja, ko, en) => (lang === 'ja' ? ja : lang === 'ko' ? ko : (en ?? toEn(ja))),
+      pick: (text) => pickText(text, lang),
+      tx: (ja, ko, en) => txFor(lang, ja, ko, en),
     }),
     [lang, setLang],
   );

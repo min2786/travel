@@ -7,6 +7,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { currentUserId } from './auth';
+import { isLang, type Lang } from '../i18n/lookup';
 
 type Json = Record<string, unknown>;
 
@@ -31,7 +32,7 @@ export async function saveTaste(taste: Json) {
   );
 }
 
-export async function saveLang(lang: 'ja' | 'ko' | 'en') {
+export async function saveLang(lang: Lang) {
   const db = await ready();
   if (!db) return;
   quiet(
@@ -44,7 +45,7 @@ export async function saveLang(lang: 'ja' | 'ko' | 'en') {
 }
 
 /** 로그인 직후: 계정에 저장된 언어 (처음 가입이면 null) */
-export async function loadLang(): Promise<'ja' | 'ko' | 'en' | null> {
+export async function loadLang(): Promise<Lang | null> {
   const db = await ready();
   if (!db) return null;
   const { data } = await db
@@ -52,7 +53,48 @@ export async function loadLang(): Promise<'ja' | 'ko' | 'en' | null> {
     .select('lang')
     .eq('id', (await currentUserId())!)
     .single();
-  return data?.lang ?? null;
+  return isLang(data?.lang) ? data.lang : null;
+}
+
+/** 로그인한 사람의 프로필: 이름 · 메일 · 계정에 저장된 취향 (민 2026-12-17 "내 정보랑 연동") */
+export interface MyProfile {
+  id: string;
+  name: string | null;
+  email: string | null;
+  avatar: string | null;
+  taste: Json | null;
+}
+export async function loadProfile(): Promise<MyProfile | null> {
+  const db = await ready();
+  if (!db) return null;
+  const { data: ses } = await db.auth.getSession();
+  const u = ses.session?.user;
+  if (!u) return null;
+  const { data } = await db.from('profiles').select('display_name, avatar_url, taste').eq('id', u.id).maybeSingle();
+  const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  const email = u.email ?? str(meta.email);
+  return {
+    id: u.id,
+    name:
+      str(data?.display_name) ??
+      str(meta.full_name) ??
+      str(meta.name) ??
+      str(meta.nickname) ??
+      str(meta.preferred_username) ??
+      (email ? email.split('@')[0] : null),
+    email,
+    avatar: str(data?.avatar_url) ?? str(meta.avatar_url) ?? str(meta.picture),
+    taste: data?.taste && typeof data.taste === 'object' && Object.keys(data.taste).length ? (data.taste as Json) : null,
+  };
+}
+
+/** 계정에 저장된 여행이 하나라도 있는지 (로그인 뒤 지역 고르기를 건너뛸지 정할 때) */
+export async function hasMyTrip(): Promise<boolean> {
+  const db = await ready();
+  if (!db) return false;
+  const { data } = await db.from('trips').select('id').limit(1);
+  return !!data?.length;
 }
 
 /* ── 여행 · 일정 ────────────────────────────────── */
@@ -117,6 +159,31 @@ export async function loadMyTrip(preferId?: string | null): Promise<LoadedTrip |
   }
   if (data) serverTrip = data.id;
   return data;
+}
+
+/**
+ * 여행 지우기 (민 2026-12-17, 설정): 내가 만든 여행이면 통째로 지워요 (일정 · 멤버 · 초대 · 위치 공유는 서버가 같이 지움).
+ * 이 여행에서 찍은 내 도장도 지워요. 장소 후기는 여행이 아니라 장소에 달린 글이라 남겨요.
+ * 친구가 초대한 여행이면 나만 빠져요 (친구 일정은 그대로).
+ */
+export async function deleteOrLeaveTrip(tripId: string): Promise<'deleted' | 'left' | null> {
+  const db = await ready();
+  if (!db) return null;
+  const uid = await currentUserId();
+  if (!uid) return null;
+  const { data: t } = await db.from('trips').select('owner_id').eq('id', tripId).maybeSingle();
+  if (!t) return null;
+  if (t.owner_id === uid) {
+    await db.from('stamps').delete().eq('trip_id', tripId).eq('user_id', uid);
+    const { error } = await db.from('trips').delete().eq('id', tripId);
+    if (error) return void console.warn('[sync] delete trip:', error.message), null;
+    if (serverTrip === tripId) serverTrip = null;
+    return 'deleted';
+  }
+  const { error } = await db.from('trip_members').delete().eq('trip_id', tripId).eq('user_id', uid);
+  if (error) return void console.warn('[sync] leave trip:', error.message), null;
+  if (serverTrip === tripId) serverTrip = null;
+  return 'left';
 }
 
 /** 함께 여행하는 사람들 (나 포함). 이름은 프로필에서 */
@@ -188,7 +255,11 @@ async function doSave(meta: TripInput, state: Json, items: ItemInput[]) {
     if (error || !data) return void console.warn('[sync] new trip:', error?.message);
     serverTrip = data.id;
   } else {
-    const { error } = await db.from('trips').update({ app_state: appState }).eq('id', serverTrip);
+    // 제목 · 날짜도 같이 바꿔요 (처음 만든 대구 샘플 제목이 그대로 남지 않게)
+    const { error } = await db
+      .from('trips')
+      .update({ title: meta.title, start_date: meta.start_date, end_date: meta.end_date, app_state: appState })
+      .eq('id', serverTrip);
     if (error) return void console.warn('[sync] trip state:', error.message);
   }
   const tripId = serverTrip!;

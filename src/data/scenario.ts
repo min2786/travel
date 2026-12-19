@@ -3,10 +3,12 @@
  * 장소별 AI 제안·알림(CTX), GPS 도착 확인(ASK), 내 주변(NEAR), 이동 방법(MODES),
  * 지도 위치(MAP), 3일차 추천 규칙에 쓰여요. 모두 시안용 샘플이에요.
  */
+import type { PlaceTag } from '../trip/recoPrep';
 import { hm, type Leg, type PlanStop, type StopKind } from '../engine';
 import { cleanPlaceName, googleWebUrl, kakaoWebUrl, naverWebUrl, type RoutePoint } from '../lib/route';
 import type { Localized } from '../i18n';
 import type { Media, StopContent } from './daegu';
+import type { Move } from '../trip/tasteStore';
 
 const L = (ja: string, ko: string): Localized => ({ ja, ko });
 
@@ -15,6 +17,8 @@ export type Tone = 'g' | 'y' | 'r';
 /** 일정에 새로 들어가는 블록 (AI 제안·들르기) */
 export interface NewBlock {
   id: string;
+  /** 추천 메뉴에서 추가한 일정 표시 */
+  origin?: 'ai';
   stop: Omit<PlanStop, 'id' | 'legToNext'>;
   content: StopContent;
   /** 앞 블록에서 이 블록까지 이동 */
@@ -53,6 +57,7 @@ const block = (
   hours?: PlanStop['hours'],
 ): NewBlock => ({
   id,
+  origin: 'ai',
   stop: { kind, stayMin, hours },
   content: { name, note, stamp, stampColor, ...extra },
   legIn,
@@ -400,6 +405,10 @@ export interface NearPlace {
   curators: number;
   leg: Leg;
   close?: number;
+  /** 분위기 · 조용함 · 현지인 · 실내 · 노을 같은 태그 (서버 자료에 있을 때) */
+  tags?: PlaceTag[];
+  /** 별점 (서버 자료에 있을 때). 내 주변 별점순에 써요 */
+  rating?: number;
 }
 
 const np = (
@@ -620,7 +629,20 @@ export interface ModeOption {
   leg: Leg;
 }
 
-export function modeOptions(leg: Leg, toAirport: boolean): ModeOption[] {
+/**
+ * 이동 취향이 먼저 오게 줄 세워요 (민 2026-12-17: 시내버스·지하철 같은 대중교통 먼저).
+ * 맞는 게 없으면 원래 순서 그대로 (가까운 거리는 도보가 먼저).
+ */
+export function modeOptions(leg: Leg, toAirport: boolean, move: Move = 'transit'): ModeOption[] {
+  const kind = (o: ModeOption) => (o.leg.mode === 'walk' ? 'walk' : o.leg.mode === 'taxi' ? 'taxi' : 'transit');
+  const rank = (o: ModeOption) => (kind(o) === move && !(move === 'walk' && o.tone === 'r') ? 0 : 1);
+  return baseModeOptions(leg, toAirport)
+    .map((o, i) => ({ o, i }))
+    .sort((a, b) => rank(a.o) - rank(b.o) || a.i - b.i)
+    .map((x) => x.o);
+}
+
+function baseModeOptions(leg: Leg, toAirport: boolean): ModeOption[] {
   const m = leg.minutes;
   if (toAirport)
     return [
@@ -801,6 +823,12 @@ export const GEO: Record<string, [number, number]> = {
   fly: [128.6589, 35.8941],
 };
 const GEO_DEFAULT: Record<string, [number, number]> = { ...GEO };
+/** 서버에서 받은 장소 좌표를 넣어요 (lib/cityData). 숙소 자리는 온보딩 숙소가 있으면 그걸 그대로 둬요 */
+export function applyGeo(id: string, ll: [number, number]) {
+  const hotel = (HOTEL_IDS as readonly string[]).includes(id);
+  GEO_DEFAULT[id] = ll;
+  if (!hotel || ROUTE_NAME[id] === HOTEL_DEFAULT.name) GEO[id] = ll;
+}
 
 /** 3일차: 입국·출국 기준 가능 여부 판정 */
 export interface Verdict {

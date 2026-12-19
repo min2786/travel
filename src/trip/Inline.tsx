@@ -178,7 +178,7 @@ export function Reviews({
                 <View style={{ flex: 1, gap: 3 }}>
                   <Text style={i.who}>
                     {c.name} <Text style={i.verified}>{tx('訪問済み', '방문 인증')}</Text>{' '}
-                    <Text style={i.city}>{lang === 'ja' ? city[0] : city[1]}</Text>
+                    <Text style={i.city}>{lang === 'ko' ? city[1] : tx(city[0], city[1])}</Text>
                   </Text>
                   <Stars n={c.stars} size={11} />
                   <Text style={i.tx}>{pickL(c.text)}</Text>
@@ -198,7 +198,7 @@ export function Reviews({
  * 내 후기: 쓰기 · 고치기 · 지우기 (일정 카드 아래와 장소 상세 페이지에서 같이 써요, 민 2026-12-15)
  * canWrite = 도장을 찍었거나 지금 그 장소에 머무는 중
  */
-const MAX_SIDE = 1600;
+const MAX_SIDE = 1080;
 async function shrink(a: ImagePicker.ImagePickerAsset): Promise<string> {
   try {
     const long = Math.max(a.width || 0, a.height || 0);
@@ -252,7 +252,7 @@ export function MyReview({
       quality: 0.7,
     });
     if (res.canceled) return;
-    // 올리기 전에 줄이기 (민 2026-12-16 · 무료 저장소 1GB 아끼기): 긴 변 1600px, JPEG 75%
+    // 올리기 전에 줄이기 (민 2026-12-16 · 무료 저장소 1GB 아끼기): 긴 변 1080px, JPEG 75%
     const small = await Promise.all(res.assets.map((a) => shrink(a)));
     setPhotos((p) => [...p, ...small].slice(0, MAX_PHOTOS));
   };
