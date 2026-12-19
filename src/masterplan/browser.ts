@@ -6,3 +6,4 @@ export { DISTRICTS } from '../data/districts';
 export { fmt, hm } from '../engine/time';
 export { computeTimeline } from '../engine';
 export { buildCityPlans } from '../lib/cityPlan';
+export { layer, activeSources } from './profiles';

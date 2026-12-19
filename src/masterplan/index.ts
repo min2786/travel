@@ -33,7 +33,7 @@ const ll = (h?: PlanHotel | null): [number, number] | undefined =>
   h?.lat != null && h?.lng != null ? [h.lng, h.lat] : undefined;
 
 export interface MasterInput extends CityPlanInput {
-  taste: CityPlanInput['taste'] & { who?: string | null; avoid?: string[] };
+  taste: CityPlanInput['taste'] & { who?: string | null; avoid?: string[]; region?: string | null; picks?: string[] };
   /** 날짜 ('MM.DD' 꼴, 첫날부터) · 요일별 영업시간·휴무에 써요. 없으면 평일로 봐요 */
   dates?: string[];
   /** 규칙 값 (바꾼 것만 넣어도 돼요) */
