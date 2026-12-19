@@ -42,3 +42,44 @@ test('area bonus only for picked districts', () => {
   assert.equal(areaBonus('daegu', [], [128.5806, 35.8687]), 0);
   assert.equal(areaBonus('daegu', ['27110'], undefined), 0);
 });
+
+// ── 검색 · 추천 순서: ① 고른 구+취향 ② 고른 구 나머지 ③ 구 밖 취향 ④ 나머지 (민 2026-12-19)
+import { inPickedArea, rankByArea } from '../../lib/districts';
+
+test('rankByArea: 구 안 취향 → 구 안 나머지 → 구 밖 취향 → 나머지, 구 밖도 남아요', () => {
+  const items = [
+    { id: 'outRest', inA: false, s: 0 },
+    { id: 'outTaste', inA: false, s: 3 },
+    { id: 'inRest', inA: true, s: 0 },
+    { id: 'inTaste', inA: true, s: 1 },
+    { id: 'inTasteBig', inA: true, s: 11 },
+  ];
+  const r = rankByArea(items, (x) => x.s, (x) => x.inA, true).map((x) => x.id);
+  assert.deepEqual(r, ['inTasteBig', 'inTaste', 'inRest', 'outTaste', 'outRest']);
+});
+
+test('rankByArea: 구를 안 골랐으면 취향 순서 그대로 (지금 동작)', () => {
+  const items = [
+    { id: 'a', inA: true, s: 0 },
+    { id: 'b', inA: false, s: 2 },
+    { id: 'c', inA: true, s: 1 },
+  ];
+  assert.deepEqual(rankByArea(items, (x) => x.s, (x) => x.inA, false).map((x) => x.id), ['b', 'c', 'a']);
+});
+
+test('rankByArea: byScore=false 면 묶음 안에서 들어온 순서(가까운순 등)를 지켜요', () => {
+  const items = [
+    { id: 'n1', inA: false, s: 5 },
+    { id: 'i1', inA: true, s: 0 },
+    { id: 'i2', inA: true, s: 4 },
+    { id: 'n2', inA: false, s: 0 },
+  ];
+  assert.deepEqual(rankByArea(items, (x) => x.s, (x) => x.inA, true, false).map((x) => x.id), ['i2', 'i1', 'n1', 'n2']);
+});
+
+test('inPickedArea: 고른 구 안/밖/좌표 없음', () => {
+  assert.equal(inPickedArea([128.5806, 35.8687], { daegu: ['27110'] }), true);
+  assert.equal(inPickedArea([128.5806, 35.8687], { daegu: ['27260'] }), false);
+  assert.equal(inPickedArea(undefined, { daegu: ['27110'] }), false);
+  assert.equal(inPickedArea([128.5806, 35.8687], {}), false);
+});
