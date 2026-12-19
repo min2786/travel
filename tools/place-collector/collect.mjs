@@ -33,9 +33,13 @@ for (const p of places) {
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await sleep(1500 + Math.random() * 1500);
-    const body = (await page.content()).slice(0, 200000);
-    if (/captcha|자동입력 방지|비정상적인 접근|접근이 제한/i.test(body) || /captcha/i.test(page.url())) {
-      blocked = `${p.name}에서 차단/캡차 감지`; console.log('⚠ ' + blocked); break;
+    // 차단 판정은 "화면에 보이는 글자"와 주소로만 한다 (페이지 소스 속 스크립트 단어는 무시)
+    const visible = (await page.evaluate(() => document.body?.innerText || '')).slice(0, 5000);
+    const title = await page.title();
+    if (/자동입력 방지|비정상적인 접근|접근이 제한|보안문자|captcha/i.test(visible) || /captcha|nid\.naver\.com\/(login|nidlogin)/i.test(page.url())) {
+      blocked = `${p.name}에서 차단/캡차 감지 (제목: ${title}, 주소: ${page.url().slice(0, 80)})`;
+      try { await page.screenshot({ path: new URL('./out/blocked.png', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1') }); } catch {}
+      console.log('⚠ ' + blocked + '\n   화면을 out/blocked.png 로 저장했습니다. 멈춥니다.'); break;
     }
     await page.mouse.wheel(0, 800); await sleep(800 + Math.random() * 800);
     // 결과 링크(블로그/카페 글)와 보이는 텍스트
