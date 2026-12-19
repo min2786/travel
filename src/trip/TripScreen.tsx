@@ -1963,6 +1963,7 @@ export function TripScreen() {
           content={place.content}
           detail={place.detail}
           onClose={() => setSheet(null)}
+          credit={sheet?.type === 'place' && !rv.mine[sheet.id]?.photos?.length ? DETAILS[sheet.id]?.photoCredit : undefined}
           photos={
             sheet?.type === 'place' ? [...(DETAILS[sheet.id]?.photos ?? []), ...(rv.mine[sheet.id]?.photos ?? [])] : []
           }

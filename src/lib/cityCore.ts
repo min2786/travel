@@ -75,7 +75,7 @@ function toContent(r: PlaceRow, c: unknown): StopContent | undefined {
   };
 }
 
-function toInfo(i: unknown): PlaceDetail | undefined {
+function toInfo(i: unknown, src?: unknown): PlaceDetail | undefined {
   if (!isObj(i)) return undefined;
   const desc = loc(i.desc);
   if (!desc) return undefined;
@@ -87,7 +87,17 @@ function toInfo(i: unknown): PlaceDetail | undefined {
           : [];
       })
     : [];
-  const photos = Array.isArray(i.photos) ? i.photos.filter(isHttps).slice(0, 10) : [];
+  let photos = Array.isArray(i.photos) ? i.photos.filter(isHttps).slice(0, 10) : [];
+  // 공공데이터(한국관광공사) 대표 사진: 공공누리 1·3유형만 쓰고(출처 표시 필수 · 3유형은 변경 금지), http 는 https 로 바꿔요
+  let photoCredit: 'kto' | undefined;
+  const kimg = isObj(src) && isObj(src.image) ? src.image : undefined;
+  if (!photos.length && kimg && isStr(kimg.url) && (kimg.cpyrht === 'Type1' || kimg.cpyrht === 'Type3')) {
+    const u = kimg.url.replace(/^http:\/\//, 'https://');
+    if (/^https:\/\/tong\.visitkorea\.or\.kr\/[^\s]+$/.test(u) && u.length < 500) {
+      photos = [u];
+      photoCredit = 'kto';
+    }
+  }
   const hours = loc(i.hours);
   const price = loc(i.price);
   const where = loc(i.where);
@@ -98,6 +108,7 @@ function toInfo(i: unknown): PlaceDetail | undefined {
     ...(price ? { price } : {}),
     ...(where ? { where } : {}),
     ...(photos.length ? { photos } : {}),
+    ...(photoCredit ? { photoCredit } : {}),
   };
 }
 
@@ -148,7 +159,7 @@ export function parsePlace(x: unknown): CityPlace | null {
     name,
     ...(r.lat != null && r.lng != null ? { geo: [r.lng, r.lat] as [number, number] } : {}),
     content: toContent(r, r.detail.content),
-    info: toInfo(r.detail.info),
+    info: toInfo(r.detail.info, r.detail.src),
     near: toNear(r, r.detail.near),
     ...(parseTags(r.detail.tags) ? { tags: parseTags(r.detail.tags) } : {}),
   };
