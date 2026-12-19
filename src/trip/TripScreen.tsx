@@ -112,6 +112,7 @@ import { adoptTaste, getTaste, useTaste, type Taste } from './tasteStore';
 import { NoticePanel } from './Notices';
 import { trackScreen } from '../lib/analytics';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
+import { SplitAsk, SplitScreen } from './Split';
 import { AppGates, TopBanner } from './RemoteBits';
 import { openRoute } from '../lib/route';
 import { getPrefs, usePrefs } from './prefsStore';
@@ -410,9 +411,17 @@ export function TripScreen() {
   const [mapOpen, setMapOpen] = useState(false);
   const [headerH, setHeaderH] = useState(100);
   const [settings, setSettings] = useState(false);
+  // 뿜빠이 (여행 경비 정산, 민 2026-12-19)
+  const [split, setSplit] = useState(false);
+  const [splitAsk, setSplitAsk] = useState(false);
+  useEffect(() => {
+    if (!splitAsk) return;
+    const tm = setTimeout(() => setSplitAsk(false), 12000);
+    return () => clearTimeout(tm);
+  }, [splitAsk]);
   const [notif, setNotif] = useState<NotifPrefs>(defaultNotif);
   // 익명 화면 기록 (민 2026-12-16): 지금 보이는 화면 이름만 보내요
-  const screenName = login !== null ? 'login' : region ? 'onboarding' : settings ? 'settings' : sheet ? sheet.type : mapOpen ? 'map' : 'trip';
+  const screenName = login !== null ? 'login' : region ? 'onboarding' : split ? 'split' : settings ? 'settings' : sheet ? sheet.type : mapOpen ? 'map' : 'trip';
   useEffect(() => trackScreen(screenName, lang), [screenName, lang]);
 
   const note = useCallback((ja: string, ko: string) => trip.emit({ type: 'snack', text: { ja, ko } }), [trip]);
@@ -1526,6 +1535,10 @@ export function TripScreen() {
               setMenu(null);
               setSettings(true);
             }}
+            onSplit={() => {
+              setMenu(null);
+              needLogin(tx('割り勘を使うにはログインが必要です。', '뿜빠이를 쓰려면 로그인이 필요해요.'), () => setSplit(true));
+            }}
             onLogout={logout}
           />
         </SafeAreaView>
@@ -1826,6 +1839,25 @@ export function TripScreen() {
         />
       ) : null}
 
+      {splitAsk && !split && !region ? (
+        <SplitAsk
+          onYes={() => {
+            setSplitAsk(false);
+            needLogin(tx('割り勘を使うにはログインが必要です。', '뿜빠이를 쓰려면 로그인이 필요해요.'), () => setSplit(true));
+          }}
+          onNo={() => setSplitAsk(false)}
+        />
+      ) : null}
+      {split ? (
+        <SplitScreen
+          onClose={() => setSplit(false)}
+          tripId={trip.tripId}
+          members={trip.members}
+          myName={me?.name ?? null}
+          dates={dates}
+          note={(ja, ko, en) => trip.emit({ type: 'snack', text: { ja, ko, en } })}
+        />
+      ) : null}
       {settings ? (
         <SettingsScreen
           loc={loc}
@@ -1934,6 +1966,8 @@ export function TripScreen() {
         <Onboarding
           onDone={(ids, setup) => {
             setRegion(false);
+            // 동행이 2명 이상인 여행(친구·가족)이면 한 줄로 뿜빠이 권유 (여행 만들기 단계는 늘리지 않아요)
+            if (taste.who === 'friends' || taste.who === 'family') setTimeout(() => setSplitAsk(true), 1800);
             // 숙소 · 꼭 지킬 일정을 실제 일정에 넣어요 (서버 저장은 app_state 와 함께)
             trip.applySetup(setup.hotel || setup.fixed.length || setup.days?.length ? setup : null);
             firstRun.current = false;
@@ -2217,6 +2251,7 @@ function AccountMenu({
   onMap,
   onShare,
   onSettings,
+  onSplit,
   onLogout,
   name,
   emoji,
@@ -2244,6 +2279,7 @@ function AccountMenu({
   onMap: () => void;
   onShare: () => void;
   onSettings: () => void;
+  onSplit: () => void;
   onLogout: () => void;
 }) {
   const { tx, pick } = useI18n();
@@ -2289,6 +2325,7 @@ function AccountMenu({
         {(
           [
             ['share', 'share-social-outline', tx('旅程シェア', '일정 공유'), onShare, '#fdeeee', colors.coral],
+            ['split', 'wallet-outline', tx('割り勘', '뿜빠이', 'Split'), onSplit, '#e2f1f0', colors.teal],
             ['lang', 'globe-outline', tx('言語', '언어'), () => setLangOpen((o) => !o), '#eaf2fd', '#2f6fd6'],
             ['set', 'settings-outline', tx('設定', '설정'), onSettings, '#f3effc', '#7a5cc2'],
           ] as const
