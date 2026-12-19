@@ -411,7 +411,7 @@ export function TripScreen() {
   const [mapOpen, setMapOpen] = useState(false);
   const [headerH, setHeaderH] = useState(100);
   const [settings, setSettings] = useState(false);
-  // 뿜빠이 (여행 경비 정산, 민 2026-12-19)
+  // 여행정산 (여행 경비 정산, 민 2026-12-19)
   const [split, setSplit] = useState(false);
   const [splitAsk, setSplitAsk] = useState(false);
   useEffect(() => {
@@ -1537,7 +1537,7 @@ export function TripScreen() {
             }}
             onSplit={() => {
               setMenu(null);
-              needLogin(tx('割り勘を使うにはログインが必要です。', '뿜빠이를 쓰려면 로그인이 필요해요.'), () => setSplit(true));
+              needLogin(tx('割り勘を使うにはログインが必要です。', '여행정산을 쓰려면 로그인이 필요해요.'), () => setSplit(true));
             }}
             onLogout={logout}
           />
@@ -1843,7 +1843,7 @@ export function TripScreen() {
         <SplitAsk
           onYes={() => {
             setSplitAsk(false);
-            needLogin(tx('割り勘を使うにはログインが必要です。', '뿜빠이를 쓰려면 로그인이 필요해요.'), () => setSplit(true));
+            needLogin(tx('割り勘を使うにはログインが必要です。', '여행정산을 쓰려면 로그인이 필요해요.'), () => setSplit(true));
           }}
           onNo={() => setSplitAsk(false)}
         />
@@ -1966,7 +1966,7 @@ export function TripScreen() {
         <Onboarding
           onDone={(ids, setup) => {
             setRegion(false);
-            // 동행이 2명 이상인 여행(친구·가족)이면 한 줄로 뿜빠이 권유 (여행 만들기 단계는 늘리지 않아요)
+            // 동행이 2명 이상인 여행(친구·가족)이면 한 줄로 여행정산 권유 (여행 만들기 단계는 늘리지 않아요)
             if (taste.who === 'friends' || taste.who === 'family') setTimeout(() => setSplitAsk(true), 1800);
             // 숙소 · 꼭 지킬 일정을 실제 일정에 넣어요 (서버 저장은 app_state 와 함께)
             trip.applySetup(setup.hotel || setup.fixed.length || setup.days?.length ? setup : null);
@@ -2325,7 +2325,7 @@ function AccountMenu({
         {(
           [
             ['share', 'share-social-outline', tx('旅程シェア', '일정 공유'), onShare, '#fdeeee', colors.coral],
-            ['split', 'wallet-outline', tx('割り勘', '뿜빠이', 'Split'), onSplit, '#e2f1f0', colors.teal],
+            ['split', 'wallet-outline', tx('割り勘', '여행정산', 'Split'), onSplit, '#e2f1f0', colors.teal],
             ['lang', 'globe-outline', tx('言語', '언어'), () => setLangOpen((o) => !o), '#eaf2fd', '#2f6fd6'],
             ['set', 'settings-outline', tx('設定', '설정'), onSettings, '#f3effc', '#7a5cc2'],
           ] as const

@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * 뿜빠이 계산 검증 (민 기획안 예시 숫자 2026-12-17).
+ * 여행정산 계산 검증 (민 기획안 예시 숫자 2026-12-17).
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

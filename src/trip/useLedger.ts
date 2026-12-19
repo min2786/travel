@@ -1,5 +1,5 @@
 /**
- * 뿜빠이 장부 상태. 서버 표가 있으면 서버(실시간), 없으면 기기 안(AsyncStorage 'ledger:<여행>')에 둬요.
+ * 여행정산 장부 상태. 서버 표가 있으면 서버(실시간), 없으면 기기 안(AsyncStorage 'ledger:<여행>')에 둬요.
  * 계산은 모두 src/engine/ledger.ts.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';

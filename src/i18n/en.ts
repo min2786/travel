@@ -1256,6 +1256,6 @@ export const EN: Record<string, string> = {
   '道順を見る': "See directions",
   '友だちに送る': "Send to a friend",
   '変更した予定': "Edited stop",
-  // 뿜빠이 (2026-12-19)
+  // 여행정산 (2026-12-19)
   '割り勘を使うにはログインが必要です。': 'Log in to use Split.',
 };

@@ -1,5 +1,5 @@
 /**
- * 뿜빠이 장부 서버 연결 (표: supabase/migrations/20261219050000_ledger.sql).
+ * 여행정산 장부 서버 연결 (표: supabase/migrations/20261219050000_ledger.sql).
  * 서버 표가 아직 없거나(적용 전) 함께 쓰는 여행이 아니면 null 을 돌려주고, 화면은 기기 안 장부로 돌아가요.
  */
 import type { RealtimeChannel } from '@supabase/supabase-js';

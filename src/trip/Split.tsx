@@ -1,6 +1,6 @@
 /**
- * 뿜빠이 (割り勘 · Split) 화면 (민 기획안 2026-12-17, 1차 2026-12-19).
- * 시작 화면 · 뿜빠이 홈 · 지출 기록 시트 · 회비 입금 시트 · 기록 목록 · 정산 결과 · 내 가계부 · 사람.
+ * 여행정산 (割り勘 · Split) 화면 (민 기획안 2026-12-17, 1차 2026-12-19).
+ * 시작 화면 · 여행정산 홈 · 지출 기록 시트 · 회비 입금 시트 · 기록 목록 · 정산 결과 · 내 가계부 · 사람.
  * 앱은 금액 표시와 공유까지만 해요. 실제 송금은 하지 않아요.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -50,9 +50,6 @@ import { newId, useLedger, type LedgerApi } from './useLedger';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type View_ = 'home' | 'list' | 'result' | 'book' | 'people';
-
-/** 뿜빠이 표기 (일본·영어·중국어 화면에도 그대로 함께 보여요) */
-export const PPUMPPAI = '뿜빠이';
 
 export const CAT: Record<Category, { icon: IconName; color: string; ja: string; ko: string; en: string }> = {
   meal: { icon: 'restaurant-outline', color: kindColors.eat, ja: '食事', ko: '식사', en: 'Meals' },
@@ -133,7 +130,7 @@ export function SplitScreen({
           ? tx('わたしの家計簿', '내 가계부', 'My spending')
           : view === 'people'
             ? tx('メンバー', '사람', 'People')
-            : tx('割り勘', '뿜빠이', 'Split');
+            : tx('割り勘', '여행정산', 'Split');
 
   const ctx: Ctx = { L, emojiOf, days, note, fail, setView, setEdit, setDeposit };
   return (
@@ -144,11 +141,6 @@ export function SplitScreen({
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={s.navTitle}>{title}</Text>
-          {view === 'home' && lang !== 'ko' ? (
-            <View style={s.ppChip}>
-              <Text style={s.ppChipText}>{PPUMPPAI}</Text>
-            </View>
-          ) : null}
         </View>
         <View style={s.navBack} />
       </View>
@@ -280,7 +272,7 @@ function StartView({ ctx }: { ctx: Ctx }) {
       <View style={{ padding: 24, gap: 10, alignItems: 'center' }}>
         <Ionicons name="wallet-outline" size={44} color={colors.sub} />
         <Text style={s.emptyText}>
-          {tx('リーダーが割り勘を始めるとここに表示されます', '방장이 뿜빠이를 시작하면 여기에 보여요', 'The trip owner starts Split; it will show up here')}
+          {tx('リーダーが割り勘を始めるとここに表示されます', '방장이 여행정산을 시작하면 여기에 보여요', 'The trip owner starts Split; it will show up here')}
         </Text>
       </View>
     );
@@ -302,7 +294,7 @@ function StartView({ ctx }: { ctx: Ctx }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <View style={{ gap: 4 }}>
-        <Text style={s.h1}>{tx('旅の費用を割り勘しよう', '여행 경비, 뿜빠이 해요', "Split the trip's costs")}</Text>
+        <Text style={s.h1}>{tx('旅の費用を割り勘しよう', '여행 경비, 함께 정산해요', "Split the trip's costs")}</Text>
         <Text style={s.sub}>
           {tx(
             '使ったお金を記録すると、誰が誰にいくら送ればいいか一番少ない回数で出します。送金はアプリでは行いません。',
@@ -381,7 +373,7 @@ function StartView({ ctx }: { ctx: Ctx }) {
         </Text>
       </Card>
       <Btn
-        label={busy ? '…' : tx('割り勘をはじめる', '뿜빠이 시작하기', 'Start splitting')}
+        label={busy ? '…' : tx('割り勘をはじめる', '여행정산 시작하기', 'Start splitting')}
         testID="split-start"
         disabled={busy}
         onPress={() => {
@@ -395,7 +387,7 @@ function StartView({ ctx }: { ctx: Ctx }) {
   );
 }
 
-/* ───────── 뿜빠이 홈 ───────── */
+/* ───────── 여행정산 홈 ───────── */
 
 function HomeView({ ctx }: { ctx: Ctx }) {
   const { tx } = useI18n();
@@ -734,9 +726,9 @@ export function resultText(
   version?: number,
 ) {
   const head = tx(
-    `【割り勘 ${PPUMPPAI}】${version ? `${version}回目の精算` : '途中精算'}`,
-    `[뿜빠이] ${version ? `${version}번째 정산` : '중간 정산'}`,
-    `[Split · ${PPUMPPAI}] ${version ? `Settlement #${version}` : 'Balances so far'}`,
+    `【割り勘】${version ? `${version}回目の精算` : '途中精算'}`,
+    `[여행정산] ${version ? `${version}번째 정산` : '중간 정산'}`,
+    `[Split] ${version ? `Settlement #${version}` : 'Balances so far'}`,
   );
   const lines = transfers.length
     ? transfers.map((t) => `${nameOf(t.from)} → ${nameOf(t.to)}  ${fmtMoney(t.amount, cur)}`)
@@ -1486,7 +1478,7 @@ export function SplitAsk({ onYes, onNo }: { onYes: () => void; onNo: () => void 
   return (
     <View style={[s.ask, { bottom: insets.bottom + 96 }]} testID="split-ask">
       <Ionicons name="wallet-outline" size={20} color={colors.coral} />
-      <Text style={s.askText}>{tx(`費用もいっしょに割り勘しますか？ (${PPUMPPAI})`, '경비도 함께 나눌까요? (뿜빠이)', `Split the costs too? (${PPUMPPAI})`)}</Text>
+      <Text style={s.askText}>{tx('費用もいっしょに割り勘しますか？', '경비도 함께 나눌까요?', 'Split the costs too?')}</Text>
       <Pressable onPress={onYes} hitSlop={6} testID="split-ask-yes">
         <Text style={s.link}>{tx('はじめる', '시작', 'Start')}</Text>
       </Pressable>
@@ -1504,8 +1496,6 @@ const s = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, paddingBottom: 8, backgroundColor: colors.bg },
   navBack: { width: 40, height: 36, alignItems: 'center', justifyContent: 'center' },
   navTitle: { fontSize: 17, fontWeight: '900', color: colors.navy },
-  ppChip: { backgroundColor: '#fff0e9', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  ppChipText: { fontSize: 11, fontWeight: '900', color: colors.coralDark },
   card: { backgroundColor: colors.card, borderRadius: 22, padding: 16, gap: 6 },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardTitle: { fontSize: 15, fontWeight: '900', color: colors.navy },
