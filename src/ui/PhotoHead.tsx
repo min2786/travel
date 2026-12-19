@@ -5,7 +5,8 @@
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from './Tap';
 
 import { useI18n } from '../i18n';
 import { PhotoViewer } from './PhotoViewer';

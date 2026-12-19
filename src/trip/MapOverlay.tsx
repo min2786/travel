@@ -6,7 +6,8 @@
  */
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Animated, PanResponder, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, PanResponder, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import Svg, {
   Circle,
   Defs,
