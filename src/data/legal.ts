@@ -38,6 +38,7 @@ export const PRIVACY: Doc = {
         ['同行者のアカウントと役割、招待リンク', '一緒に旅程を作る', '機能を使うとき'],
         ['スタンプ（場所、時刻）', '旅の記録', '機能を使うとき'],
         ['口コミ（星、本文、お住まいの都市、写真）', '他の旅行者へのスポット情報', '機能を使うとき'],
+        ['旅行精算（割り勘）：同行者の名前、支出・預り金・返金の記録、精算結果、「送りました／受け取りました」の表示', '支出の記録と精算金額の計算・共有（送金は行いません）', '機能を使うとき'],
         ['位置情報（付近または正確な位置）', '旅行中の同行者との位置共有、到着確認', 'オンにしたときだけ'],
         ['プッシュ通知トークン、OS、通知設定', '通知を送る', '通知を許可したとき'],
         ['お問い合わせの件名・本文、言語、OS、アプリのバージョン', 'お問い合わせへの回答', 'お問い合わせ時'],
@@ -49,13 +50,14 @@ export const PRIVACY: Doc = {
     },
     { h: '2. 保存期間と削除' },
     {
-      li: '会員情報と旅の情報：退会まで。退会するとすぐに削除します。ただし他の人と共有している旅程に追加した内容は、作成者を表示せずに残ることがあります。',
+      li: '会員情報と旅の情報：退会まで。退会するとすぐに削除します。ただし他の人と共有している旅程に追加した内容は、作成者を表示せずに残ることがあります。旅行精算に入力された名前は「退会したユーザー」に置き換えて残します。',
     },
     {
       li: '位置情報：旅行最終日の23:59（韓国時間）に共有が自動でオフになり、いつでもオフにできます。',
     },
     { li: '招待リンク：作成から30日。' },
     { li: 'お問い合わせ：回答後3年' },
+    { li: '利用記録（画面・エラー）：90日' },
     {
       li: '退会記録：退会日時とログイン方法だけを、個人を特定できない形で保存します。',
     },
@@ -129,6 +131,7 @@ export const PRIVACY: Doc = {
         ['함께 가는 사람의 계정과 역할, 초대 링크', '함께 일정 짜기', '기능 사용 시'],
         ['도장 기록(장소, 시각)', '여행 기록', '기능 사용 시'],
         ['후기(별점, 글, 사는 도시, 사진)', '다른 여행자에게 장소 정보 제공', '기능 사용 시'],
+        ['여행정산: 함께 가는 사람의 이름, 지출·회비·환불 기록, 정산 결과, "보냈어요/받았어요" 표시', '지출 기록과 정산 금액 계산·공유(송금은 하지 않음)', '기능 사용 시'],
         ['위치 정보(근처 또는 정확한 위치)', '여행 중 함께 가는 사람과 위치 공유, 도착 확인', '이용자가 켤 때만'],
         ['푸시 알림 토큰, OS, 알림 설정', '알림 보내기', '알림 허용 시'],
         ['문의 제목·내용, 언어, OS, 앱 버전', '문의 답변', '문의 시'],
@@ -140,13 +143,14 @@ export const PRIVACY: Doc = {
     },
     { h: '2. 보관 기간과 파기' },
     {
-      li: '회원 정보와 여행 정보: 탈퇴할 때까지. 탈퇴하면 바로 지웁니다. 다만 다른 사람과 함께 쓰는 일정에 이용자가 추가한 내용은 작성자 표시 없이 남을 수 있습니다.',
+      li: '회원 정보와 여행 정보: 탈퇴할 때까지. 탈퇴하면 바로 지웁니다. 다만 다른 사람과 함께 쓰는 일정에 이용자가 추가한 내용은 작성자 표시 없이 남을 수 있습니다. 여행정산에 입력된 이름은 "탈퇴한 사용자"로 가려서 남습니다.',
     },
     {
       li: '위치 정보: 여행 마지막 날 23:59(한국 시간)에 공유가 자동으로 꺼지며, 이용자가 언제든 끌 수 있습니다.',
     },
     { li: '초대 링크: 만든 뒤 30일.' },
     { li: '문의 기록: 답변 후 3년' },
+    { li: '이용 기록(화면·오류): 90일' },
     {
       li: '탈퇴 기록: 탈퇴 시각과 로그인 방식만, 개인을 알 수 없는 형태로 보관합니다.',
     },
@@ -226,6 +230,11 @@ export const PRIVACY: Doc = {
         ['Stamps (place, time)', 'Trip record', 'When you use these features'],
         ['Reviews (stars, text, home city, photos)', 'Place information for other travelers', 'When you post one'],
         [
+          'Trip Settle-up: names of companions, records of expenses, deposits and refunds, results, "sent / received" marks',
+          'Record expenses and calculate and share who owes what (we do not move any money)',
+          'When you use these features',
+        ],
+        [
           'Location (approximate or exact)',
           'Share location with companions during the trip, confirm arrival',
           'Only when you turn it on',
@@ -244,13 +253,14 @@ export const PRIVACY: Doc = {
     },
     { h: '2. How long we keep it' },
     {
-      li: 'Account and trip data: until you delete your account, then deleted right away. Items you added to a trip shared with others may remain without your name.',
+      li: 'Account and trip data: until you delete your account, then deleted right away. Items you added to a trip shared with others may remain without your name. Names entered in Trip Settle-up are replaced with "Deleted user" and kept.',
     },
     {
       li: 'Location: sharing turns off automatically at 23:59 (Korea time) on the last day of the trip, and you can turn it off at any time.',
     },
     { li: 'Invite links: 30 days after creation.' },
     { li: 'Support messages: 3 years after the reply' },
+    { li: 'Usage records (screens, errors): 90 days' },
     {
       li: 'Account deletion log: only the time and sign-in method, kept in a form that does not identify you.',
     },
