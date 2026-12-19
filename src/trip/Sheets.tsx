@@ -17,7 +17,6 @@ import { moveArt } from '../ui/move';
 import { colors, kindColors, kindIcons } from '../ui/theme';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { BrandTile, LineLogo, QrMark } from './Brand';
-import { PrivateBlock } from './Group';
 import { byTaste, useTaste } from './tasteStore';
 import { useMoney } from '../lib/fx';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
@@ -1047,12 +1046,12 @@ export function PrivacySheet({
         true,
         '🔒',
         tx('自分だけ', '나만'),
-        tx('ミキには名前・場所なしで「自由時間」とだけ見えます', '미키에게는 이름·장소 없이 "개인 시간"으로만 보여요'),
+        tx('ミキの画面には出ません(完全に非表示)', '미키 화면에는 아예 안 보여요'),
       )}
       <View style={s.pvpre}>
         <Text style={s.pvpreT}>{tx('ミキの画面では', '미키 화면에서는')}</Text>
         {mine ? (
-          <PrivateBlock time={time} min={min} />
+          <Text style={{ fontSize: 12, color: colors.sub }}>{tx('表示されません', '안 보여요')}</Text>
         ) : (
           <Text style={{ fontSize: 12, color: colors.sub }}>
             {time} {name} · {tx('そのまま見えます', '그대로 보여요')}
