@@ -16,10 +16,12 @@ const H = 150;
 
 export function PhotoHead({
   photos,
+  credit,
   closeLabel,
   onClose,
 }: {
   photos: string[];
+  credit?: string;
   closeLabel: string;
   onClose: () => void;
 }) {
@@ -72,7 +74,7 @@ export function PhotoHead({
       ) : null}
       <LinearGradient colors={['transparent', 'rgba(0,0,0,0.45)']} style={h.shade} pointerEvents="none" />
       <View style={h.pill} pointerEvents="none">
-        <Text style={h.pillT}>{tx(`📷 旅行者の写真 ${n}枚`, `📷 여행자 사진 ${n}장`)}</Text>
+        <Text style={h.pillT}>{credit === 'kto' ? tx('📷 出典: 韓国観光公社', '📷 출처: 한국관광공사') : tx(`📷 旅行者の写真 ${n}枚`, `📷 여행자 사진 ${n}장`)}</Text>
       </View>
       {swipe && n > 1 ? (
         <View style={h.dots} pointerEvents="none">

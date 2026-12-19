@@ -27,10 +27,12 @@ interface Props {
   mine?: ReactNode;
   /** 여행자 사진 (내 사진 먼저). 0장 = 기존 그라데이션, 1~4장 = 넘기기, 5장+ = 콜라주 (민 2026-12-16 C→A) */
   photos?: string[];
+  /** 사진 출처 (공공데이터 사진) — 있으면 "旅行者の写真" 대신 출처를 보여줘요 */
+  credit?: string;
 }
 
 /** 장소 세부창 (시안의 바텀 시트). 장소 이름을 누르면 열려요. */
-export function PlaceSheet({ visible, kind, content, detail, onClose, mine, photos = [] }: Props) {
+export function PlaceSheet({ visible, kind, content, detail, onClose, mine, photos = [], credit }: Props) {
   const { t, tx, pick, lang } = useI18n();
   const money = useMoney();
   const motion = useRef(new Animated.Value(0)).current;
@@ -74,7 +76,7 @@ export function PlaceSheet({ visible, kind, content, detail, onClose, mine, phot
       </Animated.View>
       <Animated.View style={[styles.sheet, { transform: [{ translateY: lift }] }]}>
         {photos.length ? (
-          <PhotoHead photos={photos} closeLabel={t('close')} onClose={closeSheet} />
+          <PhotoHead photos={photos} credit={credit} closeLabel={t('close')} onClose={closeSheet} />
         ) : (
           <LinearGradient
             colors={[kindColors[kind], colors.navy]}
