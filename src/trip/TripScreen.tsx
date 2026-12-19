@@ -338,7 +338,7 @@ export function TripScreen() {
     null,
   );
   const [moveAsk, setMoveAsk] = useState<{ d: number; id: string; to: number; check: MoveCheck } | null>(null);
-  const [undo, setUndo] = useState<{ text: string; k: number } | null>(null);
+  const [undo, setUndo] = useState<{ text: string; k: number; skip?: boolean } | null>(null);
   const showUndo = (ja: string, ko: string, en: string) => setUndo((u) => ({ text: tx(ja, ko, en), k: (u?.k ?? 0) + 1 }));
   // 추천 3곳 (AI 연결 전: 취향 + 영업 중, 이미 일정에 있는 곳은 빼요)
   const planNames = useMemo(
@@ -1369,10 +1369,15 @@ export function TripScreen() {
                   const curId = trip.cur?.id;
                   if (viewDay !== null && viewDay !== trip.d) setViewDay(null);
                   if (!trip.skip()) return note('いまはスキップできる場所がありません', '지금은 건너뛸 장소가 없어요');
-                  note(
-                    `「${name}」をスキップしました・次の予定を計算し直しました`,
-                    `'${name}' 건너뛰었어요 · 다음 일정 다시 계산했어요`,
-                  );
+                  setUndo((u) => ({
+                    text: tx(
+                      `「${name}」をスキップしました・次の予定を計算し直しました`,
+                      `'${name}' 건너뛰었어요 · 다음 일정 다시 계산했어요`,
+                      `Skipped ${name} · next stops recalculated`,
+                    ),
+                    k: (u?.k ?? 0) + 1,
+                    skip: true,
+                  }));
                   if (curId) {
                     const nx = trip.timelines[trip.d].stops[trip.i + 1];
                     if (nx) pendingScroll.current = `card-${nx.stop.id}`;
@@ -2158,13 +2163,14 @@ export function TripScreen() {
           }}
         />
       ) : null}
-      {undo && trip.canUndo ? (
+      {undo && (undo.skip || trip.canUndo) ? (
         <UndoToast
           text={undo.text}
           k={undo.k}
           onHide={() => setUndo(null)}
           onUndo={() => {
-            trip.undoEdit();
+            if (undo.skip) trip.undoSkip();
+            else trip.undoEdit();
             setUndo(null);
             setGap(null);
             note('元に戻しました', '되돌렸어요');
