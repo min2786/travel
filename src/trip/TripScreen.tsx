@@ -10,7 +10,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, AccessibilityInfo, Animated, Easing, Dimensions, Image, PanResponder, Platform, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { AppState, AccessibilityInfo, Animated, Easing, Dimensions, useWindowDimensions, Image, PanResponder, Platform, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { Tap as Pressable } from '../ui/Tap';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -394,6 +394,7 @@ export function TripScreen() {
   const [rv, setRv] = useState<ReviewState>({ open: {}, mine: {} });
   const [mapOpen, setMapOpen] = useState(false);
   const [headerH, setHeaderH] = useState(100);
+  const { width: winW } = useWindowDimensions();
   const [settings, setSettings] = useState(false);
   // 여행정산 (여행 경비 정산, 민 2026-12-19)
   const [settle, setSettle] = useState(false);
@@ -1131,7 +1132,7 @@ export function TripScreen() {
             <Ionicons name={menu === 'days' ? 'chevron-up' : 'chevron-down'} size={14} color={colors.navy} />
           </Pressable>
           <View style={{ flex: 1 }} />
-          {crew > 0 ? <FaceStack n={crew} online={1} count={tripType === 'team'} people={others} /> : null}
+          {crew > 0 ? <FaceStack n={crew} online={1} count={tripType === 'team'} people={others} compact={winW < 380} /> : null}
           <Pressable
             style={[styles.iconBtn, menu === 'br' && styles.iconBtnOn]}
             disabled={asFr}
@@ -2844,19 +2845,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  brand: { width: 110, height: 22, marginRight: 4, flexShrink: 0 },
+  brand: { width: 110, minWidth: 60, height: 22, marginRight: 0, flexShrink: 1 },
   dateCap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
     backgroundColor: colors.bg,
     borderRadius: 16,
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 6,
-    flexShrink: 0,
+    flexShrink: 1,
+    minWidth: 0,
   },
   dateCapText: { fontSize: 12.5, fontWeight: '800', color: colors.navy },
   iconBtn: {
