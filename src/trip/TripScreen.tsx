@@ -112,7 +112,7 @@ import { adoptTaste, getTaste, useTaste, type Taste } from './tasteStore';
 import { NoticePanel } from './Notices';
 import { trackScreen } from '../lib/analytics';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
-import { SplitAsk, SplitScreen } from './Split';
+import { SettleAsk, SettleScreen } from './Settle';
 import { AppGates, TopBanner } from './RemoteBits';
 import { openRoute } from '../lib/route';
 import { getPrefs, usePrefs } from './prefsStore';
@@ -412,16 +412,16 @@ export function TripScreen() {
   const [headerH, setHeaderH] = useState(100);
   const [settings, setSettings] = useState(false);
   // 여행정산 (여행 경비 정산, 민 2026-12-19)
-  const [split, setSplit] = useState(false);
-  const [splitAsk, setSplitAsk] = useState(false);
+  const [settle, setSettle] = useState(false);
+  const [settleAsk, setSettleAsk] = useState(false);
   useEffect(() => {
-    if (!splitAsk) return;
-    const tm = setTimeout(() => setSplitAsk(false), 12000);
+    if (!settleAsk) return;
+    const tm = setTimeout(() => setSettleAsk(false), 12000);
     return () => clearTimeout(tm);
-  }, [splitAsk]);
+  }, [settleAsk]);
   const [notif, setNotif] = useState<NotifPrefs>(defaultNotif);
   // 익명 화면 기록 (민 2026-12-16): 지금 보이는 화면 이름만 보내요
-  const screenName = login !== null ? 'login' : region ? 'onboarding' : split ? 'split' : settings ? 'settings' : sheet ? sheet.type : mapOpen ? 'map' : 'trip';
+  const screenName = login !== null ? 'login' : region ? 'onboarding' : settle ? 'settle' : settings ? 'settings' : sheet ? sheet.type : mapOpen ? 'map' : 'trip';
   useEffect(() => trackScreen(screenName, lang), [screenName, lang]);
 
   const note = useCallback((ja: string, ko: string) => trip.emit({ type: 'snack', text: { ja, ko } }), [trip]);
@@ -1535,9 +1535,9 @@ export function TripScreen() {
               setMenu(null);
               setSettings(true);
             }}
-            onSplit={() => {
+            onSettle={() => {
               setMenu(null);
-              needLogin(tx('割り勘を使うにはログインが必要です。', '여행정산을 쓰려면 로그인이 필요해요.'), () => setSplit(true));
+              needLogin(tx('割り勘を使うにはログインが必要です。', '여행정산을 쓰려면 로그인이 필요해요.'), () => setSettle(true));
             }}
             onLogout={logout}
           />
@@ -1839,18 +1839,18 @@ export function TripScreen() {
         />
       ) : null}
 
-      {splitAsk && !split && !region ? (
-        <SplitAsk
+      {settleAsk && !settle && !region ? (
+        <SettleAsk
           onYes={() => {
-            setSplitAsk(false);
-            needLogin(tx('割り勘を使うにはログインが必要です。', '여행정산을 쓰려면 로그인이 필요해요.'), () => setSplit(true));
+            setSettleAsk(false);
+            needLogin(tx('割り勘を使うにはログインが必要です。', '여행정산을 쓰려면 로그인이 필요해요.'), () => setSettle(true));
           }}
-          onNo={() => setSplitAsk(false)}
+          onNo={() => setSettleAsk(false)}
         />
       ) : null}
-      {split ? (
-        <SplitScreen
-          onClose={() => setSplit(false)}
+      {settle ? (
+        <SettleScreen
+          onClose={() => setSettle(false)}
           tripId={trip.tripId}
           members={trip.members}
           myName={me?.name ?? null}
@@ -1967,7 +1967,7 @@ export function TripScreen() {
           onDone={(ids, setup) => {
             setRegion(false);
             // 동행이 2명 이상인 여행(친구·가족)이면 한 줄로 여행정산 권유 (여행 만들기 단계는 늘리지 않아요)
-            if (taste.who === 'friends' || taste.who === 'family') setTimeout(() => setSplitAsk(true), 1800);
+            if (taste.who === 'friends' || taste.who === 'family') setTimeout(() => setSettleAsk(true), 1800);
             // 숙소 · 꼭 지킬 일정을 실제 일정에 넣어요 (서버 저장은 app_state 와 함께)
             trip.applySetup(setup.hotel || setup.fixed.length || setup.days?.length ? setup : null);
             firstRun.current = false;
@@ -2251,7 +2251,7 @@ function AccountMenu({
   onMap,
   onShare,
   onSettings,
-  onSplit,
+  onSettle,
   onLogout,
   name,
   emoji,
@@ -2279,7 +2279,7 @@ function AccountMenu({
   onMap: () => void;
   onShare: () => void;
   onSettings: () => void;
-  onSplit: () => void;
+  onSettle: () => void;
   onLogout: () => void;
 }) {
   const { tx, pick } = useI18n();
@@ -2325,7 +2325,7 @@ function AccountMenu({
         {(
           [
             ['share', 'share-social-outline', tx('旅程シェア', '일정 공유'), onShare, '#fdeeee', colors.coral],
-            ['split', 'wallet-outline', tx('割り勘', '여행정산', 'Split'), onSplit, '#e2f1f0', colors.teal],
+            ['settle', 'wallet-outline', tx('割り勘', '여행정산', 'Settle up'), onSettle, '#e2f1f0', colors.teal],
             ['lang', 'globe-outline', tx('言語', '언어'), () => setLangOpen((o) => !o), '#eaf2fd', '#2f6fd6'],
             ['set', 'settings-outline', tx('設定', '설정'), onSettings, '#f3effc', '#7a5cc2'],
           ] as const

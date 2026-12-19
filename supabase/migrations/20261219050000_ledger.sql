@@ -1,4 +1,4 @@
--- 여행정산 (割り勘 · Split) 여행 경비 정산 · 1차 (민 기획안 2026-12-17, 코드 2026-12-19)
+-- 여행정산 (割り勘 · Trip Settle-up) 여행 경비 정산 · 1차 (민 기획안 2026-12-17, 코드 2026-12-19)
 -- 아직 적용 안 함: 민 확인 후 적용해요.
 --
 -- 표 6개 + 변경 기록: ledgers, ledger_people, ledger_entries, ledger_shares, ledger_results, ledger_marks, ledger_entry_history

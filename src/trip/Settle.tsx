@@ -1,5 +1,5 @@
 /**
- * 여행정산 (割り勘 · Split) 화면 (민 기획안 2026-12-17, 1차 2026-12-19).
+ * 여행정산 (割り勘 · Trip Settle-up) 화면 (민 기획안 2026-12-17, 1차 2026-12-19).
  * 시작 화면 · 여행정산 홈 · 지출 기록 시트 · 회비 입금 시트 · 기록 목록 · 정산 결과 · 내 가계부 · 사람.
  * 앱은 금액 표시와 공유까지만 해요. 실제 송금은 하지 않아요.
  */
@@ -79,7 +79,7 @@ const md = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10
 /** 정산 통화 기본값: 일본어 사용자는 엔, 그 밖은 원 */
 export const defaultCurrency = (lang: Lang): LedgerCurrency => (lang === 'ja' ? 'JPY' : 'KRW');
 
-export function SplitScreen({
+export function SettleScreen({
   onClose,
   tripId,
   members,
@@ -130,7 +130,7 @@ export function SplitScreen({
           ? tx('わたしの家計簿', '내 가계부', 'My spending')
           : view === 'people'
             ? tx('メンバー', '사람', 'People')
-            : tx('割り勘', '여행정산', 'Split');
+            : tx('割り勘', '여행정산', 'Trip Settle-up');
 
   const ctx: Ctx = { L, emojiOf, days, note, fail, setView, setEdit, setDeposit };
   return (
@@ -162,7 +162,7 @@ export function SplitScreen({
               style={[s.fab, { bottom: insets.bottom + 22 }]}
               onPress={() => setEdit({ e: null })}
               accessibilityLabel={tx('支出を記録', '지출 기록', 'Add expense')}
-              testID="split-add"
+              testID="settle-add"
             >
               <Ionicons name="add" size={32} color="#fff" />
             </Pressable>
@@ -244,7 +244,7 @@ function useProblemText() {
       case 'bad_amount':
         return tx('金額が正しくありません', '금액이 올바르지 않아요', 'Invalid amount');
       case 'exact_mismatch':
-        return tx('金額の合計が支出と合いません', '나눈 금액 합이 지출과 달라요', "Split amounts don't add up");
+        return tx('金額の合計が支出と合いません', '나눈 금액 합이 지출과 달라요', "The shares don't add up to the expense");
       case 'refund_missing':
         return tx('返金の元の支出がありません', '돌려받은 원래 지출이 없어요', 'Original expense for the refund is missing');
       case 'pool_without_treasurer':
@@ -272,7 +272,7 @@ function StartView({ ctx }: { ctx: Ctx }) {
       <View style={{ padding: 24, gap: 10, alignItems: 'center' }}>
         <Ionicons name="wallet-outline" size={44} color={colors.sub} />
         <Text style={s.emptyText}>
-          {tx('リーダーが割り勘を始めるとここに表示されます', '방장이 여행정산을 시작하면 여기에 보여요', 'The trip owner starts Split; it will show up here')}
+          {tx('リーダーが割り勘を始めるとここに表示されます', '방장이 여행정산을 시작하면 여기에 보여요', 'The trip owner starts Trip Settle-up; it will show up here')}
         </Text>
       </View>
     );
@@ -294,7 +294,7 @@ function StartView({ ctx }: { ctx: Ctx }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <View style={{ gap: 4 }}>
-        <Text style={s.h1}>{tx('旅の費用を割り勘しよう', '여행 경비, 함께 정산해요', "Split the trip's costs")}</Text>
+        <Text style={s.h1}>{tx('旅の費用を割り勘しよう', '여행 경비, 함께 정산해요', 'Share the trip costs fairly')}</Text>
         <Text style={s.sub}>
           {tx(
             '使ったお金を記録すると、誰が誰にいくら送ればいいか一番少ない回数で出します。送金はアプリでは行いません。',
@@ -304,7 +304,7 @@ function StartView({ ctx }: { ctx: Ctx }) {
         </Text>
       </View>
       {MODES.map((m) => (
-        <Pressable key={m.k} style={[s.card, s.modeCard, mode === m.k && s.modeOn]} onPress={() => setMode(m.k)} testID={`split-mode-${m.k}`}>
+        <Pressable key={m.k} style={[s.card, s.modeCard, mode === m.k && s.modeOn]} onPress={() => setMode(m.k)} testID={`settle-mode-${m.k}`}>
           <View style={[s.modeIcon, mode === m.k && { backgroundColor: colors.coral }]}>
             <Ionicons name={m.icon} size={22} color={mode === m.k ? '#fff' : colors.navy} />
           </View>
@@ -373,8 +373,8 @@ function StartView({ ctx }: { ctx: Ctx }) {
         </Text>
       </Card>
       <Btn
-        label={busy ? '…' : tx('割り勘をはじめる', '여행정산 시작하기', 'Start splitting')}
-        testID="split-start"
+        label={busy ? '…' : tx('割り勘をはじめる', '여행정산 시작하기', 'Start Trip Settle-up')}
+        testID="settle-start"
         disabled={busy}
         onPress={() => {
           setBusy(true);
@@ -420,7 +420,7 @@ function HomeView({ ctx }: { ctx: Ctx }) {
       {doc.mode === 'pool' ? (
         <Card>
           <Text style={s.label}>{tx('会費の残り', '회비 잔액', 'Pool left')}</Text>
-          <Text style={[s.big, calc.pool.balance < 0 && { color: colors.coral }]} testID="split-big">
+          <Text style={[s.big, calc.pool.balance < 0 && { color: colors.coral }]} testID="settle-big">
             {fmtMoney(calc.pool.balance, cur)}
           </Text>
           <View style={s.gauge}>
@@ -457,7 +457,7 @@ function HomeView({ ctx }: { ctx: Ctx }) {
       ) : (
         <Card>
           <Text style={s.label}>{tx('これまで使ったお金', '지금까지 쓴 돈', 'Spent so far')}</Text>
-          <Text style={s.big} testID="split-big">
+          <Text style={s.big} testID="settle-big">
             {fmtMoney(calc.totalSpent, cur)}
           </Text>
         </Card>
@@ -471,7 +471,7 @@ function HomeView({ ctx }: { ctx: Ctx }) {
             </Text>
             <Text style={[s.mid, { color: mine > 0 ? colors.teal : mine < 0 ? colors.coral : colors.navy }]}>{fmtMoney(Math.abs(mine), cur)}</Text>
           </View>
-          <Pressable style={s.smallBtn} onPress={() => ctx.setView('result')} testID="split-mid">
+          <Pressable style={s.smallBtn} onPress={() => ctx.setView('result')} testID="settle-mid">
             <Text style={s.smallBtnText}>{tx('途中精算を見る', '중간 정산 보기', 'See balances')}</Text>
           </Pressable>
         </Card>
@@ -526,7 +526,7 @@ function HomeView({ ctx }: { ctx: Ctx }) {
         <Tile icon="list-outline" label={tx('記録一覧', '기록 목록', 'Records')} onPress={() => ctx.setView('list')} />
         <Tile icon="person-circle-outline" label={tx('わたしの家計簿', '내 가계부', 'My spending')} onPress={() => ctx.setView('book')} />
         {doc.mode === 'pool' && L.isTreasurer && doc.status === 'open' ? (
-          <Tile icon="cash-outline" label={tx('会費の入金', '회비 입금', 'Pool deposits')} onPress={() => ctx.setDeposit({})} testID="split-deposit" />
+          <Tile icon="cash-outline" label={tx('会費の入金', '회비 입금', 'Pool deposits')} onPress={() => ctx.setDeposit({})} testID="settle-deposit" />
         ) : null}
       </View>
       <Card>
@@ -624,7 +624,7 @@ function EntryRow({ ctx, e }: { ctx: Ctx; e: LedgerEntry }) {
   const canEdit = L.doc.status === 'open' && (e.createdBy === L.uid || e.createdBy === L.me || (L.isTreasurer && e.visibility === 'shared'));
   const sharers = Object.keys(c?.shares ?? {}).length ? Object.keys(c!.shares) : e.shares.map((x) => x.personId);
   return (
-    <Pressable style={s.entry} onPress={canEdit ? () => ctx.setEdit({ e }) : undefined} testID={`split-entry-${e.id}`}>
+    <Pressable style={s.entry} onPress={canEdit ? () => ctx.setEdit({ e }) : undefined} testID={`settle-entry-${e.id}`}>
       <View style={[s.entryIcon, { backgroundColor: `${color}1a` }]}>
         <Ionicons name={icon} size={18} color={color} />
       </View>
@@ -728,7 +728,7 @@ export function resultText(
   const head = tx(
     `【割り勘】${version ? `${version}回目の精算` : '途中精算'}`,
     `[여행정산] ${version ? `${version}번째 정산` : '중간 정산'}`,
-    `[Split] ${version ? `Settlement #${version}` : 'Balances so far'}`,
+    `[Trip Settle-up] ${version ? `Settlement #${version}` : 'Balances so far'}`,
   );
   const lines = transfers.length
     ? transfers.map((t) => `${nameOf(t.from)} → ${nameOf(t.to)}  ${fmtMoney(t.amount, cur)}`)
@@ -903,7 +903,7 @@ function ResultView({ ctx }: { ctx: Ctx }) {
             label={busy ? '…' : tx('精算を締め切る', '정산 마감', 'Close settlement')}
             icon="lock-closed-outline"
             disabled={!result.ok || busy}
-            testID="split-close"
+            testID="settle-close"
             onPress={() =>
               run(async () => {
                 await L.close();
@@ -961,7 +961,7 @@ function BookView({ ctx }: { ctx: Ctx }) {
                 <Pressable
                   style={s.smallBtn}
                   onPress={() => L.saveEntry({ ...e, visibility: 'shared' }, false).catch(ctx.fail)}
-                  testID={`split-share-${e.id}`}
+                  testID={`settle-share-${e.id}`}
                 >
                   <Text style={s.smallBtnText}>{tx('共有する', '공유하기', 'Share')}</Text>
                 </Pressable>
@@ -1188,12 +1188,12 @@ function EntrySheet({ ctx, entry, kind: kind0, onClose }: { ctx: Ctx; entry: Led
         <View style={s.amountBox}>
           <View style={s.curToggle}>
             {(['KRW', 'JPY'] as const).map((c) => (
-              <Pressable key={c} style={[s.curBtn, cur === c && s.curBtnOn]} onPress={() => setCur(c)} testID={`split-cur-${c}`}>
+              <Pressable key={c} style={[s.curBtn, cur === c && s.curBtnOn]} onPress={() => setCur(c)} testID={`settle-cur-${c}`}>
                 <Text style={[s.curText, cur === c && { color: '#fff' }]}>{c === 'KRW' ? '₩' : '¥'}</Text>
               </Pressable>
             ))}
           </View>
-          <Text style={s.amount} numberOfLines={1} adjustsFontSizeToFit testID="split-amount">
+          <Text style={s.amount} numberOfLines={1} adjustsFontSizeToFit testID="settle-amount">
             {amount ? fmtMoney(amount, cur).replace(/^[^\d]+/, '') : '0'}
           </Text>
         </View>
@@ -1214,14 +1214,14 @@ function EntrySheet({ ctx, entry, kind: kind0, onClose }: { ctx: Ctx; entry: Led
                 keyboardType="decimal-pad"
                 placeholder={`1${cur === 'JPY' ? '¥' : '₩'}=?`}
                 placeholderTextColor="#9aa3ad"
-                testID="split-rate"
+                testID="settle-rate"
               />
             </View>
           )
         ) : null}
         <View style={s.keypad}>
           {KEYS.map((k) => (
-            <Pressable key={k} style={s.key} onPress={() => press(k)} testID={`split-key-${k}`}>
+            <Pressable key={k} style={s.key} onPress={() => press(k)} testID={`settle-key-${k}`}>
               {k === '⌫' ? <Ionicons name="backspace-outline" size={22} color={colors.navy} /> : <Text style={s.keyText}>{k}</Text>}
             </Pressable>
           ))}
@@ -1244,7 +1244,7 @@ function EntrySheet({ ctx, entry, kind: kind0, onClose }: { ctx: Ctx; entry: Led
             <View style={s.rowWrap}>
               {pool && kind === 'expense' ? <Chip on={payer === null} icon="wallet-outline" label={tx('会費から', '회비에서', 'From pool')} onPress={() => setPayer(null)} /> : null}
               {doc.people.map((p) => (
-                <Chip key={p.id} on={payer === p.id} label={p.id === L.me ? tx('わたし', '나', 'Me') : p.name} onPress={() => setPayer(p.id)} testID={`split-payer-${p.name}`} />
+                <Chip key={p.id} on={payer === p.id} label={p.id === L.me ? tx('わたし', '나', 'Me') : p.name} onPress={() => setPayer(p.id)} testID={`settle-payer-${p.name}`} />
               ))}
             </View>
             <View style={s.cardHead}>
@@ -1270,7 +1270,7 @@ function EntrySheet({ ctx, entry, kind: kind0, onClose }: { ctx: Ctx; entry: Led
                     key={p.id}
                     style={[s.faceChip, on && s.faceChipOn]}
                     onPress={() => (kind === 'transfer' ? setSharers([p.id]) : toggle(p.id))}
-                    testID={`split-share-${p.name}`}
+                    testID={`settle-share-${p.name}`}
                   >
                     <Avatar emoji={ctx.emojiOf(p)} name={p.name} size={30} />
                     <Text style={[s.faceName, on && { color: colors.coral }]} numberOfLines={1}>
@@ -1288,7 +1288,7 @@ function EntrySheet({ ctx, entry, kind: kind0, onClose }: { ctx: Ctx; entry: Led
                   : tx(
                       `均等に割る · 1人 約${fmtMoney(Math.floor(settleAmt / sharers.length), doc.currency)}`,
                       `똑같이 나누기 · 1인당 약 ${fmtMoney(Math.floor(settleAmt / sharers.length), doc.currency)}`,
-                      `Split equally · about ${fmtMoney(Math.floor(settleAmt / sharers.length), doc.currency)} each`,
+                      `Shared equally · about ${fmtMoney(Math.floor(settleAmt / sharers.length), doc.currency)} each`,
                     )}
               </Text>
             ) : null}
@@ -1333,10 +1333,10 @@ function EntrySheet({ ctx, entry, kind: kind0, onClose }: { ctx: Ctx; entry: Led
         ) : null}
         <View style={s.row}>
           <Chip on={vis === 'shared'} icon="people-outline" label={tx('共有する', '공유하기', 'Share')} onPress={() => setVis('shared')} />
-          <Chip on={vis === 'private'} icon="eye-off-outline" label={tx('自分だけ', '나만 보기', 'Only me')} onPress={() => setVis('private')} testID="split-private" />
+          <Chip on={vis === 'private'} icon="eye-off-outline" label={tx('自分だけ', '나만 보기', 'Only me')} onPress={() => setVis('private')} testID="settle-private" />
         </View>
         {vis === 'private' ? <Text style={s.hint}>{tx('自分だけの記録は精算に入りません・あとで「共有する」で入ります', '나만 보기 기록은 정산에 안 들어가요 · 나중에 "공유하기"를 누르면 들어가요', '"Only me" records stay out of the split · tap Share later to add them')}</Text> : null}
-        <Btn label={busy ? '…' : tx('保存', '저장', 'Save')} onPress={save} disabled={!ready || busy} testID="split-save" />
+        <Btn label={busy ? '…' : tx('保存', '저장', 'Save')} onPress={save} disabled={!ready || busy} testID="settle-save" />
         {!isNew ? (
           <Btn
             kind="sub"
@@ -1430,7 +1430,7 @@ function DepositSheet({ ctx, per: per0, onClose }: { ctx: Ctx; per?: number; onC
             keyboardType="number-pad"
             placeholder={cur === 'KRW' ? '100000' : '10000'}
             placeholderTextColor="#9aa3ad"
-            testID="split-per"
+            testID="settle-per"
           />
         </View>
         {cur !== doc.currency && !rate ? (
@@ -1464,7 +1464,7 @@ function DepositSheet({ ctx, per: per0, onClose }: { ctx: Ctx; per?: number; onC
           </View>
         ))}
         <Text style={s.sub}>{tx(`合計 ${fmtMoney(total, cur)}`, `합계 ${fmtMoney(total, cur)}`, `Total ${fmtMoney(total, cur)}`)}</Text>
-        <Btn label={busy ? '…' : tx('入金を記録', '입금 기록', 'Save deposits')} onPress={save} disabled={!total || busy || (cur !== doc.currency && !rate)} testID="split-dep-save" />
+        <Btn label={busy ? '…' : tx('入金を記録', '입금 기록', 'Save deposits')} onPress={save} disabled={!total || busy || (cur !== doc.currency && !rate)} testID="settle-dep-save" />
       </View>
     </Sheet>
   );
@@ -1472,14 +1472,14 @@ function DepositSheet({ ctx, per: per0, onClose }: { ctx: Ctx; per?: number; onC
 
 /* ───────── 여행 만들기 끝 한 줄 권유 ───────── */
 
-export function SplitAsk({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
+export function SettleAsk({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
   const { tx } = useI18n();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[s.ask, { bottom: insets.bottom + 96 }]} testID="split-ask">
+    <View style={[s.ask, { bottom: insets.bottom + 96 }]} testID="settle-ask">
       <Ionicons name="wallet-outline" size={20} color={colors.coral} />
-      <Text style={s.askText}>{tx('費用もいっしょに割り勘しますか？', '경비도 함께 나눌까요?', 'Split the costs too?')}</Text>
-      <Pressable onPress={onYes} hitSlop={6} testID="split-ask-yes">
+      <Text style={s.askText}>{tx('費用もいっしょに割り勘しますか？', '경비도 함께 나눌까요?', 'Settle up the costs too?')}</Text>
+      <Pressable onPress={onYes} hitSlop={6} testID="settle-ask-yes">
         <Text style={s.link}>{tx('はじめる', '시작', 'Start')}</Text>
       </Pressable>
       <Pressable onPress={onNo} hitSlop={6}>
