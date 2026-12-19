@@ -13,6 +13,7 @@ import {
   NEAR,
   NEAR_KIND,
   aiPicks,
+  GEO,
   d3Base,
   d3Leave,
   verdict,
@@ -22,7 +23,7 @@ import {
 } from '../data/scenario';
 import { fmt, hm } from '../engine';
 import { useI18n } from '../i18n';
-import { byTaste, useTaste } from './tasteStore';
+import { byTasteArea, useTaste } from './tasteStore';
 import { artOf } from '../ui/art';
 import { colors, kindColors, kindIcons } from '../ui/theme';
 import { CORAL_DEPTH, depthStyle } from '../ui/depth';
@@ -349,14 +350,15 @@ export function Day3Picker({
   const [q, setQ] = useState('');
   const [taste] = useTaste();
   // 여행 취향 (첫 실행 5단계 · 설정): 좋아하는 종류가 AI 추천과 목록 위쪽에
-  const list = byTaste(
+  const list = byTasteArea(
     all().filter((x) => (f === 'all' || x.cat === f) && (!q || x.name.ja.includes(q) || x.name.ko.includes(q))),
     (x) => x.cat,
     taste,
+    (x) => GEO[x.id],
   );
   const ai =
     !q && f === 'all'
-      ? byTaste(
+      ? byTasteArea(
           aiPicks(
             pos,
             d3.items.map((x) => x.place),
@@ -364,6 +366,7 @@ export function Day3Picker({
           ),
           (o) => o.place.cat,
           taste,
+          (o) => GEO[o.place.id],
         )
       : [];
   const where =

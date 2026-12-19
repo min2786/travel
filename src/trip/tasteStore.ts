@@ -4,6 +4,7 @@
  * AI 추천 · 내 주변 · 직접 찾기 목록에서 좋아하는 종류가 먼저 나와요.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { inPickedArea, rankByArea } from '../lib/districts';
 import { saveTaste } from '../lib/sync';
 import { useEffect, useState } from 'react';
 
@@ -120,6 +121,23 @@ export function byTaste<T>(list: T[], catOf: (x: T) => NearCat, t: Taste): T[] {
     .map((x, i) => ({ x, i, s: tasteScore(catOf(x), t) }))
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((o) => o.x);
+}
+
+/** byTaste + 고른 지역구 먼저 (순서는 lib/districts rankByArea 설명). 구를 안 골랐으면 byTaste 와 같아요 */
+export function byTasteArea<T>(
+  list: T[],
+  catOf: (x: T) => NearCat,
+  t: Taste,
+  geoOf: (x: T) => [number, number] | undefined,
+  byScore = true,
+): T[] {
+  return rankByArea(
+    list,
+    (x) => tasteScore(catOf(x), t),
+    (x) => inPickedArea(geoOf(x)),
+    undefined,
+    byScore,
+  );
 }
 
 export const LIKE_SHORT: Record<Like, [string, string]> = {

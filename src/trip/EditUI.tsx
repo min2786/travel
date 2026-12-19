@@ -14,13 +14,14 @@ import { haptic } from '../ui/feedback';
 import { Animated, Easing, Image, PanResponder, Platform, StyleSheet, Text, View } from 'react-native';
 import { Tap as Pressable } from '../ui/Tap';
 
-import { NEAR, type NearPlace } from '../data/scenario';
+import { GEO, NEAR, type NearPlace } from '../data/scenario';
 import { useI18n, type StringKey } from '../i18n';
 import { CORAL_DEPTH, depthStyle } from '../ui/depth';
 import { colors } from '../ui/theme';
 import type { MoveCheck } from './edits';
 import { Sheet, SheetHead } from './Sheet';
-import { byTaste, useTaste } from './tasteStore';
+import { byTaste, tasteScore, useTaste } from './tasteStore';
+import { inPickedArea, rankByArea } from '../lib/districts';
 import { byMoment, tagLine, type MomentTag } from './recoPrep';
 import { nearFromCity, useCityRev } from '../lib/cityData';
 
@@ -314,7 +315,14 @@ export function usePicks(area: keyof typeof NEAR, skipNames: string[], moment: M
       (p) => p.cat,
       taste,
     );
-    return byMoment(list, moment).slice(0, 3);
+    // 지금 때(비 · 노을…)로 앞당긴 뒤, 고른 구 + 취향 순서를 다시 한 번 우선해요
+    return rankByArea(
+      byMoment(list, moment),
+      (p) => tasteScore(p.cat, taste),
+      (p) => inPickedArea(GEO[p.id]),
+      undefined,
+      false,
+    ).slice(0, 3);
   }, [area, skipNames, taste, moment, anchorId, cityRev]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
