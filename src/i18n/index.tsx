@@ -60,9 +60,7 @@ const STRINGS = {
   travelerReviews: { ja: '旅行者の口コミ', ko: '여행자 후기' },
   visitVerified: { ja: '訪問済み', ko: '방문 인증' },
   openNaverMap: { ja: 'NAVER マップで見る', ko: '네이버 지도에서 보기' },
-  sampleInfo: { ja: '※ サンプル情報です。', ko: '※ 시안용 샘플 정보예요.' },
   shareTrip: { ja: '友だちに旅程をシェア', ko: '친구에게 일정 공유하기' },
-  comingSoon: { ja: '準備中です', ko: '다음 단계에서 만들어요' },
   nextStop: { ja: '次の目的地', ko: '다음 목적지' },
   stayed: { ja: '滞在時間', ko: '머문 시간' },
   stayPlan: { ja: '予定 {n}分', ko: '예정 {n}분' },
@@ -76,12 +74,7 @@ const STRINGS = {
   hourOnly: { ja: '{h}時間', ko: '{h}시간' },
   curators: { ja: '地元の人{n}人がおすすめ', ko: '현지인 {n}명 추천' },
   editorPick: { ja: 'エディターズピック', ko: '에디터 픽' },
-  demoClock: { ja: 'デモ時計', ko: '데모 시계' },
   plus15: { ja: '+15分', ko: '+15분' },
-  sample: {
-    ja: '※ サンプルデータです。時間・営業時間・移動時間は今後実データにつなぎます。',
-    ko: '※ 시안용 샘플이에요. 시간·운영시간·이동시간은 실제 데이터로 연결 예정.',
-  },
   // 신호등
   ok: { ja: '余裕', ko: '여유' },
   tight: { ja: 'ギリギリ', ko: '빠듯' },
