@@ -165,7 +165,6 @@ export function PlaceSheet({ visible, kind, content, detail, onClose, mine, phot
               <Ionicons name="chevron-forward" size={16} color="#7d8995" />
             </Pressable>
           </View>
-          <Text style={styles.note}>{t('sampleInfo')}</Text>
           <SafeAreaView edges={['bottom']} />
         </ScrollView>
       </Animated.View>
@@ -241,5 +240,4 @@ const styles = StyleSheet.create({
   actionCopy: { flex: 1, minWidth: 0, gap: 3 },
   actionTitle: { fontSize: 12, fontWeight: '900', color: colors.navy },
   actionSub: { fontSize: 10.5, color: '#73818d' },
-  note: { fontSize: 11, color: colors.sub },
 });

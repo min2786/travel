@@ -1341,7 +1341,6 @@ export function TripScreen() {
               </View>
               {asFr ? <AsFriendBar onExit={() => setAsFr(false)} /> : null}
               {tl ? renderDay(shownDay) : null}
-              <Text style={styles.sample}>{t('sample')}</Text>
             </>
           )}
         </ScrollView>
@@ -2018,7 +2017,7 @@ export function TripScreen() {
               setRegion(true);
               setTimeout(() => setLogin(null), 450);
             } else setLogin(null);
-            note('おためしモード・保存するにはログインしてください', '둘러보기 모드 · 저장하려면 로그인해 주세요');
+            note('ログインしていません・保存するにはログインしてください', '로그인하지 않았어요 · 저장하려면 로그인해 주세요');
           }}
         />
       ) : null}
@@ -2043,12 +2042,12 @@ export function TripScreen() {
             const late = setup.fixed.filter((f) => f.day >= trip.plans.length).length;
             if (late)
               return note(
-                `サンプルは2日目までなので、3日目以降の外せない予定${late}件はまだ入りません`,
-                `샘플은 2일차까지라 3일차 이후 꼭 지킬 일정 ${late}개는 아직 못 넣어요`,
+                `2日目までの旅程なので、3日目以降の外せない予定${late}件はまだ入りません`,
+                `2일차까지의 일정이라 3일차 이후 꼭 지킬 일정 ${late}개는 아직 못 넣어요`,
               );
             note(
-              `${nm.map((x) => x.ja).join(' → ')}の旅程をAIが埋めました・サンプルは大邱1泊2日です`,
-              `${nm.map((x) => x.ko).join(' → ')} 여행 일정을 AI가 채웠어요 · 샘플은 대구 1박 2일이에요`,
+              `${nm.map((x) => x.ja).join(' → ')}の旅程をAIが埋めました`,
+              `${nm.map((x) => x.ko).join(' → ')} 여행 일정을 AI가 채웠어요`,
             );
           }}
         />
@@ -3266,7 +3265,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   stampPillText: { fontSize: 12, fontWeight: '800', color: colors.coral },
-  sample: { fontSize: 11, color: colors.sub, marginTop: 18, lineHeight: 16 },
   mapLayer: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 5 },
   edgeHint: {
     position: 'absolute',
