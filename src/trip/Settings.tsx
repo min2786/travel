@@ -768,6 +768,7 @@ function SourcesPage({ onBack }: { onBack: () => void }) {
   const items: [string, string][] = [
     [tx('お祭り・イベント', '축제·행사', 'Festivals & events'), tx('公共データ（文化祭り標準データ）', '공공데이터(전국문화축제표준데이터)', 'Korea public data (cultural festival standard data)')],
     [tx('観光地の写真・情報', '관광지 사진·정보', 'Sight photos & info'), tx('韓国観光公社（TourAPI）・公共データ', '한국관광공사(TourAPI)·공공데이터', 'Korea Tourism Organization (TourAPI) · public data')],
+    [tx('街の人気（商圏・駅の利用）', '동네 인기(상권·역 이용)', 'Area popularity (shops & stations)'), tx('ソウル特別市公共データ（商圏分析・地下鉄乗降）', '서울특별시 공공데이터(상권분석·지하철 승하차)', 'Seoul Metropolitan Government public data (commercial areas & subway ridership)')],
     [tx('バス・地下鉄', '버스·지하철', 'Bus & subway'), tx('公共データ（国土交通部・各自治体）', '공공데이터(국토교통부·지자체)', 'Korea public data (MOLIT & local governments)')],
     [tx('為替レート', '환율', 'Exchange rates'), 'Exchange Rate API'],
   ];
