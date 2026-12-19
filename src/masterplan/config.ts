@@ -20,6 +20,10 @@ export interface MasterConfig {
     meal: number;
     /** 이동 1분당 감점 */
     travelPerMin: number;
+    /** 좋아하는 종류를 하루에 처음 넣을 때 (여러 취향을 골고루) */
+    newCat: number;
+    /** 좋아하는 종류인데 하루에 하나도 못 넣었을 때 */
+    missingCat: number;
     /** 같은 종류가 연달아 나올 때 감점 */
     repeatKind: number;
     /** 장소에서 보내는 시간 1분당 점수 (목표 시간까지) · 하루를 알차게 채우는 힘 */
@@ -33,6 +37,12 @@ export interface MasterConfig {
   stay: { must: number; eat: number; cafe: number; shop: number };
   /** 이름·종류에 이 글이 있으면 머무는 시간을 바꿔요 (위에서부터 먼저 맞는 것) */
   stayRules: { pattern: string; minutes: number; note: string }[];
+  /** 누구와 가는지에 따라 이름에 이 글이 든 장소의 점수를 바꿔요 (+ 더 먼저, − 덜) */
+  whoRules: { who: string[]; pattern: string; score: number; note: string }[];
+  /** 이름에 이 글이 든 장소의 점수를 바꿔요 (브랜드 단독 매장처럼 여행지로 약한 곳) */
+  placeRules: { pattern: string; score: number; note: string }[];
+  /** 못 먹는 것: 식당 이름에 이 글이 있으면 빼요 */
+  avoidRules: Record<string, string>;
   meals: {
     /** [시작, 끝] 분 (11:30~14:00) */
     lunch: [number, number];
@@ -72,7 +82,7 @@ export interface MasterConfig {
   };
   /** 마지막 날 짐: hotel = 숙소에 들러 찾기 · carry = 들고 다니기 · auto = 둘 다 계산해 좋은 쪽 */
   bags: 'hotel' | 'carry' | 'auto';
-  search: { beam: number; maxWait: number; cafeMax: number };
+  search: { beam: number; maxWait: number; cafeMax: number; sameSpotKm: number };
 }
 
 const h = (hh: number, mm = 0) => hh * 60 + mm;
@@ -87,6 +97,8 @@ export const DEFAULT_CONFIG: MasterConfig = {
     area: 8,
     meal: 20,
     travelPerMin: 0.05,
+    newCat: 3,
+    missingCat: 8,
     repeatKind: 1.5,
     fillPerMin: 0.08,
     missingMeal: 30,
@@ -100,6 +112,15 @@ export const DEFAULT_CONFIG: MasterConfig = {
     { pattern: '박물관|미술관|전시|아쿠아리움', minutes: 90, note: '전시·관람' },
     { pattern: '궁|사찰|사원', minutes: 80, note: '고궁·사찰' },
   ],
+  whoRules: [
+    { who: ['couple', 'friends', 'solo'], pattern: '어린이|키즈|상상나라|키자니아|동물원', score: -12, note: '아이 대상 장소' },
+    { who: ['family'], pattern: '어린이|키즈|상상나라|키자니아|동물원|아쿠아리움|놀이', score: 4, note: '아이와 가기 좋은 곳' },
+  ],
+  placeRules: [
+    { pattern: '에비뉴엘점|사후면세|事後免税', score: -3, note: '브랜드 매장 한 곳 (백화점 단위로 묶는 편이 나아요)' },
+    { pattern: '씨어터|극장|공연장|시어터', score: -6, note: '공연 시간이 맞아야 가요' },
+  ],
+  avoidRules: { sea: '해물|횟집|수산|생선|조개|굴|낙지|해산물', raw: '회|사시미|육회|생고기|초밥', offal: '곱창|막창|대창|순대|내장|양대창', meat: '고기|갈비|삼겹|불고기|구이|족발|보쌈' },
   meals: { lunch: [h(11, 30), h(14)], dinner: [h(17, 30), h(20)] },
   pace: { maxStops: [4, 6, 8], fillRatio: [0.45, 0.6, 0.75] },
   travel: {
@@ -115,7 +136,7 @@ export const DEFAULT_CONFIG: MasterConfig = {
   airportMin: { GMP: 45, ICN: 70, PUS: 40, TAE: 25 },
   day: { start: h(9, 40), end: h(21), airportBuffer: 120, arrivalBuffer: 105, bagDrop: 10, bagPick: 15 },
   bags: 'auto',
-  search: { beam: 40, maxWait: 30, cafeMax: 1 },
+  search: { beam: 120, maxWait: 30, cafeMax: 1, sameSpotKm: 0.15 },
 };
 
 type Deep<T> = { [K in keyof T]?: T[K] extends object ? (T[K] extends unknown[] ? T[K] : Deep<T[K]>) : T[K] };

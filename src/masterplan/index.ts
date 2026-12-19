@@ -1,0 +1,304 @@
+/**
+ * 마스터플랜: 여행 조건 → 시간이 맞는 날마다 일정 (민 2026-12-19).
+ * buildCityPlans 와 같은 입력·출력이라 그대로 바꿔 끼울 수 있어요. 대신
+ *  - 하루의 틀(시작 · 점심 · 저녁 · 공항 마감 · 짐 찾기)을 먼저 잡고
+ *  - 여러 후보를 키워 시간이 안 맞는 것은 버리고
+ *  - 만든 일정을 시간 계산기(src/engine computeTimeline)로 한 번 더 검증해요.
+ * 규칙 숫자는 모두 MasterConfig (config.ts) 에서 읽어요. React Native 를 안 불러서 서버·웹·테스트에서 그대로 돌아요.
+ *
+ * 지금은 "날마다 도시 하나"인 여행만 짜요. 도시를 옮기는 날이 있으면 기존 buildCityPlans 로 넘겨요.
+ */
+import type { StopContent } from '../data/daegu';
+import { computeTimeline, fmt, hm } from '../engine';
+import type { DayPlan, Leg, Minutes, PlanStop, StopKind } from '../engine/types';
+import type { Localized } from '../i18n';
+import { areaBonus } from '../lib/districts';
+import { buildCityPlans, weekdayOf, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
+import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
+import { legBetween, makeCands, planDay, kmBetween, type DayRequest, type Pick } from './day';
+
+export { DEFAULT_CONFIG, mergeConfig } from './config';
+export type { MasterConfig } from './config';
+export { parseHoursFor } from './hours';
+
+const L = (ja: string, ko: string): Localized => ({ ja, ko });
+const AIRPORT: Record<string, { city: string; name: Localized; geo: [number, number] }> = {
+  TAE: { city: 'daegu', name: { ja: '大邱国際空港', ko: '대구국제공항' }, geo: [128.6589, 35.8941] },
+  PUS: { city: 'busan', name: { ja: '金海国際空港', ko: '김해국제공항' }, geo: [128.9382, 35.1795] },
+  ICN: { city: 'seoul', name: { ja: '仁川国際空港', ko: '인천국제공항' }, geo: [126.4407, 37.4602] },
+  GMP: { city: 'seoul', name: { ja: '金浦国際空港', ko: '김포국제공항' }, geo: [126.7942, 37.5587] },
+};
+const CITY_AIRPORT: Record<string, string> = { daegu: 'TAE', busan: 'PUS', gyeongju: 'PUS', seoul: 'ICN', daejeon: 'ICN' };
+const ll = (h?: PlanHotel | null): [number, number] | undefined =>
+  h?.lat != null && h?.lng != null ? [h.lng, h.lat] : undefined;
+
+export interface MasterInput extends CityPlanInput {
+  taste: CityPlanInput['taste'] & { who?: string | null; avoid?: string[] };
+  /** 날짜 ('MM.DD' 꼴, 첫날부터) · 요일별 영업시간·휴무에 써요. 없으면 평일로 봐요 */
+  dates?: string[];
+  /** 규칙 값 (바꾼 것만 넣어도 돼요) */
+  config?: Parameters<typeof mergeConfig>[0];
+  /** 일정에 넣지 않을 장소 id */
+  excluded?: string[];
+  /** 장소별 머무는 시간(분) 직접 지정 */
+  stayOver?: Record<string, number>;
+}
+
+export interface TraceRow {
+  id: string;
+  name: Localized;
+  kind: string;
+  start: Minutes;
+  end: Minutes;
+  leg?: Leg;
+  why: string[];
+}
+export interface DayTrace {
+  day: number;
+  bags?: 'hotel' | 'carry';
+  rows: TraceRow[];
+  score: number;
+  /** 마감까지 남는 여유 (분) */
+  slack: number;
+  notes: string[];
+  /** 시간 계산기가 찾은 문제 */
+  issues: string[];
+}
+export interface MasterOut extends CityPlanOut {
+  trace: DayTrace[];
+  /** 마스터플랜이 못 짜서 기존 방식으로 넘겼는지 */
+  fallback?: string;
+}
+
+export function buildMasterPlans(inp: MasterInput): MasterOut {
+  const cfg = mergeConfig(inp.config);
+  const { days, taste } = inp;
+  const n = days.length;
+  const single = days.every((d) => d.length <= 1);
+  if (!single || n < 2) {
+    return { ...buildCityPlans(inp), trace: [], fallback: !single ? '도시를 옮기는 날이 있어요' : '하루짜리 여행' };
+  }
+  const move = taste.move ?? 'transit';
+  const cn = (c: string) => inp.cityName?.(c) ?? { ja: c, ko: c };
+  const content: Record<string, StopContent> = {};
+  const geo: Record<string, [number, number]> = {};
+  const used = new Set<string>();
+  const excluded = new Set(inp.excluded ?? []);
+  const plans: DayPlan[] = [];
+  const trace: DayTrace[] = [];
+
+  const cityOf = (d: number) => days[d][0] ?? days[Math.max(0, d - 1)]?.[0] ?? 'seoul';
+  const inAp = inp.fin?.airport ?? CITY_AIRPORT[cityOf(0)] ?? 'ICN';
+  const outAp = inp.fout?.airport ?? CITY_AIRPORT[cityOf(n - 1)] ?? inAp;
+  const apOf = (code: string) => AIRPORT[code] ?? { city: cityOf(0), name: L(`${code}空港`, `${code} 공항`), geo: undefined };
+  const hotelOf = (k: number) => inp.hotels?.[k] ?? null;
+  const hotelName = (k: number): Localized => {
+    const h = hotelOf(k);
+    if (h?.name) return { ja: h.name, ko: h.name };
+    const c = cn(cityOf(k));
+    return L(`${c.ja}の宿`, `${c.ko} 숙소`);
+  };
+  const airportIn = (code: string, from?: [number, number]): Leg => {
+    const g = AIRPORT[code]?.geo;
+    const d = kmBetween(from, g);
+    const m = cfg.airportMin[code] ?? (d != null ? Math.round(cfg.travel.transitBase + d * cfg.travel.transitPerKm) : 40);
+    return { mode: move === 'taxi' ? 'taxi' : 'subway', minutes: m };
+  };
+
+  for (let d = 0; d < n; d++) {
+    const last = d === n - 1;
+    const city = cityOf(d);
+    const weekday = inp.dates?.[d] ? weekdayOf(inp.dates[d]) : 3;
+    const stops: PlanStop[] = [];
+    const sc = (s: PlanStop) => stops.push(s);
+    let startAt: Minutes;
+    let startT: Minutes;
+    let startPos: [number, number] | undefined;
+
+    // ---- 하루 시작
+    if (d === 0) {
+      const a = apOf(inAp);
+      const at = inp.fin?.at ?? hm('11:05');
+      startAt = at;
+      sc({ id: 'ap', kind: 'fixed', stayMin: cfg.day.arrivalBuffer, fixedStart: at });
+      const no = inp.fin?.no ? `${inp.fin.no} ` : '';
+      content.ap = {
+        name: { ja: `${a.name.ja} 到着 (${no}${fmt(at)}着)`, ko: `${a.name.ko} 도착 (${no}${fmt(at)} 착)` },
+        note: L('入国審査・荷物・SIM/両替', '입국 심사 · 짐 · 유심/환전'),
+        stamp: L('入国！', '입국!'),
+        stampColor: '#2f6f9f',
+      };
+      if (a.geo) geo.ap = a.geo;
+      startT = at + cfg.day.arrivalBuffer;
+      const h = hotelOf(0);
+      if (h?.name) {
+        stops[0].legToNext = airportIn(inAp, ll(h));
+        startT += stops[0].legToNext.minutes;
+        sc({ id: 'lug', kind: 'stay', stayMin: cfg.day.bagDrop });
+        const nm = hotelName(0);
+        content.lug = {
+          name: { ja: `${nm.ja}に荷物を預ける`, ko: `${nm.ko}에 짐 맡기기` },
+          note: L(
+            `チェックイン${fmt(h.checkIn ?? hm('15:00'))}・荷物だけ先に`,
+            `체크인 ${fmt(h.checkIn ?? hm('15:00'))} · 짐 먼저`,
+          ),
+          stamp: L('チェックイン', '체크인'),
+          stampColor: '#0b6e69',
+        };
+        if (ll(h)) geo.lug = ll(h)!;
+        startT += cfg.day.bagDrop;
+        startPos = ll(h) ?? a.geo;
+      } else startPos = a.geo;
+    } else {
+      const h = hotelOf(d - 1);
+      const same = !last && !!h?.name && hotelOf(d)?.name === h.name;
+      const id = d === 1 ? 'co' : `co${d}`;
+      const co = h?.checkOut ?? hm('11:00');
+      startAt = last ? Math.min(cfg.day.start, co) : cfg.day.start;
+      sc({ id, kind: 'stay', stayMin: 10 });
+      const nm = hotelName(d - 1);
+      content[id] = same
+        ? {
+            name: { ja: `${nm.ja}を出発`, ko: `${nm.ko}에서 출발` },
+            note: L('今夜も同じ宿・荷物は置いたまま', '오늘 밤도 같은 숙소 · 짐은 두고 가요'),
+            stamp: L('いってきます', '다녀올게요'),
+            stampColor: '#0b6e69',
+          }
+        : {
+            name: { ja: `${nm.ja}をチェックアウト`, ko: `${nm.ko} 체크아웃` },
+            note: L(`チェックアウト${fmt(co)}まで`, `체크아웃 ${fmt(co)}까지`),
+            stamp: L('チェックアウト', '체크아웃'),
+            stampColor: '#0b6e69',
+          };
+      if (ll(h)) geo[id] = ll(h)!;
+      startT = startAt + 10;
+      startPos = ll(h);
+    }
+
+    // ---- 하루 끝 설정
+    const hotelHere = hotelOf(last ? d - 1 : d);
+    const hg = ll(hotelHere);
+    const apOut = apOf(outAp);
+    const arriveBy = last ? (inp.fout ? inp.fout.at - cfg.day.airportBuffer : hm('16:30')) : undefined;
+    const cands = () =>
+      makeCands(inp.places(city), used, taste, cfg, weekday, (g) => areaBonus(city, inp.areas?.[city], g), excluded, inp.stayOver);
+    const baseReq = { start: startT, startPos, taste, weekday };
+    let bagsUsed: 'hotel' | 'carry' | undefined;
+    let res;
+    if (!last) {
+      const req: DayRequest = {
+        ...baseReq,
+        deadline: cfg.day.end,
+        finish: (pos) => ({ minutes: legBetween(cfg, pos, hg, move).minutes }),
+      };
+      res = planDay(cands(), req, cfg);
+    } else {
+      const viaHotel: DayRequest = {
+        ...baseReq,
+        deadline: arriveBy!,
+        finish: (pos) => ({
+          minutes: legBetween(cfg, pos, hg, move).minutes + cfg.day.bagPick + airportIn(outAp, hg).minutes,
+        }),
+      };
+      const carry: DayRequest = {
+        ...baseReq,
+        deadline: arriveBy!,
+        carry: true,
+        finish: (pos) => ({ minutes: airportIn(outAp, pos).minutes }),
+      };
+      const modes = cfg.bags === 'auto' ? (['hotel', 'carry'] as const) : ([cfg.bags] as const);
+      const tries = modes.map((m) => ({ m, r: planDay(cands(), m === 'hotel' ? viaHotel : carry, cfg) }));
+      const best = tries.sort((a, b) => b.r.score - a.r.score)[0];
+      bagsUsed = best.m;
+      res = best.r;
+    }
+
+    // ---- 고른 장소를 일정에 놓기
+    let prevStop = stops[stops.length - 1];
+    const setLeg = (leg?: Leg) => {
+      if (!leg) return;
+      prevStop.legToNext = prevStop.legToNext
+        ? { ...(prevStop.legToNext.minutes >= leg.minutes ? prevStop.legToNext : leg), minutes: prevStop.legToNext.minutes + leg.minutes }
+        : leg;
+    };
+    // lug 에서 첫 장소까지 · 앞 정류장의 이동은 이미 airport→hotel 이 있어요 (ap 에서 lug 로)
+    for (const p of res.picks as Pick[]) {
+      setLeg(p.leg);
+      const pl = p.c.p;
+      stops.push({ id: pl.id, kind: pl.kind as StopKind, stayMin: p.c.stay, ...(p.c.hours ? { hours: p.c.hours } : {}) });
+      prevStop = stops[stops.length - 1];
+      used.add(pl.id);
+      if (!pl.content) {
+        content[pl.id] = { name: pl.name, note: pl.info?.desc ?? L('', ''), stamp: L('行った！', '다녀옴!'), stampColor: '#d0461e' };
+      }
+    }
+    const endPos = res.picks.length ? res.picks[res.picks.length - 1].c.p.geo : startPos;
+    if (!last) {
+      const id = `h${d + 1}`;
+      setLeg(legBetween(cfg, endPos, hg, move));
+      sc({ id, kind: 'stay', stayMin: 0 });
+      const nm = hotelName(d);
+      content[id] = {
+        name: { ja: `${nm.ja}に到着`, ko: `${nm.ko} 도착` },
+        note: L('おつかれさま', '오늘도 수고했어요'),
+        stamp: L('おやすみ', '굿밤'),
+        stampColor: '#2f6f9f',
+      };
+      if (hg) geo[id] = hg;
+    } else {
+      if (bagsUsed === 'hotel') {
+        setLeg(legBetween(cfg, endPos, hg, move));
+        sc({ id: 'bag', kind: 'stay', stayMin: cfg.day.bagPick });
+        const nm = hotelName(d - 1);
+        content.bag = {
+          name: { ja: `${nm.ja}で荷物を受け取る`, ko: `${nm.ko}에서 짐 찾기` },
+          note: L('空港へ向かう前に', '공항 가기 전에'),
+          stamp: L('荷物OK', '짐 OK'),
+          stampColor: '#2f6f9f',
+        };
+        if (hg) geo.bag = hg;
+        prevStop = stops[stops.length - 1];
+        setLeg(airportIn(outAp, hg));
+      } else {
+        setLeg(airportIn(outAp, endPos));
+      }
+      sc({ id: 'fly', kind: 'end', stayMin: 0, arriveBy });
+      const no = inp.fout?.no ? `${inp.fout.no} ` : '';
+      content.fly = {
+        name: { ja: `${apOut.name.ja}から出国`, ko: `${apOut.name.ko} 출국` },
+        note: inp.fout
+          ? {
+              ja: `${no}${fmt(inp.fout.at)}発・${fmt(arriveBy!)}までに空港へ`,
+              ko: `${no}${fmt(inp.fout.at)} 출발 · ${fmt(arriveBy!)}까지 공항 도착`,
+            }
+          : L(`${fmt(arriveBy!)}までに空港へ`, `${fmt(arriveBy!)}까지 공항 도착`),
+        stamp: L('出国！', '출국!'),
+        stampColor: '#6d5bb8',
+      };
+      if (apOut.geo) geo.fly = apOut.geo;
+    }
+    const plan: DayPlan = { day: d + 1, startAt, stops };
+    plans.push(plan);
+
+    // ---- 시간 계산기로 검증
+    const tl = computeTimeline(plan);
+    const issues: string[] = [];
+    for (const r of tl.stops) {
+      for (const i of r.issues) issues.push(`${content[r.stop.id]?.name.ko ?? r.stop.id}: ${i.code} ${i.minutes}분`);
+    }
+    const rows: TraceRow[] = res.picks.map((p) => {
+      const row = tl.stops.find((x) => x.stop.id === p.c.p.id);
+      return {
+        id: p.c.p.id,
+        name: p.c.p.name,
+        kind: p.c.p.kind,
+        start: row?.start ?? p.start,
+        end: row?.end ?? p.end,
+        leg: p.leg,
+        why: p.why,
+      };
+    });
+    trace.push({ day: d + 1, bags: bagsUsed, rows, score: res.score, slack: res.slack, notes: res.notes, issues });
+  }
+  return { plans, content, geo, trace };
+}

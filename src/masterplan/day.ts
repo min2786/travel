@@ -1,0 +1,313 @@
+/**
+ * 하루 일정 짜기 (마스터플랜 핵심).
+ * 하루의 틀(시작 · 끝 · 점심 · 저녁 · 공항 마감)을 먼저 잡고, 장소를 하나씩 붙여 가며 후보 여러 개를 동시에 키워요(빔 서치).
+ * 장소를 붙일 때마다 이동 · 영업시간 · 끝 시각(공항이면 짐 찾기까지)을 계산해 안 맞는 것은 버리고, 끝에서 점수가 가장 높은 것을 내요.
+ */
+import type { Leg, Minutes, OpeningHours } from '../engine/types';
+import type { CityPlace } from '../lib/cityCore';
+import { parseHoursFor } from './hours';
+import type { MasterConfig } from './config';
+
+type Cat = 'eat' | 'cafe' | 'shop' | 'see';
+const CAT: Record<string, Cat> = { eat: 'eat', cafe: 'cafe', shop: 'shop', must: 'see' };
+const CAT_LIKES: Record<Cat, string[]> = {
+  eat: ['food', 'market'],
+  cafe: ['cafe'],
+  shop: ['shop'],
+  see: ['sight', 'night', 'nature', 'kpop'],
+};
+const EXPECT_CATS: Record<string, Cat[]> = { sight: ['see'], food: ['eat'], shop: ['shop'], local: ['eat', 'cafe'] };
+
+export interface DayTaste {
+  who?: string | null;
+  avoid?: string[];
+  expect: string | null;
+  likes: string[];
+  pace: number;
+  move?: 'transit' | 'taxi' | 'walk';
+}
+
+type Geo = [number, number] | undefined;
+
+export function kmBetween(a: Geo, b: Geo) {
+  if (!a || !b) return undefined;
+  const R = 6371;
+  const r = (d: number) => (d * Math.PI) / 180;
+  const dLat = r(b[1] - a[1]);
+  const dLng = r(b[0] - a[0]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[1])) * Math.cos(r(b[1])) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** 같은 도시 안 이동 */
+export function legBetween(cfg: MasterConfig, a: Geo, b: Geo, move: DayTaste['move']): Leg {
+  const t = cfg.travel;
+  const d = kmBetween(a, b);
+  if (d == null) return { mode: 'bus', minutes: 25 };
+  const walkMax = move === 'walk' ? t.walkMaxKmLong : t.walkMaxKm;
+  if (d <= walkMax) return { mode: 'walk', minutes: Math.max(1, Math.round(d * t.walkMinPerKm)) };
+  if (move === 'taxi') return { mode: 'taxi', minutes: Math.round(t.taxiBase + d * t.taxiPerKm) };
+  return { mode: d > 4 ? 'subway' : 'bus', minutes: Math.min(t.maxTransit, Math.round(t.transitBase + d * t.transitPerKm)) };
+}
+
+export interface Cand {
+  p: CityPlace;
+  cat: Cat;
+  base: number;
+  parts: string[];
+  stay: number;
+  stayNote?: string;
+  hours?: OpeningHours;
+  closed: boolean;
+}
+
+export interface Pick {
+  c: Cand;
+  leg?: Leg;
+  arrive: Minutes;
+  start: Minutes;
+  end: Minutes;
+  why: string[];
+}
+
+/** 이 장소가 몇 점이고 왜 그런지 */
+export function makeCands(
+  places: CityPlace[],
+  used: Set<string>,
+  taste: DayTaste,
+  cfg: MasterConfig,
+  weekday: number,
+  areaBonus: (geo?: [number, number]) => number,
+  excluded: Set<string> = new Set(),
+  stayOver: Record<string, number> = {},
+): Cand[] {
+  const w = cfg.weights;
+  const out: Cand[] = [];
+  for (const p of places) {
+    const cat = CAT[p.kind];
+    if (!cat || used.has(p.id) || excluded.has(p.id)) continue;
+    const parts: string[] = [];
+    let s = 0;
+    if (taste.expect && EXPECT_CATS[taste.expect]?.includes(cat)) {
+      s += w.expect;
+      parts.push(`기대하는 것과 맞음 +${w.expect}`);
+    }
+    const lk = CAT_LIKES[cat].filter((l) => taste.likes.includes(l)).length;
+    if (lk) {
+      s += lk * w.like;
+      parts.push(`좋아하는 종류 +${lk * w.like}`);
+    }
+    if (cat === 'see') {
+      s += w.see;
+      parts.push(`볼거리 기본 +${w.see}`);
+    }
+    const cur = p.content?.evidence?.curators ?? 0;
+    const cs = Math.min(w.curatorsMax, cur / 10);
+    if (cs > 0) {
+      s += cs;
+      parts.push(`한국인 추천 ${cur}명 +${cs.toFixed(1)}`);
+    }
+    if (p.content?.evidence?.editorPick) {
+      s += w.editorPick;
+      parts.push(`에디터 픽 +${w.editorPick}`);
+    }
+    const nm = `${p.name.ko} ${p.name.ja}`;
+    if (cat === 'eat') {
+      const bad = (taste.avoid ?? []).find((a) => cfg.avoidRules[a] && new RegExp(cfg.avoidRules[a]).test(nm));
+      if (bad) continue;
+    }
+    for (const r of cfg.whoRules) {
+      if (taste.who && r.who.includes(taste.who) && new RegExp(r.pattern).test(nm)) {
+        s += r.score;
+        parts.push(`${r.note} ${r.score > 0 ? '+' : ''}${r.score}`);
+      }
+    }
+    for (const r of cfg.placeRules) {
+      if (new RegExp(r.pattern).test(nm)) {
+        s += r.score;
+        parts.push(`${r.note} ${r.score}`);
+      }
+    }
+    const ab = areaBonus(p.geo);
+    if (ab) {
+      s += ab;
+      parts.push(`고른 구역 안 +${ab}`);
+    }
+    let stay = cfg.stay[p.kind as 'must' | 'eat' | 'cafe' | 'shop'] ?? 50;
+    let stayNote: string | undefined;
+    const name = `${p.name.ko} ${p.name.ja}`;
+    for (const r of cfg.stayRules) {
+      if (new RegExp(r.pattern).test(name) && cat !== 'eat') {
+        stay = r.minutes;
+        stayNote = r.note;
+        break;
+      }
+    }
+    if (stayOver[p.id] != null) {
+      stay = stayOver[p.id];
+      stayNote = '직접 정한 시간';
+    }
+    const dh = parseHoursFor(p.info?.hours?.ko ?? p.info?.hours?.ja, weekday);
+    out.push({ p, cat, base: s, parts, stay, stayNote, hours: dh.hours, closed: !!dh.closed });
+  }
+  return out;
+}
+
+export interface DayRequest {
+  start: Minutes;
+  startPos: Geo;
+  /** 마감 (밤 숙소 도착, 또는 공항이면 공항 도착 마감) */
+  deadline: Minutes;
+  /** 마지막 장소 뒤 끝내는 과정: 마지막 위치와 시각에서 마감까지 걸리는 분을 돌려줘요. 못 하면 undefined */
+  finish: (pos: Geo) => { minutes: number } | undefined;
+  /** 끝 과정에서 짐을 들고 다니는 경우 */
+  carry?: boolean;
+  taste: DayTaste;
+  weekday: number;
+  /** 이 날 쓸 수 있는 시간을 목표 비율로 계산할 때 쓰는 끝 시각 보정 */
+  mealCheck?: boolean;
+}
+
+export interface DayResult {
+  picks: Pick[];
+  score: number;
+  /** 마감까지 남는 여유 (분) */
+  slack: number;
+  usedMin: number;
+  notes: string[];
+}
+
+interface State {
+  t: Minutes;
+  pos: Geo;
+  picks: Pick[];
+  ids: Set<string>;
+  score: number;
+  lunch: boolean;
+  dinner: boolean;
+  cafes: number;
+  cats: Set<Cat>;
+  stayTotal: number;
+}
+
+/** 하루 후보를 키워서 가장 좋은 일정을 내요 */
+export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayResult {
+  const w = cfg.weights;
+  const move = req.taste.move ?? 'transit';
+  const maxStops = cfg.pace.maxStops[Math.max(0, Math.min(2, req.taste.pace))];
+  const ratio = cfg.pace.fillRatio[Math.max(0, Math.min(2, req.taste.pace))];
+  const tail = (pos: Geo) => req.finish(pos)?.minutes;
+  const free0 = req.deadline - req.start - (tail(req.startPos) ?? 0);
+  const target = Math.max(0, free0 * ratio);
+  // 식사가 들어갈 시간대인지 (그 시간대를 90분 이상 쓸 수 있으면 꼭 넣어요)
+  const lastFree = req.deadline - (tail(req.startPos) ?? 0);
+  const need = (win: [number, number]) =>
+    Math.min(win[1], lastFree) - Math.max(win[0], req.start) >= 90;
+  const needLunch = need(cfg.meals.lunch);
+  const needDinner = need(cfg.meals.dinner);
+
+  // 좋아한다고 고른 종류 (식당은 식사로 따로 봐요)
+  const likedCats = (['shop', 'see', 'cafe'] as Cat[]).filter(
+    (c) =>
+      CAT_LIKES[c].some((l) => req.taste.likes.includes(l)) || (!!req.taste.expect && EXPECT_CATS[req.taste.expect]?.includes(c)),
+  );
+  const finalScore = (s: State) => {
+    let x = s.score + w.fillPerMin * Math.min(s.stayTotal, target);
+    const notes: string[] = [];
+    if (needLunch && !s.lunch) x -= w.missingMeal;
+    if (needDinner && !s.dinner) x -= w.missingMeal;
+    for (const cat of likedCats) if (!s.cats.has(cat)) x -= w.missingCat;
+    if (req.carry) x -= w.carryBags;
+    return { x, notes };
+  };
+
+  let beam: State[] = [{ t: req.start, pos: req.startPos, picks: [], ids: new Set(), score: 0, lunch: false, dinner: false, cafes: 0, cats: new Set(), stayTotal: 0 }];
+  const finals: State[] = [...beam];
+  for (let step = 0; step < maxStops; step++) {
+    const next: State[] = [];
+    for (const s of beam) {
+      for (const c of cands) {
+        if (s.ids.has(c.p.id) || c.closed) continue;
+        if (c.cat === 'cafe' && s.cafes >= cfg.search.cafeMax) continue;
+        // 바로 옆(같은 건물·같은 몰)에 같은 종류를 또 넣지 않아요
+        if (c.cat !== 'eat' && s.picks.some((q) => q.c.cat === c.cat && (kmBetween(q.c.p.geo, c.p.geo) ?? 9) < cfg.search.sameSpotKm)) continue;
+        const leg = legBetween(cfg, s.pos, c.p.geo, move);
+        const arrive = s.t + leg.minutes;
+        let start = arrive;
+        const h = c.hours;
+        if (h?.open != null && arrive < h.open) {
+          if (h.open - arrive > cfg.search.maxWait) continue;
+          start = h.open;
+        }
+        if (h?.lastEntry != null && start > h.lastEntry) continue;
+        const end = start + c.stay;
+        if (h?.close != null && end > h.close) continue;
+        const rest = tail(c.p.geo);
+        if (rest == null || end + rest > req.deadline) continue;
+        // 식당은 점심 · 저녁 때만
+        let mealKind: 'lunch' | 'dinner' | undefined;
+        if (c.cat === 'eat') {
+          const inL = !s.lunch && start >= cfg.meals.lunch[0] - 30 && start <= cfg.meals.lunch[1];
+          const inD = !s.dinner && start >= cfg.meals.dinner[0] - 30 && start <= cfg.meals.dinner[1];
+          if (!inL && !inD) continue;
+          mealKind = inL ? 'lunch' : 'dinner';
+        }
+        const why = [...c.parts];
+        let sc = c.base - w.travelPerMin * leg.minutes;
+        if (leg.minutes) why.push(`이동 ${leg.minutes}분 −${(w.travelPerMin * leg.minutes).toFixed(1)}`);
+        if (mealKind) {
+          sc += w.meal;
+          why.push(`${mealKind === 'lunch' ? '점심' : '저녁'} 시간 식당 +${w.meal}`);
+        }
+        const prev = s.picks[s.picks.length - 1];
+        if (prev && prev.c.cat === c.cat && c.cat !== 'eat') {
+          sc -= w.repeatKind;
+          why.push(`같은 종류 연속 −${w.repeatKind}`);
+        }
+        const liked =
+          c.cat !== 'eat' &&
+          (CAT_LIKES[c.cat].some((l) => req.taste.likes.includes(l)) ||
+            (!!req.taste.expect && EXPECT_CATS[req.taste.expect]?.includes(c.cat)));
+        if (liked && !s.cats.has(c.cat)) {
+          sc += w.newCat;
+          why.push(`오늘 처음 넣는 좋아하는 종류 +${w.newCat}`);
+        }
+        if (c.stayNote) why.push(`머무는 시간 ${c.stay}분 (${c.stayNote})`);
+        if (start > arrive) why.push(`문 열 때까지 ${start - arrive}분 기다림`);
+        const ns: State = {
+          t: end,
+          pos: c.p.geo,
+          picks: [...s.picks, { c, leg, arrive, start, end, why }],
+          ids: new Set([...s.ids, c.p.id]),
+          score: s.score + sc,
+          lunch: s.lunch || mealKind === 'lunch',
+          dinner: s.dinner || mealKind === 'dinner',
+          cafes: s.cafes + (c.cat === 'cafe' ? 1 : 0),
+          cats: new Set([...s.cats, c.cat]),
+          stayTotal: s.stayTotal + c.stay,
+        };
+        next.push(ns);
+      }
+    }
+    if (!next.length) break;
+    // 가지치기는 식사 감점을 빼고 비교해요 (아직 점심 전인 후보를 억울하게 버리지 않게)
+    const part = (s: State) => s.score + w.fillPerMin * Math.min(s.stayTotal, target);
+    next.sort((a, b) => part(b) - part(a));
+    beam = next.slice(0, cfg.search.beam);
+    finals.push(...beam);
+  }
+  let best = finals[0];
+  let bestX = -Infinity;
+  for (const s of finals) {
+    const x = finalScore(s).x;
+    if (x > bestX) {
+      bestX = x;
+      best = s;
+    }
+  }
+  const rest = tail(best.pos) ?? 0;
+  const notes: string[] = [];
+  if (needLunch && !best.lunch) notes.push('점심 시간대에 맞는 식당을 찾지 못했어요');
+  if (needDinner && !best.dinner) notes.push('저녁 시간대에 맞는 식당을 찾지 못했어요');
+  return { picks: best.picks, score: bestX, slack: req.deadline - (best.t + rest), usedMin: best.stayTotal, notes };
+}
