@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Animated, Easing, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Linking, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from './Tap';
 import { useEffect, useRef } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -164,7 +165,6 @@ export function PlaceSheet({ visible, kind, content, detail, onClose, mine, phot
               <Ionicons name="chevron-forward" size={16} color="#7d8995" />
             </Pressable>
           </View>
-          <Text style={styles.note}>{t('sampleInfo')}</Text>
           <SafeAreaView edges={['bottom']} />
         </ScrollView>
       </Animated.View>
@@ -240,5 +240,4 @@ const styles = StyleSheet.create({
   actionCopy: { flex: 1, minWidth: 0, gap: 3 },
   actionTitle: { fontSize: 12, fontWeight: '900', color: colors.navy },
   actionSub: { fontSize: 10.5, color: '#73818d' },
-  note: { fontSize: 11, color: colors.sub },
 });

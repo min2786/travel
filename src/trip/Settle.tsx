@@ -5,17 +5,8 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Dimensions,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -44,6 +35,7 @@ import { markKey } from '../lib/ledgerSync';
 import { copyText, preopenWindow, lineShareUrl } from '../lib/share';
 import type { Member } from '../lib/sync';
 import { Avatar } from '../ui/Avatar';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { colors, feasibilityColors, kindColors } from '../ui/theme';
 import { Sheet, SheetHead } from './Sheet';
 import { newId, useLedger, type LedgerApi } from './useLedger';
@@ -86,6 +78,7 @@ export function SettleScreen({
   myName,
   dates,
   note,
+  quick,
 }: {
   onClose: () => void;
   tripId: string | null;
@@ -93,12 +86,20 @@ export function SettleScreen({
   myName: string | null;
   dates: string[];
   note: (ja: string, ko: string, en?: string) => void;
+  /** 일정 설정 패널의 "경비"로 열면: 그 일정 이름·날짜로 지출 기록 창을 바로 띄워요 */
+  quick?: { title: string; date?: string; private?: boolean } | null;
 }) {
   const { tx, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const L = useLedger({ tripId, members, myName: myName ?? tx('わたし', '나', 'Me') });
   const [view, setView] = useState<View_>('home');
-  const [edit, setEdit] = useState<{ e: LedgerEntry | null; kind?: EntryKind } | null>(null);
+  const [edit, setEdit] = useState<{ e: LedgerEntry | null; kind?: EntryKind; preset?: { title: string; date?: string; private?: boolean } } | null>(null);
+  const quickDone = useRef(false);
+  useEffect(() => {
+    if (!quick || quickDone.current || L.loading || !L.doc.started || L.doc.status !== 'open') return;
+    quickDone.current = true;
+    setEdit({ e: null, preset: quick });
+  }, [quick, L.loading, L.doc.started, L.doc.status]);
   const [deposit, setDeposit] = useState<{ per?: number } | null>(null);
   const W = Dimensions.get('window').width;
   const x = useRef(new Animated.Value(W)).current;
@@ -169,7 +170,7 @@ export function SettleScreen({
           ) : null}
         </>
       )}
-      {edit ? <EntrySheet ctx={ctx} entry={edit.e} kind={edit.kind} onClose={() => setEdit(null)} /> : null}
+      {edit ? <EntrySheet ctx={ctx} entry={edit.e} kind={edit.kind} preset={edit.preset} onClose={() => setEdit(null)} /> : null}
       {deposit ? <DepositSheet ctx={ctx} per={deposit.per} onClose={() => setDeposit(null)} /> : null}
     </Animated.View>
   );
@@ -1069,7 +1070,19 @@ function PeopleView({ ctx }: { ctx: Ctx }) {
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'];
 
-function EntrySheet({ ctx, entry, kind: kind0, onClose }: { ctx: Ctx; entry: LedgerEntry | null; kind?: EntryKind; onClose: () => void }) {
+function EntrySheet({
+  ctx,
+  entry,
+  kind: kind0,
+  preset,
+  onClose,
+}: {
+  ctx: Ctx;
+  entry: LedgerEntry | null;
+  kind?: EntryKind;
+  preset?: { title: string; date?: string; private?: boolean };
+  onClose: () => void;
+}) {
   const { tx, pick } = useI18n();
   const { L } = ctx;
   const { doc } = L;
@@ -1081,16 +1094,23 @@ function EntrySheet({ ctx, entry, kind: kind0, onClose }: { ctx: Ctx; entry: Led
   const [cur, setCur] = useState<LedgerCurrency>(entry?.currency ?? doc.currency);
   const [digits, setDigits] = useState(entry ? String(entry.amount / 10 ** MINOR_DIGITS[entry.currency]) : '');
   const [payer, setPayer] = useState<string | null>(entry ? (entry.fromPool ? null : entry.paidBy) : pool ? null : L.me);
-  const day0 = entry?.spentAt ?? (ctx.days.includes(todayIso()) ? todayIso() : (ctx.days[0] ?? todayIso()));
+  const presetDay = preset?.date ? isoOf(preset.date) : null;
+  const day0 =
+    entry?.spentAt ??
+    (presetDay && ctx.days.includes(presetDay) ? presetDay : ctx.days.includes(todayIso()) ? todayIso() : (ctx.days[0] ?? todayIso()));
   const [day, setDay] = useState(day0);
-  const [sharers, setSharers] = useState<string[]>(entry?.shares.map((x) => x.personId) ?? defaultSharers(doc.people, day0));
+  // 나만의 일정에서 연 경비: 나만 보기 + 나 혼자 (정산에 안 들어가요). 같이 간 일정은 보통대로 함께 나눠요
+  const [sharers, setSharers] = useState<string[]>(
+    entry?.shares.map((x) => x.personId) ?? (preset?.private && L.me ? [L.me] : defaultSharers(doc.people, day0)),
+  );
   const [cat, setCat] = useState<Category | null>(entry?.category ?? null);
-  const [title, setTitle] = useState(entry?.title ?? '');
+  const [title, setTitle] = useState(entry?.title ?? preset?.title ?? '');
   const [memo, setMemo] = useState(entry?.memo ?? '');
-  const [vis, setVis] = useState<'shared' | 'private'>(entry?.visibility ?? 'shared');
+  const [vis, setVis] = useState<'shared' | 'private'>(entry?.visibility ?? (preset?.private ? 'private' : 'shared'));
   const [refundOf, setRefundOf] = useState<string | null>(entry?.refundOf ?? null);
   const [manualRate, setManualRate] = useState(entry?.fx?.manual ? String(entry.fx.rate) : '');
   const [busy, setBusy] = useState(false);
+  const [askDel, setAskDel] = useState(false);
   const amount = parseMoney(digits, cur);
 
   // 이 기록의 환율: 고친 기록은 저장한 값, 새 기록은 오늘 fx_rates. 없으면 직접 넣기
@@ -1342,16 +1362,25 @@ function EntrySheet({ ctx, entry, kind: kind0, onClose }: { ctx: Ctx; entry: Led
             kind="sub"
             icon="trash-outline"
             label={tx('この記録を消す', '이 기록 지우기', 'Delete this record')}
-            onPress={() =>
-              L.deleteEntry(entry!.id)
-                .then(() => {
-                  ctx.note('記録を消しました・一覧の下から戻せます', '기록을 지웠어요 · 목록 아래에서 되돌릴 수 있어요', 'Deleted · you can restore it at the bottom of the list');
-                  onClose();
-                })
-                .catch(ctx.fail)
-            }
+            onPress={() => setAskDel(true)}
           />
         ) : null}
+        <ConfirmDialog
+          open={askDel}
+          title={tx('この記録を削除しますか？', '이 기록을 지울까요?', 'Delete this record?')}
+          body={tx('一覧の下の「消した記録」から戻せます。', '목록 아래 "지운 기록"에서 되돌릴 수 있어요.', 'You can restore it from “Deleted” at the bottom of the list.')}
+          onYes={() => {
+            setAskDel(false);
+            L.deleteEntry(entry!.id)
+              .then(() => {
+                ctx.note('記録を消しました・一覧の下から戻せます', '기록을 지웠어요 · 목록 아래에서 되돌릴 수 있어요', 'Deleted · you can restore it at the bottom of the list');
+                onClose();
+              })
+              .catch(ctx.fail);
+          }}
+          onNo={() => setAskDel(false)}
+          testID="entry-del-ask"
+        />
       </View>
     </Sheet>
   );

@@ -22,6 +22,8 @@ export interface Prefs {
   showFood: boolean;
   /** 메인 화면을 왼쪽으로 밀면 지도가 열릴지 (민 2026-12-17). 꺼도 지도 버튼으로는 열려요 */
   swipeMap: boolean;
+  /** 누를 때 손끝 진동(햅틱) 반응. 꺼도 눌림 효과는 남아요 (2026-12-19) */
+  haptics: boolean;
 }
 
 export const defaultPrefs = (): Prefs => ({
@@ -29,6 +31,7 @@ export const defaultPrefs = (): Prefs => ({
   currency: null,
   showFood: false,
   swipeMap: false,
+  haptics: true,
 });
 
 export const CURRENCIES: Currency[] = ['JPY', 'USD', 'CNY', 'HKD', 'TWD', 'EUR'];
@@ -52,6 +55,14 @@ export function setPrefs(p: Prefs) {
   cur = p;
   AsyncStorage.setItem('prefs', JSON.stringify(p));
   subs.forEach((f) => f(p));
+}
+
+/** 개발·데모 "처음부터 다시": 이 기기의 설정만 기본값으로 */
+export function resetPrefsLocal() {
+  cur = defaultPrefs();
+  loaded = true;
+  AsyncStorage.removeItem('prefs').catch(() => {});
+  subs.forEach((f) => f(cur));
 }
 
 export function usePrefs(): [Prefs, (p: Prefs) => void] {

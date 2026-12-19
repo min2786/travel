@@ -5,21 +5,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Easing,
-  Image,
-  useWindowDimensions,
-  ImageBackground,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type ScrollViewInstance,
-  type ImageSourcePropType,
-} from 'react-native';
+import { Animated, Easing, Image, useWindowDimensions, ImageBackground, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type ImageSourcePropType } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { StopContent } from '../data/daegu';
@@ -260,7 +247,7 @@ export function LoginOverlay({
     setBusy(false);
     if (r === 'demo')
       return setErr(
-        tx('おためし版ではパスワード再設定メールを送れません', '체험판에서는 비밀번호 재설정 메일을 보낼 수 없어요'),
+        tx('いまはパスワード再設定メールを送れません', '지금은 비밀번호 재설정 메일을 보낼 수 없어요'),
       );
     if (r !== 'sent') return setErr(errText(r));
     setSentWhat('reset');
@@ -798,7 +785,7 @@ export function Passport({
             </Pressable>
             <Pressable
               style={[o.ppBtn, { backgroundColor: colors.coral }]}
-              onPress={() => onNote('次の旅:釜山の旅程づくりへ(試作)', '다음 여행: 부산 일정 만들기로 이동해요 (시안)')}
+              onPress={() => onNote('次の旅の計画はまもなく使えるようになります', '다음 여행 계획은 곧 열려요')}
             >
               <Text style={o.ppBtnText}>{tx('次の旅を計画する・釜山', '다음 여행 계획하기 · 부산')}</Text>
             </Pressable>

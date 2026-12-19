@@ -10,25 +10,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AppState,
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  Dimensions,
-  Image,
-  PanResponder,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type ScrollViewInstance,
-} from 'react-native';
+import { AppState, AccessibilityInfo, Animated, Easing, Dimensions, useWindowDimensions, Image, PanResponder, Platform, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TRIP_DATES, TRIP_TITLE } from '../data/daegu';
@@ -56,9 +39,9 @@ import { Day3List, Day3Picker } from './Day3';
 import { FxLayer } from './Feedback';
 import {
   AsFriendBar,
+  FriendGlow,
   FriendLocLine,
   IosLocAlert,
-  PrivateBlock,
   PvTag,
   BusChip,
   CoToast,
@@ -106,16 +89,18 @@ import {
   type ShareRow,
 } from './Sheets';
 import { useTrip } from './useTrip';
-import { DragGrip, DropSlot, GapCard, InlineEditPanel, MoveDialog, SwapSheet, UndoToast, usePicks } from './EditUI';
+import { DragGrip, DropSlot, SLOT_H, SLOT_MS, GapCard, InlineEditPanel, MoveDialog, SwapSheet, UndoToast, usePicks } from './EditUI';
 import type { MoveCheck } from './edits';
-import { adoptTaste, getTaste, useTaste, type Taste } from './tasteStore';
+import { adoptTaste, getTaste, resetTasteLocal, useTaste, type Taste } from './tasteStore';
 import { NoticePanel } from './Notices';
 import { trackScreen } from '../lib/analytics';
 import { SettingsScreen, defaultNotif, type NotifPrefs } from './Settings';
+import { QuickExpense } from './QuickExpense';
 import { SettleAsk, SettleScreen } from './Settle';
 import { AppGates, TopBanner } from './RemoteBits';
 import { openRoute } from '../lib/route';
-import { getPrefs, usePrefs } from './prefsStore';
+import { getPrefs, resetPrefsLocal, usePrefs } from './prefsStore';
+import { haptic } from '../ui/feedback';
 import { transitKind, transitLines, useTransit } from '../lib/transit';
 
 // 차례가 된 카드 위 여백: 도착 = 상자 바로 아래 12px, 이동 중 = 위 이동 줄(길찾기)까지 보이게
@@ -192,7 +177,7 @@ const FALLBACK: PlaceDetail = {
 };
 
 export function TripScreen() {
-  const { t, pick, tx, lang, setLang } = useI18n();
+  const { t, pick, tx, lang, setLang, resetLang } = useI18n();
   const trip = useTrip(DATES);
   // 날짜 · 3일차 자유 일정 칸 (샘플 대구 여행에만 있어요. 새로 짠 여행은 고른 날짜 그대로)
   const dates = trip.dates;
@@ -323,6 +308,26 @@ export function TripScreen() {
     relogin.current = true;
     startFirstRun();
   };
+  // ⋯ → 처음부터 다시 (개발·데모용): 이 기기를 앱을 처음 깐 상태로 돌려요 → 로그인 → 지역 고르기부터.
+  // 서버(계정·저장된 여행)는 건드리지 않아요: 로그아웃만 하고, 이 기기에 둔 값만 지워요.
+  const fullReset = async () => {
+    // 먼저 로그아웃해서 아래 초기화가 서버에 저장되지 않게 해요
+    trip.setUser(null);
+    await signOut().catch(() => {});
+    await AsyncStorage.multiRemove(['firstRunDone', 'pendingJoin', 'activeTrip', 'nowFolded', 'avatarEmoji']).catch(() => {});
+    trip.clearTrip();
+    resetTasteLocal();
+    resetPrefsLocal();
+    resetLang();
+    setMe(null);
+    setMenu(null);
+    setSettings(false);
+    setSheet(null);
+    setRegion(false);
+    afterLogin.current = null;
+    relogin.current = false;
+    startFirstRun();
+  };
   const relogin = useRef(false);
   const afterLogin = useRef<(() => void) | null>(null);
   const [coEdit, setCoEdit] = useState(false);
@@ -334,11 +339,11 @@ export function TripScreen() {
   const [coToast, setCoToast] = useState<string | null>(null);
   // 만들어진 일정 손보기 (민 2026-12-17): 지운 자리 추천 · 끌어서 옮기기 · 되돌리기
   const [gap, setGap] = useState<{ d: number; after: string | null; name: string; id?: string } | null>(null);
-  const [drag, setDrag] = useState<{ d: number; id: string; from: number; dy: number; to: number; checks: MoveCheck[] } | null>(
+  const [drag, setDrag] = useState<{ d: number; id: string; from: number; to: number; checks: MoveCheck[] } | null>(
     null,
   );
   const [moveAsk, setMoveAsk] = useState<{ d: number; id: string; to: number; check: MoveCheck } | null>(null);
-  const [undo, setUndo] = useState<{ text: string; k: number } | null>(null);
+  const [undo, setUndo] = useState<{ text: string; k: number; skip?: boolean } | null>(null);
   const showUndo = (ja: string, ko: string, en: string) => setUndo((u) => ({ text: tx(ja, ko, en), k: (u?.k ?? 0) + 1 }));
   // 추천 3곳 (AI 연결 전: 취향 + 영업 중, 이미 일정에 있는 곳은 빼요)
   const planNames = useMemo(
@@ -410,9 +415,14 @@ export function TripScreen() {
   const [rv, setRv] = useState<ReviewState>({ open: {}, mine: {} });
   const [mapOpen, setMapOpen] = useState(false);
   const [headerH, setHeaderH] = useState(100);
+  const { width: winW } = useWindowDimensions();
   const [settings, setSettings] = useState(false);
   // 여행정산 (여행 경비 정산, 민 2026-12-19)
   const [settle, setSettle] = useState(false);
+  /** 일정 설정 패널 "경비"로 열 때 미리 채울 일정 이름·날짜 */
+  const [settleQuick, setSettleQuick] = useState<{ title: string; date?: string; private?: boolean } | null>(null);
+  /** 일정 설정 패널 "경비": 금액 + 무엇에만 적는 간단입력 팝업 */
+  const [quickExp, setQuickExp] = useState<{ title: string; date?: string; private?: boolean } | null>(null);
   const [settleAsk, setSettleAsk] = useState(false);
   useEffect(() => {
     if (!settleAsk) return;
@@ -443,7 +453,7 @@ export function TripScreen() {
 
   const shownDay = viewDay ?? trip.d;
   const live = shownDay === trip.d;
-  const busy = !!sheet || editingStack !== null || login !== null || region || trip.passport || mapOpen || settings;
+  const busy = !!sheet || editingStack !== null || quickExp !== null || login !== null || region || trip.passport || mapOpen || settings;
   // 대구 맛 도감: 일정 순서대로, 마친 음식점은 먹었어요
   const food = useMemo(
     () =>
@@ -474,8 +484,10 @@ export function TripScreen() {
     if (!p) return;
     // 카드: 머문 시간 상자 바로 아래에 오도록 (gap = 카드 위 여백, 민 2026-12-15)
     // 그 밖: 가운데보다 조금 위 (윗부분이 화면 높이의 약 28% 지점)
-    const g = gap ?? (key.startsWith('card-') ? CARD_GAP_MOVING : viewH.current * 0.28);
-    scroll.current?.scrollTo({ y: Math.max(0, p.y - g), animated: true });
+    // 머문 자리 박스는 목록 위에 떠 있어서(겹침), 박스 자리만큼 더 내려서 맞춰요
+    const box = stayResH.current;
+    const g = gap ?? (key.startsWith('card-') ? CARD_GAP_MOVING : (viewH.current - box) * 0.28);
+    scroll.current?.scrollTo({ y: Math.max(0, p.y - g - box), animated: true });
   }, []);
   const at = (key: string) => (e: LayoutChangeEvent) => {
     ys.current[key] = {
@@ -485,33 +497,80 @@ export function TripScreen() {
   };
   const pendingScroll = useRef<string | null>(null);
   const lastY = useRef(0);
-  const suppressAutoFoldUntil = useRef(0);
-  const beginStayPanelTransition = useCallback(() => {
-    // Ignore the panel's own animated layout changes so they don't trigger auto-fold again.
-    suppressAutoFoldUntil.current = Date.now() + 1400;
-  }, []);
+  // ---- 머문 자리 박스 자리 (민 2026-12-19 버벅임 수정) ----
+  // 박스는 목록 위에 겹쳐 떠 있고, 목록 맨 위에는 박스 '기본 높이'만큼 빈 자리를 둬요.
+  // 스크롤 때문에 자동으로 접히거나 90%에 잠깐 펴질 땐 이 자리를 바꾸지 않아서
+  // 목록 높이·스크롤 위치가 전혀 안 움직여요 (전에는 박스 높이가 목록을 밀어 경계를 다시 넘는 되먹임 + 손가락과 싸우는 보정 스크롤이 있었어요).
+  // 자리는 사용자가 직접 접기/펴기를 누를 때만 바뀌고, 그때는 카드가 화면에서 제자리에 있게 스크롤을 같이 옮겨요.
+  const stayRes = useRef(new Animated.Value(0)).current;
+  const stayResH = useRef(0);
+  const setStayReserve = useCallback(
+    (h: number) => {
+      const prev = stayResH.current;
+      if (Math.abs(h - prev) < 1) return;
+      stayResH.current = h;
+      stayRes.stopAnimation();
+      if (h === 0) return stayRes.setValue(0);
+      if (prev === 0) {
+        // 도착해서 박스가 처음 나올 때는 박스가 내려오는 것(750ms)과 같이 자리를 벌려요
+        Animated.timing(stayRes, {
+          toValue: h,
+          duration: 750,
+          easing: Easing.bezier(0.2, 0.9, 0.3, 1),
+          useNativeDriver: false,
+        }).start();
+        return;
+      }
+      if (lastY.current <= 2) {
+        // 목록이 맨 위에 있을 땐 박스와 같은 스프링으로 목록이 박스를 따라가요
+        Animated.spring(stayRes, { toValue: h, tension: 150, friction: 19, useNativeDriver: false }).start();
+        return;
+      }
+      // 내려가 있을 땐 자리만 바꾸고 스크롤을 같이 옮겨서 카드가 화면에서 그대로 있게 (박스만 그 위에서 늘고 줄어요)
+      stayRes.setValue(h);
+      const ny = Math.max(0, lastY.current + (h - prev));
+      lastY.current = ny;
+      scroll.current?.scrollTo({ y: ny, animated: false });
+    },
+    [stayRes],
+  );
+  const contentH = useRef(0);
   const onListScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = e.nativeEvent.contentOffset.y;
-      if (Date.now() < suppressAutoFoldUntil.current) {
-        lastY.current = y;
-        return;
-      }
-      const dy = y - lastY.current;
+      const prev = lastY.current + stayResH.current;
       lastY.current = y;
       const c = trip.cur && ys.current[`card-${trip.cur.id}`];
-      if (!c || !trip.here || Math.abs(dy) < 2) return;
-      // 아래로 넘기면(목록이 위로) 지금 카드 윗부분을 지나자마자 접고,
-      // 다시 올리다가 지금 카드 끝이 화면 위에 보이기 시작하면 펼쳐요
-      if (dy > 0 && y > c.y + 24) setAutoFold(true);
-      else if (dy < 0 && y < c.y + c.h - 24) setAutoFold(false);
+      if (!c || !trip.here) return;
+      // 자동 접기 규칙 (민 2026-12-19 버벅임 수정): 스크롤 방향이 아니라 '경계를 넘는 순간'에만 바뀌어요.
+      //  · 지금 카드 윗부분이 박스 밑으로 24px 들어가는 순간 접고, 카드가 박스 아래로 다 돌아오면(8px 여유) 펴요.
+      //  · 카드를 완전히 지나갔다가 카드 끝이 다시 보이기 시작하는 순간 펴고, 다시 지나가면 접어요.
+      //  · 그 사이(카드가 걸쳐 있는 구간)에서는 위아래로 조금씩 움직여도 그대로 둬요. 전에는 여기서 방향만 바뀌어도 접혔다 펴졌다 했어요.
+      // 박스는 목록 위에 겹쳐 떠 있어서 접고 펴도 y·c 값이 안 바뀌어요 (되먹임 없음). top = 펼친 박스 아랫변의 목록 좌표.
+      const top = y + stayResH.current;
+      const foldAt = c.y + 24;
+      const backAt = Math.max(c.y + c.h - 24, foldAt + 16);
+      let next = autoFoldRef.current;
+      if (top <= c.y - 8) next = false;
+      else if (top >= backAt + 32) next = true;
+      else if (prev <= foldAt && top > foldAt) next = true;
+      else if (prev >= backAt && top < backAt) next = false;
+      if (next !== autoFoldRef.current) {
+        autoFoldRef.current = next;
+        setAutoFold(next);
+      }
     },
     [trip.cur, trip.here],
   );
+  const autoFoldRef = useRef(false);
+  autoFoldRef.current = autoFold;
   // 다른 장소로 바뀌면 자동 접힘은 풀어요
   useEffect(() => setAutoFold(false), [trip.cur?.id]);
   // 도착해서 머문 시간 상자가 나오면 지금 카드를 상자 바로 아래로 (민 2026-12-15 스크린샷)
   const stayShown = live && trip.here && !trip.finished && !trip.askPending;
+  useEffect(() => {
+    if (!stayShown) setStayReserve(0);
+  }, [stayShown, setStayReserve]);
   const curCardId = trip.cur?.id;
   useEffect(() => {
     if (!stayShown || !curCardId) return;
@@ -530,6 +589,7 @@ export function TripScreen() {
 
   const press = () => {
     if (live && shownDay === D3) return;
+    haptic.success();
     trip.done();
     setViewDay(null);
     setMenu(null);
@@ -689,8 +749,10 @@ export function TripScreen() {
         : tx('スケジュール確定', '스케쥴 확정');
   }
   const onMain = () => {
+    if (asFr) return;
     if (shownDay === D3) {
       if (mainDisabled) return;
+      haptic.success();
       trip.setD3((x) => ({ ...x, locked: true }));
       note(
         trip.d3.editingAgain ? '修正した予定でもう一度確定しました' : '3日目のスケジュールを確定しました',
@@ -770,30 +832,100 @@ export function TripScreen() {
   // ---- 만들어진 일정 손보기 (민 2026-12-17) ----
   const dragRef = useRef(drag);
   dragRef.current = drag;
+  // 끌고 가장자리로 가면 목록이 그 방향으로 저절로 스크롤돼요 (민 2026-12-19)
+  const dragFinger = useRef({ dy: 0, y: 0, startScroll: 0, winTop: 0, inZone: false });
+  const dragTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopAutoScroll = () => {
+    if (dragTimer.current) clearInterval(dragTimer.current);
+    dragTimer.current = null;
+  };
+  useEffect(() => stopAutoScroll, []);
+  // 끄는 동안: 놓을 자리가 벌어지면 카드들 위치가 바뀌니, 잡은 순간의 위치(snap)로 계산해요.
+  // 끄는 카드는 손가락을 따라가고(dragDy), 놓을 자리가 원래 자리보다 위에서 벌어지면 그만큼 밀려 내려간 걸 빼 줘요(dragShift).
+  const dragSnap = useRef<Record<string, { y: number; h: number }>>({});
+  const dragDy = useRef(new Animated.Value(0)).current;
+  const dragShift = useRef(new Animated.Value(0)).current;
+  const dragAbove = useRef(false);
+  const dragY = useMemo(() => Animated.subtract(dragDy, dragShift), [dragDy, dragShift]);
   const startDrag = (d: number, id: string) => {
     const stops = trip.timelines[d]?.stops ?? [];
     const from = stops.findIndex((x) => x.stop.id === id);
     if (from < 0) return;
+    dragSnap.current = { ...ys.current };
+    dragDy.setValue(0);
+    dragShift.setValue(0);
+    dragAbove.current = false;
     // 놓을 수 있는 자리를 미리 다 계산해요 (규칙 엔진: 영업시간 · 고정 시각 · 출국)
     const checks = stops.map((_, to) => trip.checkMoveAt(d, id, to));
-    setDrag({ d, id, from, dy: 0, to: from, checks });
+    dragFinger.current = { dy: 0, y: -1, startScroll: lastY.current, winTop: 0, inZone: false };
+    (scroll.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.(
+      (_x, y) => (dragFinger.current.winTop = y),
+    );
+    setDrag({ d, id, from, to: from, checks });
+    stopAutoScroll();
+    dragTimer.current = setInterval(() => {
+      const f = dragFinger.current;
+      if (f.y < 0) return;
+      const EDGE = 90;
+      const top = f.winTop;
+      const bottom = f.winTop + viewH.current;
+      const maxY = Math.max(0, contentH.current - viewH.current);
+      let v = 0;
+      if (f.y < top + EDGE) v = -Math.min(1, (top + EDGE - f.y) / EDGE);
+      else if (f.y > bottom - EDGE) v = Math.min(1, (f.y - (bottom - EDGE)) / EDGE);
+      const zone = v !== 0;
+      if (zone && !f.inZone) haptic.select();
+      f.inZone = zone;
+      if (!zone) return;
+      const ny = Math.min(maxY, Math.max(0, lastY.current + v * 16));
+      if (ny === lastY.current) return; // 맨 위·맨 아래에선 더 안 가요
+      lastY.current = ny;
+      scroll.current?.scrollTo({ y: ny, animated: false });
+      applyDrag();
+    }, 16);
   };
-  const moveDrag = (dy: number) =>
+  const moveDrag = (dy: number, pageY: number) => {
+    dragFinger.current.dy = dy;
+    dragFinger.current.y = pageY;
+    applyDrag();
+  };
+  // 손가락 이동 + 스크롤로 밀린 만큼을 합쳐서 카드 위치와 놓을 자리를 계산
+  const applyDrag = () => {
+    const f = dragFinger.current;
+    const dy = f.dy + (lastY.current - f.startScroll);
+    dragDy.setValue(dy);
     setDrag((g) => {
       if (!g) return g;
-      const me = ys.current[`card-${g.id}`];
-      if (!me) return { ...g, dy };
+      const snap = dragSnap.current;
+      const me = snap[`card-${g.id}`];
+      if (!me) return g;
       const y = me.y + me.h / 2 + dy;
+      // 지금 벌어진 자리 아래 카드는 SLOT_H 만큼 내려가 보이니 그만큼 더해서 비교 (자연스러운 여유 구간이 생겨 자리가 왔다 갔다 안 해요)
+      const stops = trip.timelines[g.d]?.stops ?? [];
+      const openAt = g.to === g.from ? Infinity : g.to < g.from ? g.to : g.to + 1;
       let to = 0;
-      for (const x of trip.timelines[g.d]?.stops ?? []) {
-        if (x.stop.id === g.id) continue;
-        const p = ys.current[`card-${x.stop.id}`];
-        if (p && p.y + p.h / 2 < y) to++;
+      stops.forEach((x, j) => {
+        if (x.stop.id === g.id) return;
+        const p = snap[`card-${x.stop.id}`];
+        if (p && p.y + p.h / 2 + (j >= openAt ? SLOT_H : 0) < y) to++;
+      });
+      if (to === g.to) return g;
+      const above = to < g.from;
+      if (above !== dragAbove.current) {
+        dragAbove.current = above;
+        Animated.timing(dragShift, {
+          toValue: above ? SLOT_H : 0,
+          duration: SLOT_MS,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: false,
+        }).start();
       }
-      return { ...g, dy, to };
+      return { ...g, to };
     });
+  };
   const endDrag = (cancel: boolean) => {
     const g = dragRef.current;
+    stopAutoScroll();
     setDrag(null);
     if (!g || cancel || g.to === g.from) return;
     setMoveAsk({ d: g.d, id: g.id, to: g.to, check: g.checks[g.to] ?? { ok: false, why: 'locked', shifted: 0 } });
@@ -889,12 +1021,14 @@ export function TripScreen() {
           ) : null}
         </>
       );
+      // 친구 화면 보기: 그 사람이 '나만'으로 한 일정은 아예 안 보여요 (민 2026-12-19)
+      if (asFr && pv[id]) return <Fragment key={id} />;
       const isDragged = dragging?.id === id;
       const movable = !asFr && !editLocked(d, id);
       return (
         <Fragment key={id}>
           {dragging ? slotFor(d, k <= dragging.from ? k : k - 1) : null}
-          {gap && gap.d === d && gap.after === null && k === 0 ? (
+          {!asFr && gap && gap.d === d && gap.after === null && k === 0 ? (
             <GapCard
               moment={trip.moment}
               name={gap.name}
@@ -915,26 +1049,27 @@ export function TripScreen() {
               }}
             />
           ) : null}
-          <Pressable
-            onLayout={at(`card-${id}`)}
-            style={({ pressed }) => [
-              { marginBottom: 0 },
-              pressed && !isDragged && { transform: [{ scale: 0.99 }] },
-              isDragged && {
-                transform: [{ translateY: dragging!.dy }, { scale: 1.02 }],
-                zIndex: 50,
-                opacity: 0.95,
-                shadowColor: '#000',
-                shadowOpacity: 0.18,
-                shadowRadius: 12,
-                shadowOffset: { width: 0, height: 6 },
-                elevation: 8,
-              },
-            ]}
+          {/* 끄는 카드의 원래 자리는 옅은 칸 배경으로 남겨 둬요 (민 2026-12-19) */}
+          <View onLayout={at(`card-${id}`)} style={isDragged ? styles.dragHome : undefined}>
+          <Animated.View
+            style={
+              isDragged
+                ? {
+                    transform: [{ translateY: dragY }, { scale: 1.02 }],
+                    opacity: 0.95,
+                    shadowColor: '#000',
+                    shadowOpacity: 0.18,
+                    shadowRadius: 12,
+                    shadowOffset: { width: 0, height: 6 },
+                    elevation: 8,
+                  }
+                : undefined
+            }
           >
-            {asFr && pv[id] ? (
-              <PrivateBlock time={fmt(item.start)} min={item.stop.stayMin || 40} />
-            ) : (
+          <Pressable
+            style={({ pressed }) => [{ marginBottom: 0 }, pressed && !isDragged && { transform: [{ scale: 0.99 }] }]}
+          >
+            {(
               <StopCard
                 item={item}
                 content={c}
@@ -955,7 +1090,48 @@ export function TripScreen() {
                   </>
                 }
                 below={below}
-                onLong={() => toggleInlineEdit(d, id)}
+                panel={
+                  !asFr && editingStack?.d === d && editingStack.id === id ? (
+                    <InlineEditPanel
+                      name={pick(c.name)}
+                      time={`${dates[d]} · ${fmt(item.start)}`}
+                      locked={editLocked(d, id)}
+                      rested={id.startsWith('rest-')}
+                      onClose={() => setEditingStack(null)}
+                      onRemove={() => {
+                        const k = items.findIndex((x) => x.stop.id === id);
+                        const prevId = k > 0 ? items[k - 1].stop.id : null;
+                        if (!trip.removeAt(d, id)) return;
+                        haptic.warning();
+                        setEditingStack(null);
+                        setGap({ d, after: prevId, name: pick(c.name), id });
+                        if (prevId) pendingScroll.current = `card-${prevId}`;
+                        showUndo(`「${c.name.ja}」を外しました`, `'${c.name.ko}' 일정을 뺐어요`, `Removed ${pick(c.name)}`);
+                      }}
+                      onRest={() => {
+                        if (!trip.restAt(d, id)) return;
+                        setEditingStack(null);
+                        pendingScroll.current = `card-rest-${id}`;
+                        showUndo('この時間は宿でひと休みにしました', `'${pick(c.name)}' 대신 숙소에서 쉬기로 바꿨어요`, `Resting at the hotel instead of ${pick(c.name)}`);
+                      }}
+                      onSwap={() => {
+                        setEditingStack(null);
+                        setSheet({ type: 'swap', d, id });
+                      }}
+                      onPrivacy={() => {
+                        setEditingStack(null);
+                        setSheet({ type: 'pv', id });
+                      }}
+                      onExpense={() => {
+                        setEditingStack(null);
+                        needLogin(tx('割り勘を使うにはログインが必要です。', '여행정산을 쓰려면 로그인이 필요해요.'), () => {
+                          setQuickExp({ title: pick(c.name), date: dates[d], private: mine || !!pv[id] });
+                        });
+                      }}
+                    />
+                  ) : null
+                }
+                onLong={asFr ? undefined : () => toggleInlineEdit(d, id)}
                 grip={
                   movable ? (
                     <DragGrip onStart={() => startDrag(d, id)} onMove={moveDrag} onEnd={endDrag} />
@@ -965,7 +1141,7 @@ export function TripScreen() {
                   if (!/^(ap|lug|co|bag|fly)$/.test(id)) setSheet({ type: 'place', id });
                 }}
                 footer={
-                  (done || isCur) && !/^(ap|lug|co|bag|fly)$/.test(id) ? (
+                  !asFr && (done || isCur) && !/^(ap|lug|co|bag|fly)$/.test(id) ? (
                     <Reviews
                       id={id}
                       content={c}
@@ -981,38 +1157,8 @@ export function TripScreen() {
               />
             )}
           </Pressable>
-          {editingStack?.d === d && editingStack.id === id ? (
-            <InlineEditPanel
-              name={pick(c.name)}
-              time={`${dates[d]} · ${fmt(item.start)}`}
-              locked={editLocked(d, id)}
-              rested={id.startsWith('rest-')}
-              onClose={() => setEditingStack(null)}
-              onRemove={() => {
-                const k = items.findIndex((x) => x.stop.id === id);
-                const prevId = k > 0 ? items[k - 1].stop.id : null;
-                if (!trip.removeAt(d, id)) return;
-                setEditingStack(null);
-                setGap({ d, after: prevId, name: pick(c.name), id });
-                if (prevId) pendingScroll.current = `card-${prevId}`;
-                showUndo(`「${c.name.ja}」を外しました`, `'${c.name.ko}' 일정을 뺐어요`, `Removed ${pick(c.name)}`);
-              }}
-              onRest={() => {
-                if (!trip.restAt(d, id)) return;
-                setEditingStack(null);
-                pendingScroll.current = `card-rest-${id}`;
-                showUndo('この時間は宿でひと休みにしました', `'${pick(c.name)}' 대신 숙소에서 쉬기로 바꿨어요`, `Resting at the hotel instead of ${pick(c.name)}`);
-              }}
-              onSwap={() => {
-                setEditingStack(null);
-                setSheet({ type: 'swap', d, id });
-              }}
-              onPrivacy={() => {
-                setEditingStack(null);
-                setSheet({ type: 'pv', id });
-              }}
-            />
-          ) : null}
+          </Animated.View>
+          </View>
           {ctx && !asFr ? (
             <View onLayout={at('ai')}>
               <AlertBox ctx={ctx} />
@@ -1026,7 +1172,7 @@ export function TripScreen() {
               />
             </View>
           ) : null}
-          {gap && gap.d === d && gap.after === id ? (
+          {!asFr && gap && gap.d === d && gap.after === id ? (
             <GapCard
               moment={trip.moment}
               name={gap.name}
@@ -1047,7 +1193,7 @@ export function TripScreen() {
               }}
             />
           ) : null}
-          {next ? (
+          {next && !(asFr && pv[next.stop.id]) ? (
             <LegRow
               item={next}
               // 이동 줄은 아래 카드(목적지)의 것 (민 2026-12-15): 목적지에 도착해야 회색.
@@ -1101,10 +1247,11 @@ export function TripScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
+      {asFr ? <FriendGlow /> : null}
       <SafeAreaView edges={['top']} style={styles.headerWrap} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
         <View style={styles.bar}>
           {/* 시연용: 로고를 길게 누르면 첫 실행(로그인 → 지역 고르기)을 다시 보여 줘요 */}
-          <Pressable onLongPress={startFirstRun} delayLongPress={700}>
+          <Pressable onLongPress={asFr ? undefined : startFirstRun} delayLongPress={700}>
             <Image
               source={require('../../assets/brand/wordmark.png')}
               style={styles.brand}
@@ -1119,9 +1266,10 @@ export function TripScreen() {
             <Ionicons name={menu === 'days' ? 'chevron-up' : 'chevron-down'} size={14} color={colors.navy} />
           </Pressable>
           <View style={{ flex: 1 }} />
-          {crew > 0 ? <FaceStack n={crew} online={1} count={tripType === 'team'} people={others} /> : null}
+          {crew > 0 ? <FaceStack n={crew} online={1} count={tripType === 'team'} people={others} compact={winW < 380} /> : null}
           <Pressable
             style={[styles.iconBtn, menu === 'br' && styles.iconBtnOn]}
+            disabled={asFr}
             onPress={() => {
               if (mapOpen) closeMap();
               setMenu((m) => (m === 'br' ? null : 'br'));
@@ -1181,7 +1329,8 @@ export function TripScreen() {
                     dayAct === d && { borderColor: colors.coral, borderWidth: 2 },
                   ]}
                   delayLongPress={450}
-                  onLongPress={() => setDayAct(d)}
+                  haptic="select"
+                  onLongPress={asFr ? undefined : () => setDayAct(d)}
                   onPress={() => {
                     if (dayAct !== null) return setDayAct(null);
                     setViewDay(d === trip.d ? null : d);
@@ -1265,14 +1414,6 @@ export function TripScreen() {
             )}
           />
         ) : null}
-        {live && trip.here && !trip.finished && !trip.askPending ? (
-          <NowPanel
-            trip={trip}
-            collapsed={nowFolded || autoFold}
-            onToggle={toggleNow}
-            onTransitionStart={beginStayPanelTransition}
-          />
-        ) : null}
         {live && trip.finished ? (
           <View style={styles.now}>
             <View style={styles.nowR1}>
@@ -1284,16 +1425,23 @@ export function TripScreen() {
           </View>
         ) : null}
 
+        <View style={{ flex: 1 }}>
         <ScrollView
           ref={scroll}
           contentContainerStyle={styles.list}
-          onLayout={(e) => (viewH.current = e.nativeEvent.layout.height)}
+          onLayout={(e) => {
+            viewH.current = e.nativeEvent.layout.height;
+          }}
+          onContentSizeChange={(_w, h) => (contentH.current = h)}
           onScroll={onListScroll}
           scrollEventThrottle={32}
           keyboardShouldPersistTaps="handled"
           scrollEnabled={!drag}
         >
+          {/* 머문 자리 박스 자리 (박스는 아래에서 목록 위에 겹쳐 떠 있어요) */}
+          <Animated.View style={{ height: stayRes }} />
           {shownDay === D3 ? (
+            <View pointerEvents={asFr ? 'none' : 'auto'}>
             <Day3List
               d3={trip.d3}
               setD3={trip.setD3}
@@ -1301,6 +1449,7 @@ export function TripScreen() {
               onPick={(pos) => setSheet({ type: 'd3', pos })}
               onNote={note}
             />
+            </View>
           ) : (
             <>
               <View style={styles.listHead}>
@@ -1314,10 +1463,21 @@ export function TripScreen() {
               </View>
               {asFr ? <AsFriendBar onExit={() => setAsFr(false)} /> : null}
               {tl ? renderDay(shownDay) : null}
-              <Text style={styles.sample}>{t('sample')}</Text>
             </>
           )}
         </ScrollView>
+        {stayShown ? (
+          <View style={styles.nowFloat}>
+            <NowPanel
+              trip={trip}
+              collapsed={nowFolded || autoFold}
+              baseFolded={nowFolded}
+              onToggle={toggleNow}
+              onReserve={setStayReserve}
+            />
+          </View>
+        ) : null}
+        </View>
 
         {!mapOpen && prefs.swipeMap ? (
           <Pressable style={styles.edgeHint} onPress={openMap} accessibilityLabel="map">
@@ -1330,7 +1490,7 @@ export function TripScreen() {
       {moreOpen ? <Pressable style={StyleSheet.absoluteFill} onPress={() => setMoreOpen(false)} /> : null}
       {/* 웹(홈 화면 앱): 홈 인디케이터와 겹치지 않게 아래 여백을 넉넉히 (민 2026-12-16) */}
       <SafeAreaView edges={Platform.OS === 'web' ? [] : ['bottom']} style={[styles.foot, WEB_FOOT]}>
-        {moreOpen ? (
+        {moreOpen && !asFr ? (
           <View style={styles.moreMenu}>
             {(
               [
@@ -1358,10 +1518,15 @@ export function TripScreen() {
                   const curId = trip.cur?.id;
                   if (viewDay !== null && viewDay !== trip.d) setViewDay(null);
                   if (!trip.skip()) return note('いまはスキップできる場所がありません', '지금은 건너뛸 장소가 없어요');
-                  note(
-                    `「${name}」をスキップしました・次の予定を計算し直しました`,
-                    `'${name}' 건너뛰었어요 · 다음 일정 다시 계산했어요`,
-                  );
+                  setUndo((u) => ({
+                    text: tx(
+                      `「${name}」をスキップしました・次の予定を計算し直しました`,
+                      `'${name}' 건너뛰었어요 · 다음 일정 다시 계산했어요`,
+                      `Skipped ${name} · next stops recalculated`,
+                    ),
+                    k: (u?.k ?? 0) + 1,
+                    skip: true,
+                  }));
                   if (curId) {
                     const nx = trip.timelines[trip.d].stops[trip.i + 1];
                     if (nx) pendingScroll.current = `card-${nx.stop.id}`;
@@ -1376,6 +1541,7 @@ export function TripScreen() {
         ) : null}
         <View style={styles.footRow}>
           <Pressable
+            disabled={asFr}
             onPress={() => setMoreOpen((o) => !o)}
             // 개발용: 길게 누르면 빈 화면 · 오류 화면 6종. 출시용 빌드에서는 숨겨요 (민 2026-12-17)
             onLongPress={__DEV__ ? () => setEsDemo(true) : undefined}
@@ -1388,12 +1554,13 @@ export function TripScreen() {
           </Pressable>
           <Pressable
             testID="main"
+            haptic="none"
             onPress={onMain}
             style={({ pressed }) => [
               styles.btn,
-              mainDisabled ? [styles.btnOff, { boxShadow: '0 5px 0 #9aa1a9' }] : depthStyle(CORAL_DEPTH)(pressed),
+              mainDisabled || asFr ? [styles.btnOff, { boxShadow: '0 5px 0 #9aa1a9' }] : depthStyle(CORAL_DEPTH)(pressed),
             ]}
-            disabled={mainDisabled}
+            disabled={mainDisabled || asFr}
           >
             <Text style={styles.btnText} numberOfLines={1} adjustsFontSizeToFit>
               {mainLabel}
@@ -1634,10 +1801,10 @@ export function TripScreen() {
                   });
                   note(
                     v
-                      ? `「${nm}」を自分だけに変えました・ミキには自由時間と見えます`
+                      ? `「${nm}」を自分だけに変えました・ミキには見えません`
                       : `「${nm}」をミキと一緒に見るに変えました`,
                     v
-                      ? `'${nm}' 나만 보기로 바꿨어요 · 미키에겐 개인 시간으로 보여요`
+                      ? `'${nm}' 나만 보기로 바꿨어요 · 미키에겐 안 보여요`
                       : `'${nm}' 미키와 함께 보기로 바꿨어요`,
                   );
                 }}
@@ -1853,9 +2020,31 @@ export function TripScreen() {
           onNo={() => setSettleAsk(false)}
         />
       ) : null}
+      {quickExp && !settle ? (
+        <QuickExpense
+          place={quickExp.title}
+          date={quickExp.date}
+          isPrivate={!!quickExp.private}
+          tripId={trip.tripId}
+          members={trip.members}
+          myName={me?.name ?? null}
+          dates={dates}
+          onClose={() => setQuickExp(null)}
+          onMore={() => {
+            setSettleQuick(quickExp);
+            setQuickExp(null);
+            setSettle(true);
+          }}
+          note={(ja, ko, en) => trip.emit({ type: 'snack', text: { ja, ko, en } })}
+        />
+      ) : null}
       {settle ? (
         <SettleScreen
-          onClose={() => setSettle(false)}
+          onClose={() => {
+            setSettle(false);
+            setSettleQuick(null);
+          }}
+          quick={settleQuick}
           tripId={trip.tripId}
           members={trip.members}
           myName={me?.name ?? null}
@@ -1962,7 +2151,7 @@ export function TripScreen() {
               setRegion(true);
               setTimeout(() => setLogin(null), 450);
             } else setLogin(null);
-            note('おためしモード・保存するにはログインしてください', '둘러보기 모드 · 저장하려면 로그인해 주세요');
+            note('ログインしていません・保存するにはログインしてください', '로그인하지 않았어요 · 저장하려면 로그인해 주세요');
           }}
         />
       ) : null}
@@ -1987,12 +2176,12 @@ export function TripScreen() {
             const late = setup.fixed.filter((f) => f.day >= trip.plans.length).length;
             if (late)
               return note(
-                `サンプルは2日目までなので、3日目以降の外せない予定${late}件はまだ入りません`,
-                `샘플은 2일차까지라 3일차 이후 꼭 지킬 일정 ${late}개는 아직 못 넣어요`,
+                `2日目までの旅程なので、3日目以降の外せない予定${late}件はまだ入りません`,
+                `2일차까지의 일정이라 3일차 이후 꼭 지킬 일정 ${late}개는 아직 못 넣어요`,
               );
             note(
-              `${nm.map((x) => x.ja).join(' → ')}の旅程をAIが埋めました・サンプルは大邱1泊2日です`,
-              `${nm.map((x) => x.ko).join(' → ')} 여행 일정을 AI가 채웠어요 · 샘플은 대구 1박 2일이에요`,
+              `${nm.map((x) => x.ja).join(' → ')}の旅程をAIが埋めました`,
+              `${nm.map((x) => x.ko).join(' → ')} 여행 일정을 AI가 채웠어요`,
             );
           }}
         />
@@ -2025,7 +2214,11 @@ export function TripScreen() {
           <View style={styles.cfBox}>
             <Text style={styles.cfTitle}>{tx('最初からやり直しますか？', '처음부터 다시 할까요?')}</Text>
             <Text style={styles.cfBody}>
-              {tx('押したスタンプと進み具合がすべて消えます。', '찍은 도장과 진행 상황이 모두 지워져요.')}
+              {tx(
+                'ログイン状態・地域・日程・好みなど、この端末の内容がすべて消えて、最初の画面に戻ります（サーバーのデータは消えません）。',
+                '로그인 상태·지역·일정·취향 등 이 기기의 내용이 모두 지워지고 처음 화면으로 돌아가요 (서버 데이터는 지워지지 않아요).',
+                'Login, region, dates, tastes and everything on this device are cleared and you return to the very first screen. Server data is not deleted.',
+              )}
             </Text>
             <View style={styles.cfBtns}>
               <Pressable
@@ -2039,7 +2232,7 @@ export function TripScreen() {
                 testID="reset-yes"
                 onPress={() => {
                   setConfirmReset(false);
-                  trip.reset();
+                  void fullReset();
                   setViewDay(null);
                   setRv({ open: {}, mine: {} });
                   setLegPick({});
@@ -2055,7 +2248,7 @@ export function TripScreen() {
         </View>
       ) : null}
       {confirmTrip ? (
-        <View style={[styles.cfWrap, { zIndex: 60 }]}>
+        <View style={[styles.cfWrap, { zIndex: 120 }]}>
           <View style={styles.cfBox}>
             {(() => {
               const own = !trip.ownerId || !me || trip.ownerId === me.id;
@@ -2133,6 +2326,7 @@ export function TripScreen() {
             setMoveAsk(null);
             const c = trip.moveStopTo(d, id, to);
             if (!c?.ok) return;
+            haptic.success();
             setGap(null);
             pendingScroll.current = `card-${id}`;
             showUndo(
@@ -2143,13 +2337,14 @@ export function TripScreen() {
           }}
         />
       ) : null}
-      {undo && trip.canUndo ? (
+      {undo && (undo.skip || trip.canUndo) ? (
         <UndoToast
           text={undo.text}
           k={undo.k}
           onHide={() => setUndo(null)}
           onUndo={() => {
-            trip.undoEdit();
+            if (undo.skip) trip.undoSkip();
+            else trip.undoEdit();
             setUndo(null);
             setGap(null);
             note('元に戻しました', '되돌렸어요');
@@ -2389,205 +2584,25 @@ function AccountMenu({
 function NowPanel({
   trip,
   collapsed,
+  baseFolded,
   onToggle,
-  onTransitionStart,
+  onReserve,
 }: {
   trip: ReturnType<typeof useTrip>;
   collapsed: boolean;
+  /** 사용자가 직접 접어 둔 상태. 스크롤 자동 접힘·90% 잠깐 펴기는 여기에 안 들어가요 (목록 자리는 이 기준) */
+  baseFolded: boolean;
   onToggle: () => void;
-  onTransitionStart: () => void;
+  /** 목록 맨 위에 비워 둘 박스 자리(기본 높이)를 알려요 */
+  onReserve: (h: number) => void;
 }) {
   const { t, pick, lang } = useI18n();
   const cur = trip.cur!;
-  // 접기·펴기 모션 (민 2026-12-15): 그림과 글자가 따로 움직여요.
-  // out 200ms: 글자줄은 왼쪽 28px로 빠지며 사라지고(30ms 간격), 그림은 오른쪽 18%·1.06배·35%로.
-  // 높이 420ms 바뀐 뒤 in: 그림은 왼쪽 22%·1.12배·0.2에서 620ms, 줄마다 오른쪽 42px에서 460ms(80/140/200/260/300ms),
-  // 진행 막대는 200ms 뒤 700ms 동안 scaleX 0→1. 움직이는 동안 탭 무시, 동작 줄이기 설정 존중.
-  const out = useRef(new Animated.Value(0)).current;
-  const inn = useRef(new Animated.Value(1)).current;
-  const panelHeight = useRef(new Animated.Value(0)).current;
-  const panelMode = useRef<boolean | null>(null);
-  const [panelMeasured, setPanelMeasured] = useState(false);
-  const onPanelContentLayout = (e: LayoutChangeEvent, folded: boolean) => {
-    const height = e.nativeEvent.layout.height;
-    if (height <= 0) return;
-    if (!panelMeasured) {
-      panelHeight.setValue(height);
-      panelMode.current = folded;
-      setPanelMeasured(true);
-      return;
-    }
-    if (panelMode.current === folded) {
-      return;
-    }
-    panelMode.current = folded;
-    panelHeight.stopAnimation();
-    Animated.timing(panelHeight, {
-      toValue: height,
-      duration: reduce.current ? 0 : 520,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  };
-  // 도착 때 등장 (민 2026-12-15): 박스가 아래로 750ms 펼쳐지고, 그림은 위에서 -35%·1.15배·0에서 900ms,
-  // 줄은 -16px 위에서 500ms (180/260/340/420ms), 막대는 450ms 뒤 700ms.
-  const drop = useRef(new Animated.Value(0)).current;
-  const ent = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then((rm) => {
-      if (rm) {
-        drop.setValue(1);
-        ent.setValue(1);
-        return;
-      }
-      const e = Easing.bezier(0.2, 0.9, 0.3, 1);
-      Animated.timing(drop, { toValue: 1, duration: 750, easing: e, useNativeDriver: false }).start();
-      Animated.timing(ent, { toValue: 1, duration: ENT_MS, easing: Easing.linear, useNativeDriver: true }).start();
-    });
-  }, [drop, ent]);
-  const busy = useRef(false);
-  const reduce = useRef(false);
-  const [boxW, setBoxW] = useState(Dimensions.get('window').width);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then((r) => (reduce.current = r));
-  }, []);
-  const runIn = () => {
-    if (reduce.current) {
-      inn.setValue(1);
-      out.setValue(0);
-      busy.current = false;
-      return;
-    }
-    out.setValue(0);
-    inn.setValue(0);
-    Animated.timing(inn, { toValue: 1, duration: IN_MS, easing: Easing.linear, useNativeDriver: true }).start(() => {
-      busy.current = false;
-    });
-  };
-  const firstShow = useRef(true);
-  useEffect(() => {
-    if (firstShow.current) {
-      firstShow.current = false;
-      return;
-    }
-    runIn();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cur.id]);
-  const animToggle = () => {
-    if (busy.current) return;
-    busy.current = true;
-    onTransitionStart();
-    if (reduce.current) {
-      onToggle();
-      busy.current = false;
-      return;
-    }
-    Animated.timing(out, { toValue: 1, duration: OUT_MS, easing: Easing.linear, useNativeDriver: true }).start(() => {
-      onToggle();
-    });
-  };
-  const easeOut = Easing.bezier(0.2, 0.9, 0.3, 1);
-  /** 줄 i: 나갈 때 30ms 간격, 들어올 때 delay ms 뒤 460ms */
-  const rowAnim = (i: number, delay: number) => {
-    const o0 = (i * 30) / OUT_MS;
-    const o1 = Math.min(1, (i * 30 + 200) / OUT_MS);
-    const a = delay / IN_MS;
-    const b = (delay + 460) / IN_MS;
-    const ed = [0, 180, 260, 340, 420, 420][i] / ENT_MS;
-    const ee = Math.min(1, ed + 500 / ENT_MS);
-    return {
-      opacity: Animated.multiply(
-        Animated.multiply(
-          out.interpolate({
-            inputRange: [0, o0, Math.max(o0 + 0.01, o1)],
-            outputRange: [1, 1, 0],
-            extrapolate: 'clamp',
-          }),
-          inn.interpolate({
-            inputRange: [0, a, b, 1],
-            outputRange: [0, 0, 1, 1],
-            easing: easeOut,
-            extrapolate: 'clamp',
-          }),
-        ),
-        ent.interpolate({
-          inputRange: [0, ed, ee, 1],
-          outputRange: [0, 0, 1, 1],
-          easing: easeOut,
-          extrapolate: 'clamp',
-        }),
-      ),
-      transform: [
-        {
-          translateY: ent.interpolate({
-            inputRange: [0, ed, ee, 1],
-            outputRange: [-16, -16, 0, 0],
-            easing: easeOut,
-            extrapolate: 'clamp',
-          }),
-        },
-        {
-          translateX: Animated.add(
-            out.interpolate({
-              inputRange: [0, o0, Math.max(o0 + 0.01, o1)],
-              outputRange: [0, 0, -28],
-              extrapolate: 'clamp',
-            }),
-            inn.interpolate({
-              inputRange: [0, a, b, 1],
-              outputRange: [42, 42, 0, 0],
-              easing: easeOut,
-              extrapolate: 'clamp',
-            }),
-          ),
-        },
-      ],
-    };
-  };
-  const imgIn = 620 / IN_MS;
-  const dropStyle = {
-    overflow: 'hidden' as const,
-    maxHeight: drop.interpolate({ inputRange: [0, 1], outputRange: [0, 320] }),
-    opacity: drop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
-  };
-  const entImg = 900 / ENT_MS;
-  const imgAnim = {
-    opacity: Animated.multiply(
-      Animated.multiply(
-        out.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] }),
-        inn.interpolate({ inputRange: [0, imgIn, 1], outputRange: [0.2, 1, 1], easing: easeOut }),
-      ),
-      ent.interpolate({ inputRange: [0, entImg, 1], outputRange: [0, 1, 1], easing: easeOut }),
-    ),
-    transform: [
-      { translateY: ent.interpolate({ inputRange: [0, entImg, 1], outputRange: [-68, 0, 0], easing: easeOut }) },
-      {
-        translateX: Animated.add(
-          out.interpolate({ inputRange: [0, 1], outputRange: [0, boxW * 0.18] }),
-          inn.interpolate({ inputRange: [0, imgIn, 1], outputRange: [-boxW * 0.22, 0, 0], easing: easeOut }),
-        ),
-      },
-      {
-        scale: Animated.multiply(
-          Animated.multiply(
-            out.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }),
-            inn.interpolate({ inputRange: [0, imgIn, 1], outputRange: [1.12, 1, 1], easing: easeOut }),
-          ),
-          ent.interpolate({ inputRange: [0, entImg, 1], outputRange: [1.15, 1, 1], easing: easeOut }),
-        ),
-      },
-    ],
-  };
-  const fillAnim = {
-    transform: [
-      {
-        scaleX: Animated.multiply(
-          inn.interpolate({ inputRange: [0, 200 / IN_MS, 1], outputRange: [0, 0, 1], easing: easeOut }),
-          ent.interpolate({ inputRange: [0, 450 / ENT_MS, 1], outputRange: [0, 0, 1], easing: easeOut }),
-        ),
-      },
-    ],
-  };
+  // 접기·펴기 모션 (민 2026-12-19 교체): 블라인드처럼 한 번에 이어지는 변형.
+  // 박스는 늘 화면 폭을 꽉 채운 채 높이만 바뀌고(그림·배경은 박스에 붙어 같이 늘고 줄어요),
+  // 펼친 글자는 위로 접혀 들어가며 흐려지고 접힌 한 줄은 아래에서 올라와요. 그림은 살짝 확대(1→1.06)만 해서 가장자리가 절대 안 보여요.
+  // 움직이는 중에 다시 눌러도 그 자리에서 바로 반대로 돌아가요. 동작 줄이기 설정이면 즉시 바뀌어요.
+  // fold = 높이(JS), foldN = 글자·그림(네이티브 드라이버). 같은 스프링으로 같이 움직여요.
   const dur = (m: number) =>
     m < 60
       ? t('min', { n: m })
@@ -2625,76 +2640,175 @@ function NowPanel({
     if (!collapsed) setPeek(false);
   }, [collapsed]);
   const shownFolded = collapsed && !peek;
+
+  const fold = useRef(new Animated.Value(shownFolded ? 1 : 0)).current;
+  const foldN = useRef(new Animated.Value(shownFolded ? 1 : 0)).current;
+  const inn = useRef(new Animated.Value(1)).current;
+  const [hExp, setHExp] = useState(0);
+  const [hMini, setHMini] = useState(0);
+  const reduce = useRef(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then((r) => (reduce.current = r));
+  }, []);
   const firstFold = useRef(true);
   useEffect(() => {
     if (firstFold.current) {
       firstFold.current = false;
       return;
     }
-    runIn();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shownFolded]);
+    const to = shownFolded ? 1 : 0;
+    if (reduce.current) {
+      fold.setValue(to);
+      foldN.setValue(to);
+      return;
+    }
+    const spring = { toValue: to, tension: 150, friction: 19, restDisplacementThreshold: 0.002, restSpeedThreshold: 0.002 };
+    Animated.spring(fold, { ...spring, useNativeDriver: false }).start();
+    Animated.spring(foldN, { ...spring, useNativeDriver: true }).start();
+  }, [shownFolded, fold, foldN]);
+  // 목록 맨 위 자리: 직접 접어 둔 상태 기준 높이만 알려요
+  const baseH = baseFolded ? hMini : hExp;
+  useEffect(() => {
+    if (baseH > 0) onReserve(baseH);
+  }, [baseH, onReserve]);
+
+  // 도착 때 등장 (민 2026-12-15): 박스가 아래로 750ms 펼쳐지고, 그림은 1.15배·0에서 900ms,
+  // 줄은 -16px 위에서 500ms (180/260/340/420ms), 막대는 450ms 뒤 700ms.
+  const drop = useRef(new Animated.Value(0)).current;
+  const ent = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then((rm) => {
+      if (rm) {
+        drop.setValue(1);
+        ent.setValue(1);
+        return;
+      }
+      const e = Easing.bezier(0.2, 0.9, 0.3, 1);
+      Animated.timing(drop, { toValue: 1, duration: 750, easing: e, useNativeDriver: false }).start();
+      Animated.timing(ent, { toValue: 1, duration: ENT_MS, easing: Easing.linear, useNativeDriver: true }).start();
+    });
+  }, [drop, ent]);
+  // 다른 장소로 바뀌면 글자가 오른쪽에서 다시 들어와요 (그림은 제자리에서 밝아지며 1.12→1배)
+  const firstShow = useRef(true);
+  useEffect(() => {
+    if (firstShow.current) {
+      firstShow.current = false;
+      return;
+    }
+    if (reduce.current) return;
+    inn.setValue(0);
+    Animated.timing(inn, { toValue: 1, duration: IN_MS, easing: Easing.linear, useNativeDriver: true }).start();
+  }, [cur.id, inn]);
+  const toggle = () => {
+    haptic.select();
+    onToggle();
+  };
+  const easeOut = Easing.bezier(0.2, 0.9, 0.3, 1);
+  /** 펼친 줄 i: 접힐 땐 아래 줄부터 흐려지며 위로 접혀 들어가요. 장소가 바뀌면 delay ms 뒤 460ms 동안 오른쪽에서 */
+  const rowAnim = (i: number, delay: number) => {
+    const f0 = (4 - Math.min(i, 4)) * 0.07;
+    const a = delay / IN_MS;
+    const b = (delay + 460) / IN_MS;
+    const ed = [0, 180, 260, 340, 420, 420][i] / ENT_MS;
+    const ee = Math.min(1, ed + 500 / ENT_MS);
+    return {
+      opacity: Animated.multiply(
+        Animated.multiply(
+          foldN.interpolate({ inputRange: [f0, f0 + 0.45], outputRange: [1, 0], extrapolate: 'clamp' }),
+          inn.interpolate({ inputRange: [0, a, b, 1], outputRange: [0, 0, 1, 1], easing: easeOut, extrapolate: 'clamp' }),
+        ),
+        ent.interpolate({ inputRange: [0, ed, ee, 1], outputRange: [0, 0, 1, 1], easing: easeOut, extrapolate: 'clamp' }),
+      ),
+      transform: [
+        {
+          translateY: Animated.add(
+            ent.interpolate({ inputRange: [0, ed, ee, 1], outputRange: [-16, -16, 0, 0], easing: easeOut, extrapolate: 'clamp' }),
+            foldN.interpolate({ inputRange: [0, 1], outputRange: [0, -(10 + i * 9)], extrapolate: 'clamp' }),
+          ),
+        },
+        {
+          translateX: inn.interpolate({ inputRange: [0, a, b, 1], outputRange: [42, 42, 0, 0], easing: easeOut, extrapolate: 'clamp' }),
+        },
+      ],
+    };
+  };
+  /** 접힌 한 줄: 아래에서 올라오며 나타나요 */
+  const miniAnim = {
+    opacity: foldN.interpolate({ inputRange: [0.45, 1], outputRange: [0, 1], extrapolate: 'clamp' as const }),
+    transform: [{ translateY: foldN.interpolate({ inputRange: [0.3, 1], outputRange: [16, 0], extrapolate: 'clamp' as const }) }],
+  };
+  const imgIn = 620 / IN_MS;
+  const entImg = 900 / ENT_MS;
+  // 그림은 박스에 붙어서 항상 꽉 채워요: 옆·위아래로 밀지 않고 확대(1배 이상)와 밝기만 바꿔요
+  const imgAnim = {
+    opacity: Animated.multiply(
+      inn.interpolate({ inputRange: [0, imgIn, 1], outputRange: [0.2, 1, 1], easing: easeOut }),
+      ent.interpolate({ inputRange: [0, entImg, 1], outputRange: [0, 1, 1], easing: easeOut }),
+    ),
+    transform: [
+      {
+        scale: Animated.multiply(
+          Animated.multiply(
+            foldN.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06], extrapolate: 'clamp' }),
+            inn.interpolate({ inputRange: [0, imgIn, 1], outputRange: [1.12, 1, 1], easing: easeOut }),
+          ),
+          ent.interpolate({ inputRange: [0, entImg, 1], outputRange: [1.15, 1, 1], easing: easeOut }),
+        ),
+      },
+    ],
+  };
+  const fillAnim = {
+    transform: [
+      {
+        scaleX: Animated.multiply(
+          inn.interpolate({ inputRange: [0, 200 / IN_MS, 1], outputRange: [0, 0, 1], easing: easeOut }),
+          ent.interpolate({ inputRange: [0, 450 / ENT_MS, 1], outputRange: [0, 0, 1], easing: easeOut }),
+        ),
+      },
+    ],
+  };
   const name = pick(trip.contentOf(cur.id).name);
   const bg = STAY_BG[stayBgOf(cur.kind, name + cur.id)];
   // 시안: 힌트 한 줄 (늦으면 "+N 초과 · 다시 계산" 주황, 아니면 출발 시각 안내, 없으면 예정 대비 상태)
   const hintLine = late ? `${right}・${t('recalced')}` : hint || right;
   const units = durParts(trip.stayed, lang);
-  if (collapsed && !peek) {
-    return (
-      <Animated.View style={[dropStyle, panelMeasured && { height: panelHeight }]}>
-        <Pressable
-          onLayout={(e) => { setBoxW(e.nativeEvent.layout.width); onPanelContentLayout(e, true); }}
-          onPress={animToggle}
-          accessibilityRole="button"
-          style={styles.artMini}
-          testID="now-expand"
-        >
-          <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
-          <LinearGradient
-            colors={['rgba(255,250,246,0.82)', 'rgba(255,250,246,0.6)', 'rgba(255,250,246,0.1)']}
-            locations={[0, 0.55, 0.85]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={styles.nowMiniRow}>
-            <Animated.View style={[styles.artDotRing, rowAnim(0, 80)]}>
-              <View style={styles.artDot} />
-            </Animated.View>
-            <Animated.Text style={[styles.artMiniName, rowAnim(1, 140)]} numberOfLines={1}>
-              {name}
-            </Animated.Text>
-            <Animated.Text style={[styles.artMiniStay, rowAnim(2, 200)]} numberOfLines={1}>
-              {dur(trip.stayed)}
-            </Animated.Text>
-            {late ? (
-              <Animated.Text style={[styles.artMiniLate, rowAnim(3, 260)]}>+{dur(trip.stayed - avg)}</Animated.Text>
-            ) : null}
-            <Animated.View style={[styles.artChev, rowAnim(4, 300)]}>
-              <Ionicons name="chevron-down" size={14} color={ART_NAVY} />
-            </Animated.View>
-          </View>
-          {avg > 0 ? (
-            <View style={[styles.artTrack, { width: '100%', height: 4 }]}>
-              <Animated.View style={[styles.artFill, late && styles.artFillLate, { width: `${pct}%` }, fillAnim]} />
-            </View>
-          ) : null}
-        </Pressable>
-      </Animated.View>
-    );
-  }
+  const measured = hExp > 0 && hMini > 0;
   return (
-    <Animated.View style={[dropStyle, panelMeasured && { height: panelHeight }]}>
-      <View style={styles.art} onLayout={(e) => { setBoxW(e.nativeEvent.layout.width); onPanelContentLayout(e, false); }}>
-        {/* 머문 시간 박스 일러스트 배경 (민 2026-12-15): 장소 종류별 그림, 오른쪽 기준 cover + 왼쪽 크림 워시 */}
-        <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
+    <Animated.View
+      style={[
+        styles.artBox,
+        {
+          maxHeight: drop.interpolate({ inputRange: [0, 1], outputRange: [0, 320] }),
+          opacity: drop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
+          // 스프링이 살짝 넘치면 높이도 같이 조금 넘쳤다 돌아와요 (clamp 안 함)
+          height: measured ? fold.interpolate({ inputRange: [0, 1], outputRange: [hExp, hMini] }) : hExp || hMini || 0,
+        },
+      ]}
+    >
+      {/* 머문 시간 박스 일러스트 배경 (민 2026-12-15): 장소 종류별 그림, 오른쪽 기준 cover + 왼쪽 크림 워시 */}
+      <Animated.Image source={bg} style={[styles.artImg, imgAnim]} resizeMode="cover" />
+      <LinearGradient
+        colors={['rgba(255,250,246,0.6)', 'rgba(255,250,246,0.35)', 'rgba(255,250,246,0)']}
+        locations={[0, 0.48, 0.72]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={StyleSheet.absoluteFill}
+      />
+      {/* 접히면 글자가 그림 위에 한 줄로 놓이니 워시를 더 진하게 */}
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: foldN }]} pointerEvents="none">
         <LinearGradient
-          colors={['rgba(255,250,246,0.6)', 'rgba(255,250,246,0.35)', 'rgba(255,250,246,0)']}
-          locations={[0, 0.48, 0.72]}
+          colors={['rgba(255,250,246,0.7)', 'rgba(255,250,246,0.5)', 'rgba(255,250,246,0.1)']}
+          locations={[0, 0.55, 0.85]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={StyleSheet.absoluteFill}
         />
+      </Animated.View>
+      <View
+        style={styles.art}
+        onLayout={(e) => setHExp(Math.round(e.nativeEvent.layout.height))}
+        pointerEvents={shownFolded ? 'none' : 'auto'}
+      >
         <Animated.View style={[styles.artR1, rowAnim(0, 80)]}>
           <Ionicons name="locate" size={16} color={colors.coral} />
           <Text style={styles.artR1Text} numberOfLines={1}>
@@ -2703,7 +2817,8 @@ function NowPanel({
         </Animated.View>
         <Animated.View style={[styles.artFold, rowAnim(1, 140)]}>
           <Pressable
-            onPress={animToggle}
+            onPress={toggle}
+            haptic="none"
             hitSlop={10}
             style={styles.artFoldIn}
             accessibilityRole="button"
@@ -2733,11 +2848,45 @@ function NowPanel({
           </Animated.Text>
         ) : null}
       </View>
+      <Animated.View
+        style={[styles.artMiniWrap, miniAnim]}
+        onLayout={(e) => setHMini(Math.round(e.nativeEvent.layout.height))}
+        pointerEvents={shownFolded ? 'auto' : 'none'}
+      >
+        <Pressable
+          onPress={toggle}
+          haptic="none"
+          fx="none"
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.artMini, pressed && { backgroundColor: 'rgba(255,255,255,0.35)' }]}
+          testID="now-expand"
+        >
+          <View style={styles.nowMiniRow}>
+            <View style={styles.artDotRing}>
+              <View style={styles.artDot} />
+            </View>
+            <Text style={styles.artMiniName} numberOfLines={1}>
+              {name}
+            </Text>
+            <Text style={styles.artMiniStay} numberOfLines={1}>
+              {dur(trip.stayed)}
+            </Text>
+            {late ? <Text style={styles.artMiniLate}>+{dur(trip.stayed - avg)}</Text> : null}
+            <View style={styles.artChev}>
+              <Ionicons name="chevron-down" size={14} color={ART_NAVY} />
+            </View>
+          </View>
+          {avg > 0 ? (
+            <View style={[styles.artTrack, { width: '100%', height: 4 }]}>
+              <View style={[styles.artFill, late && styles.artFillLate, { width: `${pct}%` }]} />
+            </View>
+          ) : null}
+        </Pressable>
+      </Animated.View>
     </Animated.View>
   );
 }
 
-const OUT_MS = 320;
 const IN_MS = 900;
 const ENT_MS = 1150;
 
@@ -2787,19 +2936,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  brand: { width: 110, height: 22, marginRight: 4, flexShrink: 0 },
+  brand: { width: 110, minWidth: 60, height: 22, marginRight: 0, flexShrink: 1 },
   dateCap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
     backgroundColor: colors.bg,
     borderRadius: 16,
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 6,
-    flexShrink: 0,
+    flexShrink: 1,
+    minWidth: 0,
   },
   dateCapText: { fontSize: 12.5, fontWeight: '800', color: colors.navy },
   iconBtn: {
@@ -3115,14 +3265,20 @@ const styles = StyleSheet.create({
   },
   foldText: { fontSize: 12, fontWeight: '900', color: '#fff' },
   nowHint: { fontSize: 14.5, color: 'rgba(255,255,255,0.95)' },
+  dragHome: { zIndex: 50, borderRadius: 16, backgroundColor: '#e9edf2' },
+  nowFloat: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5, elevation: 5 },
+  artBox: { overflow: 'hidden', backgroundColor: '#fdf1ea' },
   art: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     paddingTop: 24,
     paddingHorizontal: 18,
     paddingBottom: 26,
     gap: 11,
-    overflow: 'hidden',
-    backgroundColor: '#fdf1ea',
   },
+  artMiniWrap: { position: 'absolute', top: 0, left: 0, right: 0 },
   artImg: {
     position: 'absolute',
     top: 0,
@@ -3166,8 +3322,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingBottom: 9,
     gap: 6,
-    overflow: 'hidden',
-    backgroundColor: '#fdf1ea',
   },
   artDotRing: {
     width: 14,
@@ -3208,7 +3362,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   stampPillText: { fontSize: 12, fontWeight: '800', color: colors.coral },
-  sample: { fontSize: 11, color: colors.sub, marginTop: 18, lineHeight: 16 },
   mapLayer: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 5 },
   edgeHint: {
     position: 'absolute',

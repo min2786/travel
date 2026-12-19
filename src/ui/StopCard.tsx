@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from './Tap';
 
 import type { StopContent } from '../data/daegu';
 import { fmt, type Leg, type TimelineStop } from '../engine';
@@ -280,6 +281,8 @@ interface Props {
   onLong?: () => void;
   /** 카드 테두리 안 아래쪽에 붙는 내용 (여행자 후기) */
   footer?: ReactNode;
+  /** 길게 눌렀을 때 카드가 갈라지며 사이에 펼쳐지는 일정 설정 패널 */
+  panel?: ReactNode;
   /** 이름 뒤 태그 (친구가 넣은 일정 등) */
   nameTag?: ReactNode;
   /** 설명 줄 아래 추가 줄 (친구 한마디, 참가 인원 등) */
@@ -340,6 +343,7 @@ export function StopCard({
   footer,
   nameTag,
   below,
+  panel,
   mine,
   skipped,
   grip,
@@ -523,6 +527,7 @@ export function StopCard({
           ) : null}
           {grip}
         </Pressable>
+        {panel}
         {footer}
       </Animated.View>
     </View>

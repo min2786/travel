@@ -47,6 +47,8 @@ export interface TripSetup {
   dates?: string[];
   /** 날을 지우거나 더한 여행 (민 2026-12-17): 대구만 가도 고른 도시의 장소로 새로 짜요 */
   gen?: boolean;
+  /** 도시마다 고른 지역구 (민 2026-12-19 온보딩 구역 지도): 도시 id → 구 id (src/data/districts.json). 추천에서 이 구 장소를 먼저 */
+  areas?: Record<string, string[]>;
 }
 
 /** 한국 공항 (도착·출국 칩). 샘플 일정은 대구 기준이라 다른 공항이면 이름만 바뀌어요 */

@@ -3,10 +3,12 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Image, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Image, Linking, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { haptic } from '../ui/feedback';
+import { Tap as Pressable } from '../ui/Tap';
 
 import { CONTENT, TRIP_DATES, TRIP_TITLE } from '../data/daegu';
-import { NEAR, NEAR_KIND, mapLinks, modeOptions, type NearCat, type NearPlace, type Tone } from '../data/scenario';
+import { GEO, NEAR, NEAR_KIND, mapLinks, modeOptions, type NearCat, type NearPlace, type Tone } from '../data/scenario';
 import { fmt, type Leg } from '../engine';
 import { openNaverRoute, type RoutePoint } from '../lib/route';
 import { transitKind, useTransit, walkMin, type TransitInfo } from '../lib/transit';
@@ -17,8 +19,7 @@ import { moveArt } from '../ui/move';
 import { colors, kindColors, kindIcons } from '../ui/theme';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { BrandTile, LineLogo, QrMark } from './Brand';
-import { PrivateBlock } from './Group';
-import { byTaste, useTaste } from './tasteStore';
+import { byTaste, byTasteArea, useTaste } from './tasteStore';
 import { useMoney } from '../lib/fx';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
 
@@ -104,11 +105,14 @@ export function NearSheet({
   // 정렬 (민 2026-12-17): 가까운순 · 별점순. 같으면 여행 취향에서 좋아한다고 고른 종류가 먼저
   const [by, setBy] = useState<'near' | 'star'>('near');
   const [taste] = useTaste();
-  const list = byTaste(
-    NEAR[area].filter((x) => f === 'all' || x.cat === f),
-    (x) => x.cat,
-    taste,
-  ).sort((a, b) => (by === 'near' ? a.leg.minutes - b.leg.minutes : (ratingOf(b) ?? 0) - (ratingOf(a) ?? 0)));
+  // 가까운순: 고른 지역구 안 + 취향 맞는 곳이 먼저, 같은 묶음 안에서 가까운 순. 별점순은 고른 정렬 그대로
+  const sorted = (xs: NearPlace[]) =>
+    [...xs].sort((a, b) => (by === 'near' ? a.leg.minutes - b.leg.minutes : (ratingOf(b) ?? 0) - (ratingOf(a) ?? 0)));
+  const base = NEAR[area].filter((x) => f === 'all' || x.cat === f);
+  const list =
+    by === 'near'
+      ? byTasteArea(sorted(base), (x) => x.cat, taste, (x) => GEO[x.id], false)
+      : sorted(byTaste(base, (x) => x.cat, taste));
   return (
     <Sheet
       onClose={onClose}
@@ -158,10 +162,11 @@ export function SearchSheet({ onAdd, onClose }: { onAdd: (p: NearPlace) => void;
   const [q, setQ] = useState('');
   const all = [...NEAR.air, ...NEAR.apsan, ...NEAR.town];
   const [taste] = useTaste();
-  const list = byTaste(
+  const list = byTasteArea(
     all.filter((x) => !q || x.name.ja.includes(q) || x.name.ko.includes(q)),
     (x) => x.cat,
     taste,
+    (x) => GEO[x.id],
   );
   return (
     <Sheet
@@ -375,8 +380,8 @@ export function LegSheet({
       </View>
       <Text style={[sheetStyles.sub, { fontSize: 10.5, marginTop: 8 }]}>
         {tx(
-          '※ Googleマップは韓国では徒歩・車の案内が制限され、公共交通中心の表示になります。所要時間・料金はサンプルです。',
-          '※ 구글 지도는 한국에서 도보·자동차 길안내가 제한돼 대중교통 위주로 보여요. 소요 시간·요금은 시안용 샘플이에요.',
+          '※ Googleマップは韓国では徒歩・車の案内が制限され、公共交通中心の表示になります。所要時間・料金は目安です。',
+          '※ 구글 지도는 한국에서 도보·자동차 길안내가 제한돼 대중교통 위주로 보여요. 소요 시간·요금은 대략적인 값이에요.',
         )}
       </Text>
     </Sheet>
@@ -624,7 +629,10 @@ export function ShareSheet({
           <Text style={s.optTitle}>{tx('旅程表PDFも一緒に送る', '일정표 PDF 같이 보내기')}</Text>
           <Text style={s.optSub}>{tx('日別の時間表・地図・営業時間', '날짜별 시간표·지도·영업시간')}</Text>
         </View>
-        <Switch value={pdf} onValueChange={setPdf} trackColor={{ true: colors.teal, false: '#d5dae0' }} />
+        <Switch value={pdf} onValueChange={(v) => {
+          haptic.select();
+          setPdf(v);
+        }} trackColor={{ true: colors.teal, false: '#d5dae0' }} />
       </View>
       {pdf ? pdfRow(() => setView('pdf')) : null}
       <Text style={[s.secLabel, { marginTop: 12 }]}>{tx('ほかの方法で送る', '다른 방법으로 보내기')}</Text>
@@ -920,7 +928,10 @@ export function JoinSheet({ onStart, onLater }: { onStart: (p: JoinPrefs) => voi
             <Switch
               testID={`join-${k}`}
               value={p[k]}
-              onValueChange={(v) => setP((o) => ({ ...o, [k]: v }))}
+              onValueChange={(v) => {
+                haptic.select();
+                setP((o) => ({ ...o, [k]: v }));
+              }}
               trackColor={{ true: '#34c759', false: '#e9e9eb' }}
             />
           </View>
@@ -1047,12 +1058,12 @@ export function PrivacySheet({
         true,
         '🔒',
         tx('自分だけ', '나만'),
-        tx('ミキには名前・場所なしで「自由時間」とだけ見えます', '미키에게는 이름·장소 없이 "개인 시간"으로만 보여요'),
+        tx('ミキの画面には出ません(完全に非表示)', '미키 화면에는 아예 안 보여요'),
       )}
       <View style={s.pvpre}>
         <Text style={s.pvpreT}>{tx('ミキの画面では', '미키 화면에서는')}</Text>
         {mine ? (
-          <PrivateBlock time={time} min={min} />
+          <Text style={{ fontSize: 12, color: colors.sub }}>{tx('表示されません', '안 보여요')}</Text>
         ) : (
           <Text style={{ fontSize: 12, color: colors.sub }}>
             {time} {name} · {tx('そのまま見えます', '그대로 보여요')}

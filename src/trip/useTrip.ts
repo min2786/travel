@@ -23,6 +23,7 @@ import {
 } from '../lib/sync';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { stampKindOf, type StampKind } from '../ui/StampArt';
+import { setPickedAreas } from '../lib/districts';
 import { cityPlaces, ensureCities, isServerPlace, useCityRev } from '../lib/cityData';
 import { buildCityPlans, cityLabel, isGenerated, shiftMD } from '../lib/cityPlan';
 
@@ -152,6 +153,7 @@ export function optionOf(ctxId: string, v: string): Suggestion | undefined {
 
 /** 기본 계획 + AI 선택 + 들르기 + 이동 수단 바꾸기 → 실제 일정 */
 function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup' | 'edits'>) {
+  setPickedAreas(s.setup?.areas);
   let content: Record<string, StopContent> = { ...CONTENT };
   let plans: DayPlan[] = PLANS.map((p) => ({ ...p, stops: [...p.stops] }));
   // 대구 말고 다른 도시가 들어간 여행: 고른 도시의 서버 장소로 날짜마다 일정을 새로 짜요 (민 2026-12-17)
@@ -162,6 +164,7 @@ function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup' | 'edits'
       hotels: s.setup.hotels,
       fin: s.setup.fin,
       fout: s.setup.fout,
+      areas: s.setup.areas,
       taste: getTaste(),
       places: cityPlaces,
     });
@@ -455,6 +458,16 @@ export function useTrip(baseDates: string[]) {
     }
   }, [s, cur, plan, plans, dates, contentOf, emit, arrive, later]);
 
+  // 건너뛰기 되돌리기: 건너뛰기 직전 상태로 (민 2026-12-19)
+  const skipSnap = useRef<State | null>(null);
+  const undoSkip = useCallback(() => {
+    const snap = skipSnap.current;
+    skipSnap.current = null;
+    if (!snap) return;
+    if (travelT.current) clearTimeout(travelT.current);
+    setS(snap);
+  }, []);
+
   // ⋯ 메뉴 → 이번 장소 건너뛰기: 도장 없이 다음 장소로 (처음부터 버튼 D안, 2026-12-15)
   const skip = useCallback((): boolean => {
     if (s.finished || !cur) return false;
@@ -463,6 +476,7 @@ export function useTrip(baseDates: string[]) {
     if (lastOfDay && lastDay) return false;
     const leftAt = s.now;
     const legMin = plan.stops[s.i]?.legToNext?.minutes ?? 0;
+    skipSnap.current = s;
     setS((x) => {
       const actuals = padA(x.actuals, x.d).map((a, d) => (d === x.d ? { ...a, [cur.id]: { ...a[cur.id], leftAt } } : a));
       const base = { ...x, actuals, skipped: { ...x.skipped, [`${x.d}-${cur.id}`]: true as const }, flash: null };
@@ -1066,6 +1080,7 @@ export function useTrip(baseDates: string[]) {
     moveStopTo,
     replaceAt,
     undoEdit,
+    undoSkip,
     canUndo: !!s.prevEdits,
     behaviorFor,
     moment,

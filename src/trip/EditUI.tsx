@@ -10,15 +10,18 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
-import { Animated, Image, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { haptic } from '../ui/feedback';
+import { Animated, Easing, Image, PanResponder, Platform, StyleSheet, Text, View } from 'react-native';
+import { Tap as Pressable } from '../ui/Tap';
 
-import { NEAR, type NearPlace } from '../data/scenario';
+import { GEO, NEAR, type NearPlace } from '../data/scenario';
 import { useI18n, type StringKey } from '../i18n';
 import { CORAL_DEPTH, depthStyle } from '../ui/depth';
 import { colors } from '../ui/theme';
 import type { MoveCheck } from './edits';
 import { Sheet, SheetHead } from './Sheet';
-import { byTaste, useTaste } from './tasteStore';
+import { byTaste, tasteScore, useTaste } from './tasteStore';
+import { inPickedArea, rankByArea } from '../lib/districts';
 import { byMoment, tagLine, type MomentTag } from './recoPrep';
 import { nearFromCity, useCityRev } from '../lib/cityData';
 
@@ -154,7 +157,11 @@ function EditActions({ locked, rested, onRemove, onRest, onSwap, onPrivacy }: Ed
   );
 }
 
-/** 길게 누른 일정 바로 아래에 펼쳐지는 설정 패널 */
+/**
+ * 길게 누른 일정 카드가 갈라지며 카드 안(머리 줄 아래)에 펼쳐지는 설정 패널 (민 2026-12-19, 기획 문서 수정목록 10번 참고 이미지)
+ * 연분홍 머리줄(일정 설정 | 장소 · 날짜 · 시각 ^) + 아이콘 4칸(삭제 · 숙소 휴식 · 다른 일정 · 공개 설정).
+ * 누르면 칸이 살짝 눌리고(작아짐 + 연분홍 바탕) 가벼운 진동.
+ */
 export function InlineEditPanel({
   name,
   time,
@@ -164,27 +171,124 @@ export function InlineEditPanel({
   onRest,
   onSwap,
   onPrivacy,
+  onExpense,
   onClose,
-}: EditSheetProps) {
-  const { tx } = useI18n();
+}: EditSheetProps & {
+  /** 경비: 이 일정에 쓴 돈을 여행정산에 바로 기록 */
+  onExpense?: () => void;
+}) {
+  const { tx, lang } = useI18n();
+  const open = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(open, { toValue: 1, stiffness: 260, damping: 22, mass: 0.8, useNativeDriver: true }).start();
+  }, [open]);
   return (
-    <View style={s.inlineEdit} testID="inline-edit">
-      <View style={s.inlineHead}>
-        <View style={s.inlineIcon}>
-          <Ionicons name="options-outline" size={17} color={colors.coralDark} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={s.inlineTitle}>{tx('予定の設定', '일정 설정', 'Stop options')}</Text>
-          <Text style={s.inlineSub} numberOfLines={1}>{name} · {time}</Text>
-        </View>
-        <Pressable onPress={onClose} hitSlop={8} style={s.inlineClose} accessibilityLabel={tx('閉じる', '닫기', 'Close')}>
-          <Ionicons name="chevron-up" size={17} color={colors.navy} />
-        </Pressable>
+    <Animated.View
+      style={[
+        s.inlineEdit,
+        {
+          opacity: open,
+          transform: [{ translateY: open.interpolate({ inputRange: [0, 1], outputRange: [-6, 0] }) }],
+        },
+      ]}
+      testID="inline-edit"
+    >
+      <Pressable
+        onPress={onClose}
+        style={({ pressed }) => [s.inlineHead, pressed && { backgroundColor: '#fbe2db' }]}
+        accessibilityRole="button"
+        accessibilityLabel={tx('閉じる', '닫기', 'Close')}
+      >
+        <Ionicons name="options-outline" size={22} color={colors.coral} />
+        <Text style={s.inlineTitle}>{tx('予定の設定', '일정 설정', 'Stop options')}</Text>
+        <View style={s.inlineBar} />
+        <Text style={s.inlineSub} numberOfLines={1}>
+          {name} · {time}
+        </Text>
+        <Ionicons name="chevron-up" size={20} color={colors.coral} />
+      </Pressable>
+      <View style={s.inlineBtns}>
+        <PanelBtn icon="trash-outline" label={tx('削除', '삭제', 'Remove')} onPress={onRemove} off={locked} testID="ed-remove" />
+        <View style={s.inlineDiv} />
+        <PanelBtn icon="bed-outline" label={tx('宿で休む', '숙소 휴식', 'Rest')} onPress={onRest} off={locked || rested} testID="ed-rest" />
+        <View style={s.inlineDiv} />
+        <PanelBtn icon="swap-horizontal-outline" label={tx('ほかの予定', '다른 일정', 'Swap')} onPress={onSwap} off={locked} testID="ed-swap" />
+        <View style={s.inlineDiv} />
+        <PanelBtn icon="person-outline" label={tx('公開設定', '공개 설정', 'Visibility')} onPress={onPrivacy} testID="ed-pv" />
+        {onExpense ? (
+          <>
+            <View style={s.inlineDiv} />
+            <PanelBtn
+              glyph={lang === 'ko' ? '₩' : lang === 'en' ? '$' : '¥'}
+              label={tx('経費', '경비', 'Expense')}
+              onPress={onExpense}
+              testID="ed-expense"
+            />
+          </>
+        ) : null}
       </View>
-      <View style={s.inlineRows}>
-        <EditActions locked={locked} rested={rested} onRemove={onRemove} onRest={onRest} onSwap={onSwap} onPrivacy={onPrivacy} />
-      </View>
-    </View>
+      {locked ? (
+        <Text style={s.inlineLock}>
+          {tx(
+            '空港・宿・時間が決まった予定、もう行った予定はそのままにします。',
+            '공항 · 숙소 · 시간이 정해진 일정과 이미 다녀온 일정은 그대로 둬요.',
+            'Airport, hotel, fixed-time and finished stops stay as they are.',
+          )}
+        </Text>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+/** 패널 아이콘 칸: 누르는 동안 살짝 작아지고 바탕이 연분홍 */
+function PanelBtn({
+  icon,
+  glyph,
+  label,
+  onPress,
+  off,
+  testID,
+}: {
+  icon?: IconName;
+  /** 아이콘 대신 화폐 기호 (₩ ¥ $) */
+  glyph?: string;
+  label: string;
+  onPress: () => void;
+  off?: boolean;
+  testID?: string;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const to = (v: number) => Animated.spring(scale, { toValue: v, stiffness: 420, damping: 20, useNativeDriver: true }).start();
+  return (
+    <Pressable
+      disabled={off}
+      haptic="none"
+      fx="none"
+      onPressIn={() => {
+        to(0.9);
+        haptic.select();
+      }}
+      onPressOut={() => to(1)}
+      onPress={onPress}
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!off }}
+      style={({ pressed }) => [s.inlineBtn, pressed && s.inlineBtnOn]}
+    >
+      <Animated.View style={{ alignItems: 'center', gap: 6, transform: [{ scale }] }}>
+        {glyph ? (
+          <View style={[s.coin, off && { borderColor: '#c3c9cf' }]}>
+            <Text style={[s.coinT, off && { color: '#c3c9cf' }]}>{glyph}</Text>
+          </View>
+        ) : icon ? (
+          <Ionicons name={icon} size={26} color={off ? '#c3c9cf' : colors.coral} />
+        ) : null}
+        <Text style={[s.inlineBtnT, off && { color: '#aab2ba' }]} numberOfLines={1} adjustsFontSizeToFit>
+          {label}
+        </Text>
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -211,7 +315,14 @@ export function usePicks(area: keyof typeof NEAR, skipNames: string[], moment: M
       (p) => p.cat,
       taste,
     );
-    return byMoment(list, moment).slice(0, 3);
+    // 지금 때(비 · 노을…)로 앞당긴 뒤, 고른 구 + 취향 순서를 다시 한 번 우선해요
+    return rankByArea(
+      byMoment(list, moment),
+      (p) => tasteScore(p.cat, taste),
+      (p) => inPickedArea(GEO[p.id]),
+      undefined,
+      false,
+    ).slice(0, 3);
   }, [area, skipNames, taste, moment, anchorId, cityRev]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
@@ -412,7 +523,7 @@ export function DragGrip({
   onEnd,
 }: {
   onStart: () => void;
-  onMove: (dy: number) => void;
+  onMove: (dy: number, pageY: number) => void;
   onEnd: (cancel: boolean) => void;
 }) {
   const cb = useRef({ onStart, onMove, onEnd });
@@ -423,9 +534,15 @@ export function DragGrip({
       onStartShouldSetPanResponderCapture: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => cb.current.onStart(),
-      onPanResponderMove: (_e, g) => cb.current.onMove(g.dy),
-      onPanResponderRelease: () => cb.current.onEnd(false),
+      onPanResponderGrant: () => {
+        haptic.longPress();
+        cb.current.onStart();
+      },
+      onPanResponderMove: (_e, g) => cb.current.onMove(g.dy, g.moveY),
+      onPanResponderRelease: () => {
+        haptic.select();
+        cb.current.onEnd(false);
+      },
       onPanResponderTerminate: () => cb.current.onEnd(true),
     }),
   ).current;
@@ -442,19 +559,45 @@ export function DragGrip({
   );
 }
 
-/** 끄는 동안 놓을 자리 표시: 놓을 수 없는 자리는 빨강 */
+/** 끄는 동안 놓을 자리가 벌어지는 높이 (민 2026-12-19: 위아래 카드가 양쪽으로 벌어지고 가이드가 그 안에 쏙) */
+export const SLOT_H = 74;
+export const SLOT_MS = 200;
+/** 끄는 동안 놓을 자리 표시: 놓을 자리는 위아래가 벌어지고 붉은 점선 상자가 그 안에 들어가요. 놓을 수 없는 자리는 더 진한 빨강 */
 export function DropSlot({ state, here, label }: { state: 'ok' | 'bad'; here: boolean; label?: string }) {
-  if (state === 'ok' && !here) return <View style={{ height: 0 }} />;
-  const c = state === 'ok' ? '#17a35a' : '#d93a2b';
+  const open = useRef(new Animated.Value(here ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(open, {
+      toValue: here ? 1 : 0,
+      duration: SLOT_MS,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [here, open]);
+  const c = state === 'ok' ? '#e5483a' : '#b3261e';
   return (
-    <View style={{ height: 0, zIndex: 5 }} pointerEvents="none">
-      <View style={[s.slot, { backgroundColor: c, height: here ? 5 : 3, opacity: here ? 1 : 0.55 }]} />
-      {here && label ? (
-        <View style={[s.slotTag, { backgroundColor: c }]}>
-          <Text style={s.slotTagT}>{label}</Text>
-        </View>
-      ) : null}
-    </View>
+    <Animated.View
+      style={{ height: open.interpolate({ inputRange: [0, 1], outputRange: [0, SLOT_H] }), zIndex: 5 }}
+      pointerEvents="none"
+    >
+      {state === 'bad' && !here ? <View style={[s.slot, { backgroundColor: c, height: 3, opacity: 0.45 }]} /> : null}
+      <Animated.View
+        style={[
+          s.slotBox,
+          {
+            borderColor: c,
+            backgroundColor: state === 'ok' ? 'rgba(229,72,58,0.08)' : 'rgba(179,38,30,0.12)',
+            opacity: open,
+            transform: [{ scale: open.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
+          },
+        ]}
+      >
+        {label ? (
+          <View style={[s.slotTag, { backgroundColor: c }]}>
+            <Text style={s.slotTagT}>{label}</Text>
+          </View>
+        ) : null}
+      </Animated.View>
+    </Animated.View>
   );
 }
 
@@ -619,7 +762,20 @@ const s = StyleSheet.create({
   undoLink: { fontSize: 13, fontWeight: '800', color: 'rgba(255,255,255,0.75)', textDecorationLine: 'underline' },
   grip: { width: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginRight: -6 },
   slot: { position: 'absolute', left: 6, right: 6, top: -3, borderRadius: 3 },
-  slotTag: { position: 'absolute', right: 10, top: -24, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  slotBox: {
+    position: 'absolute',
+    left: 4,
+    right: 4,
+    top: 7,
+    bottom: 7,
+    borderRadius: 16,
+    borderWidth: 2.5,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  slotTag: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   slotTagT: { color: '#fff', fontSize: 11, fontWeight: '900' },
   dimWrap: { backgroundColor: 'rgba(20,28,38,0.45)', alignItems: 'center', justifyContent: 'center', zIndex: 120, padding: 24 },
   dlg: { width: '100%', maxWidth: 360, backgroundColor: '#fff', borderRadius: 20, padding: 20, alignItems: 'center' },
@@ -649,24 +805,26 @@ const s = StyleSheet.create({
   },
   toastT: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '700' },
   toastU: { color: '#ffb59f', fontSize: 14, fontWeight: '900' },
-  inlineEdit: {
-    marginTop: 8,
-    marginBottom: 10,
-    padding: 12,
-    borderRadius: 18,
-    backgroundColor: '#fffaf7',
-    borderWidth: 1,
-    borderColor: '#f2ddd5',
-    shadowColor: '#493126',
-    shadowOpacity: 0.09,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 3,
+  inlineEdit: { backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#efcdc2' },
+  inlineHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    backgroundColor: '#fdeeea',
+    // 위 카드 머리 줄이 드리운 듯한 안쪽 그림자 (민 2026-12-19)
+    boxShadow: 'inset 0px 7px 9px -5px rgba(120, 52, 30, 0.22)',
   },
-  inlineHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 2, paddingBottom: 8 },
-  inlineIcon: { width: 32, height: 32, borderRadius: 11, backgroundColor: '#ffebe4', alignItems: 'center', justifyContent: 'center' },
-  inlineTitle: { fontSize: 13.5, fontWeight: '900', color: colors.navy },
-  inlineSub: { fontSize: 11.5, color: colors.sub, marginTop: 2 },
-  inlineClose: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#f1f3f5', alignItems: 'center', justifyContent: 'center' },
-  inlineRows: { paddingHorizontal: 2, borderTopWidth: 1, borderTopColor: '#f1e8e3', paddingTop: 4 },
+  inlineTitle: { fontSize: 16, fontWeight: '900', color: colors.navy },
+  inlineBar: { width: 1, height: 16, backgroundColor: '#e2cfc9' },
+  inlineSub: { flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: '600', color: colors.sub },
+  inlineBtns: { flexDirection: 'row', alignItems: 'stretch', paddingVertical: 8, paddingHorizontal: 4 },
+  inlineDiv: { width: 1, marginVertical: 10, backgroundColor: colors.line },
+  inlineBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 12, marginHorizontal: 2, borderRadius: 14 },
+  coin: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colors.coral, alignItems: 'center', justifyContent: 'center' },
+  coinT: { fontSize: 14, lineHeight: 17, fontWeight: '900', color: colors.coral },
+  inlineBtnOn: { backgroundColor: '#fff1ec' },
+  inlineBtnT: { fontSize: 12.5, fontWeight: '800', color: colors.navy },
+  inlineLock: { fontSize: 11.5, color: colors.sub, lineHeight: 16, paddingHorizontal: 16, paddingBottom: 12, marginTop: -2 },
 });
