@@ -45,3 +45,15 @@ test('주변 추천은 이동 수단이 맞아야 써요', () => {
   const p = parsePlace({ ...row, detail: { near: { ...row.detail.near, leg: { mode: 'jet', minutes: 5 } } } })!;
   assert.equal(p.near, undefined);
 });
+
+test('공공데이터 사진: 공공누리 1·3유형만 https 로 바꿔 쓰고 출처를 붙여요', () => {
+  const kto = (cpyrht: string, url = 'http://tong.visitkorea.or.kr/cms/resource/90/933690_image2_1.jpg') => ({
+    id: 'kto-1', kind: 'must', name: { ja: 'A', ko: 'A' }, lat: 37, lng: 127, curators: 0, editor_pick: false,
+    detail: { info: { desc: { ja: 'x', ko: 'x' } }, src: { image: { url, cpyrht } } },
+  });
+  const ok = parsePlace(kto('Type3'))!.info!;
+  assert.deepEqual(ok.photos, ['https://tong.visitkorea.or.kr/cms/resource/90/933690_image2_1.jpg']);
+  assert.equal(ok.photoCredit, 'kto');
+  assert.equal(parsePlace(kto('Type2'))!.info!.photos, undefined);
+  assert.equal(parsePlace(kto('Type1', 'http://evil.example/a.jpg'))!.info!.photos, undefined);
+});

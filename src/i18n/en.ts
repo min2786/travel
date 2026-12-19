@@ -69,6 +69,7 @@ export const EN: Record<string, string> = {
   '{}で荷物を受け取る': 'Pick up bags at {0}',
   'チェックイン{}・荷物だけ先に': 'Check-in {0} · drop bags first',
   'チェックアウト{}まで・荷物はフロントに預ける': 'Check out by {0} · leave bags at the front desk',
+  '📷 出典: 韓国観光公社': '📷 Source: Korea Tourism Organization',
   '📷 旅行者の写真 {}枚': '📷 {0} traveler photos',
   メールアドレスかパスワードが違います: 'Wrong email or password',
   'メールの確認がまだです・届いたメールのリンクを開いてください':
