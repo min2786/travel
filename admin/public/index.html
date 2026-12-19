@@ -1240,6 +1240,7 @@ function adsSoon(k){
   put(k,T[1],`<div class="band"><div class="kpi"><div class="n num">0</div><div class="l">진행 중인 광고</div></div><div class="kpi"><div class="n num">-</div><div class="l">노출</div></div><div class="kpi"><div class="n num">-</div><div class="l">클릭</div></div><div class="kpi"><div class="n num">-</div><div class="l">일정에 넣음</div></div></div>
   <div class="pan"><h2>${T[0]} 목록</h2><div class="empty">아직 광고가 없어요. 이 탭은 칸만 먼저 만들어 뒀어요.</div><p class="adnote">표에 들어갈 칸: ${T[2]}</p></div>`);
 }
+const toastOk=t=>{const m=$('mpsm');if(m){m.className='msg ok';m.textContent=t}};
 /* ── 마스터플랜 (민 2026-12-19): 일정을 짜는 엔진. 조건을 넣고 시험 돌려 보고, 규칙 값을 바로 고쳐요 ──
    엔진은 앱과 같은 코드(src/masterplan)를 masterplan.js 로 묶어 브라우저에서 돌려요. 고친 값은 이 브라우저 임시 저장이고,
    앱에 적용(서버 저장)은 서버 표를 만든 뒤에 붙여요. */
@@ -1297,9 +1298,34 @@ async function mpBoot(){
     MPS.cfg=sv?.cfg?MP.mergeConfig(sv.cfg):JSON.parse(JSON.stringify(MPS.def));
     MPS.sc=sv?.sc||{city:'seoul',n:2,date:'2026-12-20',hot:'종로2가',lat:37.5704,lng:126.9876,ci:'15:00',co:'09:00',fa:'ICN',ft:'11:05',oa:'GMP',ot:'19:00',who:'couple',likes:['food','shop','sight'],expect:'',pace:1,move:'transit',avoid:[],areas:[]};
     MPS.excl=new Set(sv?.excl||[]);MPS.stay=sv?.stay||{};MPS.ready=true;
+    try{MPS.srv=await api('mp_cfg_get');MPS.srvOk=true;
+      const base=MPS.srv.draft?.config||MPS.srv.live?.config;if(base)MPS.cfg=MP.mergeConfig(base)}catch{MPS.srvOk=false}
   }
 }
-function mpSave(){localStorage.setItem('mpdraft',JSON.stringify({cfg:MPS.cfg,sc:MPS.sc,excl:[...MPS.excl],stay:MPS.stay}))}
+const mpFlat=(o,p='',out={})=>{if(o&&typeof o==='object'&&!Array.isArray(o))for(const k of Object.keys(o))mpFlat(o[k],p?p+'.'+k:k,out);else out[p]=o;return out};
+function mpDiff(a,b){const x=mpFlat(a),y=mpFlat(b),r=[];for(const k of new Set([...Object.keys(x),...Object.keys(y)]))if(JSON.stringify(x[k]??null)!==JSON.stringify(y[k]??null))r.push({path:k,before:x[k]??null,after:y[k]??null});return r}
+const mpLbl=p=>{for(const g of MP_F)for(const it of g[2])if(it[0]===p)return it[1];return p};
+const mpV=v=>v===null||v===undefined?'-':typeof v==='object'?JSON.stringify(v).slice(0,80):String(v);
+function mpSrvDraw(){
+  const el=$('mpsrv');if(!el)return;
+  if(!MPS.srvOk){el.innerHTML='<div class="pan"><h2>서버 저장 · 실제 적용</h2><p class="sub">아직 서버가 준비되지 않았어요. 설정 표를 만들고 관리자 서버를 다시 올리면 켜져요. 그 전에는 고친 값이 이 브라우저에만 저장돼요.</p></div>';return}
+  const L=MPS.srv.live,rel=MPS.srv.releases||[];
+  const base=L?.config?MP.mergeConfig(L.config):MPS.def;
+  const ch=mpDiff(base,MPS.cfg);
+  const kind={publish:'적용',rollback:'되돌림'};
+  el.innerHTML=`<div class="pan"><h2>서버 저장 · 실제 적용</h2>
+   <p class="sub">위 시험 결과는 임시본이에요(자동으로 서버에 저장돼요). "실제 적용"을 눌러야 새 버전이 기록되고, 앱·서버 엔진은 가장 최근 적용본만 읽어요.</p>
+   <div class="stat"><span class="chip ${L?'approved':'pending'}">${L?`적용 중: v${L.version}`:'아직 적용한 적 없어요(기본값 사용)'}</span>${L?`<span class="chip">${fmtD(L.published_at)} · ${esc((L.published_by||'').split('@')[0])}</span>`:''}<span class="chip ${ch.length?'rejected':'approved'}">${ch.length?`적용 전 변경 ${ch.length}곳`:'임시본 = 적용본'}</span></div>
+   ${ch.length?`<div class="tw"><table><thead><tr><th>항목</th><th>지금 적용</th><th>임시본</th></tr></thead><tbody>${ch.slice(0,40).map(c=>`<tr><td data-label="항목">${esc(mpLbl(c.path))}</td><td data-label="지금 적용">${esc(mpV(c.before))}</td><td data-label="임시본"><b>${esc(mpV(c.after))}</b></td></tr>`).join('')}</tbody></table></div>${ch.length>40?`<p class="mut">…외 ${ch.length-40}곳</p>`:''}`:''}
+   <div class="row" style="align-items:end;margin-top:10px"><label class="fld" style="flex:2"><span>적용 메모 (왜 바꿨는지)</span><input id="mpnote" maxlength="200" placeholder="예: 쇼핑 점수를 올렸어요"></label>
+    <div class="links"><button class="btn p s" id="mppub" ${ch.length?'':'disabled'}>실제 적용하기</button><button class="btn g s" id="mpdisc" ${ch.length?'':'disabled'}>임시본 버리기</button></div></div><div id="mpsm" class="msg"></div>
+   <h3 style="font-size:15px;margin:16px 0 6px">적용 기록</h3>
+   ${rel.length?`<div class="tw"><table><thead><tr><th>버전</th><th>종류</th><th>언제 · 누가</th><th>바뀐 곳</th><th>메모</th><th></th></tr></thead><tbody>${rel.map(r=>`<tr><td data-label="버전">v${r.version}</td><td data-label="종류">${kind[r.kind]||r.kind}${r.rollback_of?` (v${r.rollback_of}로)`:''}</td><td data-label="언제 · 누가">${fmtD(r.published_at)} · ${esc((r.published_by||'').split('@')[0])}</td><td data-label="바뀐 곳">${(r.changes||[]).length}곳${(r.changes||[]).slice(0,3).map(c=>`<div class="mut" style="font-size:12px">${esc(mpLbl(c.path))}: ${esc(mpV(c.before))} → ${esc(mpV(c.after))}</div>`).join('')}</td><td data-label="메모">${esc(r.note||'')}</td><td>${L&&r.version===L.version?'<span class="chip approved">지금</span>':`<button class="btn g s" data-rb="${r.version}">이 버전으로 되돌리기</button> <button class="btn g s" data-rl="${r.version}">값 불러오기</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 적용 기록이 없어요.</div>'}</div>`;
+}
+let mpTm;
+const mpSync=()=>{if(!MPS.srvOk)return;clearTimeout(mpTm);mpTm=setTimeout(async()=>{try{await api('mp_cfg_draft',{config:MPS.cfg})}catch(e){const m=$('mpsm');if(m){m.className='msg err';m.textContent='임시본을 서버에 저장하지 못했어요: '+e.message}}},900)};
+async function mpSrvAct(f){const m=$('mpsm');try{const msg=await f();MPS.srv=await api('mp_cfg_get');await masterplan();if(msg)toastOk(msg)}catch(e){if(m){m.className='msg err';m.textContent=e.message}}}
+function mpSave(){mpSync();localStorage.setItem('mpdraft',JSON.stringify({cfg:MPS.cfg,sc:MPS.sc,excl:[...MPS.excl],stay:MPS.stay}))}
 function mpRun(){
   const c=MPS.sc,pl=MPS.by[c.city]||[];
   const d0=new Date(c.date+'T00:00:00Z'),dates=[];for(let i=0;i<c.n;i++){const d=new Date(d0.getTime()+i*864e5);dates.push((d.getUTCMonth()+1)+'.'+d.getUTCDate())}
@@ -1369,6 +1395,7 @@ async function masterplan(){
    ${dis.length?`<div class="fld"><span>가고 싶은 구역</span>${chip(dis.map(d=>[d.id,d.name.ko]),c.areas,'areas')}</div>`:''}
    <div class="links"><button class="btn g s" id="mpleg">${MPS.legacy?'지금 앱 방식 숨기기':'지금 앱 방식과 비교'}</button><button class="btn g s" id="mpexp">설정 내보내기(복사)</button><button class="btn g s" id="mpimp">설정 가져오기</button></div><div id="mpm" class="msg"></div></div>
   <div id="mpres"></div>
+  <div id="mpsrv"></div>
   <details class="pan" open><summary style="cursor:pointer;font-weight:700;font-size:16px">규칙 값 고치기</summary><p class="sub" style="margin-top:6px">숫자를 바꾸면 위 결과가 바로 바뀌어요. 바뀐 칸은 주황 선으로 표시돼요. 이 값은 이 브라우저에 임시 저장돼요(앱에 적용하려면 서버 저장이 필요해요).</p>
    ${MP_F.map(([t,h,items],gi)=>`<div style="margin:14px 0"><h3 style="font-size:15px;margin:0">${t} <button class="btn g s" data-reset="${gi}">기본값으로</button></h3><p class="sub" style="margin:2px 0 8px">${h}</p><div class="row">${items.map(it=>mpFld(...it)).join('')}</div></div>`).join('')}
    <div style="margin:14px 0"><h3 style="font-size:15px;margin:0">마지막 날 짐</h3><div class="row"><label class="fld"><span>짐 처리</span>${sel('bags',[['auto','자동(좋은 쪽)'],['hotel','숙소에서 찾기'],['carry','들고 다니기']],MPS.cfg.bags)}</label></div></div></details>
@@ -1376,9 +1403,9 @@ async function masterplan(){
   ${mpList('placeRules','이름 규칙: 점수 바꾸기 (예: 브랜드 단독 매장은 −3)',[['pattern','이름에 들어가는 글'],['score','점수','number'],['note','메모']])}
   ${mpList('whoRules','누구와 가는지 규칙 (예: 커플은 어린이 장소 −12)',[['who','누구(solo,couple,friends,family)'],['pattern','이름에 들어가는 글'],['score','점수','number'],['note','메모']])}
   <div class="pan"><button class="btn d s" id="mpall">모든 규칙 값 기본으로 되돌리기</button></div>`);
-  mpDraw();
+  mpDraw();mpSrvDraw();
   const m=$('main');
-  const redraw=()=>{mpSave();mpDraw()};
+  const redraw=()=>{mpSave();mpDraw();mpSrvDraw()};
   m.onchange=m.oninput=e=>{
     const t=e.target;
     if(t.dataset.p){let v=t.dataset.k==='time'?mpM(t.value):+t.value;if(Number.isNaN(v))return;mpSet(MPS.cfg,t.dataset.p,v);redraw();return}
@@ -1397,6 +1424,10 @@ async function masterplan(){
     if(t.id==='mpall'){if(confirm('모든 규칙 값을 기본으로 되돌릴까요?')){MPS.cfg=JSON.parse(JSON.stringify(MPS.def));mpSave();masterplan()}return}
     if(d.la){mpGet(MPS.cfg,d.la).push(d.la==='whoRules'?{who:['couple'],pattern:'',score:-5,note:''}:d.la==='stayRules'?{pattern:'',minutes:60,note:''}:{pattern:'',score:-3,note:''});mpSave();masterplan();return}
     if(d.ld){mpGet(MPS.cfg,d.ld).splice(+d.i,1);mpSave();masterplan();return}
+    if(t.id==='mppub'){await mpSrvAct(async()=>{await api('mp_cfg_draft',{config:MPS.cfg});const j=await api('mp_cfg_publish',{note:$('mpnote').value.trim()});return 'v'+j.version+' 으로 적용했어요'});return}
+    if(t.id==='mpdisc'){if(!confirm('임시본을 버리고 지금 적용본으로 되돌릴까요?'))return;await mpSrvAct(async()=>{const j=await api('mp_cfg_discard');MPS.cfg=j.config?MP.mergeConfig(j.config):JSON.parse(JSON.stringify(MPS.def));mpSave()});return}
+    if(d.rb){if(!confirm('v'+d.rb+' 의 값으로 되돌려 새 버전으로 적용할까요? (기록은 남아요)'))return;await mpSrvAct(async()=>{await api('mp_cfg_rollback',{to:+d.rb,note:'v'+d.rb+' 으로 되돌림'});const g=await api('mp_cfg_get');MPS.cfg=MP.mergeConfig(g.live.config)});return}
+    if(d.rl){await mpSrvAct(async()=>{const j=await api('mp_cfg_release',{version:+d.rl});MPS.cfg=MP.mergeConfig(j.release.config);mpSave()});return}
     if(t.id==='mpleg'){MPS.legacy=!MPS.legacy;masterplan();return}
     if(t.id==='mpexp'){try{await navigator.clipboard.writeText(JSON.stringify({cfg:MPS.cfg,excl:[...MPS.excl],stay:MPS.stay}));$('mpm').className='msg ok';$('mpm').textContent='복사했어요'}catch{$('mpm').className='msg err';$('mpm').textContent='복사하지 못했어요'}return}
     if(t.id==='mpimp'){const x=prompt('내보낸 설정을 붙여 넣으세요');if(!x)return;try{const j=JSON.parse(x);MPS.cfg=MP.mergeConfig(j.cfg);MPS.excl=new Set(j.excl||[]);MPS.stay=j.stay||{};mpSave();masterplan()}catch{$('mpm').className='msg err';$('mpm').textContent='형식이 맞지 않아요'}return}
