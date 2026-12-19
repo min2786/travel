@@ -78,6 +78,8 @@ export function QuickExpense({
   const [digits, setDigits] = useState('');
   const [what, setWhat] = useState('');
   const [busy, setBusy] = useState(false);
+  // 나만 / 같이: 일정 종류로 먼저 골라 두고 눌러서 바꿔요. 나만의 일정은 나만으로 고정 (민 2026-12-19)
+  const [solo, setSolo] = useState(isPrivate);
   const amount = parseMoney(digits, cur);
   const rate = cur === settleCur ? 1 : rateBetween(cur, settleCur, (rates?.rates ?? {}) as Partial<Record<LedgerCurrency, number>>);
   const day = useMemo(() => {
@@ -125,8 +127,8 @@ export function QuickExpense({
       const me = live.current.me;
       const people = live.current.doc.people.length ? live.current.doc.people : live.current.people;
       if (!me) throw new Error('no_me');
-      const sharers = isPrivate || !people.length ? (me ? [me] : []) : defaultSharers(people, day);
-      const pool = live.current.doc.mode === 'pool' && !isPrivate;
+      const sharers = solo || !people.length ? (me ? [me] : []) : defaultSharers(people, day);
+      const pool = live.current.doc.mode === 'pool' && !solo;
       const e: LedgerEntry = {
         id: newId(),
         seq: Date.now(),
@@ -144,14 +146,14 @@ export function QuickExpense({
         title: what.trim() || place,
         memo: place,
         spentAt: dates.map(isoOf).includes(day) ? day : todayIso(),
-        visibility: isPrivate ? 'private' : 'shared',
+        visibility: solo ? 'private' : 'shared',
       };
       await live.current.saveEntry(e, true);
       haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
       note(
-        isPrivate ? `${fmtMoney(amount, cur)} 自分だけの記録に保存しました` : `${fmtMoney(amount, cur)} 記録しました`,
-        isPrivate ? `${fmtMoney(amount, cur)} 나만 보기로 기록했어요` : `${fmtMoney(amount, cur)} 기록했어요`,
-        isPrivate ? `${fmtMoney(amount, cur)} saved for you only` : `${fmtMoney(amount, cur)} saved`,
+        solo ? `${fmtMoney(amount, cur)} 自分だけの記録に保存しました` : `${fmtMoney(amount, cur)} 記録しました`,
+        solo ? `${fmtMoney(amount, cur)} 나만 보기로 기록했어요` : `${fmtMoney(amount, cur)} 기록했어요`,
+        solo ? `${fmtMoney(amount, cur)} saved for you only` : `${fmtMoney(amount, cur)} saved`,
       );
       onClose();
     } catch (err) {
@@ -183,7 +185,7 @@ export function QuickExpense({
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={s.title}>{tx('経費を記録', '경비 기록', 'Log an expense')}</Text>
               <Text style={s.sub} numberOfLines={1}>
-                {place} · {isPrivate ? tx('自分だけ', '나만 보기', 'Only me') : tx('みんなで割り勘', '함께 나누기', 'Split together')}
+                {place}
               </Text>
             </View>
             <Pressable onPress={onClose} hitSlop={10} style={s.x} accessibilityLabel={tx('閉じる', '닫기', 'Close')}>
@@ -247,6 +249,38 @@ export function QuickExpense({
                 onSubmitEditing={save}
                 testID="qe-what"
               />
+              <View style={s.who}>
+                {([true, false] as const).map((v) => {
+                  const on = solo === v;
+                  const off = !v && isPrivate;
+                  return (
+                    <Pressable
+                      key={String(v)}
+                      disabled={off}
+                      onPress={() => {
+                        setSolo(v);
+                        haptic(() => Haptics.selectionAsync());
+                      }}
+                      style={({ pressed }) => [s.whoBtn, on && s.whoOn, pressed && !on && { backgroundColor: '#eceff2' }]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on, disabled: off }}
+                      testID={v ? 'qe-solo' : 'qe-together'}
+                    >
+                      <Ionicons name={v ? 'person-outline' : 'people-outline'} size={16} color={off ? '#c3c9cf' : on ? colors.coral : colors.sub} />
+                      <Text style={[s.whoT, on && s.whoTOn, off && { color: '#c3c9cf' }]}>
+                        {v ? tx('自分だけ', '나만', 'Just me') : tx('みんなで', '같이', 'Together')}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={s.whoHint}>
+                {isPrivate
+                  ? tx('自分だけの予定なので、自分だけの記録になります', '나만의 일정이라 나만 보는 기록이에요', "It's your own plan, so it's just for you")
+                  : solo
+                    ? tx('割り勘に入りません', '정산에 안 들어가요', "Won't be split")
+                    : tx('一緒の人と割り勘します', '함께 간 사람과 나눠요', 'Split with the people you went with')}
+              </Text>
               <Text style={s.total} numberOfLines={1}>
                 {tx('ここで合計', '여기서 총', 'Here')} <Text style={s.totalB}>{fmtMoney(totals.here, doc.started ? doc.currency : settleCur)}</Text>
                 {'  ·  '}
@@ -316,6 +350,12 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
+  who: { flexDirection: 'row', backgroundColor: '#f1f3f5', borderRadius: 12, padding: 3, gap: 3 },
+  whoBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 10 },
+  whoOn: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  whoT: { fontSize: 14, fontWeight: '800', color: colors.sub },
+  whoTOn: { color: colors.coral },
+  whoHint: { fontSize: 12, color: colors.sub, marginTop: -6 },
   total: { fontSize: 12.5, color: colors.sub },
   totalB: { fontWeight: '900', color: colors.navy },
   save: { backgroundColor: colors.coral, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
