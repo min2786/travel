@@ -8,7 +8,7 @@ import { haptic } from '../ui/feedback';
 import { Tap as Pressable } from '../ui/Tap';
 
 import { CONTENT, TRIP_DATES, TRIP_TITLE } from '../data/daegu';
-import { NEAR, NEAR_KIND, mapLinks, modeOptions, type NearCat, type NearPlace, type Tone } from '../data/scenario';
+import { GEO, NEAR, NEAR_KIND, mapLinks, modeOptions, type NearCat, type NearPlace, type Tone } from '../data/scenario';
 import { fmt, type Leg } from '../engine';
 import { openNaverRoute, type RoutePoint } from '../lib/route';
 import { transitKind, useTransit, walkMin, type TransitInfo } from '../lib/transit';
@@ -19,7 +19,7 @@ import { moveArt } from '../ui/move';
 import { colors, kindColors, kindIcons } from '../ui/theme';
 import { CORAL_DEPTH, NAVY_DEPTH, depthStyle } from '../ui/depth';
 import { BrandTile, LineLogo, QrMark } from './Brand';
-import { byTaste, useTaste } from './tasteStore';
+import { byTaste, byTasteArea, useTaste } from './tasteStore';
 import { useMoney } from '../lib/fx';
 import { Chips, Sheet, SheetHead, sheetStyles } from './Sheet';
 
@@ -105,11 +105,14 @@ export function NearSheet({
   // 정렬 (민 2026-12-17): 가까운순 · 별점순. 같으면 여행 취향에서 좋아한다고 고른 종류가 먼저
   const [by, setBy] = useState<'near' | 'star'>('near');
   const [taste] = useTaste();
-  const list = byTaste(
-    NEAR[area].filter((x) => f === 'all' || x.cat === f),
-    (x) => x.cat,
-    taste,
-  ).sort((a, b) => (by === 'near' ? a.leg.minutes - b.leg.minutes : (ratingOf(b) ?? 0) - (ratingOf(a) ?? 0)));
+  // 가까운순: 고른 지역구 안 + 취향 맞는 곳이 먼저, 같은 묶음 안에서 가까운 순. 별점순은 고른 정렬 그대로
+  const sorted = (xs: NearPlace[]) =>
+    [...xs].sort((a, b) => (by === 'near' ? a.leg.minutes - b.leg.minutes : (ratingOf(b) ?? 0) - (ratingOf(a) ?? 0)));
+  const base = NEAR[area].filter((x) => f === 'all' || x.cat === f);
+  const list =
+    by === 'near'
+      ? byTasteArea(sorted(base), (x) => x.cat, taste, (x) => GEO[x.id], false)
+      : sorted(byTaste(base, (x) => x.cat, taste));
   return (
     <Sheet
       onClose={onClose}
@@ -159,10 +162,11 @@ export function SearchSheet({ onAdd, onClose }: { onAdd: (p: NearPlace) => void;
   const [q, setQ] = useState('');
   const all = [...NEAR.air, ...NEAR.apsan, ...NEAR.town];
   const [taste] = useTaste();
-  const list = byTaste(
+  const list = byTasteArea(
     all.filter((x) => !q || x.name.ja.includes(q) || x.name.ko.includes(q)),
     (x) => x.cat,
     taste,
+    (x) => GEO[x.id],
   );
   return (
     <Sheet

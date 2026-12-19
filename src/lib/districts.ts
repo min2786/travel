@@ -150,3 +150,42 @@ export function placeShifted<T>(items: T[], box: (x: T) => Box, blocked: Box[] =
   }
   return out;
 }
+
+/** 지금 고른 지역구 (도시 id → 구 id). useTrip 이 여행 설정이 바뀔 때 넣어요 · 화면 밖에서도 읽어요 */
+let pickedAreas: Record<string, string[]> | undefined;
+export const setPickedAreas = (a: Record<string, string[]> | undefined) => {
+  pickedAreas = a;
+};
+export const getPickedAreas = () => pickedAreas;
+/** 고른 구가 하나라도 있는지 */
+export const hasPickedAreas = (a: Record<string, string[]> | undefined = pickedAreas) =>
+  !!a && Object.values(a).some((v) => v?.length);
+
+/** 좌표가 (어느 도시든) 고른 구 안인지. 구를 안 골랐거나 좌표가 없으면 false */
+export function inPickedArea(geo: [number, number] | undefined, a: Record<string, string[]> | undefined = pickedAreas) {
+  if (!geo || !a) return false;
+  return Object.entries(a).some(([city, ids]) => areaBonus(city, ids, geo) > 0);
+}
+
+/**
+ * 검색 · 추천 순서 (민 2026-12-19): ① 고른 구 + 취향 맞음 ② 고른 구 나머지 ③ 구 밖 취향 맞음 ④ 나머지.
+ * 같은 묶음 안에서는 취향 점수 높은 순, 같으면 원래 순서(거리 · 큐레이터 순 등)를 지켜요.
+ * 구를 안 골랐으면 취향 순서 그대로(= 지금 동작). 구 밖 장소도 뒤에 계속 보여요.
+ */
+export function rankByArea<T>(
+  list: T[],
+  score: (x: T) => number,
+  inArea: (x: T) => boolean,
+  active: boolean = hasPickedAreas(),
+  /** false 면 묶음 안에서 취향 점수로 다시 줄 세우지 않고 들어온 순서를 지켜요 (가까운순 같은 고른 정렬) */
+  byScore = true,
+): T[] {
+  return list
+    .map((x, i) => {
+      const s = score(x);
+      const tier = active ? (inArea(x) ? 0 : 2) + (s > 0 ? 0 : 1) : 0;
+      return { x, i, s, tier };
+    })
+    .sort((a, b) => a.tier - b.tier || (byScore ? b.s - a.s : 0) || a.i - b.i)
+    .map((o) => o.x);
+}

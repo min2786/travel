@@ -23,6 +23,7 @@ import {
 } from '../lib/sync';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { stampKindOf, type StampKind } from '../ui/StampArt';
+import { setPickedAreas } from '../lib/districts';
 import { cityPlaces, ensureCities, isServerPlace, useCityRev } from '../lib/cityData';
 import { buildCityPlans, cityLabel, isGenerated, shiftMD } from '../lib/cityPlan';
 
@@ -152,6 +153,7 @@ export function optionOf(ctxId: string, v: string): Suggestion | undefined {
 
 /** 기본 계획 + AI 선택 + 들르기 + 이동 수단 바꾸기 → 실제 일정 */
 function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup' | 'edits'>) {
+  setPickedAreas(s.setup?.areas);
   let content: Record<string, StopContent> = { ...CONTENT };
   let plans: DayPlan[] = PLANS.map((p) => ({ ...p, stops: [...p.stops] }));
   // 대구 말고 다른 도시가 들어간 여행: 고른 도시의 서버 장소로 날짜마다 일정을 새로 짜요 (민 2026-12-17)
