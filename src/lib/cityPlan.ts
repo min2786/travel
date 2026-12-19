@@ -15,6 +15,7 @@ import { fmt, hm } from '../engine/time';
 import type { DayPlan, Leg, Minutes, OpeningHours, PlanStop, StopKind } from '../engine/types';
 import type { Localized } from '../i18n';
 import type { CityPlace } from './cityCore';
+import { areaBonus } from './districts';
 
 export interface PlanHotel {
   name: string;
@@ -45,6 +46,8 @@ export interface CityPlanInput {
   taste: PlanTaste;
   /** 도시 id → 장소 */
   places: (city: string) => CityPlace[];
+  /** 도시마다 고른 지역구 (온보딩 구역 지도) · 그 구 안 장소를 먼저 */
+  areas?: Record<string, string[]>;
   /** 도시 id → 이름 (없으면 아래 표) */
   cityName?: (city: string) => Localized;
 }
@@ -352,7 +355,9 @@ export function buildCityPlans(inp: CityPlanInput): CityPlanOut {
         .filter((p) => CAT[p.kind] && !used.has(p.id))
         .map((p) => ({
           p,
-          s: score(p, taste, p.content?.evidence?.curators ?? 0, !!p.content?.evidence?.editorPick),
+          s:
+            score(p, taste, p.content?.evidence?.curators ?? 0, !!p.content?.evidence?.editorPick) +
+            areaBonus(city, inp.areas?.[city], p.geo),
           h: parseHours(p.info?.hours?.ko ?? p.info?.hours?.ja),
         }));
       let cafeToday = stops.filter((x) => x.kind === 'cafe').length;
