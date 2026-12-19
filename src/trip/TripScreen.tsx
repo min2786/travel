@@ -39,6 +39,7 @@ import { Day3List, Day3Picker } from './Day3';
 import { FxLayer } from './Feedback';
 import {
   AsFriendBar,
+  FriendGlow,
   FriendLocLine,
   IosLocAlert,
   PvTag,
@@ -773,15 +774,18 @@ export function TripScreen() {
   // ---- 만들어진 일정 손보기 (민 2026-12-17) ----
   const dragRef = useRef(drag);
   dragRef.current = drag;
-  const startDrag = (d: number, id: string) => {
-    const stops = trip.timelines[d]?.stops ?? [];
-    const from = stops.findIndex((x) => x.stop.id === id);
-    if (from < 0) return;
-    // 놓을 수 있는 자리를 미리 다 계산해요 (규칙 엔진: 영업시간 · 고정 시각 · 출국)
-    const checks = stops.map((_, to) => trip.checkMoveAt(d, id, to));
-    setDrag({ d, id, from, dy: 0, to: from, checks });
+  // 끌고 가장자리로 가면 목록이 그 방향으로 저절로 스크롤돼요 (민 2026-12-19)
+  const dragFinger = useRef({ dy: 0, y: 0, startScroll: 0, winTop: 0, inZone: false });
+  const dragTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopAutoScroll = () => {
+    if (dragTimer.current) clearInterval(dragTimer.current);
+    dragTimer.current = null;
   };
-  const moveDrag = (dy: number) =>
+  useEffect(() => stopAutoScroll, []);
+  // 손가락 이동 + 스크롤로 밀린 만큼을 합쳐서 카드 위치와 놓을 자리를 계산
+  const applyDrag = () => {
+    const f = dragFinger.current;
+    const dy = f.dy + (lastY.current - f.startScroll);
     setDrag((g) => {
       if (!g) return g;
       const me = ys.current[`card-${g.id}`];
@@ -795,8 +799,48 @@ export function TripScreen() {
       }
       return { ...g, dy, to };
     });
+  };
+  const startDrag = (d: number, id: string) => {
+    const stops = trip.timelines[d]?.stops ?? [];
+    const from = stops.findIndex((x) => x.stop.id === id);
+    if (from < 0) return;
+    // 놓을 수 있는 자리를 미리 다 계산해요 (규칙 엔진: 영업시간 · 고정 시각 · 출국)
+    const checks = stops.map((_, to) => trip.checkMoveAt(d, id, to));
+    dragFinger.current = { dy: 0, y: -1, startScroll: lastY.current, winTop: 0, inZone: false };
+    (scroll.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.(
+      (_x, y) => (dragFinger.current.winTop = y),
+    );
+    setDrag({ d, id, from, dy: 0, to: from, checks });
+    stopAutoScroll();
+    dragTimer.current = setInterval(() => {
+      const f = dragFinger.current;
+      if (f.y < 0) return;
+      const EDGE = 90;
+      const top = f.winTop;
+      const bottom = f.winTop + viewH.current;
+      const maxY = Math.max(0, contentH.current - viewH.current);
+      let v = 0;
+      if (f.y < top + EDGE) v = -Math.min(1, (top + EDGE - f.y) / EDGE);
+      else if (f.y > bottom - EDGE) v = Math.min(1, (f.y - (bottom - EDGE)) / EDGE);
+      const zone = v !== 0;
+      if (zone && !f.inZone) haptic.select();
+      f.inZone = zone;
+      if (!zone) return;
+      const ny = Math.min(maxY, Math.max(0, lastY.current + v * 16));
+      if (ny === lastY.current) return; // 맨 위·맨 아래에선 더 안 가요
+      lastY.current = ny;
+      scroll.current?.scrollTo({ y: ny, animated: false });
+      applyDrag();
+    }, 16);
+  };
+  const moveDrag = (dy: number, pageY: number) => {
+    dragFinger.current.dy = dy;
+    dragFinger.current.y = pageY;
+    applyDrag();
+  };
   const endDrag = (cancel: boolean) => {
     const g = dragRef.current;
+    stopAutoScroll();
     setDrag(null);
     if (!g || cancel || g.to === g.from) return;
     setMoveAsk({ d: g.d, id: g.id, to: g.to, check: g.checks[g.to] ?? { ok: false, why: 'locked', shifted: 0 } });
@@ -1113,6 +1157,7 @@ export function TripScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
+      {asFr ? <FriendGlow /> : null}
       <SafeAreaView edges={['top']} style={styles.headerWrap} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
         <View style={styles.bar}>
           {/* 시연용: 로고를 길게 누르면 첫 실행(로그인 → 지역 고르기)을 다시 보여 줘요 */}
