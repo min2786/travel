@@ -1,0 +1,244 @@
+/**
+ * 마스터플랜(일정 엔진) 규칙 값. 숫자만 모아 둬서 관리자 "마스터플랜" 탭에서 바꿀 수 있게 했어요.
+ * 코드 안에 숫자를 따로 박지 않고 모두 여기서 읽어요 (민 2026-12-19).
+ */
+/** 한 가지 선택(여행자 지역 · 커플 · 쇼핑 같은 것)이 일정에 미치는 효과. 선택이 여러 개면 점수는 더하고, 시간 배수는 곱하고, 뺄 장소는 합쳐요 */
+export interface Effect {
+  /** 이름 (일정표 "왜 여기예요?"에 보여요) */
+  label?: string;
+  /** 장소 종류별 점수 가감 */
+  cat?: Partial<Record<'see' | 'eat' | 'shop' | 'cafe', number>>;
+  /** 이름에 이 글이 든 장소의 점수 가감 (올리브영 · 유적 같은 것) */
+  rules?: { pattern: string; score: number; note?: string }[];
+  /** 머무는 시간 배수 (1 = 그대로) */
+  stayMul?: number;
+  /** 하루 최대 곳 수 가감 */
+  stopsDelta?: number;
+  /** 이름에 이 글이 든 장소는 아예 뺀다 */
+  exclude?: string[];
+}
+
+/** 앱 처음 화면에 나오는 질문 하나(묶음)와 그 선택지 */
+export interface ChoiceGroup {
+  id: string;
+  title: Record<string, string>;
+  /** 하나만 · 여러 개 */
+  select: 'one' | 'multi';
+  max?: number;
+  /** designs 의 서식 이름 */
+  design: string;
+  /** 앱에 원래 들어 있는 묶음이면 true (삭제 대신 숨기기만) */
+  builtin?: boolean;
+  hidden?: boolean;
+  /** 이 지역에서만 보여요 (jp · tw · en · zh). 비면 모두 */
+  show?: string[];
+  choices: { id: string; label: Record<string, string>; desc?: Record<string, string>; icon?: string; hidden?: boolean }[];
+}
+
+/** 선택지 디자인 서식 (앱이 지원하는 모양 안에서 고르는 값) */
+export interface ChoiceDesign {
+  card: 'grid' | 'row' | 'chip' | 'tile';
+  button: 'raised' | 'flat' | 'outline';
+  line: 'thin' | 'thick' | 'none' | 'title';
+  cols: number;
+  height: number;
+  radius: number;
+  accent: string;
+  icon: 'left' | 'top' | 'none';
+  desc: boolean;
+  numbers: boolean;
+}
+
+export interface MasterConfig {
+  /** 점수 (높을수록 먼저 골라요) */
+  weights: {
+    /** "가장 기대되는 것"과 종류가 맞을 때 */
+    expect: number;
+    /** 좋아하는 것과 맞을 때 (하나당) */
+    like: number;
+    /** 볼거리 기본 점수 */
+    see: number;
+    /** 큐레이터(한국인이 추천한 수) 10명당 점수 · 최대 */
+    curatorsMax: number;
+    editorPick: number;
+    /** 고른 지역구 안 */
+    area: number;
+    /** 점심·저녁 때 식당 */
+    meal: number;
+    /** 이동 1분당 감점 */
+    travelPerMin: number;
+    /** 좋아하는 종류를 하루에 처음 넣을 때 (여러 취향을 골고루) */
+    newCat: number;
+    /** 좋아하는 종류인데 하루에 하나도 못 넣었을 때 */
+    missingCat: number;
+    /** 같은 종류가 연달아 나올 때 감점 */
+    repeatKind: number;
+    /** 장소에서 보내는 시간 1분당 점수 (목표 시간까지) · 하루를 알차게 채우는 힘 */
+    fillPerMin: number;
+    /** 점심·저녁이 들어갈 시간인데 식사를 못 넣었을 때 */
+    missingMeal: number;
+    /** 짐을 들고 다닐 때(숙소에 안 들를 때) 감점 */
+    carryBags: number;
+  };
+  /** 종류별 머무는 시간(분) */
+  stay: { must: number; eat: number; cafe: number; shop: number };
+  /** 이름·종류에 이 글이 있으면 머무는 시간을 바꿔요 (위에서부터 먼저 맞는 것) */
+  stayRules: { pattern: string; minutes: number; note: string }[];
+  /** 누구와 가는지에 따라 이름에 이 글이 든 장소의 점수를 바꿔요 (+ 더 먼저, − 덜) */
+  whoRules: { who: string[]; pattern: string; score: number; note: string }[];
+  /** 이름에 이 글이 든 장소의 점수를 바꿔요 (브랜드 단독 매장처럼 여행지로 약한 곳) */
+  placeRules: { pattern: string; score: number; note: string }[];
+  /** 못 먹는 것: 식당 이름에 이 글이 있으면 빼요 */
+  avoidRules: Record<string, string>;
+  meals: {
+    /** [시작, 끝] 분 (11:30~14:00) */
+    lunch: [number, number];
+    dinner: [number, number];
+  };
+  /** 여행 속도(느긋 · 보통 · 알차게)별 */
+  pace: {
+    maxStops: [number, number, number];
+    /** 쓸 수 있는 시간 중 장소에서 보낼 목표 비율 */
+    fillRatio: [number, number, number];
+  };
+  travel: {
+    transitBase: number;
+    transitPerKm: number;
+    taxiBase: number;
+    taxiPerKm: number;
+    /** 걸어갈 수 있는 거리(km) · 걷기 취향이면 walkMaxKmLong */
+    walkMaxKm: number;
+    walkMaxKmLong: number;
+    /** 걸을 때 1km당 분 (직선 거리 1.3배 보정 포함) */
+    walkMinPerKm: number;
+    maxTransit: number;
+  };
+  /** 공항 ↔ 시내 어림 분 (공항 코드별). 없으면 거리로 계산 */
+  airportMin: Record<string, number>;
+  day: {
+    /** 둘째 날부터 하루 시작 */
+    start: number;
+    /** 밤 숙소에 도착해야 하는 시각 */
+    end: number;
+    /** 출발 몇 분 전까지 공항 도착 */
+    airportBuffer: number;
+    /** 도착 후 입국 심사·짐 */
+    arrivalBuffer: number;
+    bagDrop: number;
+    bagPick: number;
+  };
+  /** 마지막 날 짐: hotel = 숙소에 들러 찾기 · carry = 들고 다니기 · auto = 둘 다 계산해 좋은 쪽 */
+  bags: 'hotel' | 'carry' | 'auto';
+  search: { beam: number; maxWait: number; cafeMax: number; sameSpotKm: number };
+  /**
+   * 겹치는 순서: 기본 규칙 → 여행자 지역(regions) → 사용자가 앱에서 고른 선택(choices).
+   * choices 의 열쇠는 "who:couple" · "like:shop" · "expect:food" · "pace:2" · "avoid:meat" 또는 직접 만든 선택지 id.
+   */
+  profiles: { regions: Record<string, Effect>; choices: Record<string, Effect> };
+  /** 앱 처음 화면 질문(묶음) 목록. 비어 있으면 앱에 들어 있는 기본 질문을 써요 */
+  groups: ChoiceGroup[];
+  /** 선택지 디자인 서식 모음 (이름 → 서식) */
+  designs: Record<string, ChoiceDesign>;
+}
+
+const h = (hh: number, mm = 0) => hh * 60 + mm;
+
+export const DEFAULT_CONFIG: MasterConfig = {
+  weights: {
+    expect: 4,
+    like: 2,
+    see: 1.5,
+    curatorsMax: 3,
+    editorPick: 1.5,
+    area: 8,
+    meal: 20,
+    travelPerMin: 0.05,
+    newCat: 3,
+    missingCat: 8,
+    repeatKind: 1.5,
+    fillPerMin: 0.08,
+    missingMeal: 30,
+    carryBags: 6,
+  },
+  stay: { must: 70, eat: 60, cafe: 40, shop: 50 },
+  stayRules: [
+    { pattern: '어드벤처|놀이공원|놀이동산|테마파크|랜드$', minutes: 180, note: '테마파크는 반나절' },
+    { pattern: '백화점|스타시티|아울렛|몰$', minutes: 90, note: '큰 쇼핑몰' },
+    { pattern: '공원|호수|한강|숲길|산책', minutes: 60, note: '산책 코스' },
+    { pattern: '박물관|미술관|전시|아쿠아리움', minutes: 90, note: '전시·관람' },
+    { pattern: '궁|사찰|사원', minutes: 80, note: '고궁·사찰' },
+  ],
+  whoRules: [
+    { who: ['couple', 'friends', 'solo'], pattern: '어린이|키즈|상상나라|키자니아|동물원', score: -12, note: '아이 대상 장소' },
+    { who: ['family'], pattern: '어린이|키즈|상상나라|키자니아|동물원|아쿠아리움|놀이', score: 4, note: '아이와 가기 좋은 곳' },
+  ],
+  placeRules: [
+    { pattern: '에비뉴엘점|사후면세|事後免税', score: -3, note: '브랜드 매장 한 곳 (백화점 단위로 묶는 편이 나아요)' },
+    { pattern: '씨어터|극장|공연장|시어터', score: -6, note: '공연 시간이 맞아야 가요' },
+  ],
+  avoidRules: { sea: '해물|횟집|수산|생선|조개|굴|낙지|해산물', raw: '회|사시미|육회|생고기|초밥', offal: '곱창|막창|대창|순대|내장|양대창', meat: '고기|갈비|삼겹|불고기|구이|족발|보쌈' },
+  meals: { lunch: [h(11, 30), h(14)], dinner: [h(17, 30), h(20)] },
+  pace: { maxStops: [4, 6, 8], fillRatio: [0.45, 0.6, 0.75] },
+  travel: {
+    transitBase: 10,
+    transitPerKm: 2.6,
+    taxiBase: 8,
+    taxiPerKm: 2.2,
+    walkMaxKm: 0.9,
+    walkMaxKmLong: 1.5,
+    walkMinPerKm: 18.6,
+    maxTransit: 75,
+  },
+  airportMin: { GMP: 45, ICN: 70, PUS: 40, TAE: 25 },
+  day: { start: h(9, 40), end: h(21), airportBuffer: 120, arrivalBuffer: 105, bagDrop: 10, bagPick: 15 },
+  bags: 'auto',
+  search: { beam: 120, maxWait: 30, cafeMax: 1, sameSpotKm: 0.15 },
+  profiles: {
+    // 여행자 지역별 기본 취향 (민 2026-12-20): 일본 = 조용한 카페·올리브영 같은 쇼핑, 대만 = 요즘 유행하는 곳, 영어권 = 문화재·유적
+    regions: {
+      jp: {
+        label: '일본 여행자',
+        cat: { shop: 1.5, cafe: 1 },
+        rules: [{ pattern: '올리브영|OLIVE ?YOUNG|オリーブヤング|다이소|드럭', score: 2, note: '일본 여행자가 즐겨 찾는 뷰티·생활 쇼핑' }],
+      },
+      tw: {
+        label: '대만 여행자',
+        cat: { shop: 1, cafe: 1 },
+        rules: [{ pattern: '핫플|팝업|포토|스타일난다|젠틀몬스터|성수', score: 2, note: '요즘 유행하는 곳' }],
+      },
+      en: {
+        label: '영어권 여행자',
+        cat: { see: 1.5 },
+        rules: [{ pattern: '궁|사찰|사원|종묘|한옥|박물관|유적|성곽|향교', score: 2, note: '문화재·유적' }],
+      },
+      zh: { label: '중화권 여행자', cat: { shop: 1.5, eat: 0.5 } },
+    },
+    choices: {},
+  },
+  groups: [],
+  designs: {
+    기본: { card: 'grid', button: 'raised', line: 'thin', cols: 2, height: 44, radius: 14, accent: '#FC573F', icon: 'left', desc: false, numbers: false },
+    '한 줄 설명': { card: 'row', button: 'flat', line: 'thin', cols: 1, height: 56, radius: 14, accent: '#FC573F', icon: 'left', desc: true, numbers: false },
+    '칩 여러 개': { card: 'chip', button: 'outline', line: 'none', cols: 3, height: 34, radius: 99, accent: '#FC573F', icon: 'none', desc: false, numbers: false },
+    '그림 타일': { card: 'tile', button: 'raised', line: 'thick', cols: 2, height: 96, radius: 16, accent: '#FC573F', icon: 'top', desc: false, numbers: false },
+  },
+};
+
+type Deep<T> = { [K in keyof T]?: T[K] extends object ? (T[K] extends unknown[] ? T[K] : Deep<T[K]>) : T[K] };
+
+/** 바꾼 값만 담은 설정을 기본값 위에 덮어요 (관리자 화면에서 저장한 값) */
+export function mergeConfig(over?: Deep<MasterConfig>): MasterConfig {
+  // 이름 → 값 모음(지역 · 선택 · 서식)은 보낸 것으로 통째로 바꿔요. 그래야 관리자 화면에서 지운 항목이 기본값으로 되살아나지 않아요
+  const WHOLE = new Set(['profiles.regions', 'profiles.choices', 'designs']);
+  const walk = (base: unknown, o: unknown, path = ''): unknown => {
+    if (o === undefined || o === null) return base;
+    if (WHOLE.has(path)) return o;
+    if (Array.isArray(base) || typeof base !== 'object' || base === null) return o;
+    const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+    for (const k of Object.keys(o as object)) {
+      out[k] = walk((base as Record<string, unknown>)[k], (o as Record<string, unknown>)[k], path ? `${path}.${k}` : k);
+    }
+    return out;
+  };
+  return walk(DEFAULT_CONFIG, over) as MasterConfig;
+}
