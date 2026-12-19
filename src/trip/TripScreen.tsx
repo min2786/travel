@@ -955,6 +955,40 @@ export function TripScreen() {
                   </>
                 }
                 below={below}
+                panel={
+                  editingStack?.d === d && editingStack.id === id ? (
+                    <InlineEditPanel
+                      name={pick(c.name)}
+                      time={`${dates[d]} · ${fmt(item.start)}`}
+                      locked={editLocked(d, id)}
+                      rested={id.startsWith('rest-')}
+                      onClose={() => setEditingStack(null)}
+                      onRemove={() => {
+                        const k = items.findIndex((x) => x.stop.id === id);
+                        const prevId = k > 0 ? items[k - 1].stop.id : null;
+                        if (!trip.removeAt(d, id)) return;
+                        setEditingStack(null);
+                        setGap({ d, after: prevId, name: pick(c.name), id });
+                        if (prevId) pendingScroll.current = `card-${prevId}`;
+                        showUndo(`「${c.name.ja}」を外しました`, `'${c.name.ko}' 일정을 뺐어요`, `Removed ${pick(c.name)}`);
+                      }}
+                      onRest={() => {
+                        if (!trip.restAt(d, id)) return;
+                        setEditingStack(null);
+                        pendingScroll.current = `card-rest-${id}`;
+                        showUndo('この時間は宿でひと休みにしました', `'${pick(c.name)}' 대신 숙소에서 쉬기로 바꿨어요`, `Resting at the hotel instead of ${pick(c.name)}`);
+                      }}
+                      onSwap={() => {
+                        setEditingStack(null);
+                        setSheet({ type: 'swap', d, id });
+                      }}
+                      onPrivacy={() => {
+                        setEditingStack(null);
+                        setSheet({ type: 'pv', id });
+                      }}
+                    />
+                  ) : null
+                }
                 onLong={() => toggleInlineEdit(d, id)}
                 grip={
                   movable ? (
@@ -981,38 +1015,6 @@ export function TripScreen() {
               />
             )}
           </Pressable>
-          {editingStack?.d === d && editingStack.id === id ? (
-            <InlineEditPanel
-              name={pick(c.name)}
-              time={`${dates[d]} · ${fmt(item.start)}`}
-              locked={editLocked(d, id)}
-              rested={id.startsWith('rest-')}
-              onClose={() => setEditingStack(null)}
-              onRemove={() => {
-                const k = items.findIndex((x) => x.stop.id === id);
-                const prevId = k > 0 ? items[k - 1].stop.id : null;
-                if (!trip.removeAt(d, id)) return;
-                setEditingStack(null);
-                setGap({ d, after: prevId, name: pick(c.name), id });
-                if (prevId) pendingScroll.current = `card-${prevId}`;
-                showUndo(`「${c.name.ja}」を外しました`, `'${c.name.ko}' 일정을 뺐어요`, `Removed ${pick(c.name)}`);
-              }}
-              onRest={() => {
-                if (!trip.restAt(d, id)) return;
-                setEditingStack(null);
-                pendingScroll.current = `card-rest-${id}`;
-                showUndo('この時間は宿でひと休みにしました', `'${pick(c.name)}' 대신 숙소에서 쉬기로 바꿨어요`, `Resting at the hotel instead of ${pick(c.name)}`);
-              }}
-              onSwap={() => {
-                setEditingStack(null);
-                setSheet({ type: 'swap', d, id });
-              }}
-              onPrivacy={() => {
-                setEditingStack(null);
-                setSheet({ type: 'pv', id });
-              }}
-            />
-          ) : null}
           {ctx && !asFr ? (
             <View onLayout={at('ai')}>
               <AlertBox ctx={ctx} />

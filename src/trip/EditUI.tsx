@@ -156,7 +156,7 @@ function EditActions({ locked, rested, onRemove, onRest, onSwap, onPrivacy }: Ed
 }
 
 /**
- * 길게 누른 일정 바로 아래에 펼쳐지는 설정 패널 (민 2026-12-19, 기획 문서 수정목록 10번 참고 이미지)
+ * 길게 누른 일정 카드가 갈라지며 카드 안(머리 줄 아래)에 펼쳐지는 설정 패널 (민 2026-12-19, 기획 문서 수정목록 10번 참고 이미지)
  * 연분홍 머리줄(일정 설정 | 장소 · 날짜 · 시각 ^) + 아이콘 4칸(삭제 · 숙소 휴식 · 다른 일정 · 공개 설정).
  * 누르면 칸이 살짝 눌리고(작아짐 + 연분홍 바탕) 가벼운 진동.
  */
@@ -182,7 +182,7 @@ export function InlineEditPanel({
         s.inlineEdit,
         {
           opacity: open,
-          transform: [{ translateY: open.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }],
+          transform: [{ translateY: open.interpolate({ inputRange: [0, 1], outputRange: [-6, 0] }) }],
         },
       ]}
       testID="inline-edit"
@@ -725,18 +725,7 @@ const s = StyleSheet.create({
   },
   toastT: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '700' },
   toastU: { color: '#ffb59f', fontSize: 14, fontWeight: '900' },
-  inlineEdit: {
-    marginTop: 8,
-    marginBottom: 10,
-    borderRadius: 20,
-    overflow: 'hidden',
-    backgroundColor: '#fff',
-    shadowColor: '#5a6b8c',
-    shadowOpacity: 0.14,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
-  },
+  inlineEdit: { backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#f3d9d1' },
   inlineHead: {
     flexDirection: 'row',
     alignItems: 'center',
