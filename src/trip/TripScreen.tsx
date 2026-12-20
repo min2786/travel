@@ -200,13 +200,23 @@ export function TripScreen() {
   }, []);
   // 스크롤 따라 자동 접기 (민 2026-12-15): 목록을 올리면 접고, 지금 카드 끝이 다시 보이면 펼쳐요. 저장은 안 해요
   const [autoFold, setAutoFold] = useState(false);
+  // 직접 펼친 뒤에는 카드가 박스 밑으로 돌아올 때까지 자동 접기를 쉬어요 (민 2026-12-20: 접힌 뒤 안 펴짐 수정)
+  const userOpenRef = useRef(false);
   const toggleNow = useCallback(() => {
-    if (autoFold) return setAutoFold(false);
-    setNowFolded((f) => {
-      AsyncStorage.setItem('nowFolded', f ? '0' : '1');
-      return !f;
-    });
-  }, [autoFold]);
+    if (autoFold || nowFolded) {
+      // 접혀 있으면 (자동이든 직접이든) 무조건 펼쳐요
+      userOpenRef.current = autoFold;
+      autoFoldRef.current = false;
+      setAutoFold(false);
+      if (nowFolded) {
+        setNowFolded(false);
+        AsyncStorage.setItem('nowFolded', '0');
+      }
+      return;
+    }
+    setNowFolded(true);
+    AsyncStorage.setItem('nowFolded', '1');
+  }, [autoFold, nowFolded]);
   const [menu, setMenu] = useState<Menu>(null);
   // 종을 누르면 뜨는 알림 창 (민 2026-12-17): 메뉴가 닫히면 같이 닫고, 닫을 때 다 읽음으로
   const [noticeOpen, setNoticeOpen] = useState(false);
@@ -242,6 +252,8 @@ export function TripScreen() {
   useEffect(() => {
     if (!DEMO) return;
     if (DEMO.trip) trip.applySetup(DEMO.trip);
+    if (DEMO.stay !== undefined) trip.demoStay(DEMO.stay);
+    if (DEMO.friend) setAsFr(true);
     if (DEMO.place) {
       const { city, id } = DEMO.place;
       ensureCities([city]).finally(() => setSheet({ type: 'place', id }));
@@ -523,9 +535,12 @@ export function TripScreen() {
     const g = gap ?? (key.startsWith('card-') ? CARD_GAP_MOVING : (viewH.current - box) * 0.28);
     scroll.current?.scrollTo({ y: Math.max(0, p.y - g - box), animated: true });
   }, []);
+  // 목록 맨 위 박스 자리(애니메이션 중인 빈 칸) 때문에 카드 y가 변해도 onLayout은 위치만 바뀔 땐 다시 안 와요(웹).
+  // 그래서 y는 '박스 자리가 다 벌어졌을 때' 기준으로 맞춰 저장하고, 자리가 바뀌면 저장된 y를 같이 옮겨요 (민 2026-12-20 도착 위치 수정)
+  const spacerNow = useRef(0);
   const at = (key: string) => (e: LayoutChangeEvent) => {
     ys.current[key] = {
-      y: e.nativeEvent.layout.y,
+      y: e.nativeEvent.layout.y - spacerNow.current + stayResH.current,
       h: e.nativeEvent.layout.height,
     };
   };
@@ -537,12 +552,17 @@ export function TripScreen() {
   // 목록 높이·스크롤 위치가 전혀 안 움직여요 (전에는 박스 높이가 목록을 밀어 경계를 다시 넘는 되먹임 + 손가락과 싸우는 보정 스크롤이 있었어요).
   // 자리는 사용자가 직접 접기/펴기를 누를 때만 바뀌고, 그때는 카드가 화면에서 제자리에 있게 스크롤을 같이 옮겨요.
   const stayRes = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const id = stayRes.addListener(({ value }) => (spacerNow.current = value));
+    return () => stayRes.removeListener(id);
+  }, [stayRes]);
   const stayResH = useRef(0);
   const setStayReserve = useCallback(
     (h: number) => {
       const prev = stayResH.current;
       if (Math.abs(h - prev) < 1) return;
       stayResH.current = h;
+      for (const k of Object.keys(ys.current)) ys.current[k] = { ...ys.current[k], y: ys.current[k].y + (h - prev) };
       stayRes.stopAnimation();
       if (h === 0) return stayRes.setValue(0);
       if (prev === 0) {
@@ -585,7 +605,10 @@ export function TripScreen() {
       const foldAt = c.y + 24;
       const backAt = Math.max(c.y + c.h - 24, foldAt + 16);
       let next = autoFoldRef.current;
-      if (top <= c.y - 8) next = false;
+      if (top <= c.y - 8) {
+        next = false;
+        userOpenRef.current = false;
+      } else if (userOpenRef.current) next = false;
       else if (top >= backAt + 32) next = true;
       else if (prev <= foldAt && top > foldAt) next = true;
       else if (prev >= backAt && top < backAt) next = false;
@@ -599,7 +622,10 @@ export function TripScreen() {
   const autoFoldRef = useRef(false);
   autoFoldRef.current = autoFold;
   // 다른 장소로 바뀌면 자동 접힘은 풀어요
-  useEffect(() => setAutoFold(false), [trip.cur?.id]);
+  useEffect(() => {
+    userOpenRef.current = false;
+    setAutoFold(false);
+  }, [trip.cur?.id]);
   // 도착해서 머문 시간 상자가 나오면 지금 카드를 상자 바로 아래로 (민 2026-12-15 스크린샷)
   const stayShown = live && trip.here && !trip.finished && !trip.askPending;
   useEffect(() => {
@@ -608,8 +634,16 @@ export function TripScreen() {
   const curCardId = trip.cur?.id;
   useEffect(() => {
     if (!stayShown || !curCardId) return;
-    const id = setTimeout(() => scrollTo(`card-${curCardId}`, CARD_GAP_HERE), 450);
-    return () => clearTimeout(id);
+    // 도착 (민 2026-12-20): 카드가 박스 밑 남은 화면의 가운데쯤 오게. 카드가 더 크면 박스 바로 아래 12px
+    // 카드가 펼쳐지고 박스 자리가 벌어지는 동안 목록 길이가 늘어서, 첫 스크롤은 끝자리에서 잘릴 수 있어요 → 안정될 때까지 세 번 맞춰요
+    const go = () => {
+      const c = ys.current[`card-${curCardId}`];
+      const room = viewH.current - stayResH.current;
+      const gap = c ? Math.max(CARD_GAP_HERE, Math.round((room - c.h) / 2)) : CARD_GAP_HERE;
+      scrollTo(`card-${curCardId}`, gap);
+    };
+    const ids = [450, 1000, 1700].map((ms) => setTimeout(go, ms));
+    return () => ids.forEach(clearTimeout);
   }, [stayShown, curCardId, scrollTo]);
   useEffect(() => {
     const k = pendingScroll.current;
@@ -782,8 +816,16 @@ export function TripScreen() {
         ? tx('修正完了・もう一度確定', '수정 완료 · 다시 확정')
         : tx('スケジュール確定', '스케쥴 확정');
   }
+  if (asFr) {
+    mainLabel = tx('自分の予定に戻る', '내 일정으로 돌아가기');
+    mainDisabled = false;
+  }
   const onMain = () => {
-    if (asFr) return;
+    if (asFr) {
+      setAsFr(false);
+      scroll.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
     if (shownDay === D3) {
       if (mainDisabled) return;
       haptic.success();
@@ -1602,9 +1644,9 @@ export function TripScreen() {
             onPress={onMain}
             style={({ pressed }) => [
               styles.btn,
-              mainDisabled || asFr ? [styles.btnOff, { boxShadow: '0 5px 0 #9aa1a9' }] : depthStyle(CORAL_DEPTH)(pressed),
+              mainDisabled ? [styles.btnOff, { boxShadow: '0 5px 0 #9aa1a9' }] : depthStyle(CORAL_DEPTH)(pressed),
             ]}
-            disabled={mainDisabled || asFr}
+            disabled={mainDisabled}
           >
             <Text style={styles.btnText} numberOfLines={1} adjustsFontSizeToFit>
               {mainLabel}
