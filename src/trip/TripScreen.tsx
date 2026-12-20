@@ -525,6 +525,14 @@ export function TripScreen() {
     });
   };
 
+  // ?demo=share: 화면이 준비되면 공유예시작동을 한 번 바로 재생
+  const shareDemoRan = useRef(false);
+  useEffect(() => {
+    if (!DEMO?.share || shareDemoRan.current || booting || !trip.timelines[trip.d]) return;
+    shareDemoRan.current = true;
+    runShareDemo();
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
   const shownDay = viewDay ?? trip.d;
   const live = shownDay === trip.d;
   const dayFest = dates[shownDay]

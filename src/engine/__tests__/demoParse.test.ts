@@ -21,3 +21,8 @@ test('장소·날·새 여행 바로가기', () => {
   assert.equal(parseDemo('?demo=place:mars:x', H), null);
   assert.equal(parseDemo('?demo=place:seoul:a%20b', H), null);
 });
+
+test('share 바로가기: 공유예시작동 바로 재생', () => {
+  assert.deepEqual(parseDemo('?demo=share', H), { share: true });
+  assert.equal(parseDemo('?demo=share', 'travel.min-d85.workers.dev'), null);
+});
