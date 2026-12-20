@@ -75,7 +75,15 @@ function toContent(r: PlaceRow, c: unknown): StopContent | undefined {
   };
 }
 
-function toInfo(i: unknown, src?: unknown): PlaceDetail | undefined {
+/** 동네 인기 등급: 정해진 값만 받아요 (이상한 값은 버려요) */
+function toPop(x: unknown): PlaceDetail['pop'] {
+  if (!isObj(x)) return undefined;
+  const f = x.f === 3 || x.f === 10 || x.f === 20 ? x.f : undefined;
+  const s = x.s === 30 || x.s === 100 ? x.s : undefined;
+  return f || s ? { ...(f ? { f } : {}), ...(s ? { s } : {}) } : undefined;
+}
+
+function toInfo(i: unknown, src?: unknown, pop?: unknown): PlaceDetail | undefined {
   if (!isObj(i)) return undefined;
   const desc = loc(i.desc);
   if (!desc) return undefined;
@@ -101,6 +109,7 @@ function toInfo(i: unknown, src?: unknown): PlaceDetail | undefined {
   const hours = loc(i.hours);
   const price = loc(i.price);
   const where = loc(i.where);
+  const popv = toPop(pop);
   return {
     desc,
     reviews,
@@ -109,6 +118,7 @@ function toInfo(i: unknown, src?: unknown): PlaceDetail | undefined {
     ...(where ? { where } : {}),
     ...(photos.length ? { photos } : {}),
     ...(photoCredit ? { photoCredit } : {}),
+    ...(popv ? { pop: popv } : {}),
   };
 }
 
@@ -159,7 +169,7 @@ export function parsePlace(x: unknown): CityPlace | null {
     name,
     ...(r.lat != null && r.lng != null ? { geo: [r.lng, r.lat] as [number, number] } : {}),
     content: toContent(r, r.detail.content),
-    info: toInfo(r.detail.info, r.detail.src),
+    info: toInfo(r.detail.info, r.detail.src, r.detail.pop),
     near: toNear(r, r.detail.near),
     ...(parseTags(r.detail.tags) ? { tags: parseTags(r.detail.tags) } : {}),
   };

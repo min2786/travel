@@ -8,6 +8,7 @@ import type { CityPlace } from '../lib/cityCore';
 import { parseHoursFor } from './hours';
 import type { MasterConfig } from './config';
 import { layer, scoreFor } from './profiles';
+import type { RelatedRank } from './related';
 
 type Cat = 'eat' | 'cafe' | 'shop' | 'see';
 const CAT: Record<string, Cat> = { eat: 'eat', cafe: 'cafe', shop: 'shop', must: 'see' };
@@ -180,6 +181,8 @@ export interface DayRequest {
   carry?: boolean;
   taste: DayTaste;
   weekday: number;
+  /** 한국인이 이어서 많이 가는 순서(연관 관광지) 점수. 없으면 안 써요 */
+  related?: RelatedRank;
   /** 이 날 쓸 수 있는 시간을 목표 비율로 계산할 때 쓰는 끝 시각 보정 */
   mealCheck?: boolean;
 }
@@ -279,6 +282,25 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
         if (prev && prev.c.cat === c.cat && c.cat !== 'eat') {
           sc -= w.repeatKind;
           why.push(`같은 종류 연속 −${w.repeatKind}`);
+        }
+        if (req.related && w.related) {
+          // 방금 들른 곳과의 연관은 전부, 오늘 앞서 들른 다른 곳과의 연관은 절반
+          let rel = 0;
+          let relFrom = '';
+          s.picks.forEach((q, qi) => {
+            const rk = req.related!(q.c.p.name.ko, c.p.name.ko);
+            if (rk === undefined || rk > w.relatedMaxRank) return;
+            const base = w.related * (1 - (0.6 * (rk - 1)) / Math.max(1, w.relatedMaxRank - 1));
+            const v = qi === s.picks.length - 1 ? base : base / 2;
+            if (v > rel) {
+              rel = v;
+              relFrom = `${q.c.p.name.ko} ${rk}위`;
+            }
+          });
+          if (rel > 0) {
+            sc += rel;
+            why.push(`한국인 이동 연관(${relFrom}) +${rel.toFixed(1)}`);
+          }
         }
         const liked =
           c.cat !== 'eat' &&
