@@ -592,7 +592,7 @@ export function EditRail({
             accessibilityLabel={tx('この上に予定を追加', '위에 일정 추가', 'Add a stop above')}
             testID="rail-top"
           >
-            <Ionicons name="add" size={19} color={topActive ? '#d2401f' : '#b8bfca'} />
+            <PlusMark color={topActive ? '#d2401f' : '#b8bfca'} />
           </Pressable>
         ) : (
           <View style={{ flex: 1 }} />
@@ -607,7 +607,7 @@ export function EditRail({
           accessibilityLabel={tx('この下に予定を追加', '아래에 일정 추가', 'Add a stop below')}
           testID="rail-bottom"
         >
-          <Ionicons name="add" size={19} color={bottomActive ? '#d2401f' : '#b8bfca'} />
+          <PlusMark color={bottomActive ? '#d2401f' : '#b8bfca'} />
         </Pressable>
       </View>
     </View>
@@ -615,6 +615,16 @@ export function EditRail({
 }
 
 const RAIL_C = 30;
+
+/** 굵은 + 표시 (아이콘 글꼴보다 선을 굵게) */
+function PlusMark({ color }: { color: string }) {
+  return (
+    <View style={{ width: 15, height: 15, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', width: 15, height: 3, borderRadius: 1.5, backgroundColor: color }} />
+      <View style={{ position: 'absolute', width: 3, height: 15, borderRadius: 1.5, backgroundColor: color }} />
+    </View>
+  );
+}
 
 /** 끄는 동안 놓을 자리가 벌어지는 높이 (민 2026-12-19: 위아래 카드가 양쪽으로 벌어지고 가이드가 그 안에 쏙) */
 export const SLOT_H = 74;
