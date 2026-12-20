@@ -90,7 +90,7 @@ export const CTX: Record<string, StopContext> = {
                   L('見学！', '관람 완료'),
                   '#6d5bb8',
                   { mode: 'walk', minutes: 5 },
-                  { rating: { score: 4.5, count: 61 } },
+                  {},
                   { open: hm('09:00'), close: hm('18:00') },
                 ),
               },
