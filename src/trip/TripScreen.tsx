@@ -601,7 +601,13 @@ export function TripScreen() {
   const curCardId = trip.cur?.id;
   useEffect(() => {
     if (!stayShown || !curCardId) return;
-    const id = setTimeout(() => scrollTo(`card-${curCardId}`, CARD_GAP_HERE), 450);
+    // 도착 (민 2026-12-20): 카드가 박스 밑 남은 화면의 가운데쯤 오게. 카드가 더 크면 박스 바로 아래 12px
+    const id = setTimeout(() => {
+      const c = ys.current[`card-${curCardId}`];
+      const room = viewH.current - stayResH.current;
+      const gap = c ? Math.max(CARD_GAP_HERE, Math.round((room - c.h) / 2)) : CARD_GAP_HERE;
+      scrollTo(`card-${curCardId}`, gap);
+    }, 450);
     return () => clearTimeout(id);
   }, [stayShown, curCardId, scrollTo]);
   useEffect(() => {
