@@ -29,7 +29,7 @@ const FALLBACK: ChoiceDesign = {
 /** 관리자에서 비워 둔 언어는 일본어로 (민 2026-12-20), 그것도 없으면 한국어 */
 export const serverText = (m: Record<string, string> | undefined, lang: Lang): string => {
   if (!m) return '';
-  return m[lang] || (lang === 'zh-Hant' ? m['zh-Hans'] : '') || m.ja || m.ko || '';
+  return m[lang] || (lang === 'zh-Hant' ? m['zh-Hans'] : '') || m.ko || m.ja || '';
 };
 
 /** 이 여행자 지역에서 보이는 묶음인지 */

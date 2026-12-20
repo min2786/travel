@@ -27,8 +27,8 @@ export function firstLang(): Lang {
     if (code === 'ja') return 'ja';
     if (code === 'ko') return 'ko';
     if (code === 'zh') return /Hant|TW|HK|MO/i.test(loc?.languageTag ?? '') ? 'zh-Hant' : 'zh-Hans';
-    return code ? 'en' : 'ja';
+    return code ? 'en' : 'ko';
   } catch {
-    return 'ja';
+    return 'ko';
   }
 }

@@ -94,10 +94,16 @@ export function toZh(ja: string, i: 0 | 1): string {
   return toEn(ja);
 }
 
+/** 영어 사전에 있을 때만 영어. 없으면 undefined → 호출한 쪽이 한국어로 떨어져요 (민 2026-12-20: 폴백은 일본어가 아니라 한국어) */
+function enOrUndef(ja: string): string | undefined {
+  const r = toEn(ja);
+  return r !== ja ? r : undefined;
+}
+
 /** 언어별 글자: 데이터 안 {ja, ko, en?} 묶음에서 고르기 (함수 밖에서도 써요) */
 export function pickText(text: Localized, lang: Lang): string {
-  if (lang === 'en') return text.en ?? toEn(text.ja);
-  if (isZh(lang)) return text[lang] || (zhLookup(text.ja, lang === 'zh-Hans' ? 0 : 1) ?? text.en ?? toEn(text.ja));
+  if (lang === 'en') return text.en ?? enOrUndef(text.ja) ?? text.ko;
+  if (isZh(lang)) return text[lang] || (zhLookup(text.ja, lang === 'zh-Hans' ? 0 : 1) ?? text.en ?? enOrUndef(text.ja) ?? text.ko);
   return text[lang];
 }
 
@@ -105,7 +111,7 @@ export function pickText(text: Localized, lang: Lang): string {
 export function txFor(lang: Lang, ja: string, ko: string, en?: string): string {
   if (lang === 'ja') return ja;
   if (lang === 'ko') return ko;
-  if (isZh(lang)) return zhLookup(ja, lang === 'zh-Hans' ? 0 : 1) ?? en ?? toEn(ja);
-  return en ?? toEn(ja);
+  if (isZh(lang)) return zhLookup(ja, lang === 'zh-Hans' ? 0 : 1) ?? en ?? enOrUndef(ja) ?? ko;
+  return en ?? enOrUndef(ja) ?? ko;
 }
 
