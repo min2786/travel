@@ -384,6 +384,7 @@ Deno.serve(async (req) => {
     await secretSet('ver_seen', String(lv?.[0]?.version ?? 0));
     return json({ ok: true });
   }
+  if (a === 'api_usage') { const { data, error } = await db.rpc('admin_api_usage'); return error ? fail('불러오지 못했어요', 500) : json({ rows: data }); }
   if (a === 'cf_usage') return json(await cfUsage());
   if (a === 'cf_save') {
     if (me.role !== 'owner') return fail('대표만 바꿀 수 있어요', 403);
@@ -473,6 +474,12 @@ Deno.serve(async (req) => {
       if (b.refresh === true) Object.assign(patch, { phase: 'list', cursor: {}, list_started_at: null, next_list_at: null, note: null });
       const { error } = await db.from('kto_city').update(patch).eq('city', city);
       return error ? fail('바꾸지 못했어요', 500) : json({ ok: true });
+    }
+    if (a === 'kto_places') {
+      const city = String(b.city ?? '');
+      if (!CITY_RE.test(city)) return fail('도시를 확인해 주세요');
+      const { data, error } = await db.rpc('admin_kto_places', { p_city: city });
+      return error ? fail('불러오지 못했어요', 500) : json({ rows: data });
     }
     if (a === 'kto_data') {
       const city = String(b.city ?? '');

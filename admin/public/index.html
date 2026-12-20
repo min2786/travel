@@ -263,6 +263,15 @@ th{font-size:12px;font-weight:600;color:var(--ink-3);text-align:left;padding:8px
 td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 tr:last-child td{border-bottom:0}
 .chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;background:var(--sea);color:var(--ink-2)}
+:root{--k-ja:#e0527a;--k-en:#2a7bff;--k-ko:#1d2a44;--k-zs:#d99100;--k-zt:#e8731a}
+.kcity{display:grid;grid-template-columns:150px 1fr 230px;gap:18px;padding:14px 0;border-top:1px solid var(--line);align-items:start}.kcity:first-of-type{border-top:0}
+.knm{font-weight:700;font-size:16px}.kdates{font-size:12px;color:var(--mut);line-height:1.6;margin-top:6px}
+.kfresh{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-top:4px}.kfresh.ok{background:#e6f5ef;color:var(--good)}.kfresh.old{background:#fff3df;color:var(--warn)}
+.kg{display:flex;align-items:center;gap:10px;margin-bottom:10px}.kg-b{flex:1;height:8px;background:#eef0f5;border-radius:4px;overflow:hidden}.kg-b u{display:block;height:100%;border-radius:4px;background:var(--good)}.kg-b.cur u{background:var(--coral)}.kg .kg-b{height:10px}.kg span{font-size:12.5px;font-weight:600;white-space:nowrap}
+.kl{display:grid;grid-template-columns:26px 1fr 78px;gap:8px;align-items:center;margin:3px 0;font-size:12.5px}.kl b{font-size:12px}.kl span{text-align:right;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.kapp b{font-size:24px;font-variant-numeric:tabular-nums}.kapp small{color:var(--mut)}.krow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.kzh{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 10px}.kzh div{background:#faf9f6;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12.5px;line-height:1.6}.kzh b{display:block;margin-bottom:2px}
+@media(max-width:760px){.kcity{grid-template-columns:1fr}.kzh{grid-template-columns:1fr}}
 .nw{font-weight:700;font-size:9.5px;line-height:1;font-style:normal;background:var(--coral);color:#fff;padding:2px 5px;border-radius:5px;margin-left:4px;vertical-align:middle}.up-row{cursor:pointer}.up-row.un{background:#f3f8ff}.up-row.un .up-pr::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#2a7bff;margin-right:6px}.chip.srv{background:#fde8e5;color:var(--bad)}
 .chip.pending{background:#fff3df;color:var(--warn)}.chip.approved{background:#e6f5ef;color:var(--good)}.chip.rejected{background:#fde8e5;color:var(--bad)}
 .search{max-width:300px;margin-bottom:12px}
@@ -2503,29 +2512,48 @@ async function ktoTab(){
     if(c.phase==='list'){const cu=c.cursor||{},n=(cu.li||0)*4+(cu.ti||0);return `${KTO_PH.list} <span class="mut">${n}/12</span>`}
     return KTO_PH[c.phase]||esc(c.phase)};
   const L=(o,l)=>(o||{})[l]||0;
+  const LG=[['ja','日','var(--k-ja)'],['en','EN','var(--k-en)'],['ko','한','var(--k-ko)'],['zh-Hans','简','var(--k-zs)'],['zh-Hant','繁','var(--k-zt)']];
+  const gauge=c=>{
+    const pk=c.picked||0,dn=c.details||0,cu=c.cursor||{};
+    let pct,txt;
+    if(c.phase==='done'){pct=100;txt='완료 100%'}
+    else if(c.phase==='list'){pct=Math.round(((cu.li||0)*4+(cu.ti||0))/12*20);txt=`목록 받는 중 ${pct}%`}
+    else if(c.phase==='pick'){pct=25;txt='고르는 중'}
+    else if(c.phase==='detail'){pct=30+Math.round(Math.min(1,pk?dn/(pk*5):0)*60);txt=`상세 받는 중 ${pct}%`}
+    else if(c.phase==='build'){pct=95;txt='묶는 중'}
+    else{pct=0;txt=esc(c.phase)}
+    return `<div class="kg"><div class="kg-b${c.phase==='done'?'':' cur'}"><u style="width:${pct}%"></u></div><span>${txt}</span></div>`};
+  const fresh=c=>{if(!c.built_at)return '';const d=Math.floor((Date.now()-new Date(c.built_at))/864e5);return `<span class="kfresh ${d>=7?'old':'ok'}">${d<=0?'오늘':d+'일 전'} 자료</span>`};
   const rows=C.map(c=>{
-    const miss=(c.famous_missing||[]);
-    return `<tr><td><b>${esc(CITY[c.city]||c.city)}</b>${c.enabled?'':' <span class="chip">끔</span>'}</td>
-    <td>${c.phase==='done'?'<span class="chip approved">완료</span>':`<span class="chip pending">${step(c)}</span>`}${c.note?`<div style="font-size:12px;margin-top:4px;color:var(--bad)">${esc(c.note)}</div>`:''}</td>
-    <td class="num" data-tip="일문 · 영문 · 국문 목록 수">${L(c.listed,'ja')} · ${L(c.listed,'en')} · ${L(c.listed,'ko')}</td>
-    <td class="num">${c.picked||'-'}<span class="mut"> / ${c.max}</span></td>
-    <td class="num">${c.details||0}</td>
-    <td class="num">${c.built||'-'}${c.built?` <span class="mut" ${miss.length?`data-tip="못 찾은 이름: ${esc(miss.slice(0,40).join(', '))}${miss.length>40?' …':''}"`:''}>이름난 곳 ${c.famous_found}</span>`:''}</td>
-    <td class="num">${c.in_app}<span class="mut"> / ${c.in_app_all}</span></td>
-    <td style="font-size:12.5px;line-height:1.55">목록 ${ktoDay(c.list_done_at)}<br>묶음 ${ktoDay(c.built_at)}<br><span class="mut">다음 ${c.next_list_at?ktoDay(c.next_list_at):'-'}</span></td>
-    <td style="white-space:nowrap">${c.built?`<button class="btn g s" data-kdl="${c.city}">내려받기</button> `:''}${K.owner?`<button class="btn g s" data-kre="${c.city}" title="목록부터 다시 받아요. 이미 받은 상세는 바뀐 것만 다시 받아요">다시 받기</button> <button class="btn g s" data-ken="${c.city}" data-on="${c.enabled?0:1}">${c.enabled?'끄기':'켜기'}</button>`:''}</td></tr>`}).join('');
+    const miss=(c.famous_missing||[]),pk=c.picked||0,dl=c.det_lang||{};
+    const lg=LG.map(([l,t,col])=>{const n=dl[l]||0,w=pk?Math.min(100,Math.round(n/pk*100)):0;return `<div class="kl"><b style="color:${col}">${t}</b><div class="kg-b"><u style="width:${w}%;background:${col}"></u></div><span>${n} / ${pk}</span></div>`}).join('');
+    const ap=c.in_app_all?Math.round(c.in_app/c.in_app_all*100):0;
+    return `<article class="kcity"><div><div class="knm">${esc(CITY[c.city]||c.city)}${c.enabled?'':' <span class="chip">끔</span>'}</div>${fresh(c)}
+      <div class="kdates">목록 ${ktoDay(c.list_done_at)}<br>묶음 ${ktoDay(c.built_at)}<br><span class="mut">다음 ${c.next_list_at?ktoDay(c.next_list_at):'-'}</span></div></div>
+      <div>${gauge(c)}${c.note?`<div style="font-size:12px;margin-bottom:6px;color:var(--bad)">${esc(c.note)}</div>`:''}${lg}${c.built?`<div class="mut" style="font-size:11.5px;margin-top:6px" ${miss.length?`data-tip="못 찾은 이름: ${esc(miss.slice(0,40).join(', '))}${miss.length>40?' …':''}"`:''}>고른 곳 ${pk} · 묶은 곳 ${c.built} · 이름난 곳 ${c.famous_found}</div>`:''}</div>
+      <div class="kapp"><span class="mut">앱에 있는 곳</span><br><b>${c.in_app}</b> <small>/ ${c.in_app_all}곳</small><div class="kg-b" style="margin:6px 0"><u style="width:${ap}%;background:var(--ink)"></u></div>
+      <div class="krow">${c.built?`<button class="btn g s" data-kdl="${c.city}">내려받기</button>`:''}<button class="btn g s" data-kpl="${c.city}">장소 보기</button>${K.owner?`<button class="btn g s" data-kre="${c.city}" title="목록부터 다시 받아요. 이미 받은 상세는 바뀐 것만 다시 받아요">다시 받기</button><button class="btn g s" data-ken="${c.city}" data-on="${c.enabled?0:1}">${c.enabled?'끄기':'켜기'}</button>`:''}</div></div></article>`}).join('');
+  window._ktoAt=new Date();
+  const U=(await api('api_usage').catch(()=>({rows:[]}))).rows||[];
+  const SRC={data_go_kr:['관광공사 TourAPI','장소 이름·설명·사진·영업시간',KTO_CAP*5,'공공누리 출처 표시'],seoul_subway:['서울 열린데이터 지하철','미니 내비 지하철 정보',1000,'서울특별시 공공데이터 표시'],kakao_local:['카카오 로컬','장소 검색·좌표',3000,'무료'],osm_nominatim:['OSM 주소 검색','주소 찾기',0,'OSM 출처 표시'],osm_photon:['OSM Photon 검색','장소 이름 검색',0,'OSM 출처 표시'],claude_ai_fill:['Claude AI(빈 시간 채우기)','AI 추천',0,'유료(토큰)'],claude_parse_hotel:['Claude AI(숙소 읽기)','숙소 정보 읽기',0,'유료(토큰)']};
+  const usePan=`<div class="pan"><h2>데이터 출처 상세</h2><p class="sub">서버가 외부 API를 부른 횟수예요. 오늘·최근 7일·30일, 실패 수와 마지막으로 쓴 날을 보여요.</p>${U.length?`<div class="tw"><table><thead><tr><th>출처</th><th>쓰는 곳</th><th>오늘</th><th>7일</th><th>30일</th><th>실패(30일)</th><th>마지막</th><th>표시 조건</th></tr></thead><tbody>${U.map(r=>{const m=SRC[r.service]||[r.service,'',0,''],cap=m[2],pc=cap?Math.round(r.today/cap*100):0;return `<tr${pc>=80?' style="background:#fffaf0"':''}><td><b>${esc(m[0])}</b></td><td>${esc(m[1])}</td><td class="num">${r.today}${cap?` <span class="mut">/ ${cap.toLocaleString()}</span>`:''} ${cap?bar(r.today,cap):''}</td><td class="num">${r.d7}</td><td class="num">${r.d30}</td><td class="num">${r.errors30?`<span class="chip rejected">${r.errors30}</span>`:'0'}</td><td>${ktoDay(r.last_day)}</td><td>${m[3]?`<span class="chip">${esc(m[3])}</span>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">아직 부른 기록이 없어요</div>'}</div>`;
   const days=[...new Set((K.days||[]).map(x=>x.day))].sort();
   const use=days.length?`<div class="tw"><table><thead><tr><th>날짜</th>${KTO_SV.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${days.slice().reverse().map(d=>`<tr><td>${ktoDay(d)}</td>${KTO_SV.map(([k])=>{const n=((K.days||[]).find(x=>x.day===d&&x.service===k)||{}).calls||0;return `<td class="num">${n} ${bar(n,KTO_CAP)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 부른 기록이 없어요</div>';
   const lg=(K.log||[]).length?`<ul class="kto-log">${K.log.map(x=>`<li><span class="mut">${fmtD(x.at)}</span> ${x.city?`<b>${esc(CITY[x.city]||x.city)}</b> `:''}${esc(x.msg)}</li>`).join('')}</ul>`:'<div class="empty">키를 넣으면 받은 기록이 여기에 쌓여요</div>';
   put('kto','관광공사 공공데이터를 서버가 하루 한도 안에서 매일 받아요. 받은 자료는 앱에 바로 들어가지 않고, 확인하고 다듬은 뒤 넣어요',band+keyPan+
-    `<div class="pan"><div class="adbar"><h2 style="margin:0">도시별 현황</h2><span class="sp"></span><button class="btn p s" id="ktoRun" ${K.key&&!K.locked?'':'disabled'}>지금 받기</button><button class="btn g s" id="ktoRe">새로 불러오기</button></div>
-    <p class="sub">한 도시를 다 묶은 뒤 다음 도시로 넘어가요. 언어마다 하루 ${KTO_CAP}건까지 부르고, 남은 건 다음 날 이어 받아요. ‘앱에 있는 곳’은 공공데이터에서 가져온 장소 / 그 도시 전체 장소예요.</p>
-    <div class="tw"><table><thead><tr><th>도시</th><th>지금 단계</th><th>목록 (일·영·한)</th><th>고른 곳</th><th>상세 받은 것</th><th>묶은 곳</th><th>앱에 있는 곳</th><th>자료 날짜</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>
+    `<div class="pan"><div class="adbar"><h2 style="margin:0">도시별 현황</h2><span class="sp"></span><span class="mut" id="ktoAt">${hhmm(window._ktoAt)} 에 불러옴</span><button class="btn g s" id="ktoRe">↻ 새로 불러오기</button><button class="btn p s" id="ktoRun" ${K.key&&!K.locked?'':'disabled'}>지금 받기</button></div>
+    <p class="sub">한 도시를 다 묶은 뒤 다음 도시로 넘어가요. 언어마다 하루 ${KTO_CAP}건까지 부르고, 남은 건 다음 날 이어 받아요. 위쪽 게이지는 목록 → 고르기 → 상세 → 묶기 순서로 차올라요. 언어 막대는 고른 곳 중 그 언어로 상세를 받은 수예요. ‘앱에 있는 곳’은 공공데이터에서 가져온 장소 / 그 도시 전체 장소예요.</p>
+    <div class="kzh"><div><b style="color:var(--k-zs)">简 중국어 간체</b>중국 본토, 싱가포르, 말레이시아 여행자가 읽는 글자예요. 한국을 찾는 중화권 관광객 중 가장 많고, 위챗·샤오홍슈 같은 중국 SNS로 정보를 찾아요.</div><div><b style="color:var(--k-zt)">繁 중국어 번체</b>대만, 홍콩, 마카오 여행자가 읽는 글자예요. 일본인처럼 자유여행·카페·맛집을 좋아하는 편이고, 한국에 오는 대만 여행자가 특히 많아요.</div></div>
+    ${rows}</div>
+    <div class="pan" id="ktoPl" hidden></div>
+    ${usePan}
     <div class="pan"><h2>최근 14일 부른 수</h2>${use}</div><div class="pan"><h2>받은 기록</h2>${lg}</div>`);
   const m=$('main');
   m.onclick=async e=>{
     const t=e.target;
-    if(t.id==='ktoRe')return ktoTab();
+    if(t.id==='ktoRe'){t.disabled=true;t.textContent='불러오는 중…';await ktoTab();toastAm(hhmm(window._ktoAt)+' 에 불러왔어요');return}
+    const pl=t.closest('[data-kpl]');if(pl){const box=$('ktoPl');box.hidden=false;box.innerHTML='<p class="mut">불러오는 중…</p>';try{const j=await api('kto_places',{city:pl.dataset.kpl}),R=j.rows||[],st=R.filter(x=>x.stale).length,fd=x=>x?ktoDay(x):'-',md=x=>x&&x.length>=8?`${+x.slice(4,6)}/${+x.slice(6,8)}`:'-';
+      box.innerHTML=`<div class="adbar"><h2 style="margin:0">${esc(CITY[pl.dataset.kpl]||pl.dataset.kpl)} 장소별 받은 날</h2><span class="sp"></span><span class="chip ${st?'pending':'approved'}">${st?`원본이 더 새로운 곳 ${st}곳`:'모두 최신이에요'}</span></div><p class="sub">‘받은 날’은 우리가 상세를 받은 날, ‘원본 수정일’은 관광공사가 마지막으로 고친 날이에요. 원본이 더 새로우면 다시 받는 게 좋아요.</p>${R.length?`<div class="tw"><table><thead><tr><th>장소</th><th>받은 날</th><th>원본 수정일</th><th>상태</th></tr></thead><tbody>${R.map(x=>`<tr><td>${esc(x.name||x.id)}</td><td>${fd(x.got)}</td><td>${md(x.src_mod)}</td><td>${x.stale?'<span class="chip pending">원본이 더 새로워요</span>':'<span class="chip approved">최신</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">공공데이터에서 가져온 장소가 아직 없어요</div>'}`;box.scrollIntoView({block:'nearest'})}catch(er){box.innerHTML='<p class="msg err">'+esc(er.message)+'</p>'}return}
     if(t.id==='ktoRun'){t.disabled=true;try{await api('kto_run');toastAm('받기 시작했어요. 2분쯤 걸려요');setTimeout(()=>{if(window._lastTab==='kto')ktoTab()},4000)}catch(er){toastAm(er.message);t.disabled=false}return}
     if(t.id==='ktoKS'){const v=$('ktoKey').value.trim(),mm=$('ktoKM');if(!v){mm.className='msg err';mm.textContent='키를 붙여 넣어 주세요';return}mm.className='msg';mm.textContent='공공데이터포털에 확인하는 중이에요…';
       try{const j=await api('kto_save',{key:v});toastAm(j.note?j.note:'키를 저장했어요. 10분 안에 받기 시작해요');ktoTab()}catch(er){mm.className='msg err';mm.textContent=er.message}return}
