@@ -5,6 +5,7 @@
  *   place:<도시>:<장소id>       장소 창 (예: place:seoul:se-gyeongbokgung)
  *   settings[:<칸>]            설정 (칸: sources · terms · privacy · lang · cur · notif)
  *   day:<번호>                 그 날 일정 (1부터)
+ *   share                     공유예시작동 바로 재생 (다른 사람이 공유 활동했을 때 내 화면)
  *   trip:<도시들>:<M.D>:<일수>  새로 짠 여행 (예: trip:seoul:12.24:3, 도시는 쉼표로 여러 개)
  *   crowd                      붐빔 예측 카드를 샘플 값으로 보여줘요 (서버 함수 배포 전 시안용)
  *   stay:<번호>               샘플 일정의 n번째 장소(1부터)에 막 도착한 상태 (머문 자리 박스·카드 위치 확인용)
@@ -30,6 +31,7 @@ export interface Demo {
   trip?: TripSetup;
   /** 붐빔 예측 카드를 샘플 값으로 */
   crowd?: boolean;
+  share?: boolean;
   friend?: boolean;
 }
 
@@ -51,6 +53,7 @@ export function parseDemo(search: string, host: string): Demo | null {
     else if (k === 'friend') out.friend = true;
     else if (k === 'settings') out.settings = SUBS.includes(a[0] as DemoSettingsSub) ? (a[0] as DemoSettingsSub) : true;
     else if (k === 'crowd') out.crowd = true;
+    else if (k === 'share') out.share = true;
     else if (k === 'day' && /^\d{1,2}$/.test(a[0] ?? '')) out.day = Math.max(0, Number(a[0]) - 1);
     else if (k === 'stay' && /^\d{1,2}$/.test(a[0] ?? '')) out.stay = Math.max(0, Number(a[0]) - 1);
     else if (k === 'trip') {

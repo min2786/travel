@@ -27,6 +27,11 @@ test('붐빔 예측 샘플 바로가기', () => {
   assert.equal(parseDemo('?demo=crowd', 'travel.min-d85.workers.dev'), null);
 });
 
+test('share 바로가기: 공유예시작동 바로 재생', () => {
+  assert.deepEqual(parseDemo('?demo=share', 'localhost'), { share: true });
+  assert.equal(parseDemo('?demo=share', 'travel.min-d85.workers.dev'), null);
+});
+
 test('머문 자리 바로가기 stay:n', () => {
   assert.deepEqual(parseDemo('?demo=stay:3', H), { stay: 2 });
   assert.equal(parseDemo('?demo=stay:abc', H), null);

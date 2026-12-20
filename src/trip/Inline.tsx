@@ -418,8 +418,9 @@ export function MyReview({
           style={i.input}
           value={text}
           onChangeText={setText}
-          multiline
           maxLength={500}
+          returnKeyType="send"
+          onSubmitEditing={submit}
           placeholder={tx('この場所に、ひとこと口コミ', '이곳에 한 줄 후기 남기기')}
           placeholderTextColor="#9aa3ad"
           testID="review-text"
@@ -543,12 +544,11 @@ const i = StyleSheet.create({
     borderColor: '#d5dae0',
     borderRadius: 12,
     paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingVertical: 0,
     fontSize: 13,
     color: colors.navy,
-    minHeight: 44,
-    maxHeight: 120,
-    textAlignVertical: 'top',
+    height: 44,
+    textAlignVertical: 'center',
   },
   send: { backgroundColor: colors.coral, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center' },
   sendText: { color: '#fff', fontWeight: '900', fontSize: 13 },

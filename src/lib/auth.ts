@@ -44,18 +44,30 @@ let loading: Promise<Record<string, boolean>> | null = null;
 export function loadProviders(): Promise<Record<string, boolean>> {
   if (!isSupabaseConfigured || !supabaseUrl) return Promise.resolve({});
   if (enabled) return Promise.resolve(enabled);
-  loading ??= fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseKey } })
-    .then((r) => (r.ok ? r.json() : {}))
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const tm = setTimeout(() => ctl?.abort(), 6000);
+  loading ??= fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseKey }, signal: ctl?.signal })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`settings ${r.status}`))))
     .then((j: any) => (enabled = (j?.external ?? {}) as Record<string, boolean>))
     .catch(() => {
       loading = null; // 다음에 다시 시도
       return {};
-    });
+    })
+    .finally(() => clearTimeout(tm));
   return loading;
 }
 loadProviders();
 /** 지금 알고 있는 값으로 바로 (아직 못 받았으면 false) */
 export const providerReadyNow = (p: AuthProvider) => !!enabled && KEY_OF[p].some((k) => enabled![k]);
+/**
+ * 서버에 닿아서 로그인 방법 목록을 받았는지. 못 받았으면(오프라인) 데모로 넘기지 않고 '연결 안 됨'으로 알려요
+ * (예전엔 오프라인이면 목록이 비어서 조용히 데모 로그인이 됐어요).
+ */
+export async function serverReachable(): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabaseUrl) return true;
+  await loadProviders();
+  return enabled !== null;
+}
 export const providerReady = async (p: AuthProvider) => {
   const e = await loadProviders();
   return KEY_OF[p].some((k) => e[k]);
@@ -99,6 +111,7 @@ async function appleNative(): Promise<SignInResult | null> {
  */
 export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
   if (!isSupabaseConfigured || !supabase) return { ok: true, demo: true };
+  if (!(await serverReachable())) return { ok: false, error: 'offline' };
   if (!(await providerReady('mail'))) return { ok: true, demo: true };
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data?.session) return { ok: false, error: error?.message ?? 'login' };
@@ -111,6 +124,7 @@ export async function signInWithPassword(email: string, password: string): Promi
  */
 export async function signUpWithPassword(email: string, password: string, nickname: string): Promise<SignInResult> {
   if (!isSupabaseConfigured || !supabase) return { ok: true, demo: true };
+  if (!(await serverReachable())) return { ok: false, error: 'offline' };
   if (!(await providerReady('mail'))) return { ok: true, demo: true };
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -127,6 +141,7 @@ export async function signUpWithPassword(email: string, password: string, nickna
 /** 비밀번호 찾기: 재설정 메일 보내기. 메일 링크 → /auth?type=recovery → 새 비밀번호 입력 */
 export async function sendPasswordReset(email: string): Promise<'sent' | 'demo' | string> {
   if (!isSupabaseConfigured || !supabase) return 'demo';
+  if (!(await serverReachable())) return 'offline';
   if (!(await providerReady('mail'))) return 'demo';
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: Linking.createURL('auth', { queryParams: { type: 'recovery' } }),
@@ -142,10 +157,11 @@ export async function updatePassword(password: string): Promise<SignInResult> {
 }
 
 /** Supabase 오류 문구 → 화면에 보일 이유 종류 */
-export type AuthErrKind = 'wrong' | 'unconfirmed' | 'exists' | 'weak' | 'rate' | 'confirm' | 'same' | 'other';
+export type AuthErrKind = 'wrong' | 'unconfirmed' | 'exists' | 'weak' | 'rate' | 'confirm' | 'same' | 'offline' | 'other';
 export function authErrKind(e?: string): AuthErrKind {
   const m = String(e ?? '');
   if (m === 'confirm') return 'confirm';
+  if (m === 'offline' || /network request failed|failed to fetch|network error|load failed/i.test(m)) return 'offline';
   if (/invalid login credentials/i.test(m)) return 'wrong';
   if (/not confirmed/i.test(m)) return 'unconfirmed';
   if (/already (registered|exists)/i.test(m)) return 'exists';
@@ -157,6 +173,8 @@ export function authErrKind(e?: string): AuthErrKind {
 
 export async function signIn(p: AuthProvider, email?: string): Promise<SignInResult> {
   if (!isSupabaseConfigured || !supabase) return { ok: true, demo: true };
+  // 서버에 못 닿으면(오프라인) 데모로 넘기지 않고 알려요
+  if (!(await serverReachable())) return { ok: false, error: 'offline' };
   // 서버에서 아직 안 켠 로그인 방법은 데모로 (체험판 유지)
   if (!(await providerReady(p))) return { ok: true, demo: true };
   if (p === 'mail') {
