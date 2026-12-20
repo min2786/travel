@@ -67,7 +67,8 @@ export function zhLookup(ja: string, i: 0 | 1): string | undefined {
   const c = zhCache[i].get(ja);
   if (c !== undefined) return c ?? undefined;
   let out: string | null = null;
-  for (const p of ZH_PATTERNS) {
+  // 서버에서 온 긴 설명글은 화면 문구 패턴에 걸리면 일본어가 섞여 나와요 → 사전 통째 일치만
+  for (const p of ja.length > 60 ? [] : ZH_PATTERNS) {
     const m = p.re.exec(ja);
     if (m) {
       out = p.zh[i].replace(/\{(\d)\}/g, (_, n: string) => {
