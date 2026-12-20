@@ -193,7 +193,7 @@ async function stepPick(c: any) {
     return meters(a, b);
   };
   // 서울처럼 목록이 크면 전부 비교하다 한도에 걸려요: 종류 + 0.05° 칸으로 나눠 둘레 9칸만 비교해요 (좌표 없는 곳은 어차피 짝이 안 돼요)
-  const cell = (v: number) => Math.floor(v / 0.05);
+  const cell = (v: number) => Math.floor(v / 0.002); // 0.002° ≈ 180~220m ≥ 같은 곳 기준(120m)
   const grids = new Map<any[], Map<string, any[]>>();
   const gridOf = (pool: any[]) => {
     let g = grids.get(pool);
@@ -217,10 +217,22 @@ async function stepPick(c: any) {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = g.get(`${typeKey}|${cy + dy}|${cx + dx}`); if (a) out.push(...a); }
     return out.sort((a, b) => a._i - b._i);
   };
+  // 같은 이름 찾기용 색인 (이름이 같으면 2km 안에서 첫 번째): 풀 순서 그대로
+  const nameIdx = new Map<any[], Map<string, any[]>>();
+  const byName = (store: Map<any[], Map<string, any[]>>, pool: any[], fn: (t: unknown) => string | null) => {
+    let m = store.get(pool);
+    if (!m) {
+      m = new Map();
+      for (const o of pool) { const k = fn(o.title); if (!k) continue; const a = m.get(k); if (a) a.push(o); else m.set(k, [o]); }
+      store.set(pool, m);
+    }
+    return m;
+  };
+  const koIdx = new Map<any[], Map<string, any[]>>();
   const near = (it: any, pool: any[]) => {
     const kn = pool === lists.ko ? koName(it.title) : null;
     if (kn) {
-      const hit = around(pool, it, it._type.key).find((o) => !o._used && keyName(o.title) === kn && mfast(pt(it), pt(o)) <= 2000);
+      const hit = (byName(nameIdx, pool, keyName).get(kn) ?? []).find((o) => !o._used && o._type.key === it._type.key && mfast(pt(it), pt(o)) <= 2000);
       if (hit) { hit._used = true; return hit; }
     }
     let best: any = null, bd = Infinity;
@@ -236,7 +248,7 @@ async function stepPick(c: any) {
   const nearEn = (ja: any) => {
     const kn = koName(ja.title);
     if (kn) {
-      const hit = around(lists.en, ja, ja._type.key).find((o) => !o._used && koName(o.title) === kn && mfast(pt(ja), pt(o)) <= 2000);
+      const hit = (byName(koIdx, lists.en, koName).get(kn) ?? []).find((o) => !o._used && o._type.key === ja._type.key && mfast(pt(ja), pt(o)) <= 2000);
       if (hit) { hit._used = true; return hit; }
       let best: any = null, bd = Infinity;
       for (const o of around(lists.en, ja, ja._type.key)) {
@@ -314,7 +326,7 @@ async function stepPick(c: any) {
     for (const g of picked) {
       const b = base(g);
       const kn = (g.ko ? keyName(g.ko.title) : null) || koName(g.ja?.title) || koName(g.en?.title);
-      let hit: any = kn ? around(pool, b, g.type.key).find((o) => !o._used && koName(o.title) === kn && mfast(pt(b), pt(o)) <= 2000) : null;
+      let hit: any = kn ? (byName(koIdx, pool, koName).get(kn) ?? []).find((o) => !o._used && o._type.key === g.type.key && mfast(pt(b), pt(o)) <= 2000) : null;
       if (!hit) {
         let bd = Infinity;
         for (const o of around(pool, b, g.type.key)) {
