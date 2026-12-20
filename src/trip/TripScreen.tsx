@@ -242,6 +242,7 @@ export function TripScreen() {
   useEffect(() => {
     if (!DEMO) return;
     if (DEMO.trip) trip.applySetup(DEMO.trip);
+    if (DEMO.friend) setAsFr(true);
     if (DEMO.place) {
       const { city, id } = DEMO.place;
       ensureCities([city]).finally(() => setSheet({ type: 'place', id }));

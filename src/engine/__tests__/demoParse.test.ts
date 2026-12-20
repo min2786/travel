@@ -21,3 +21,7 @@ test('장소·날·새 여행 바로가기', () => {
   assert.equal(parseDemo('?demo=place:mars:x', H), null);
   assert.equal(parseDemo('?demo=place:seoul:a%20b', H), null);
 });
+
+test('친구 화면 바로가기', () => {
+  assert.deepEqual(parseDemo('?demo=friend', H), { friend: true });
+});
