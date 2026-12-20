@@ -195,13 +195,23 @@ export function TripScreen() {
   }, []);
   // 스크롤 따라 자동 접기 (민 2026-12-15): 목록을 올리면 접고, 지금 카드 끝이 다시 보이면 펼쳐요. 저장은 안 해요
   const [autoFold, setAutoFold] = useState(false);
+  // 직접 펼친 뒤에는 카드가 박스 밑으로 돌아올 때까지 자동 접기를 쉬어요 (민 2026-12-20: 접힌 뒤 안 펴짐 수정)
+  const userOpenRef = useRef(false);
   const toggleNow = useCallback(() => {
-    if (autoFold) return setAutoFold(false);
-    setNowFolded((f) => {
-      AsyncStorage.setItem('nowFolded', f ? '0' : '1');
-      return !f;
-    });
-  }, [autoFold]);
+    if (autoFold || nowFolded) {
+      // 접혀 있으면 (자동이든 직접이든) 무조건 펼쳐요
+      userOpenRef.current = autoFold;
+      autoFoldRef.current = false;
+      setAutoFold(false);
+      if (nowFolded) {
+        setNowFolded(false);
+        AsyncStorage.setItem('nowFolded', '0');
+      }
+      return;
+    }
+    setNowFolded(true);
+    AsyncStorage.setItem('nowFolded', '1');
+  }, [autoFold, nowFolded]);
   const [menu, setMenu] = useState<Menu>(null);
   // 종을 누르면 뜨는 알림 창 (민 2026-12-17): 메뉴가 닫히면 같이 닫고, 닫을 때 다 읽음으로
   const [noticeOpen, setNoticeOpen] = useState(false);
@@ -562,7 +572,10 @@ export function TripScreen() {
       const foldAt = c.y + 24;
       const backAt = Math.max(c.y + c.h - 24, foldAt + 16);
       let next = autoFoldRef.current;
-      if (top <= c.y - 8) next = false;
+      if (top <= c.y - 8) {
+        next = false;
+        userOpenRef.current = false;
+      } else if (userOpenRef.current) next = false;
       else if (top >= backAt + 32) next = true;
       else if (prev <= foldAt && top > foldAt) next = true;
       else if (prev >= backAt && top < backAt) next = false;
@@ -576,7 +589,10 @@ export function TripScreen() {
   const autoFoldRef = useRef(false);
   autoFoldRef.current = autoFold;
   // 다른 장소로 바뀌면 자동 접힘은 풀어요
-  useEffect(() => setAutoFold(false), [trip.cur?.id]);
+  useEffect(() => {
+    userOpenRef.current = false;
+    setAutoFold(false);
+  }, [trip.cur?.id]);
   // 도착해서 머문 시간 상자가 나오면 지금 카드를 상자 바로 아래로 (민 2026-12-15 스크린샷)
   const stayShown = live && trip.here && !trip.finished && !trip.askPending;
   useEffect(() => {
