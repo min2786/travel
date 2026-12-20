@@ -193,7 +193,7 @@ export function tasteCards(
   /** 이름: 서버에 이 언어로 적혀 있으면 그걸, 아니면 앱 기본 문구 (영어·중국어는 비워 두면 기본 번역) */
   const lab = (id: string, cid: string, j: string, ko: string) => {
     const m = og(id)?.choices.find((c) => c.id === cid)?.label;
-    const v = m?.[L] || (L === 'zh-Hant' ? m?.['zh-Hans'] : '') || (L === 'ja' || L === 'ko' ? m?.ja || m?.ko : '');
+    const v = m?.[L] || (L === 'zh-Hant' ? m?.['zh-Hans'] : '') || (L === 'ja' || L === 'ko' ? m?.ko || m?.ja : '');
     return v && (L === 'ja' || L === 'ko' ? (m?.[L] ?? '') !== '' : true) ? v : tx(j, ko);
   };
   const ttl = (id: string, j: string, ko: string) => {
