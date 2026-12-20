@@ -99,7 +99,7 @@ import {
   type ShareRow,
 } from './Sheets';
 import { useTrip } from './useTrip';
-import { DragGrip, DropSlot, SLOT_H, SLOT_MS, GapCard, InlineEditPanel, MoveDialog, SwapSheet, UndoToast, usePicks } from './EditUI';
+import { EditRail, DropSlot, SLOT_H, SLOT_MS, GapCard, InlineEditPanel, MoveDialog, SwapSheet, UndoToast, usePicks } from './EditUI';
 import type { MoveCheck } from './edits';
 import { adoptTaste, getTaste, resetTasteLocal, useTaste, type Taste } from './tasteStore';
 import { NoticePanel } from './Notices';
@@ -375,7 +375,7 @@ export function TripScreen() {
   const [friendAt, setFriendAt] = useState<string | null>(null);
   const [coToast, setCoToast] = useState<string | null>(null);
   // 만들어진 일정 손보기 (민 2026-12-17): 지운 자리 추천 · 끌어서 옮기기 · 되돌리기
-  const [gap, setGap] = useState<{ d: number; after: string | null; name: string; id?: string } | null>(null);
+  const [gap, setGap] = useState<{ d: number; after: string | null; name: string; id?: string; add?: { id: string; side: 'top' | 'bottom' } } | null>(null);
   const [drag, setDrag] = useState<{ d: number; id: string; from: number; to: number; checks: MoveCheck[] } | null>(
     null,
   );
@@ -1102,6 +1102,13 @@ export function TripScreen() {
   };
   const toggleInlineEdit = (d: number, id: string) =>
     setEditingStack((open) => (open?.d === d && open.id === id ? null : { d, id }));
+  /** 카드 레일의 + : 그 자리(after 카드 바로 뒤)에 새 일정 고르기 칸을 열어요. 같은 버튼을 다시 누르면 닫혀요 */
+  const openAddSlot = (d: number, after: string, cardId: string, side: 'top' | 'bottom') => {
+    if (gap?.add?.id === cardId && gap.add.side === side) return setGap(null);
+    haptic.select();
+    setGap({ d, after, name: '', add: { id: cardId, side } });
+    pendingScroll.current = `card-${after}`;
+  };
   const fillGap = (p: NearPlace) => {
     if (!gap) return;
     const after = gap.after ?? trip.timelines[gap.d]?.stops[0]?.stop.id;
@@ -1188,12 +1195,14 @@ export function TripScreen() {
               name={gap.name}
               picks={gapPicks}
               canUndo={trip.canUndo}
+              adding={!!gap.add}
               onPick={fillGap}
               onNear={() => setSheet({ type: 'near', target: { mode: 'fill', d, id: items[0].stop.id } })}
               onSearch={() => setSheet({ type: 'search', target: { mode: 'fill', d, id: items[0].stop.id } })}
               onOpen={(p) => setSheet({ type: 'nearPlace', p })}
               onLeave={() => {
                 setGap(null);
+                if (gap.add) return;
                 note('空けておきます・この時間は自由時間です', '비워 둘게요 · 그 시간은 자유 시간이에요');
               }}
               onUndo={() => {
@@ -1289,7 +1298,15 @@ export function TripScreen() {
                 onLong={asFr ? undefined : () => toggleInlineEdit(d, id)}
                 grip={
                   movable ? (
-                    <DragGrip onStart={() => startDrag(d, id)} onMove={moveDrag} onEnd={endDrag} />
+                    <EditRail
+                      onStart={() => startDrag(d, id)}
+                      onMove={moveDrag}
+                      onEnd={endDrag}
+                      topActive={gap?.add?.id === id && gap.add.side === 'top'}
+                      bottomActive={gap?.add?.id === id && gap.add.side === 'bottom'}
+                      onTop={k > 0 ? () => openAddSlot(d, items[k - 1].stop.id, id, 'top') : undefined}
+                      onBottom={() => openAddSlot(d, id, id, 'bottom')}
+                    />
                   ) : undefined
                 }
                 onOpen={() => {
@@ -1333,12 +1350,14 @@ export function TripScreen() {
               name={gap.name}
               picks={gapPicks}
               canUndo={trip.canUndo}
+              adding={!!gap.add}
               onPick={fillGap}
               onNear={() => setSheet({ type: 'near', target: { mode: 'fill', d, id } })}
               onSearch={() => setSheet({ type: 'search', target: { mode: 'fill', d, id } })}
               onOpen={(p) => setSheet({ type: 'nearPlace', p })}
               onLeave={() => {
                 setGap(null);
+                if (gap.add) return;
                 note('空けておきます・この時間は自由時間です', '비워 둘게요 · 그 시간은 자유 시간이에요');
               }}
               onUndo={() => {

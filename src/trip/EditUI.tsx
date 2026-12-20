@@ -457,6 +457,7 @@ export function GapCard({
   name,
   picks,
   canUndo,
+  adding,
   onPick,
   onNear,
   onSearch,
@@ -468,6 +469,8 @@ export function GapCard({
   name: string;
   picks: NearPlace[];
   canUndo: boolean;
+  /** + 버튼으로 연 새 일정 자리 (뺀 일정 없음) */
+  adding?: boolean;
   onPick: (p: NearPlace) => void;
   onNear: () => void;
   onSearch: () => void;
@@ -486,7 +489,7 @@ export function GapCard({
       testID="gap-card"
     >
       <AiPicks
-        msg={tx(`「${name}」を外しました。ここに何を入れますか？`, `'${name}'을 뺐어요. 이 자리에 뭘 넣을까요?`, `Removed ${name}. What goes here instead?`)}
+        msg={adding ? tx('ここに何を入れますか？', '이 자리에 뭘 넣을까요?', 'What goes here?') : tx(`「${name}」を外しました。ここに何を入れますか？`, `'${name}'을 뺐어요. 이 자리에 뭘 넣을까요?`, `Removed ${name}. What goes here instead?`)}
         picks={picks}
         onAdd={onPick}
         onOpen={onOpen}
@@ -503,10 +506,10 @@ export function GapCard({
           </Pressable>
           <Pressable style={({ pressed }) => [s.gapBtn, pressed && s.aiOptOn]} onPress={onLeave} testID="gap-leave">
             <Ionicons name="cafe-outline" size={15} color="#fff" />
-            <Text style={s.gapBtnT}>{tx('空けておく', '그냥 비워 두기', 'Leave it free')}</Text>
+            <Text style={s.gapBtnT}>{adding ? tx('閉じる', '닫기', 'Close') : tx('空けておく', '그냥 비워 두기', 'Leave it free')}</Text>
           </Pressable>
         </View>
-        {canUndo ? (
+        {canUndo && !adding ? (
           <Pressable onPress={onUndo} hitSlop={8} style={{ alignSelf: 'center', marginTop: 14 }} testID="gap-undo">
             <Text style={s.undoLink}>{tx('元に戻す', '되돌리기', 'Undo')}</Text>
           </Pressable>
@@ -554,7 +557,71 @@ export function DragGrip({
       accessibilityLabel={tx('ドラッグして順番を変える', '끌어서 순서 바꾸기', 'Drag to reorder')}
       testID="drag-grip"
     >
-      <Ionicons name="reorder-three" size={22} color="#9aa3ad" />
+      <Ionicons name="reorder-three" size={28} color="#111827" />
+    </View>
+  );
+}
+
+
+/** 카드 오른쪽 끝 세로 레일: 위 + · 끌기 ≡ · 아래 + (카드 라운드에 붙어 한 덩어리, 민 2026-12-20) */
+export function EditRail({
+  onTop,
+  onBottom,
+  topActive,
+  bottomActive,
+  ...grip
+}: {
+  onTop?: () => void;
+  onBottom: () => void;
+  topActive?: boolean;
+  bottomActive?: boolean;
+  onStart: () => void;
+  onMove: (dy: number, pageY: number) => void;
+  onEnd: (cancel: boolean) => void;
+}) {
+  const { tx } = useI18n();
+  // 오른쪽 끝: 위·아래 모서리에 곡선 탭(+), 가운데 ≡ (민 2026-12-20 시안)
+  return (
+    <View style={s.railSpace}>
+      <View style={s.rail} pointerEvents="box-none">
+        {onTop ? (
+          <Pressable
+            onPress={onTop}
+            style={[s.railTab, s.railTabTop, topActive && s.railTabOn]}
+            accessibilityRole="button"
+            accessibilityLabel={tx('この上に予定を追加', '위에 일정 추가', 'Add a stop above')}
+            testID="rail-top"
+          >
+            <PlusMark color={topActive ? '#d2401f' : '#b8bfca'} />
+          </Pressable>
+        ) : (
+          <View style={{ flex: 1 }} />
+        )}
+        <View style={s.railMid}>
+          <DragGrip {...grip} />
+        </View>
+        <Pressable
+          onPress={onBottom}
+          style={[s.railTab, s.railTabBottom, bottomActive && s.railTabOn]}
+          accessibilityRole="button"
+          accessibilityLabel={tx('この下に予定を追加', '아래에 일정 추가', 'Add a stop below')}
+          testID="rail-bottom"
+        >
+          <PlusMark color={bottomActive ? '#d2401f' : '#b8bfca'} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const RAIL_C = 30;
+
+/** 굵은 + 표시 (아이콘 글꼴보다 선을 굵게) */
+function PlusMark({ color }: { color: string }) {
+  return (
+    <View style={{ width: 11, height: 11, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', width: 11, height: 2.5, borderRadius: 1.25, backgroundColor: color }} />
+      <View style={{ position: 'absolute', width: 2.5, height: 11, borderRadius: 1.25, backgroundColor: color }} />
     </View>
   );
 }
@@ -760,7 +827,14 @@ const s = StyleSheet.create({
   },
   gapBtnT: { fontSize: 12, fontWeight: '800', color: '#fff' },
   undoLink: { fontSize: 13, fontWeight: '800', color: 'rgba(255,255,255,0.75)', textDecorationLine: 'underline' },
-  grip: { width: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginRight: -6 },
+  railSpace: { width: 34, alignSelf: 'stretch' },
+  rail: { position: 'absolute', right: -14, top: -14, bottom: -14, width: 48 },
+  railTab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  railTabTop: {},
+  railTabBottom: {},
+  railTabOn: {},
+  railMid: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  grip: { width: RAIL_C, height: RAIL_C, alignItems: 'center', justifyContent: 'center' },
   slot: { position: 'absolute', left: 6, right: 6, top: -3, borderRadius: 3 },
   slotBox: {
     position: 'absolute',
