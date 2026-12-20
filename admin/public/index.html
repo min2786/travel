@@ -1994,6 +1994,7 @@ function dtDraw(){
   const band=`<div class="band"><div class="kpi"><div class="n num">${P.length}</div><div class="l">장소</div><div class="d">${[...new Set(P.map(x=>x.region))].length}개 도시</div></div>
     <div class="kpi"><div class="n num">${P.filter(x=>(x.photos||[]).length).length}</div><div class="l">사진 있는 곳</div><div class="d">우리가 올린 사진 ${P.reduce((a,x)=>a+(x.photos||[]).length,0)}장</div></div>
     <div class="kpi"><div class="n num">${P.filter(x=>dtMiss(x).length).length}</div><div class="l">정보가 빠진 곳</div><div class="d">사진 · 이름 · 영업시간 · 설명 · 확인 필요</div></div>
+    <div class="kpi" data-nvf="1" role="button" tabindex="0" style="cursor:pointer" title="누르면 어긋난 곳만 보여줘요"><div class="n num">${P.filter(x=>['위치어긋남','못찾음'].includes(x.detail?.verify?.verdict)).length}</div><div class="l">네이버 확인 필요</div><div class="d">확인한 ${P.filter(x=>x.detail?.verify).length}곳 중 · 위치 어긋남 ${P.filter(x=>x.detail?.verify?.verdict==='위치어긋남').length} · 못 찾음 ${P.filter(x=>x.detail?.verify?.verdict==='못찾음').length}</div></div>
     <div class="kpi"><div class="n num">${R.length}</div><div class="l">후기</div><div class="d">숨김 ${R.filter(x=>x.hidden).length}개</div></div></div>`;
   let body='';
   if(DT.v==='place')body=dtPlaces();else if(DT.v==='review')body=dtReviews();else body=dtLog();
@@ -2003,6 +2004,7 @@ function dtDraw(){
     const t=e.target;
     const big=t.closest('[data-big]');if(big)return lightbox(big.dataset.big);
     const dv=t.closest('[data-dv]');if(dv){DT.v=dv.dataset.dv;return dataTab()}
+    if(t.closest('[data-nvf]')){DT.v='place';DT.miss='nv';DT.city=DT.kind=DT.q='';return dtDraw()}
     if(t.id==='dtNew')return dtEdit(null);
     if(t.id==='dtRe'){DT.P=DT.R=null;return dataTab()}
     const rf=t.closest('[data-rf]');if(rf){DT.rv=rf.dataset.rf;return dtDraw()}
