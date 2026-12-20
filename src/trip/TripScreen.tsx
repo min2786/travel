@@ -37,6 +37,8 @@ import { Onboarding, REGIONS, regionName } from './Region';
 import { cityLabel, isGenerated, weekdayOf } from '../lib/cityPlan';
 import { festivalsOn, isoOfMD, useFestivals } from '../lib/festival';
 import { FestivalCards, FestivalSource } from './FestivalCard';
+import { useWeather } from '../lib/weather';
+import { WeatherCard, WeatherSource } from './WeatherCard';
 import { colors } from '../ui/theme';
 import { Day3List, Day3Picker } from './Day3';
 import { FxLayer } from './Feedback';
@@ -470,6 +472,10 @@ export function TripScreen() {
   const dayFest = dates[shownDay]
     ? festivalsOn(allFest, isoOfMD(dates[shownDay]), trip.setup?.days?.[shownDay] ?? ['daegu'])
     : [];
+  const dayWeather = useWeather(
+    dates[shownDay] ? (trip.setup?.days?.[shownDay]?.[0] ?? 'daegu') : undefined,
+    dates[shownDay] ? isoOfMD(dates[shownDay]) : undefined,
+  );
   const busy = !!sheet || editingStack !== null || quickExp !== null || login !== null || region || trip.passport || mapOpen || settings;
   // 대구 맛 도감: 일정 순서대로, 마친 음식점은 먹었어요
   const food = useMemo(
@@ -1479,9 +1485,11 @@ export function TripScreen() {
                 </View>
               </View>
               {asFr ? <AsFriendBar onExit={() => setAsFr(false)} /> : null}
+              <WeatherCard data={dayWeather} />
               <FestivalCards items={dayFest} />
               {tl ? renderDay(shownDay) : null}
               <FestivalSource show={dayFest.length > 0} />
+              <WeatherSource show={!!dayWeather} />
             </>
           )}
         </ScrollView>
