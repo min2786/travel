@@ -126,8 +126,9 @@ async function saveCity(city: string, patch: Record<string, unknown>) {
 }
 async function listRows(city: string) {
   const out: any[] = [];
+  // 고르기에 쓰는 칸(이름·좌표·사진·번호)만 꺼내요: 서울처럼 3만 건이면 통째로 읽는 것만으로 CPU 한도에 걸려요
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from('kto_list').select('lang,content_id,type,item').eq('city', city).order('lang').order('content_id').range(from, from + 999);
+    const { data, error } = await db.from('kto_list').select('lang,content_id,type,title:item->>title,mapx:item->>mapx,mapy:item->>mapy,firstimage:item->>firstimage,contentid:item->>contentid').eq('city', city).order('lang').order('content_id').range(from, from + 999);
     if (error) throw new Error('목록 읽기 실패: ' + error.message);
     out.push(...(data ?? []));
     if (!data || data.length < 1000) break;
@@ -172,7 +173,7 @@ async function stepList(c: any) {
 async function stepPick(c: any) {
   const rows = await listRows(c.city);
   const lists: Record<string, any[]> = byLang(() => [] as any[]);
-  for (const r of rows) lists[r.lang]?.push({ ...r.item, _type: typeOf(r.type) });
+  for (const r of rows) lists[r.lang]?.push({ title: r.title, mapx: r.mapx, mapy: r.mapy, firstimage: r.firstimage, contentid: r.contentid, _type: typeOf(r.type) });
   // CPU 시간 제한(WORKER_RESOURCE_LIMIT) 때문에: 이름 계산은 같은 글자면 한 번만, 거리는 위·경도 차가 크면 삼각함수 없이 건너뜀
   const keyCache = new Map<string, string>(), koCache = new Map<string, string | null>();
   const keyName = (x: unknown) => {
