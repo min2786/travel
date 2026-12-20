@@ -620,8 +620,8 @@ const RAIL_C = 30;
 function PlusMark({ color }: { color: string }) {
   return (
     <View style={{ width: 11, height: 11, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', width: 11, height: 2.5, borderRadius: 1.25, backgroundColor: color }} />
-      <View style={{ position: 'absolute', width: 2.5, height: 11, borderRadius: 1.25, backgroundColor: color }} />
+      <View style={{ position: 'absolute', width: 11, height: 1.8, borderRadius: 0.9, backgroundColor: color }} />
+      <View style={{ position: 'absolute', width: 1.8, height: 11, borderRadius: 0.9, backgroundColor: color }} />
     </View>
   );
 }
