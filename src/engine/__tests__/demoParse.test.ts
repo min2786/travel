@@ -21,3 +21,8 @@ test('장소·날·새 여행 바로가기', () => {
   assert.equal(parseDemo('?demo=place:mars:x', H), null);
   assert.equal(parseDemo('?demo=place:seoul:a%20b', H), null);
 });
+
+test('붐빔 예측 샘플 바로가기', () => {
+  assert.equal(parseDemo('?demo=trip:seoul:12.24:3;crowd', H)!.crowd, true);
+  assert.equal(parseDemo('?demo=crowd', 'travel.min-d85.workers.dev'), null);
+});

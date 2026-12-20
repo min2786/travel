@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 
+import { DEMO } from './demoLink';
 import { crowdLevel } from './crowdCore';
 import { supabase } from './supabase';
 
@@ -50,5 +51,10 @@ export function useCrowd(city: string | undefined, iso: string | undefined, name
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city, key]);
+  // 미리보기 시안(?demo=…;crowd): 서버 없이 샘플 값 (출시 주소에선 DEMO 가 없어요)
+  if (DEMO?.crowd && iso && names.length) {
+    const sample = [88, 52, 24, 71];
+    return names.map((name, i) => ({ name, rate: sample[i % 4], level: crowdLevel(sample[i % 4]) })).sort((a, b) => b.rate - a.rate);
+  }
   return iso ? crowdOn(items, iso) : [];
 }
