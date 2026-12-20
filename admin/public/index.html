@@ -667,13 +667,22 @@ document.addEventListener('mousemove',e=>{
   tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,e.clientX+12)+'px';tip.style.top=(e.clientY-38)+'px';
 });
 
-async function api(action,extra={}){
+/* 앱 관리 탭 속도: 읽기 전용 호출은 잠깐 기억해 탭을 옮길 때 서버를 또 기다리지 않게 해요.
+   쓰기(저장·게시·되돌리기 등)를 하면 배포 시각 말고는 바로 비워서 항상 최신 값이 보여요. */
+const RC={app_cfg_get:30e3,app_cfg_history:30e3,app_cfg_fetch_stats:30e3,app_cfg_deploys:300e3},RCM=new Map();
+function api(action,extra={}){
+  const ttl=RC[action];
+  if(!ttl){for(const k of RCM.keys())if(k!=='app_cfg_deploys')RCM.delete(k);return apiRaw(action,extra)}
+  const c=RCM.get(action);if(c&&Date.now()-c.t<ttl)return c.p;
+  const p=apiRaw(action,extra);RCM.set(action,{t:Date.now(),p});p.catch(()=>{if(RCM.get(action)?.p===p)RCM.delete(action)});return p;
+}
+async function apiRaw(action,extra={}){
   const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})});
   const j=await r.json().catch(()=>({error:'서버 응답 오류'}));
   if(!r.ok){if(r.status===401&&token)logout(true);throw new Error(j.error||'오류')}
   return j;
 }
-function logout(expired){token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
+function logout(expired){RCM.clear();token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
 async function boot(){
   if(!token)return gate();
   try{me=await api('me');start()}catch{gate()}
@@ -724,7 +733,7 @@ function start(){
   labelTables();
   $('out').onclick=()=>logout();
   $('main').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;e.stopPropagation();e.preventDefault();if(b.dataset.g!==subKey(tab))goSub(b.dataset.g)},true);
-  drawNav();show(tab);ustat();rqCount();supCount();piCount();amAlertCheck();updCount();setInterval(()=>{ustat();rqCount();supCount();piCount();amAlertCheck();updCount()},300000);
+  drawNav();show(tab);ustat();rqCount();supCount();piCount();amAlertCheck();updCount();api('app_cfg_deploys').catch(()=>{});setInterval(()=>{ustat();rqCount();supCount();piCount();amAlertCheck();updCount()},300000);
   api('accounts').then(j=>{pend=j.rows.filter(x=>x.status==='pending').length;drawNav()}).catch(()=>{});
 }
 function drawNav(){
