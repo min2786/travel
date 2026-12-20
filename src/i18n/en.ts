@@ -592,6 +592,7 @@ export const EN: Record<string, string> = {
   許可しない: "Don't Allow",
   '{}の画面で表示中・見るだけです・🔒自分だけの予定は見えません': "Viewing as {0} · view only · 🔒 private stops are hidden",
   自分の画面: 'My view',
+  自分の予定に戻る: 'Back to my itinerary',
   'ユイの自由時間・{}分': "Yui's free time · {0} min",
   AIが先に準備しました: 'AI got this ready for you',
   '・押すと予定に反映': ' · tap to add to your plan',
