@@ -22,6 +22,11 @@ test('장소·날·새 여행 바로가기', () => {
   assert.equal(parseDemo('?demo=place:seoul:a%20b', H), null);
 });
 
+test('머문 자리 바로가기 stay:n', () => {
+  assert.deepEqual(parseDemo('?demo=stay:3', H), { stay: 2 });
+  assert.equal(parseDemo('?demo=stay:abc', H), null);
+});
+
 test('친구 화면 바로가기', () => {
   assert.deepEqual(parseDemo('?demo=friend', H), { friend: true });
 });

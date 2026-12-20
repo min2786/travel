@@ -6,6 +6,7 @@
  *   settings[:<칸>]            설정 (칸: sources · terms · privacy · lang · cur · notif)
  *   day:<번호>                 그 날 일정 (1부터)
  *   trip:<도시들>:<M.D>:<일수>  새로 짠 여행 (예: trip:seoul:12.24:3, 도시는 쉼표로 여러 개)
+ *   stay:<번호>               샘플 일정의 n번째 장소(1부터)에 막 도착한 상태 (머문 자리 박스·카드 위치 확인용)
  *   friend                    친구 화면으로 보기 (하단 버튼 "내 일정으로 돌아가기")
  * 여러 개는 ,가 아니라 ; 로 이어요: ?demo=trip:daegu:12.24:3;day:2
  *
@@ -23,6 +24,8 @@ export interface Demo {
   place?: { city: string; id: string };
   settings?: DemoSettingsSub | true;
   day?: number;
+  /** 샘플 일정 n번째 장소에 도착한 상태 (0부터) */
+  stay?: number;
   trip?: TripSetup;
   friend?: boolean;
 }
@@ -45,6 +48,7 @@ export function parseDemo(search: string, host: string): Demo | null {
     else if (k === 'friend') out.friend = true;
     else if (k === 'settings') out.settings = SUBS.includes(a[0] as DemoSettingsSub) ? (a[0] as DemoSettingsSub) : true;
     else if (k === 'day' && /^\d{1,2}$/.test(a[0] ?? '')) out.day = Math.max(0, Number(a[0]) - 1);
+    else if (k === 'stay' && /^\d{1,2}$/.test(a[0] ?? '')) out.stay = Math.max(0, Number(a[0]) - 1);
     else if (k === 'trip') {
       const cities = (a[0] ?? '').split(',').filter((c) => CITIES.includes(c));
       const md = a[1] ?? '';
