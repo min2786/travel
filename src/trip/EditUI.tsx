@@ -457,6 +457,7 @@ export function GapCard({
   name,
   picks,
   canUndo,
+  adding,
   onPick,
   onNear,
   onSearch,
@@ -468,6 +469,8 @@ export function GapCard({
   name: string;
   picks: NearPlace[];
   canUndo: boolean;
+  /** + 버튼으로 연 새 일정 자리 (뺀 일정 없음) */
+  adding?: boolean;
   onPick: (p: NearPlace) => void;
   onNear: () => void;
   onSearch: () => void;
@@ -486,7 +489,7 @@ export function GapCard({
       testID="gap-card"
     >
       <AiPicks
-        msg={tx(`「${name}」を外しました。ここに何を入れますか？`, `'${name}'을 뺐어요. 이 자리에 뭘 넣을까요?`, `Removed ${name}. What goes here instead?`)}
+        msg={adding ? tx('ここに何を入れますか？', '이 자리에 뭘 넣을까요?', 'What goes here?') : tx(`「${name}」を外しました。ここに何を入れますか？`, `'${name}'을 뺐어요. 이 자리에 뭘 넣을까요?`, `Removed ${name}. What goes here instead?`)}
         picks={picks}
         onAdd={onPick}
         onOpen={onOpen}
@@ -503,10 +506,10 @@ export function GapCard({
           </Pressable>
           <Pressable style={({ pressed }) => [s.gapBtn, pressed && s.aiOptOn]} onPress={onLeave} testID="gap-leave">
             <Ionicons name="cafe-outline" size={15} color="#fff" />
-            <Text style={s.gapBtnT}>{tx('空けておく', '그냥 비워 두기', 'Leave it free')}</Text>
+            <Text style={s.gapBtnT}>{adding ? tx('閉じる', '닫기', 'Close') : tx('空けておく', '그냥 비워 두기', 'Leave it free')}</Text>
           </Pressable>
         </View>
-        {canUndo ? (
+        {canUndo && !adding ? (
           <Pressable onPress={onUndo} hitSlop={8} style={{ alignSelf: 'center', marginTop: 14 }} testID="gap-undo">
             <Text style={s.undoLink}>{tx('元に戻す', '되돌리기', 'Undo')}</Text>
           </Pressable>
@@ -555,6 +558,55 @@ export function DragGrip({
       testID="drag-grip"
     >
       <Ionicons name="reorder-three" size={22} color="#9aa3ad" />
+    </View>
+  );
+}
+
+
+/** 카드 오른쪽 끝 세로 레일: 위 + · 끌기 ≡ · 아래 + (카드 라운드에 붙어 한 덩어리, 민 2026-12-20) */
+export function EditRail({
+  onTop,
+  onBottom,
+  topActive,
+  bottomActive,
+  ...grip
+}: {
+  onTop?: () => void;
+  onBottom: () => void;
+  topActive?: boolean;
+  bottomActive?: boolean;
+  onStart: () => void;
+  onMove: (dy: number, pageY: number) => void;
+  onEnd: (cancel: boolean) => void;
+}) {
+  const { tx } = useI18n();
+  return (
+    <View style={s.railSpace}>
+      <View style={s.rail}>
+        {onTop ? (
+          <Pressable
+            onPress={onTop}
+            style={[s.railCell, s.railPlus, topActive && s.railOn]}
+            accessibilityLabel={tx('この上に予定を追加', '위에 일정 추가', 'Add a stop above')}
+            testID="rail-top"
+          >
+            <Ionicons name="add" size={19} color={topActive ? '#fff' : '#b4bac4'} />
+          </Pressable>
+        ) : (
+          <View style={s.railCell} />
+        )}
+        <View style={[s.railCell, s.railMid]}>
+          <DragGrip {...grip} />
+        </View>
+        <Pressable
+          onPress={onBottom}
+          style={[s.railCell, s.railPlus, bottomActive && s.railOn]}
+          accessibilityLabel={tx('この下に予定を追加', '아래에 일정 추가', 'Add a stop below')}
+          testID="rail-bottom"
+        >
+          <Ionicons name="add" size={19} color={bottomActive ? '#fff' : '#b4bac4'} />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -760,7 +812,13 @@ const s = StyleSheet.create({
   },
   gapBtnT: { fontSize: 12, fontWeight: '800', color: '#fff' },
   undoLink: { fontSize: 13, fontWeight: '800', color: 'rgba(255,255,255,0.75)', textDecorationLine: 'underline' },
-  grip: { width: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginRight: -6 },
+  railSpace: { width: 30, alignSelf: 'stretch' },
+  rail: { position: 'absolute', right: -14, top: -14, bottom: -14, width: 44, backgroundColor: '#f6f7f9', borderLeftWidth: 1, borderLeftColor: '#eceef2' },
+  railCell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  railPlus: { backgroundColor: '#eff1f5' },
+  railOn: { backgroundColor: '#d2401f' },
+  railMid: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#eceef2' },
+  grip: { width: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   slot: { position: 'absolute', left: 6, right: 6, top: -3, borderRadius: 3 },
   slotBox: {
     position: 'absolute',
