@@ -1976,7 +1976,7 @@ const DT_ACT={create:'추가',update:'고침',delete:'지움',restore:'되살림
 const DT_COL={region:'도시',kind:'종류',name:'이름',lat:'위도',lng:'경도',hours:'영업시간',curators:'현지인 추천',editor_pick:'에디터 픽',detail:'소개·상세',photos:'사진'};
 const DT_TXT=[['desc','설명',['info','desc'],1],['note','한 줄 소개',['content','note']],['where','어디쯤',['info','where']],['price','가격',['info','price']],['htxt','영업시간 (글)',['info','hours']],['stamp','도장 글',['content','stamp']]];
 const DT_WHY=['악플','광고·스팸','무관한 내용','잘못된 정보','기타'];
-const dtNv=p=>{const v=p.detail?.verify;if(!v)return '<span class="mut">-</span>';const bad=v.verdict!=='일치';return `<span class="chip ${bad?'':'approved'}" title="네이버 지역검색과 대조한 결과예요 (${esc(v.at||'')}). 네이버가 더 정확하다고 보고 판정만 남겨요">${esc(v.verdict)}${v.dist_m!=null?` ${v.dist_m}m`:''}</span>`};
+const dtNv=p=>{const v=p.detail?.verify;if(!v)return '<span class="mut">-</span>';const bad=v.verdict!=='일치';return `<span class="chip ${bad?'':'approved'}" title="네이버 지역검색과 대조한 결과예요 (${esc(v.at||'')}). 네이버가 더 정확하다고 보고 판정만 남겨요">${esc(v.verdict==='못찾음'?'못 찾음':v.verdict)}${v.dist_m!=null?` ${v.dist_m}m`:''}</span>`};
 const dtNm=p=>p.name?.ko||p.name?.ja||p.id;
 const dtMiss=p=>DT_MISS.filter(m=>m[2](p)).map(m=>m[1].replace(/ 없음$/,''));
 const dtCp=o=>JSON.parse(JSON.stringify(o??null));
