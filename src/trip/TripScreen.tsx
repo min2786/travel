@@ -253,6 +253,7 @@ export function TripScreen() {
     if (!DEMO) return;
     if (DEMO.trip) trip.applySetup(DEMO.trip);
     if (DEMO.stay !== undefined) trip.demoStay(DEMO.stay);
+    if (DEMO.friend) setAsFr(true);
     if (DEMO.place) {
       const { city, id } = DEMO.place;
       ensureCities([city]).finally(() => setSheet({ type: 'place', id }));
@@ -815,8 +816,16 @@ export function TripScreen() {
         ? tx('修正完了・もう一度確定', '수정 완료 · 다시 확정')
         : tx('スケジュール確定', '스케쥴 확정');
   }
+  if (asFr) {
+    mainLabel = tx('自分の予定に戻る', '내 일정으로 돌아가기');
+    mainDisabled = false;
+  }
   const onMain = () => {
-    if (asFr) return;
+    if (asFr) {
+      setAsFr(false);
+      scroll.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
     if (shownDay === D3) {
       if (mainDisabled) return;
       haptic.success();
@@ -1635,9 +1644,9 @@ export function TripScreen() {
             onPress={onMain}
             style={({ pressed }) => [
               styles.btn,
-              mainDisabled || asFr ? [styles.btnOff, { boxShadow: '0 5px 0 #9aa1a9' }] : depthStyle(CORAL_DEPTH)(pressed),
+              mainDisabled ? [styles.btnOff, { boxShadow: '0 5px 0 #9aa1a9' }] : depthStyle(CORAL_DEPTH)(pressed),
             ]}
-            disabled={mainDisabled || asFr}
+            disabled={mainDisabled}
           >
             <Text style={styles.btnText} numberOfLines={1} adjustsFontSizeToFit>
               {mainLabel}

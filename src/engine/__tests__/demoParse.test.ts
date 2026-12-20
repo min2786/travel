@@ -26,3 +26,7 @@ test('머문 자리 바로가기 stay:n', () => {
   assert.deepEqual(parseDemo('?demo=stay:3', H), { stay: 2 });
   assert.equal(parseDemo('?demo=stay:abc', H), null);
 });
+
+test('친구 화면 바로가기', () => {
+  assert.deepEqual(parseDemo('?demo=friend', H), { friend: true });
+});
