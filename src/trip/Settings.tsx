@@ -774,6 +774,7 @@ function SourcesPage({ onBack }: { onBack: () => void }) {
     [tx('街の人気（商圏・駅の利用）', '동네 인기(상권·역 이용)', 'Area popularity (shops & stations)'), tx('ソウル特別市公共データ（商圏分析・地下鉄乗降）', '서울특별시 공공데이터(상권분석·지하철 승하차)', 'Seoul Metropolitan Government public data (commercial areas & subway ridership)')],
     [tx('混雑予想', '붐빔 예측', 'Crowd forecast'), tx('韓国観光公社（観光地集中率予測）', '한국관광공사(관광지 집중률 예측)', 'Korea Tourism Organization (visitor concentration forecast)')],
     [tx('バス・地下鉄', '버스·지하철', 'Bus & subway'), tx('公共データ（国土交通部・各自治体）', '공공데이터(국토교통부·지자체)', 'Korea public data (MOLIT & local governments)')],
+    [tx('天気・PM2.5(微小粒子)', '날씨·미세먼지', 'Weather & air quality'), tx('気象庁（韓国気象庁）・韓国環境公団（エアコリア）公共データ', '기상청·한국환경공단(에어코리아) 공공데이터', 'Korea Meteorological Administration · Korea Environment Corporation (AirKorea) public data')],
     [tx('為替レート', '환율', 'Exchange rates'), 'Exchange Rate API'],
   ];
   return (
