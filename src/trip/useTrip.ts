@@ -405,6 +405,24 @@ export function useTrip(baseDates: string[]) {
     return () => clearInterval(id);
   }, [s.finished, speed]);
 
+  /** 미리보기 바로가기(?demo=stay:n): 첫째 날 n번째 장소에 막 도착한 상태로 (앞 장소는 완료, 도착 팝업은 이미 답한 걸로) */
+  const demoStay = useCallback(
+    (n: number) => {
+      const p = buildPlans(s).plans[0];
+      const i = Math.min(n, p.stops.length - 1);
+      const tl = timelines[0];
+      const at = tl?.stops[i]?.arrive ?? p.startAt;
+      const actuals: Actuals[] = [{}, {}];
+      p.stops.slice(0, i + 1).forEach((st, k) => {
+        const t = tl?.stops[k];
+        actuals[0][st.id] = k < i ? { arrivedAt: t?.arrive ?? at, leftAt: t?.end ?? at } : { arrivedAt: at };
+      });
+      setAnswered(Object.fromEntries(p.stops.map((st) => [`0${st.id}`, true as const])));
+      setS((x) => ({ ...x, d: 0, i, here: true, now: at, arriveAt: null, actuals }));
+    },
+    [s, timelines],
+  );
+
   /** GPS(또는 버튼)로 도착 확인 */
   const arrive = useCallback(
     (manual: boolean) => {
@@ -1087,6 +1105,7 @@ export function useTrip(baseDates: string[]) {
     done,
     skip,
     arrive,
+    demoStay,
     choose,
     addNear,
     removeAt,
