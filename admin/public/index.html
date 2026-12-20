@@ -263,6 +263,7 @@ th{font-size:12px;font-weight:600;color:var(--ink-3);text-align:left;padding:8px
 td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 tr:last-child td{border-bottom:0}
 .chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;background:var(--sea);color:var(--ink-2)}
+.nw{font-weight:700;font-size:9.5px;line-height:1;font-style:normal;background:var(--coral);color:#fff;padding:2px 5px;border-radius:5px;margin-left:4px;vertical-align:middle}.up-row{cursor:pointer}.up-row.un{background:#f3f8ff}.up-row.un .up-pr::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#2a7bff;margin-right:6px}.chip.srv{background:#fde8e5;color:var(--bad)}
 .chip.pending{background:#fff3df;color:var(--warn)}.chip.approved{background:#e6f5ef;color:var(--good)}.chip.rejected{background:#fde8e5;color:var(--bad)}
 .search{max-width:300px;margin-bottom:12px}
 .search input{width:100%;border:1.5px solid var(--line-2);border-radius:99px;padding:9px 16px}
@@ -633,16 +634,18 @@ const IC={
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
 /* 현황은 뺐어요 (민 2026-12-17). 로고를 누르면 첫 메뉴(앱 관리)로 가요 */
-const TABS=[['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['upd','업데이트 기록'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 데이터·수정요청·오류 발송건은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
-const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',masterplan:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
+const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',masterplan:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert'};
+let updNew=0,verNew=false;
+async function updCount(){try{const j=await api('upd_count');if(j.unseen!==updNew||j.ver_new!==verNew){updNew=j.unseen;verNew=j.ver_new;drawNav();if(tab==='apps'||tab==='upd')document.querySelector('.gbar')&&($('main').querySelector('.gbar').outerHTML=gbar(tab))}}catch{}}
 const NAV=()=>TABS.filter(([k])=>!PARENT[k]&&k!=='req');
 const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
-const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['apps:ver','버전'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
+const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['apps:ver','앱 버전'],['upd','업데이트 기록'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
 const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
-const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}</button>`).join('')}</div>`};
+const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}${v==='upd'&&updNew?` <i class="bd" aria-label="새 업데이트 ${updNew}건">${updNew}</i>`:''}${v==='apps:ver'&&verNew?' <i class="nw">NEW</i>':''}</button>`).join('')}</div>`};
 function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
@@ -712,7 +715,7 @@ function start(){
   labelTables();
   $('out').onclick=()=>logout();
   $('main').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;e.stopPropagation();e.preventDefault();if(b.dataset.g!==subKey(tab))goSub(b.dataset.g)},true);
-  drawNav();show(tab);ustat();rqCount();supCount();piCount();amAlertCheck();setInterval(()=>{ustat();rqCount();supCount();piCount();amAlertCheck()},300000);
+  drawNav();show(tab);ustat();rqCount();supCount();piCount();amAlertCheck();updCount();setInterval(()=>{ustat();rqCount();supCount();piCount();amAlertCheck();updCount()},300000);
   api('accounts').then(j=>{pend=j.rows.filter(x=>x.status==='pending').length;drawNav()}).catch(()=>{});
 }
 function drawNav(){
@@ -777,7 +780,7 @@ async function show(k){
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();dtClose();$('dtmodal')?.remove();
   $('main').classList.toggle('wide',k==='apps'||k==='data'||k==='kto');clearTimeout(window._ktoT);$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
-  try{await({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  try{await({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k)+gbar(k)+html};
 
@@ -1205,7 +1208,7 @@ async function apps(){
   if(!$('amdock')){const d=document.createElement('div');d.id='amdock';d.className='am-dock';document.body.appendChild(d)}
   await amLoad();amAlertCheck();
   const tabs='';
-  if(view==='ver')return amVersions(tabs);
+  if(view==='ver'){if(verNew){verNew=false;api('ver_seen').catch(()=>{})}return amVersions(tabs)}
   const pend=new Set(amPend());
   const card=(s,i)=>`<article class="am-card${FOLD.has(s.id)?' fold':''}" id="am-${s.id}"><header class="am-bar"><span class="am-no" aria-label="${i+1}번째 화면">${i+1}</span><h2>${s.name}<small class="am-where">${s.where}</small></h2><span class="am-cnt" hidden></span><span class="chip ${LIVE.has(s.id)?'approved':'pending'}">${LIVE.has(s.id)?'앱 연결됨':'앱 연결 전'}</span></header>
    <div class="am-clip"><div class="am-main"><div class="am-phcol"><div class="am-ph-wrap"><div class="am-ph-in"><div class="am-phone"><div class="am-notch"></div><div class="am-scr">${s.pv(k=>amVal(s.id+'.'+k))}</div></div></div></div><button type="button" class="am-fold" data-fold="${s.id}" aria-expanded="${!FOLD.has(s.id)}" aria-controls="am-${s.id}">${FOLD.has(s.id)?'펼치기':'접기'}<i aria-hidden="true">${FOLD.has(s.id)?'▾':'▴'}</i></button></div>
@@ -2702,6 +2705,28 @@ async function cost(){
 }
 
 /* ── 백업 ── */
+/* ── 업데이트 기록: main 에 반영된 PR (GitHub 에서 자동으로). 확인은 관리자 누구나 하면 모두에게 확인 처리 ── */
+async function updTab(){
+  const j=await api('upd_list');updNew=j.unseen;verNew=j.ver_new;drawNav();
+  const R=j.rows||[],F=window._upf||'전체';
+  const rows=R.filter(r=>F==='전체'||(F==='서버 반영 필요'?r.server_todo.length:r.areas.includes(F)));
+  const wk=R.filter(r=>Date.now()-new Date(r.merged_at)<7*864e5).length;
+  const flt=['전체','앱','관리자','서버','서버 반영 필요'].map(x=>`<button class="btn ${x===F?'p':'g'} s" data-f="${x}">${x}</button>`).join(' ');
+  put('upd','main 에 반영된(병합된) 수정을 날짜순으로 모아 봐요. GitHub 에서 하루 한 번, 이 탭을 열 때도 가져와요',
+   `<div class="pan"><div class="stat"><span class="chip approved">이번 주 업데이트 ${wk}건</span><span class="chip ${j.unseen?'pending':'approved'}">${j.unseen?`확인 안 한 것 ${j.unseen}건`:'모두 확인했어요'}</span><span class="chip">마지막 가져옴 ${j.synced_at?fmtD(j.synced_at):'-'}</span></div>
+    <div class="links" style="margin-top:10px">${flt} <button class="btn g s" id="upn">지금 가져오기</button>${j.unseen?' <button class="btn g s" id="upa">모두 확인</button>':''}</div><div id="upm" class="msg"></div>
+    <p class="mut" style="margin:10px 0 0;font-size:13px">파란 점이 있는 줄을 누르면 확인 처리돼요(관리자 누구나, 모두에게 같이 적용). <b>서버 반영 필요</b>는 SQL 실행이나 함수 배포를 따로 해야 서버에 반영되는 업데이트예요.</p></div>
+    <div class="pan">${rows.length?`<div class="tw"><table><thead><tr><th>#</th><th>날짜</th><th>내용</th><th>구분</th><th>서버</th><th>확인</th></tr></thead><tbody>${rows.map(r=>`<tr class="up-row ${r.seen_at?'':'un'}" data-pr="${r.pr}"><td class="up-pr"><b>#${r.pr}</b></td><td>${fmtD(r.merged_at)}</td><td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></td><td>${r.areas.map(x=>`<span class="chip">${esc(x)}</span>`).join(' ')}</td><td>${r.server_todo.length?`<span class="chip srv" title="${esc(r.server_todo.join(' · '))}">서버 반영 필요 · ${esc(r.server_todo.join(' · '))}</span>`:'<span class="mut">-</span>'}</td><td>${r.seen_at?`<span class="mut">${esc(r.seen_by||'')}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">표시할 업데이트가 없어요</div>'}</div>`);
+  const m=$('main');
+  m.onclick=async e=>{
+    const f=e.target.closest('[data-f]');if(f){window._upf=f.dataset.f;return updTab()}
+    if(e.target.closest('#upn')){const x=$('upm');x.className='msg';x.textContent='가져오는 중이에요…';try{await api('upd_list',{force:true});updTab()}catch(er){x.className='msg err';x.textContent=er.message}return}
+    if(e.target.closest('#upa')){await api('upd_seen',{all:true});return updTab()}
+    if(e.target.closest('a'))return;
+    const r=e.target.closest('.up-row.un');if(r){await api('upd_seen',{pr:+r.dataset.pr});updTab()}
+  };
+}
+
 async function backup(){
   const r=(await api('backup_list')).rows;
   const sz=n=>n>=1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
