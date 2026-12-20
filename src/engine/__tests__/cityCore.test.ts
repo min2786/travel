@@ -66,3 +66,20 @@ test('동네 인기 등급: 정해진 값만 받아요', () => {
   assert.equal(parsePlace({ ...base, detail: { info, pop: { f: 99 } } })!.info!.pop, undefined);
   assert.equal(parsePlace({ ...base, detail: { info } })!.info!.pop, undefined);
 });
+
+test('요약(info.summary)이 있으면 요약을, 없는 중국어는 공식 설명으로 채워요', () => {
+  const base = { id: 'kto-3', kind: 'must', name: { ja: 'A', ko: 'A' }, lat: 37, lng: 127, curators: 0, editor_pick: false };
+  const info = (extra: object) => parsePlace({ ...base, detail: { info: { desc: { ja: '長い説明', ko: '긴 설명', 'zh-Hans': '官方说明' }, reviews: [], ...extra } } })!.info!;
+  assert.equal(info({}).desc.ko, '긴 설명');
+  const withSummary = info({ summary: { ja: '要約', ko: '요약', en: 'Summary' } });
+  assert.equal(withSummary.desc.ko, '요약');
+  assert.equal(withSummary.desc.en, 'Summary');
+  assert.equal(withSummary.desc['zh-Hans'], '官方说明');
+  assert.equal(info({ summary: { ja: '要約', 'zh-Hans': '摘要' } }).desc['zh-Hans'], '摘要');
+});
+
+test('detail.hidden=true 인 장소는 앱에서 빠져요', () => {
+  const base = { id: 'kto-4', kind: 'must', name: { ja: 'A', ko: 'A' }, lat: 37, lng: 127, curators: 0, editor_pick: false };
+  assert.ok(parsePlace({ ...base, detail: { hidden: false } }));
+  assert.equal(parsePlace({ ...base, detail: { hidden: true } }), null);
+});
