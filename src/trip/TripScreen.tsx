@@ -39,7 +39,7 @@ import { DEMO } from '../lib/demoLink';
 import { cityPlaces, ensureCities } from '../lib/cityData';
 import { festivalsOn, isoOfMD, useFestivals } from '../lib/festival';
 import { FestivalCards, FestivalSource } from './FestivalCard';
-import { CrowdCard, CrowdSource } from './CrowdCard';
+import { CrowdChip, CrowdSource } from './CrowdCard';
 import { useCrowd } from '../lib/crowd';
 import { useWeather } from '../lib/weather';
 import { WeatherCard, WeatherSource } from './WeatherCard';
@@ -1146,6 +1146,7 @@ export function TripScreen() {
                   </>
                 }
                 below={below}
+                crowd={<CrowdChip crowd={dayCrowd.find((x) => x.name === c.name.ko)} />}
                 panel={
                   !asFr && editingStack?.d === d && editingStack.id === id ? (
                     <InlineEditPanel
@@ -1520,7 +1521,6 @@ export function TripScreen() {
               {asFr ? <AsFriendBar onExit={() => setAsFr(false)} /> : null}
               <WeatherCard data={dayWeather} />
               <FestivalCards items={dayFest} />
-              <CrowdCard items={dayCrowd} />
               {tl ? renderDay(shownDay) : null}
               <FestivalSource show={dayFest.length > 0} />
               <WeatherSource show={!!dayWeather} />
