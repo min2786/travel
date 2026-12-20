@@ -516,9 +516,12 @@ export function TripScreen() {
     const g = gap ?? (key.startsWith('card-') ? CARD_GAP_MOVING : (viewH.current - box) * 0.28);
     scroll.current?.scrollTo({ y: Math.max(0, p.y - g - box), animated: true });
   }, []);
+  // 목록 맨 위 박스 자리(애니메이션 중인 빈 칸) 때문에 카드 y가 변해도 onLayout은 위치만 바뀔 땐 다시 안 와요(웹).
+  // 그래서 y는 '박스 자리가 다 벌어졌을 때' 기준으로 맞춰 저장하고, 자리가 바뀌면 저장된 y를 같이 옮겨요 (민 2026-12-20 도착 위치 수정)
+  const spacerNow = useRef(0);
   const at = (key: string) => (e: LayoutChangeEvent) => {
     ys.current[key] = {
-      y: e.nativeEvent.layout.y,
+      y: e.nativeEvent.layout.y - spacerNow.current + stayResH.current,
       h: e.nativeEvent.layout.height,
     };
   };
@@ -530,12 +533,17 @@ export function TripScreen() {
   // 목록 높이·스크롤 위치가 전혀 안 움직여요 (전에는 박스 높이가 목록을 밀어 경계를 다시 넘는 되먹임 + 손가락과 싸우는 보정 스크롤이 있었어요).
   // 자리는 사용자가 직접 접기/펴기를 누를 때만 바뀌고, 그때는 카드가 화면에서 제자리에 있게 스크롤을 같이 옮겨요.
   const stayRes = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const id = stayRes.addListener(({ value }) => (spacerNow.current = value));
+    return () => stayRes.removeListener(id);
+  }, [stayRes]);
   const stayResH = useRef(0);
   const setStayReserve = useCallback(
     (h: number) => {
       const prev = stayResH.current;
       if (Math.abs(h - prev) < 1) return;
       stayResH.current = h;
+      for (const k of Object.keys(ys.current)) ys.current[k] = { ...ys.current[k], y: ys.current[k].y + (h - prev) };
       stayRes.stopAnimation();
       if (h === 0) return stayRes.setValue(0);
       if (prev === 0) {
