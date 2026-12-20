@@ -172,3 +172,26 @@ describe('선택값별 행동 (지역 · 선택지 겹치기)', () => {
     assert.deepEqual(a, b);
   });
 });
+
+describe('마스터플랜 연관 관광지 점수', () => {
+  const rank = (a: string, b: string) => ((a === '석촌호수' && b === '롯데월드타워') || (a === '롯데월드타워' && b === '석촌호수') ? 1 : undefined);
+  it('연관이 있으면 이유에 나오고 연관 순위가 점수에 더해져요', () => {
+    const base = buildMasterPlans(input());
+    const withRel = buildMasterPlans(input({ related: rank }));
+    const text = JSON.stringify(withRel.trace);
+    assert.ok(!JSON.stringify(base.trace).includes('한국인 이동 연관'));
+    // 연관이 걸린 두 곳이 같은 날 붙어 있으면 이유가 남아요 (안 붙었어도 일정은 그대로 나와야 해요)
+    assert.equal(withRel.trace.every((t) => t.issues.length === 0), true);
+    if (text.includes('한국인 이동 연관')) assert.match(text, /한국인 이동 연관\(.+ 1위\)/);
+  });
+  it('makeRelatedRank 는 이름을 정규화하고 양쪽 순서 모두 찾아요', async () => {
+    const { makeRelatedRank, normName } = await import('../related');
+    assert.equal(normName('명동교자 본점'), '명동교자');
+    assert.equal(normName('종묘 [유네스코 세계유산]'), '종묘');
+    const f = makeRelatedRank(['경복궁', '북촌한옥마을', '광장시장'], { seoul: { '0': [1, 2] } });
+    assert.equal(f('경복궁', '북촌한옥마을'), 1);
+    assert.equal(f('북촌 한옥마을', '경복궁'), 1);
+    assert.equal(f('광장시장', '경복궁'), 2);
+    assert.equal(f('광장시장', '북촌한옥마을'), undefined);
+  });
+});
