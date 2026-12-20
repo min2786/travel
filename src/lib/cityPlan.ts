@@ -368,6 +368,8 @@ export function buildCityPlans(inp: CityPlanInput): CityPlanOut {
       for (let q = 0; q < quota[ci]; q++) {
         const wantEat =
           (!lunch && t >= hm('11:15') && t <= hm('14:00')) || (!dinner && t >= hm('17:15') && t <= hm('20:00'));
+        // 하루에 카페 한 곳은 오후(14~18시)에 쉬어가도록 점수를 얹어요 (취향에 카페를 안 골라도, 민 2026-12-20)
+        const wantCafe = cafeToday < 1 && t >= hm('14:00') && t <= hm('18:00');
         let best: (typeof pool)[number] | undefined;
         let bestS = -Infinity;
         let bestLeg: Leg | undefined;
@@ -382,7 +384,7 @@ export function buildCityPlans(inp: CityPlanInput): CityPlanOut {
           if (at + stay > cityEnd) continue;
           if (!fits(c.h, at, stay)) continue;
           const dist = km(pos, c.p.geo) ?? 3;
-          const s = c.s + (wantEat && isEat ? 20 : 0) - dist * 0.4;
+          const s = c.s + (wantEat && isEat ? 20 : 0) + (wantCafe && c.p.kind === 'cafe' ? 8 : 0) - dist * 0.4;
           if (s > bestS) {
             bestS = s;
             best = c;
