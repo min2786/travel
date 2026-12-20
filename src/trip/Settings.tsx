@@ -138,6 +138,7 @@ export function SettingsScreen({
   onLogout,
   onClose,
   onNote,
+  initialSub,
   tripType,
   setTripType,
   loc,
@@ -180,6 +181,8 @@ export function SettingsScreen({
   onLogout: () => void;
   onClose: () => void;
   onNote: (ja: string, ko: string) => void;
+  /** 미리보기 주소 바로가기용: 처음부터 이 칸을 열어요 (src/lib/demoLink.ts) */
+  initialSub?: 'sources' | 'terms' | 'privacy' | 'lang' | 'cur' | 'notif';
 }) {
   const { tx } = useI18n();
   const [sub, setSub] = useState<
@@ -199,7 +202,7 @@ export function SettingsScreen({
     | 'profile'
     | 'linked'
     | null
-  >(null);
+  >(initialSub ?? null);
   const [prefs, setPrefs] = usePrefs();
   const [newAns, setNewAns] = useNewAnswers(!!user);
   const [taste, setTaste] = useTaste();
