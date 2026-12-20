@@ -15,6 +15,7 @@ import { shareToLine } from '../lib/share';
 import { LineBubble } from '../trip/Brand';
 import { Evidence } from './StopCard';
 import { PhotoHead } from './PhotoHead';
+import { PopLine, PopSource } from './PopLine';
 import { colors, kindColors, kindIcons } from './theme';
 
 interface Props {
@@ -103,6 +104,7 @@ export function PlaceSheet({ visible, kind, content, detail, onClose, mine, phot
           {content.evidence ? <Evidence ev={content.evidence} /> : null}
 
           <Text style={styles.desc}>{pick(detail.desc)}</Text>
+          <PopLine pop={detail.pop} />
 
           {shown.length ? (
             <View style={styles.info}>
@@ -167,6 +169,7 @@ export function PlaceSheet({ visible, kind, content, detail, onClose, mine, phot
               <Ionicons name="chevron-forward" size={16} color="#7d8995" />
             </Pressable>
           </View>
+          <PopSource pop={detail.pop} />
           <SafeAreaView edges={['bottom']} />
         </ScrollView>
       </Animated.View>

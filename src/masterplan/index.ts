@@ -15,11 +15,13 @@ import type { Localized } from '../i18n';
 import { areaBonus } from '../lib/districts';
 import { buildCityPlans, weekdayOf, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
+import type { RelatedRank } from './related';
 import { legBetween, makeCands, planDay, kmBetween, type DayRequest, type Pick } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
 export type { MasterConfig } from './config';
 export { parseHoursFor } from './hours';
+export type { RelatedRank } from './related';
 
 const L = (ja: string, ko: string): Localized => ({ ja, ko });
 const AIRPORT: Record<string, { city: string; name: Localized; geo: [number, number] }> = {
@@ -42,6 +44,8 @@ export interface MasterInput extends CityPlanInput {
   excluded?: string[];
   /** 장소별 머무는 시간(분) 직접 지정 */
   stayOver?: Record<string, number>;
+  /** 연관 관광지 순위 (한국인이 이어서 가는 순서). 앱은 relatedRank (./related) 를 넘겨요. 없으면 점수에 안 써요 */
+  related?: RelatedRank;
 }
 
 export interface TraceRow {
@@ -182,7 +186,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const arriveBy = last ? (inp.fout ? inp.fout.at - cfg.day.airportBuffer : hm('16:30')) : undefined;
     const cands = () =>
       makeCands(inp.places(city), used, taste, cfg, weekday, (g) => areaBonus(city, inp.areas?.[city], g), excluded, inp.stayOver);
-    const baseReq = { start: startT, startPos, taste, weekday };
+    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related };
     let bagsUsed: 'hotel' | 'carry' | undefined;
     let res;
     if (!last) {

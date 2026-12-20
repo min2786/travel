@@ -35,8 +35,12 @@ import { LegRow, StopCard, navStepCount } from '../ui/StopCard';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Onboarding, REGIONS, regionName } from './Region';
 import { cityLabel, isGenerated, weekdayOf } from '../lib/cityPlan';
+import { DEMO } from '../lib/demoLink';
+import { cityPlaces, ensureCities } from '../lib/cityData';
 import { festivalsOn, isoOfMD, useFestivals } from '../lib/festival';
 import { FestivalCards, FestivalSource } from './FestivalCard';
+import { useWeather } from '../lib/weather';
+import { WeatherCard, WeatherSource } from './WeatherCard';
 import { colors } from '../ui/theme';
 import { Day3List, Day3Picker } from './Day3';
 import { FxLayer } from './Feedback';
@@ -242,8 +246,17 @@ export function TripScreen() {
   }, [trip.user]);
   // 로그인한 사람의 프로필 (이름 · 메일). 로그인할 때마다 서버에서 읽어요 (민 2026-12-17 "내 정보랑 연동")
   const [me, setMe] = useState<MyProfile | null>(null);
-  const [viewDay, setViewDay] = useState<number | null>(null);
+  const [viewDay, setViewDay] = useState<number | null>(DEMO?.day ?? null);
   const [sheet, setSheet] = useState<SheetState>(null);
+  // 미리보기 주소 바로가기 (?demo=…, src/lib/demoLink.ts): PR 미리보기 주소에서만, 처음 한 번만 그 화면을 열어요
+  useEffect(() => {
+    if (!DEMO) return;
+    if (DEMO.trip) trip.applySetup(DEMO.trip);
+    if (DEMO.place) {
+      const { city, id } = DEMO.place;
+      ensureCities([city]).finally(() => setSheet({ type: 'place', id }));
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [qrLink, setQrLink] = useState<string | null>(null);
   const [qrBusy, setQrBusy] = useState(false);
   const [editingStack, setEditingStack] = useState<{ d: number; id: string } | null>(null);
@@ -311,7 +324,7 @@ export function TripScreen() {
             `${prov === 'mail' ? 'メール' : prov}でログインしました`,
             `${prov === 'mail' ? '메일' : prov}(으)로 로그인했어요`,
           );
-        } else if (v !== '1') startFirstRun();
+        } else if (v !== '1' && !DEMO) startFirstRun(); // 미리보기 바로가기(?demo)는 로그인·지역 고르기를 건너뛰어요
       })
       .finally(() => setBooting(false));
   }, []);
@@ -440,7 +453,7 @@ export function TripScreen() {
   const [mapOpen, setMapOpen] = useState(false);
   const [headerH, setHeaderH] = useState(100);
   const { width: winW } = useWindowDimensions();
-  const [settings, setSettings] = useState(false);
+  const [settings, setSettings] = useState(!!DEMO?.settings);
   // 여행정산 (여행 경비 정산, 민 2026-12-19)
   const [settle, setSettle] = useState(false);
   /** 일정 설정 패널 "경비"로 열 때 미리 채울 일정 이름·날짜 */
@@ -480,6 +493,10 @@ export function TripScreen() {
   const dayFest = dates[shownDay]
     ? festivalsOn(allFest, isoOfMD(dates[shownDay]), trip.setup?.days?.[shownDay] ?? ['daegu'])
     : [];
+  const dayWeather = useWeather(
+    dates[shownDay] ? (trip.setup?.days?.[shownDay]?.[0] ?? 'daegu') : undefined,
+    dates[shownDay] ? isoOfMD(dates[shownDay]) : undefined,
+  );
   const busy = !!sheet || editingStack !== null || quickExp !== null || login !== null || region || trip.passport || mapOpen || settings;
   // 대구 맛 도감: 일정 순서대로, 마친 음식점은 먹었어요
   const food = useMemo(
@@ -828,7 +845,13 @@ export function TripScreen() {
   const placeFor = (s: SheetState) => {
     if (s?.type === 'place') {
       const stop = trip.plans.flatMap((p) => p.stops).find((x) => x.id === s.id);
-      if (!stop) return null;
+      if (!stop) {
+        // 미리보기 바로가기(?demo=place:…): 일정에 없는 장소도 서버 장소 자료로 바로 보여줘요
+        const cp = DEMO?.place?.id === s.id ? cityPlaces(DEMO.place.city).find((x) => x.id === s.id) : undefined;
+        return cp?.content
+          ? { kind: cp.kind as StopKind, content: cp.content, detail: DETAILS[s.id] ?? FALLBACK }
+          : null;
+      }
       return {
         kind: stop.kind,
         content: trip.contentOf(s.id),
@@ -1511,9 +1534,11 @@ export function TripScreen() {
                 </View>
               </View>
               {asFr ? <AsFriendBar onExit={() => setAsFr(false)} /> : null}
+              <WeatherCard data={dayWeather} />
               <FestivalCards items={dayFest} />
               {tl ? renderDay(shownDay) : null}
               <FestivalSource show={dayFest.length > 0} />
+              <WeatherSource show={!!dayWeather} />
             </>
           )}
         </ScrollView>
@@ -2040,7 +2065,7 @@ export function TripScreen() {
         />
       ) : null}
 
-      {trip.ask && ASK[trip.ask] ? (
+      {trip.ask && ASK[trip.ask] && !DEMO ? (
         <AskDialog
           a={ASK[trip.ask]}
           color={trip.contentOf(trip.ask).stampColor}
@@ -2120,6 +2145,7 @@ export function TripScreen() {
       ) : null}
       {settings ? (
         <SettingsScreen
+          initialSub={typeof DEMO?.settings === 'string' ? DEMO.settings : undefined}
           loc={loc}
           locEx={locEx}
           locArr={locArr}
