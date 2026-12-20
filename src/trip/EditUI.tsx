@@ -12,6 +12,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
 import { haptic } from '../ui/feedback';
 import { Animated, Easing, Image, PanResponder, Platform, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { Tap as Pressable } from '../ui/Tap';
 
 import { GEO, NEAR, type NearPlace } from '../data/scenario';
@@ -557,7 +558,7 @@ export function DragGrip({
       accessibilityLabel={tx('ドラッグして順番を変える', '끌어서 순서 바꾸기', 'Drag to reorder')}
       testID="drag-grip"
     >
-      <Ionicons name="reorder-three" size={22} color="#7b8594" />
+      <Ionicons name="reorder-three" size={20} color="#1f3b63" />
     </View>
   );
 }
@@ -580,38 +581,51 @@ export function EditRail({
   onEnd: (cancel: boolean) => void;
 }) {
   const { tx } = useI18n();
+  // 동그란 버튼 3개(위 + · ≡ · 아래 +)를 살짝 겹쳐 세우고, 왼쪽에 위·아래를 잇는 파란 곡선 (민 2026-12-20 시안)
+  const circle = (active?: boolean) => [s.railCircle, active && s.railCircleOn];
   return (
     <View style={s.railSpace}>
-      <View style={s.rail}>
-        {onTop ? (
+      <View style={s.rail} pointerEvents="box-none">
+        <Svg width={18} height={RAIL_H} style={s.railCurve} pointerEvents="none">
+          <Path d={`M12 5 C -4 ${RAIL_H * 0.3}, -4 ${RAIL_H * 0.7}, 12 ${RAIL_H - 5}`} stroke="#a9cdf7" strokeWidth={2} fill="none" strokeLinecap="round" />
+          <Circle cx={12} cy={5} r={4} fill="#4f8fe6" />
+          <Circle cx={12} cy={RAIL_H - 5} r={4} fill="#4f8fe6" />
+        </Svg>
+        <View style={s.railStack}>
+          {onTop ? (
+            <Pressable
+              onPress={onTop}
+              style={circle(topActive)}
+              accessibilityRole="button"
+              accessibilityLabel={tx('この上に予定を追加', '위에 일정 추가', 'Add a stop above')}
+              testID="rail-top"
+            >
+              <Ionicons name="add" size={22} color={topActive ? '#fff' : '#2f5fa8'} />
+            </Pressable>
+          ) : (
+            <View style={[s.railCircle, { opacity: 0 }]} />
+          )}
+          <View style={[s.railCircle, { marginTop: -RAIL_OVERLAP }]}>
+            <DragGrip {...grip} />
+          </View>
           <Pressable
-            onPress={onTop}
-            style={[s.railCell, s.railPlus, topActive && s.railOn]}
+            onPress={onBottom}
+            style={[...circle(bottomActive), { marginTop: -RAIL_OVERLAP }]}
             accessibilityRole="button"
-            accessibilityLabel={tx('この上に予定を追加', '위에 일정 추가', 'Add a stop above')}
-            testID="rail-top"
+            accessibilityLabel={tx('この下に予定を追加', '아래에 일정 추가', 'Add a stop below')}
+            testID="rail-bottom"
           >
-            <Ionicons name="add" size={19} color={topActive ? '#fff' : '#6b7685'} />
+            <Ionicons name="add" size={22} color={bottomActive ? '#fff' : '#2f5fa8'} />
           </Pressable>
-        ) : (
-          <View style={s.railCell} />
-        )}
-        <View style={[s.railCell, s.railMid]}>
-          <DragGrip {...grip} />
         </View>
-        <Pressable
-          onPress={onBottom}
-          style={[s.railCell, s.railPlus, bottomActive && s.railOn]}
-          accessibilityRole="button"
-          accessibilityLabel={tx('この下に予定を追加', '아래에 일정 추가', 'Add a stop below')}
-          testID="rail-bottom"
-        >
-          <Ionicons name="add" size={19} color={bottomActive ? '#fff' : '#6b7685'} />
-        </Pressable>
       </View>
     </View>
   );
 }
+
+const RAIL_C = 30;
+const RAIL_OVERLAP = 6;
+const RAIL_H = RAIL_C * 3 - RAIL_OVERLAP * 2;
 
 /** 끄는 동안 놓을 자리가 벌어지는 높이 (민 2026-12-19: 위아래 카드가 양쪽으로 벌어지고 가이드가 그 안에 쏙) */
 export const SLOT_H = 74;
@@ -814,13 +828,13 @@ const s = StyleSheet.create({
   },
   gapBtnT: { fontSize: 12, fontWeight: '800', color: '#fff' },
   undoLink: { fontSize: 13, fontWeight: '800', color: 'rgba(255,255,255,0.75)', textDecorationLine: 'underline' },
-  railSpace: { width: 30, alignSelf: 'stretch' },
-  rail: { position: 'absolute', right: -14, top: -14, bottom: -14, width: 44, backgroundColor: '#f8f9fb', borderLeftWidth: 1, borderLeftColor: '#e9ecf1' },
-  railCell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  railPlus: { backgroundColor: '#f0f2f6' },
-  railOn: { backgroundColor: '#d2401f' },
-  railMid: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#e9ecf1' },
-  grip: { width: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  railSpace: { width: 40, alignSelf: 'stretch' },
+  rail: { position: 'absolute', right: -6, top: 0, bottom: 0, width: 50, justifyContent: 'center' },
+  railStack: { alignSelf: 'flex-end', width: RAIL_C },
+  railCurve: { position: 'absolute', left: 0, top: '50%', marginTop: -RAIL_H / 2 },
+  railCircle: { width: RAIL_C, height: RAIL_C, borderRadius: RAIL_C / 2, backgroundColor: '#f8fafd', borderWidth: 1, borderColor: '#e4eaf3', alignItems: 'center', justifyContent: 'center', shadowColor: '#2f5fa8', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  railCircleOn: { backgroundColor: '#2f5fa8', borderColor: '#2f5fa8' },
+  grip: { width: RAIL_C, height: RAIL_C, alignItems: 'center', justifyContent: 'center' },
   slot: { position: 'absolute', left: 6, right: 6, top: -3, borderRadius: 3 },
   slotBox: {
     position: 'absolute',
