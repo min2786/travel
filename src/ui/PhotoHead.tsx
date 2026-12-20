@@ -3,9 +3,10 @@
  * 1~4장: 한 장씩 꽉 차게, 좌우로 넘기기 + 점. 5장 이상: 콜라주(큰 1장 + 작은 4장, 마지막 칸 +N), 누르면 넘기기 보기로.
  * 넘기기 보기에서 사진을 누르면 전체 화면으로 크게 봐요.
  */
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Tap as Pressable } from './Tap';
 
 import { useI18n } from '../i18n';
@@ -31,6 +32,11 @@ export function PhotoHead({
   const [swipe, setSwipe] = useState(photos.length < 5);
   const [big, setBig] = useState<number | null>(null);
   const n = photos.length;
+  // 열자마자 전부 받아 두기 (디스크 캐시에 저장돼 다음엔 바로 떠요)
+  useEffect(() => {
+    Image.prefetch(photos, 'memory-disk').catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photos.join('|')]);
   const more = n - 5;
 
   return (
@@ -45,21 +51,21 @@ export function PhotoHead({
         >
           {photos.map((u, k) => (
             <Pressable key={u} onPress={() => setBig(k)}>
-              <Image source={{ uri: u }} style={{ width: w, height: H }} resizeMode="cover" />
+              <Image source={{ uri: u }} style={{ width: w, height: H }} contentFit="cover" transition={150} cachePolicy="memory-disk" recyclingKey={u} />
             </Pressable>
           ))}
         </ScrollView>
       ) : null}
       {w > 0 && !swipe ? (
         <Pressable style={h.grid} onPress={() => setSwipe(true)} testID="photo-collage">
-          <Image source={{ uri: photos[0] }} style={[h.cell, { flex: 1.25 }]} />
+          <Image source={{ uri: photos[0] }} style={[h.cell, { flex: 1.25 }]} contentFit="cover" transition={150} cachePolicy="memory-disk" />
           {[0, 1].map((c) => (
             <View key={c} style={h.col}>
               {[0, 1].map((r) => {
                 const k = 1 + c + r * 2;
                 return (
                   <View key={r} style={h.cell}>
-                    <Image source={{ uri: photos[k] }} style={StyleSheet.absoluteFill} />
+                    <Image source={{ uri: photos[k] }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} cachePolicy="memory-disk" />
                     {k === 4 && more > 0 ? (
                       <View style={h.moreBg}>
                         <Text style={h.moreT}>{`+${more}`}</Text>

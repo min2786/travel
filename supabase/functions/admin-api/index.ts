@@ -495,6 +495,111 @@ Deno.serve(async (req) => {
     return error ? fail(error.message, 500) : json({ ok: true });
   }
 
+  // ── 마스터플랜(일정 엔진) 규칙 값: 임시본(시험용) → 실제 적용(버전 기록) · 되돌리기 ──
+  if (a.startsWith('mp_cfg_')) {
+    const actor = String(me.email);
+    const TOP = ['weights', 'stay', 'stayRules', 'whoRules', 'placeRules', 'avoidRules', 'meals', 'pace', 'travel', 'airportMin', 'day', 'bags', 'search', 'profiles', 'groups', 'designs'];
+    const regexOk = (x: unknown) => { try { new RegExp(String(x)); return String(x).length <= 300; } catch { return false; } };
+    const numbersOk = (o: unknown, depth = 0): boolean => {
+      if (depth > 9) return false;
+      if (typeof o === 'number') return Number.isFinite(o);
+      if (Array.isArray(o)) return o.length <= 60 && o.every((x) => numbersOk(x, depth + 1));
+      if (o && typeof o === 'object') return Object.values(o as object).every((x) => numbersOk(x, depth + 1));
+      return true;
+    };
+    // 엔진이 깨지지 않게 모양을 검사해요 (모르는 칸 · 잘못된 글 · 너무 큰 값은 거절)
+    const checkCfg = (c: any): string | null => {
+      if (!c || typeof c !== 'object' || Array.isArray(c)) return '설정 모양이 올바르지 않아요';
+      if (JSON.stringify(c).length > 60000) return '설정이 너무 커요';
+      for (const k of Object.keys(c)) if (!TOP.includes(k)) return `알 수 없는 칸이에요: ${k}`;
+      if (c.bags !== undefined && !['hotel', 'carry', 'auto'].includes(c.bags)) return '짐 처리 값이 올바르지 않아요';
+      if (!numbersOk(c)) return '숫자가 올바르지 않아요';
+      for (const k of ['stayRules', 'placeRules', 'whoRules']) {
+        if (c[k] === undefined) continue;
+        if (!Array.isArray(c[k])) return `${k} 모양이 올바르지 않아요`;
+        for (const r of c[k]) if (!r || typeof r.pattern !== 'string' || !regexOk(r.pattern)) return `이름 규칙의 글 패턴이 올바르지 않아요: ${String(r?.pattern ?? '').slice(0, 40)}`;
+      }
+      for (const grp of ['regions', 'choices']) {
+        const m = c.profiles?.[grp];
+        if (m === undefined) continue;
+        if (!m || typeof m !== 'object' || Array.isArray(m)) return '지역·선택 효과 모양이 올바르지 않아요';
+        for (const fx of Object.values(m) as any[]) {
+          for (const r of fx?.rules ?? []) if (typeof r?.pattern !== 'string' || !regexOk(r.pattern)) return '선택 효과의 이름 규칙 글이 올바르지 않아요';
+          for (const x of fx?.exclude ?? []) if (!regexOk(x)) return '뺄 장소 글이 올바르지 않아요';
+        }
+      }
+      if (c.groups !== undefined && (!Array.isArray(c.groups) || c.groups.length > 40)) return '질문 목록이 올바르지 않아요';
+      if (c.avoidRules !== undefined) for (const v of Object.values(c.avoidRules ?? {})) if (!regexOk(v)) return '못 먹는 것 패턴이 올바르지 않아요';
+      return null;
+    };
+    const flat = (o: any, pre = '', out: Record<string, unknown> = {}) => {
+      if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) flat(o[k], pre ? `${pre}.${k}` : k, out);
+      else out[pre] = o;
+      return out;
+    };
+    const diffCfg = (before: any, after: any) => {
+      const f1 = flat(before ?? {}), f2 = flat(after ?? {});
+      const keys = new Set([...Object.keys(f1), ...Object.keys(f2)]);
+      const out: { path: string; before: unknown; after: unknown }[] = [];
+      for (const k of keys) if (JSON.stringify(f1[k] ?? null) !== JSON.stringify(f2[k] ?? null)) out.push({ path: k, before: f1[k] ?? null, after: f2[k] ?? null });
+      return out.slice(0, 200);
+    };
+    const live = async () => (await db.from('engine_config_releases').select('version,config,published_at,published_by,note').order('version', { ascending: false }).limit(1)).data?.[0] ?? null;
+    if (a === 'mp_cfg_get') {
+      const [d, l, r] = await Promise.all([
+        db.from('engine_config_draft').select('config,updated_by,updated_at').eq('id', 1).maybeSingle(),
+        live(),
+        db.from('engine_config_releases').select('version,kind,rollback_of,note,changes,published_by,published_at').order('version', { ascending: false }).limit(40),
+      ]);
+      if (d.error || r.error) return fail('불러오지 못했어요', 500);
+      return json({ draft: d.data ?? null, live: l, releases: r.data ?? [] });
+    }
+    if (a === 'mp_cfg_draft') {
+      const bad = checkCfg(b.config);
+      if (bad) return fail(bad);
+      const { error } = await db.from('engine_config_draft').upsert({ id: 1, config: b.config, updated_by: actor, updated_at: new Date().toISOString() });
+      return error ? fail('저장하지 못했어요', 500) : json({ ok: true });
+    }
+    if (a === 'mp_cfg_release') {
+      const v = Number(b.version);
+      const { data } = await db.from('engine_config_releases').select('version,config,note,published_by,published_at').eq('version', v).maybeSingle();
+      return data ? json({ release: data }) : fail('그 버전을 찾지 못했어요');
+    }
+    if (a === 'mp_cfg_discard') {
+      const l = await live();
+      if (!l) { await db.from('engine_config_draft').delete().eq('id', 1); return json({ ok: true, config: null }); }
+      const { error } = await db.from('engine_config_draft').upsert({ id: 1, config: l.config, updated_by: actor, updated_at: new Date().toISOString() });
+      return error ? fail('처리하지 못했어요', 500) : json({ ok: true, config: l.config });
+    }
+    if (a === 'mp_cfg_publish' || a === 'mp_cfg_rollback') {
+      let cfg: any, kind = 'publish', rollbackOf: number | null = null;
+      if (a === 'mp_cfg_publish') {
+        const d = await db.from('engine_config_draft').select('config').eq('id', 1).maybeSingle();
+        cfg = d.data?.config;
+        if (!cfg) return fail('적용할 임시본이 없어요');
+      } else {
+        const to = Number(b.to);
+        if (!Number.isInteger(to) || to < 1) return fail('버전 번호를 확인해 주세요');
+        const r = await db.from('engine_config_releases').select('config').eq('version', to).maybeSingle();
+        if (!r.data) return fail('그 버전을 찾지 못했어요');
+        cfg = r.data.config; kind = 'rollback'; rollbackOf = to;
+      }
+      const bad = checkCfg(cfg);
+      if (bad) return fail(bad);
+      const l = await live();
+      const changes = l ? diffCfg(l.config, cfg) : []; // 처음 적용은 비교할 이전 값이 없어요
+      if (l && !changes.length) return fail('지금 적용본과 같아서 적용할 게 없어요');
+      const version = (l?.version ?? 0) + 1;
+      const { error } = await db.from('engine_config_releases').insert({
+        version, kind, rollback_of: rollbackOf, config: cfg, changes, note: String(b.note ?? '').slice(0, 500) || null, published_by: actor,
+      });
+      if (error) return fail('적용하지 못했어요. 잠시 뒤 다시 해 주세요', 409);
+      await db.from('engine_config_draft').upsert({ id: 1, config: cfg, updated_by: actor, updated_at: new Date().toISOString() });
+      return json({ ok: true, version, changed: changes.length });
+    }
+    return fail('unknown action');
+  }
+
   // ── 앱 관리: 임시본(자동 저장) → 게시본, 게시 기록·되돌리기·변경 로그 (앱은 게시본만 읽어요) ──
   if (a.startsWith('app_cfg_')) {
     const actor = String(me.email);

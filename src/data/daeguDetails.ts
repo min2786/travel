@@ -21,6 +21,11 @@ export interface PlaceDetail {
   photos?: string[];
   /** 사진 출처 ('kto' = 한국관광공사 공공데이터 사진, 출처 표시 의무 · 있으면 사진 위에 출처로 보여줘요) */
   photoCredit?: 'kto';
+  /**
+   * 동네 인기 한 줄 (서울 공공데이터 등급만, 민 2026-12-20 ③). 없거나 낮으면 아무것도 안 보여요.
+   * f = 주변 상권 외식 매출 서울 상위 3·10·20%, s = 가까운 역 승하차 서울 30위·100위 이내
+   */
+  pop?: { f?: 3 | 10 | 20; s?: 30 | 100 };
 }
 
 const R = (name: string, color: string, stars: number, ja: string, ko: string): Review => ({

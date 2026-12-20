@@ -30,6 +30,8 @@ export interface Taste {
   budget: number;
   /** 이동 수단 (없으면 버스·지하철) */
   move?: Move;
+  /** 관리자에서 만든 질문 묶음의 답: 묶음 id → 선택지 id 목록 */
+  picks?: Record<string, string[]>;
 }
 
 export const defaultTaste = (): Taste => ({

@@ -10,6 +10,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { ClipPath, Defs, Ellipse, G, Image as SvgImage, Line, Rect } from 'react-native-svg';
 
+import { useServerChoices } from '../lib/engineConfig';
+import { ServerGroupCard, visibleGroups } from './ServerGroups';
 import { tasteCards } from './Taste';
 import {
   AIRPORTS,
@@ -807,6 +809,7 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
   const scroll = useRef<ScrollViewInstance>(null);
   const bar = useRef(new Animated.Value(20)).current;
   const [taste, setTaste] = useTaste();
+  const serverChoices = useServerChoices();
   // 5단계에서 하나라도 눌렀는지 (기본값만으로는 안 쳐요) · 안 눌렀으면 6단계에서 "아직 취향을 몰라요" 팝업
   const [touched, setTouched] = useState(false);
   const [tastePop, setTastePop] = useState(false);
@@ -1832,15 +1835,18 @@ export function Onboarding({ onDone }: { onDone: (ids: string[], setup: TripSetu
     goLabel = hn ? tx('次へ', '다음') : tx('いったんスキップして次へ', '일단 건너뛰고 다음');
   } else if (step === 4) {
     // 5단계 여행 취향 (민 2026-12-15): 답은 바로 저장돼서 AI 추천 순서에 쓰여요
-    body = tasteCards(
-      taste,
-      (t) => {
-        setTouched(true);
-        setTaste(t);
-      },
-      tx,
-      ja,
-    );
+    const setPick = (t: typeof taste) => {
+      setTouched(true);
+      setTaste(t);
+    };
+    body = [
+      ...tasteCards(taste, setPick, tx, ja, serverChoices, lang),
+      ...(serverChoices
+        ? visibleGroups(serverChoices, lang).map((g) => (
+            <ServerGroupCard key={g.id} g={g} sc={serverChoices} t={taste} set={setPick} lang={lang} />
+          ))
+        : []),
+    ];
     summary = '';
     goLabel = taste.likes.length ? tx('次へ ›', '다음 ›') : tx('いったんスキップして次へ ›', '일단 건너뛰고 다음 ›');
   } else {

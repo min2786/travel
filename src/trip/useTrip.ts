@@ -28,6 +28,8 @@ import { currentUserId } from '../lib/auth';
 import { onReconnect } from '../lib/online';
 import { cityPlaces, ensureCities, isServerPlace, useCityRev } from '../lib/cityData';
 import { buildCityPlans, cityLabel, isGenerated, shiftMD } from '../lib/cityPlan';
+import { buildMasterPlans } from '../masterplan';
+import { relatedRank } from '../masterplan/related';
 
 import { CONTENT, PLANS, TRIP_DATES, TRIP_TITLE, type StopContent } from '../data/daegu';
 import { applyFlights, fixedContent, hotelContent, insertFixed, type TripSetup } from './setup';
@@ -161,15 +163,28 @@ function buildPlans(s: Pick<State, 'sel' | 'extra' | 'legOv' | 'setup' | 'edits'
   // 대구 말고 다른 도시가 들어간 여행: 고른 도시의 서버 장소로 날짜마다 일정을 새로 짜요 (민 2026-12-17)
   const gen = !!s.setup?.gen || isGenerated(s.setup?.days);
   if (gen && s.setup?.days) {
-    const out = buildCityPlans({
+    const t = getTaste();
+    const input = {
       days: s.setup.days,
       hotels: s.setup.hotels,
       fin: s.setup.fin,
       fout: s.setup.fout,
       areas: s.setup.areas,
-      taste: getTaste(),
+      taste: t,
       places: cityPlaces,
-    });
+    };
+    // 마스터플랜 (민 2026-12-20): 시간·영업시간·공항 마감·한국인 이동 연관을 같이 계산해요. 못 짜면 기존 방식으로
+    let out: ReturnType<typeof buildCityPlans>;
+    try {
+      out = buildMasterPlans({
+        ...input,
+        taste: { ...t, picks: Object.values(t.picks ?? {}).flat() },
+        dates: s.setup.dates,
+        related: relatedRank,
+      });
+    } catch {
+      out = buildCityPlans(input);
+    }
     plans = out.plans;
     content = { ...content, ...out.content };
     setHotelPlace(s.setup.hotels?.find((h) => h) ?? undefined);
