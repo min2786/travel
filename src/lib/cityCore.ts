@@ -60,17 +60,13 @@ function toContent(r: PlaceRow, c: unknown): StopContent | undefined {
   const note = loc(c.note) ?? { ja: '', ko: '' };
   const stamp = loc(c.stamp) ?? { ja: '', ko: '' };
   const media = Array.isArray(c.media) ? (c.media.filter((m) => MEDIA.includes(m as Media)) as Media[]) : [];
-  const rating =
-    isObj(c.rating) && isNum(c.rating.score) && isNum(c.rating.count)
-      ? { score: c.rating.score, count: c.rating.count }
-      : undefined;
+  // 별점은 출처가 확인된 값만 쓰는 원칙 (민 2026-12-20): 서버 자료에 옛 샘플 별점이 남아 있어도 보여주지 않아요
   return {
     name: r.name,
     note,
     stamp,
     stampColor: isStr(c.stampColor) && /^#[0-9a-fA-F]{3,8}$/.test(c.stampColor) ? c.stampColor : '#0b6e69',
     ...(r.curators > 0 || r.editor_pick ? { evidence: { curators: r.curators, editorPick: r.editor_pick, media } } : {}),
-    ...(rating ? { rating } : {}),
     ...(isStr(c.art) && c.art ? { art: c.art } : {}),
   };
 }
