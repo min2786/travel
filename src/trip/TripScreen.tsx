@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * 왼쪽으로 밀면 일러스트 지도, 마지막 "出国！" 다음엔 여권 도장 페이지.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image as CachedImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -368,6 +369,11 @@ export function TripScreen() {
     () => trip.plans.flatMap((p) => p.stops.map((x) => trip.contentOf(x.id).name.ko)),
     [trip.plans, trip.contentOf],
   );
+  // 오늘 일정 장소들의 첫 사진을 미리 받아 두기: 세부창을 열 때 바로 떠요
+  const todayFirstPhotos = (trip.plans[trip.d]?.stops ?? []).map((x) => DETAILS[x.id]?.photos?.[0]).filter(Boolean).join('|');
+  useEffect(() => {
+    if (todayFirstPhotos) CachedImage.prefetch(todayFirstPhotos.split('|'), 'memory-disk').catch(() => {});
+  }, [todayFirstPhotos]);
   const gapPicks = usePicks(areaOf(gap?.after ?? 'town'), planNames, trip.moment, gap?.id ?? gap?.after);
   const swapPicks = usePicks(areaOf(sheet?.type === 'swap' ? sheet.id : 'town'), planNames, trip.moment, sheet?.type === 'swap' ? sheet.id : null);
   const [moreOpen, setMoreOpen] = useState(false);
