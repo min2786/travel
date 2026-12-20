@@ -3,7 +3,8 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Modal, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { Image } from 'expo-image';
+import { Modal, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { Tap as Pressable } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -45,7 +46,7 @@ export function PhotoViewer({
         >
           {photos.map((u) => (
             <Pressable key={u} style={{ width: W, height: H, justifyContent: 'center' }} onPress={onClose}>
-              <Image source={{ uri: u }} style={{ width: W, height: H * 0.8 }} resizeMode="contain" />
+              <Image source={{ uri: u }} style={{ width: W, height: H * 0.8 }} contentFit="contain" transition={150} cachePolicy="memory-disk" />
             </Pressable>
           ))}
         </ScrollView>
