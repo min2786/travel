@@ -1971,11 +1971,12 @@ const DT={v:'place',city:'',kind:'',q:'',miss:'',rv:'all',rq:'',P:null,last:{},R
 const KIND2={...KIND,stay:'숙소',fixed:'고정 일정',end:'마무리'};
 const LN3=[['ko','한국어'],['ja','일본어'],['en','영어'],['zh-Hans','중국어 간체'],['zh-Hant','중국어 번체']];
 const DT_MISS=[['photo','사진 없음',p=>!(p.photos||[]).length],['ja','일본어 이름 없음',p=>!p.name?.ja],['en','영어 이름 없음',p=>!p.name?.en],['zh','중국어 이름 없음',p=>!p.name?.['zh-Hans']||!p.name?.['zh-Hant']],
-  ['hours','영업시간 없음',p=>!p.hours&&!p.detail?.info?.hours],['desc','설명 없음',p=>!p.detail?.info?.desc],['descen','설명 영어 없음',p=>!!p.detail?.info?.desc&&!p.detail.info.desc.en],['desczh','설명 중국어 없음',p=>!!p.detail?.info?.desc&&(!p.detail.info.desc['zh-Hans']||!p.detail.info.desc['zh-Hant'])],['noteen','한 줄 소개 영어 없음',p=>!!p.detail?.content?.note&&!p.detail.content.note.en],['unv','확인 필요',p=>(p.detail?.src?.unverified||[]).length>0]];
+  ['hours','영업시간 없음',p=>!p.hours&&!p.detail?.info?.hours],['desc','설명 없음',p=>!p.detail?.info?.desc],['descen','설명 영어 없음',p=>!!p.detail?.info?.desc&&!p.detail.info.desc.en],['desczh','설명 중국어 없음',p=>!!p.detail?.info?.desc&&(!p.detail.info.desc['zh-Hans']||!p.detail.info.desc['zh-Hant'])],['noteen','한 줄 소개 영어 없음',p=>!!p.detail?.content?.note&&!p.detail.content.note.en],['unv','확인 필요',p=>(p.detail?.src?.unverified||[]).length>0],['nv','네이버 확인: 어긋남·못 찾음',p=>['위치어긋남','못찾음'].includes(p.detail?.verify?.verdict)]];
 const DT_ACT={create:'추가',update:'고침',delete:'지움',restore:'되살림',photo_add:'사진 추가',photo_remove:'사진 뺌',photo_order:'사진 순서',hide:'숨김',unhide:'다시 보임'};
 const DT_COL={region:'도시',kind:'종류',name:'이름',lat:'위도',lng:'경도',hours:'영업시간',curators:'현지인 추천',editor_pick:'에디터 픽',detail:'소개·상세',photos:'사진'};
 const DT_TXT=[['desc','설명',['info','desc'],1],['note','한 줄 소개',['content','note']],['where','어디쯤',['info','where']],['price','가격',['info','price']],['htxt','영업시간 (글)',['info','hours']],['stamp','도장 글',['content','stamp']]];
 const DT_WHY=['악플','광고·스팸','무관한 내용','잘못된 정보','기타'];
+const dtNv=p=>{const v=p.detail?.verify;if(!v)return '<span class="mut">-</span>';const bad=v.verdict!=='일치';return `<span class="chip ${bad?'':'approved'}" title="네이버 지역검색과 대조한 결과예요 (${esc(v.at||'')}). 네이버가 더 정확하다고 보고 판정만 남겨요">${esc(v.verdict)}${v.dist_m!=null?` ${v.dist_m}m`:''}</span>`};
 const dtNm=p=>p.name?.ko||p.name?.ja||p.id;
 const dtMiss=p=>DT_MISS.filter(m=>m[2](p)).map(m=>m[1].replace(/ 없음$/,''));
 const dtCp=o=>JSON.parse(JSON.stringify(o??null));
@@ -2029,7 +2030,7 @@ function dtPlaces(){
     <select id="dtMissSel" aria-label="빠진 정보"><option value="">빠진 정보 거르기</option>${DT_MISS.map(([k,l])=>opt(k,DT.miss,l)).join('')}</select>
     <input id="dtQ" type="search" placeholder="이름 · ID · 주소로 찾기" value="${esc(DT.q)}" aria-label="이름 · ID · 주소로 찾기">
     <span class="sp"></span><span class="mut">${L.length}곳</span></div>
-  ${L.length?`<div class="tw"><table class="adt dtt"><thead><tr><th>사진</th><th>장소</th><th>도시</th><th>종류</th><th class="n">별점</th><th>에디터 픽</th><th>빠진 정보</th><th>마지막 수정</th></tr></thead><tbody>${L.map(p=>{
+  ${L.length?`<div class="tw"><table class="adt dtt"><thead><tr><th>사진</th><th>장소</th><th>도시</th><th>종류</th><th class="n">별점</th><th>에디터 픽</th><th>빠진 정보</th><th>네이버 확인</th><th>마지막 수정</th></tr></thead><tbody>${L.map(p=>{
     const ph=(p.photos||[])[0],r=p.detail?.content?.rating,ms=dtMiss(p),ls=DT.last[p.id];
     return `<tr class="rw" data-pid="${esc(p.id)}" tabindex="0" aria-label="${esc(dtNm(p))} 고치기">
       <td>${ph?`<img class="dt-th" src="${esc(ph.url)}" alt="" loading="lazy">`:'<span class="dt-th no">없음</span>'}${(p.photos||[]).length>1?`<small class="mut"> +${p.photos.length-1}</small>`:''}</td>
@@ -2038,6 +2039,7 @@ function dtPlaces(){
       <td class="n">${r?.score!=null?`★ ${Number(r.score).toFixed(1)}`:dash}</td>
       <td>${p.editor_pick?'<span class="chip approved">에디터 픽</span>':dash}</td>
       <td>${ms.length?`<span class="dt-miss" title="${esc(ms.join(', '))}">${esc(ms.slice(0,2).join(' · '))}${ms.length>2?` 외 ${ms.length-2}`:''}</span>`:'<span class="chip approved">다 있음</span>'}</td>
+      <td>${dtNv(p)}</td>
       <td>${ls?`${fmtD(ls.at)}<br><small class="mut">${esc(String(ls.actor).split('@')[0])}</small>`:`<small class="mut">${p.updated_at?fmtD(p.updated_at):'-'}</small>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">조건에 맞는 장소가 없어요</div>'}
   <p class="adnote">줄을 누르면 오른쪽에서 고칠 수 있어요. 일정 · 도장 · 후기에서 쓰는 장소는 지울 수 없어요.</p>`;
 }
