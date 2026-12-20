@@ -114,3 +114,9 @@ test('zh: place data keeps Chinese fields', async () => {
   assert.equal(pickText(p!.name, 'zh-Hant'), '小麥冷麵');
   assert.equal(pickText(p!.name, 'zh-Hans'), '小麦冷面');
 });
+
+test('긴 서버 설명글은 패턴에 걸려 일본어가 섞이지 않고 영어로 떨어져요', async () => {
+  const { pickText } = await import('../../i18n/lookup');
+  const ja = '東京のマンダリン オリエンタルで腕を振るった日本人寿司職人・佐藤杏輔氏が、自ら厳選した天然ネタで江戸前寿司のおまかせを提供するお店です。';
+  assert.equal(pickText({ ja, ko: 'x', en: 'An omakase sushi' } as never, 'zh-Hans'), 'An omakase sushi');
+});
