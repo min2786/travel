@@ -7,7 +7,8 @@ import type { Leg, Minutes, OpeningHours } from '../engine/types';
 import type { CityPlace } from '../lib/cityCore';
 import { parseHoursFor } from './hours';
 import type { MasterConfig } from './config';
-import { layer, scoreFor } from './profiles';
+import { layer, scoreFor, tagRule } from './profiles';
+import { TAG_DEFS, PLACE_MTAGS } from './tags';
 import type { RelatedRank } from './related';
 
 type Cat = 'eat' | 'cafe' | 'shop' | 'see';
@@ -34,6 +35,9 @@ export interface DayTaste {
 }
 
 type Geo = [number, number] | undefined;
+
+/** 장소의 마스터플랜 태그 (서버 값 → 없으면 레포 기본표) */
+export const mtagsOf = (p: CityPlace): string[] => p.mtags ?? PLACE_MTAGS[p.id] ?? [];
 
 export function kmBetween(a: Geo, b: Geo) {
   if (!a || !b) return undefined;
@@ -90,11 +94,22 @@ export function makeCands(
   const w = cfg.weights;
   const out: Cand[] = [];
   const lay = layer(cfg, taste);
+  const tr = tagRule(cfg, taste);
+  const tname = (id: string) => (cfg.tags?.length ? cfg.tags : TAG_DEFS).find((t) => t.id === id)?.ko ?? id;
   for (const p of places) {
     const cat = CAT[p.kind];
     if (!cat || used.has(p.id) || excluded.has(p.id)) continue;
+    const mt = mtagsOf(p);
+    // 꼭 있어야 · 빼 주세요 (태그로 걸러요)
+    if (tr.must.some((t) => !mt.includes(t))) continue;
+    if (tr.no.some((t) => mt.includes(t))) continue;
     const parts: string[] = [];
     let s = 0;
+    const liked = tr.like.filter((t) => mt.includes(t));
+    if (liked.length && w.likeTag) {
+      s += liked.length * w.likeTag;
+      parts.push(`있으면 좋아요 ${liked.map(tname).join('·')} +${liked.length * w.likeTag}`);
+    }
     if (taste.expect && EXPECT_CATS[taste.expect]?.includes(cat)) {
       s += w.expect;
       parts.push(`기대하는 것과 맞음 +${w.expect}`);
@@ -144,7 +159,7 @@ export function makeCands(
     const ab = areaBonus(p.geo);
     if (ab) {
       s += ab;
-      parts.push(`고른 구역 안 +${ab}`);
+      parts.push(`${ab >= w.area ? '고른 지역구 안' : '고른 지역구 옆 구'} +${ab}`);
     }
     let stay = cfg.stay[p.kind as 'must' | 'eat' | 'cafe' | 'shop'] ?? 50;
     let stayNote: string | undefined;

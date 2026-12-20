@@ -108,6 +108,47 @@ export function areaBonus(city: string, picked: string[] | undefined, geo?: [num
   return id && picked.includes(id) ? AREA_BONUS : 0;
 }
 
+/** 서로 맞닿은 구 (경계 꼭짓점이 가까우면 이웃으로 봐요 · 지도 단위 2 이내) */
+const nbCache = new Map<string, Record<string, string[]>>();
+export function neighbors(city: string): Record<string, string[]> {
+  const hit = nbCache.get(city);
+  if (hit) return hit;
+  const m = cityMap(city);
+  const out: Record<string, string[]> = {};
+  if (m) {
+    const pts = m.districts.map((d) => d.rings.flat());
+    for (let a = 0; a < pts.length; a++) {
+      for (let b = a + 1; b < pts.length; b++) {
+        const A = pts[a];
+        const B = pts[b];
+        let near = false;
+        for (let i = 0; i < A.length && !near; i += 2)
+          for (let j = 0; j < B.length; j += 2)
+            if (Math.abs(A[i] - B[j]) <= 2 && Math.abs(A[i + 1] - B[j + 1]) <= 2) {
+              near = true;
+              break;
+            }
+        if (near) {
+          (out[m.districts[a].id] ??= []).push(m.districts[b].id);
+          (out[m.districts[b].id] ??= []).push(m.districts[a].id);
+        }
+      }
+    }
+  }
+  nbCache.set(city, out);
+  return out;
+}
+
+/** 고른 구면 in, 맞닿은 구면 near, 아니면 0 (구를 안 골랐거나 좌표가 없으면 0) */
+export function areaTier(city: string, picked: string[] | undefined, geo?: [number, number]): 'in' | 'near' | undefined {
+  if (!picked?.length || !geo) return undefined;
+  const id = districtAt(city, geo[1], geo[0]);
+  if (!id) return undefined;
+  if (picked.includes(id)) return 'in';
+  const nb = neighbors(city);
+  return picked.some((p) => nb[p]?.includes(id)) ? 'near' : undefined;
+}
+
 /** 겹치는 이름표는 숨겨요 (앞에 있는 것이 먼저 · 화면 단위 상자). 숨긴 구도 지도 모양을 눌러 고를 수 있어요 */
 export function placeLabels<T>(
   items: T[],

@@ -11,3 +11,8 @@ export { fmt, hm } from '../engine/time';
 export { computeTimeline } from '../engine';
 export { buildCityPlans } from '../lib/cityPlan';
 export { layer, activeSources } from './profiles';
+export { tagRule, choiceKeys } from './profiles';
+export { tagFunnel, tagCounts } from './funnel';
+export { mtagsOf } from './day';
+export { TAG_DEFS } from './tags';
+export { cityMap, neighbors, areaTier } from '../lib/districts';

@@ -2,6 +2,8 @@
  * 마스터플랜(일정 엔진) 규칙 값. 숫자만 모아 둬서 관리자 "마스터플랜" 탭에서 바꿀 수 있게 했어요.
  * 코드 안에 숫자를 따로 박지 않고 모두 여기서 읽어요 (민 2026-12-19).
  */
+import { TAG_DEFS, type TagDef } from './tags';
+
 /** 한 가지 선택(여행자 지역 · 커플 · 쇼핑 같은 것)이 일정에 미치는 효과. 선택이 여러 개면 점수는 더하고, 시간 배수는 곱하고, 뺄 장소는 합쳐요 */
 export interface Effect {
   /** 이름 (일정표 "왜 여기예요?"에 보여요) */
@@ -16,6 +18,15 @@ export interface Effect {
   stopsDelta?: number;
   /** 이름에 이 글이 든 장소는 아예 뺀다 */
   exclude?: string[];
+}
+
+/** 선택지 하나의 태그 조건 (민 2026-12-20): 꼭 있어야(없으면 빠짐) · 빼 주세요(있으면 빠짐) · 있으면 좋아요(많이 맞을수록 먼저) */
+export interface TagCond {
+  must?: string[];
+  no?: string[];
+  like?: string[];
+  /** 관리자 메모 */
+  memo?: string;
 }
 
 /** 앱 처음 화면에 나오는 질문 하나(묶음)와 그 선택지 */
@@ -63,6 +74,10 @@ export interface MasterConfig {
     editorPick: number;
     /** 고른 지역구 안 */
     area: number;
+    /** 고른 지역구와 맞닿은 구 (고른 구에 모자라면 옆 구부터) */
+    areaNear: number;
+    /** "있으면 좋아요" 태그가 하나 맞을 때 */
+    likeTag: number;
     /** 점심·저녁 때 식당 */
     meal: number;
     /** 이동 1분당 감점 */
@@ -139,6 +154,10 @@ export interface MasterConfig {
    * choices 의 열쇠는 "who:couple" · "like:shop" · "expect:food" · "pace:2" · "avoid:meat" 또는 직접 만든 선택지 id.
    */
   profiles: { regions: Record<string, Effect>; choices: Record<string, Effect> };
+  /** 선택 열쇠(who:family · expect:food · like:shop · avoid:raw · 직접 만든 선택지 id) → 태그 조건 */
+  cond: Record<string, TagCond>;
+  /** 표준 태그 목록 (비면 기본 목록) */
+  tags: TagDef[];
   /** 앱 처음 화면 질문(묶음) 목록. 비어 있으면 앱에 들어 있는 기본 질문을 써요 */
   groups: ChoiceGroup[];
   /** 선택지 디자인 서식 모음 (이름 → 서식) */
@@ -155,6 +174,8 @@ export const DEFAULT_CONFIG: MasterConfig = {
     curatorsMax: 3,
     editorPick: 1.5,
     area: 8,
+    areaNear: 4,
+    likeTag: 3,
     meal: 20,
     travelPerMin: 0.05,
     newCat: 3,
@@ -221,6 +242,19 @@ export const DEFAULT_CONFIG: MasterConfig = {
     },
     choices: {},
   },
+  // 예시 조건 (민이 써 준 설명 기준 · 관리자에서 고쳐요)
+  cond: {
+    'who:family': { like: ['kids', 'play', 'park'], no: ['nokids'] },
+    'who:couple': { like: ['date', 'mood', 'night'] },
+    'who:solo': { like: ['quiet', 'walk'] },
+    'who:friends': { like: ['hot', 'famous'] },
+    'expect:food': { like: ['famous'] },
+    'expect:sight': { like: ['heritage', 'museum'] },
+    'expect:shop': { like: ['mall', 'beauty', 'market'] },
+    'expect:local': { like: ['market', 'walk', 'hot'] },
+    'avoid:raw': { no: ['raw'] },
+  },
+  tags: TAG_DEFS,
   groups: [],
   designs: {
     기본: { card: 'grid', button: 'raised', line: 'thin', cols: 2, height: 44, radius: 14, accent: '#FC573F', icon: 'left', desc: false, numbers: false },
