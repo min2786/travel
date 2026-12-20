@@ -557,7 +557,7 @@ export function DragGrip({
       accessibilityLabel={tx('ドラッグして順番を変える', '끌어서 순서 바꾸기', 'Drag to reorder')}
       testID="drag-grip"
     >
-      <Ionicons name="reorder-three" size={22} color="#9aa3ad" />
+      <Ionicons name="reorder-three" size={22} color="#7b8594" />
     </View>
   );
 }
@@ -587,10 +587,11 @@ export function EditRail({
           <Pressable
             onPress={onTop}
             style={[s.railCell, s.railPlus, topActive && s.railOn]}
+            accessibilityRole="button"
             accessibilityLabel={tx('この上に予定を追加', '위에 일정 추가', 'Add a stop above')}
             testID="rail-top"
           >
-            <Ionicons name="add" size={19} color={topActive ? '#fff' : '#a3abb8'} />
+            <Ionicons name="add" size={19} color={topActive ? '#fff' : '#6b7685'} />
           </Pressable>
         ) : (
           <View style={s.railCell} />
@@ -601,10 +602,11 @@ export function EditRail({
         <Pressable
           onPress={onBottom}
           style={[s.railCell, s.railPlus, bottomActive && s.railOn]}
+          accessibilityRole="button"
           accessibilityLabel={tx('この下に予定を追加', '아래에 일정 추가', 'Add a stop below')}
           testID="rail-bottom"
         >
-          <Ionicons name="add" size={19} color={bottomActive ? '#fff' : '#a3abb8'} />
+          <Ionicons name="add" size={19} color={bottomActive ? '#fff' : '#6b7685'} />
         </Pressable>
       </View>
     </View>
