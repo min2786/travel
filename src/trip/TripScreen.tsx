@@ -39,6 +39,8 @@ import { DEMO } from '../lib/demoLink';
 import { cityPlaces, ensureCities } from '../lib/cityData';
 import { festivalsOn, isoOfMD, useFestivals } from '../lib/festival';
 import { FestivalCards, FestivalSource } from './FestivalCard';
+import { CrowdChip, CrowdSource } from './CrowdCard';
+import { useCrowd } from '../lib/crowd';
 import { useWeather } from '../lib/weather';
 import { WeatherCard, WeatherSource } from './WeatherCard';
 import { colors } from '../ui/theme';
@@ -554,6 +556,20 @@ export function TripScreen() {
   const dayWeather = useWeather(
     dates[shownDay] ? (trip.setup?.days?.[shownDay]?.[0] ?? 'daegu') : undefined,
     dates[shownDay] ? isoOfMD(dates[shownDay]) : undefined,
+  );
+  // 그날 일정의 '꼭 가기'(관광지) 이름으로 붐빔 예측 (서울만, 맞는 곳이 없으면 안 보임)
+  const crowdNames = useMemo(
+    () =>
+      shownDay !== D3
+        ? (trip.timelines[shownDay]?.stops ?? []).filter((x) => x.stop.kind === 'must').map((x) => trip.contentOf(x.stop.id).name.ko)
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [trip.timelines, shownDay],
+  );
+  const dayCrowd = useCrowd(
+    trip.setup?.days?.[shownDay]?.[0],
+    dates[shownDay] ? isoOfMD(dates[shownDay]) : undefined,
+    crowdNames,
   );
   const busy = !!sheet || editingStack !== null || quickExp !== null || login !== null || region || trip.passport || mapOpen || settings;
   // 대구 맛 도감: 일정 순서대로, 마친 음식점은 먹었어요
@@ -1228,6 +1244,7 @@ export function TripScreen() {
                   </>
                 }
                 below={below}
+                crowd={<CrowdChip crowd={dayCrowd.find((x) => x.name === c.name.ko)} />}
                 panel={
                   !asFr && editingStack?.d === d && editingStack.id === id ? (
                     <InlineEditPanel
@@ -1606,6 +1623,7 @@ export function TripScreen() {
               {tl ? renderDay(shownDay) : null}
               <FestivalSource show={dayFest.length > 0} />
               <WeatherSource show={!!dayWeather} />
+              <CrowdSource show={dayCrowd.length > 0} />
             </>
           )}
         </ScrollView>
