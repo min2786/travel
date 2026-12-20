@@ -53,6 +53,8 @@ export interface CityPlace {
   near?: { area: string; order: number; place: NearPlace };
   /** 분위기 태그 (서버 detail.tags: 조용함 · 현지인 · 실내 · 창가 · 노을 …) */
   tags?: PlaceTag[];
+  /** 마스터플랜 표준 태그 (서버 detail.mtags · 없으면 src/masterplan/tags.ts) */
+  mtags?: string[];
 }
 
 function toContent(r: PlaceRow, c: unknown): StopContent | undefined {
@@ -168,6 +170,9 @@ export function parsePlace(x: unknown): CityPlace | null {
     info: toInfo(r.detail.info, r.detail.src, r.detail.pop),
     near: toNear(r, r.detail.near),
     ...(parseTags(r.detail.tags) ? { tags: parseTags(r.detail.tags) } : {}),
+    ...(Array.isArray(r.detail.mtags)
+      ? { mtags: r.detail.mtags.filter((t): t is string => isStr(t) && t.length <= 40).slice(0, 40) }
+      : {}),
   };
 }
 

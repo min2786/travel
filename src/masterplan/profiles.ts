@@ -28,6 +28,42 @@ export interface PickInput {
   picks?: string[];
 }
 
+/** 이 여행에서 고른 선택 열쇠 (지역 → 누구와 → 기대 → 좋아함 → 속도 → 못 먹는 것 → 직접 만든 선택지) */
+export function choiceKeys(t: PickInput): string[] {
+  const keys: string[] = [];
+  if (t.region) keys.push(`region:${t.region}`);
+  if (t.who) keys.push(`who:${t.who}`);
+  if (t.expect) keys.push(`expect:${t.expect}`);
+  for (const l of t.likes ?? []) keys.push(`like:${l}`);
+  if (t.pace != null) keys.push(`pace:${t.pace}`);
+  for (const a of t.avoid ?? []) keys.push(`avoid:${a}`);
+  for (const p of t.picks ?? []) keys.push(p);
+  return keys;
+}
+
+/** 고른 선택들의 태그 조건을 합쳐요 (꼭·빼기는 합집합, 좋아함도 합집합) */
+export interface TagRule {
+  must: string[];
+  no: string[];
+  like: string[];
+  /** 태그 → 그 조건을 넣은 선택 열쇠 (이유 표시용) */
+  from: Record<string, string>;
+}
+export function tagRule(cfg: MasterConfig, t: PickInput): TagRule {
+  const must = new Set<string>();
+  const no = new Set<string>();
+  const like = new Set<string>();
+  const from: Record<string, string> = {};
+  for (const k of choiceKeys(t)) {
+    const c = cfg.cond?.[k];
+    if (!c) continue;
+    for (const x of c.must ?? []) (must.add(x), (from[x] ??= k));
+    for (const x of c.no ?? []) (no.add(x), (from[x] ??= k));
+    for (const x of c.like ?? []) (like.add(x), (from[x] ??= k));
+  }
+  return { must: [...must], no: [...no], like: [...like].filter((x) => !no.has(x)), from };
+}
+
 /** 이 여행에 적용되는 효과 목록 (지역 → 선택 순서) */
 export function activeSources(cfg: MasterConfig, t: PickInput): Source[] {
   const out: Source[] = [];
