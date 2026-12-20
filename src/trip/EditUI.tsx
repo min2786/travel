@@ -592,7 +592,7 @@ export function EditRail({
             accessibilityLabel={tx('この上に予定を追加', '위에 일정 추가', 'Add a stop above')}
             testID="rail-top"
           >
-            <Ionicons name="add" size={26} color={topActive ? '#d2401f' : '#111827'} />
+            <Ionicons name="add" size={26} color={topActive ? '#d2401f' : '#8f98a6'} />
           </Pressable>
         ) : (
           <View style={{ flex: 1 }} />
@@ -607,7 +607,7 @@ export function EditRail({
           accessibilityLabel={tx('この下に予定を追加', '아래에 일정 추가', 'Add a stop below')}
           testID="rail-bottom"
         >
-          <Ionicons name="add" size={26} color={bottomActive ? '#d2401f' : '#111827'} />
+          <Ionicons name="add" size={26} color={bottomActive ? '#d2401f' : '#8f98a6'} />
         </Pressable>
       </View>
     </View>
