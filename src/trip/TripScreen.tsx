@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * 왼쪽으로 밀면 일러스트 지도, 마지막 "出国！" 다음엔 여권 도장 페이지.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image as CachedImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -34,6 +35,8 @@ import { LegRow, StopCard, navStepCount } from '../ui/StopCard';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Onboarding, REGIONS, regionName } from './Region';
 import { cityLabel, isGenerated, weekdayOf } from '../lib/cityPlan';
+import { festivalsOn, isoOfMD, useFestivals } from '../lib/festival';
+import { FestivalCards, FestivalSource } from './FestivalCard';
 import { colors } from '../ui/theme';
 import { Day3List, Day3Picker } from './Day3';
 import { FxLayer } from './Feedback';
@@ -184,6 +187,8 @@ export function TripScreen() {
   // 날짜 · 3일차 자유 일정 칸 (샘플 대구 여행에만 있어요. 새로 짠 여행은 고른 날짜 그대로)
   const dates = trip.dates;
   const D3 = trip.generated ? -1 : 2;
+  // 여행 날짜에 열리는 근처 축제 (민 2026-12-19): 그 날 머무는 도시 것만, 없으면 아무것도 안 보여요
+  const allFest = useFestivals(dates, trip.setup?.days);
   // 머문 시간 박스 접힘 상태 기억 (시안 A안)
   const [nowFolded, setNowFolded] = useState(false);
   useEffect(() => {
@@ -354,6 +359,11 @@ export function TripScreen() {
     () => trip.plans.flatMap((p) => p.stops.map((x) => trip.contentOf(x.id).name.ko)),
     [trip.plans, trip.contentOf],
   );
+  // 오늘 일정 장소들의 첫 사진을 미리 받아 두기: 세부창을 열 때 바로 떠요
+  const todayFirstPhotos = (trip.plans[trip.d]?.stops ?? []).map((x) => DETAILS[x.id]?.photos?.[0]).filter(Boolean).join('|');
+  useEffect(() => {
+    if (todayFirstPhotos) CachedImage.prefetch(todayFirstPhotos.split('|'), 'memory-disk').catch(() => {});
+  }, [todayFirstPhotos]);
   const gapPicks = usePicks(areaOf(gap?.after ?? 'town'), planNames, trip.moment, gap?.id ?? gap?.after);
   const swapPicks = usePicks(areaOf(sheet?.type === 'swap' ? sheet.id : 'town'), planNames, trip.moment, sheet?.type === 'swap' ? sheet.id : null);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -457,6 +467,9 @@ export function TripScreen() {
 
   const shownDay = viewDay ?? trip.d;
   const live = shownDay === trip.d;
+  const dayFest = dates[shownDay]
+    ? festivalsOn(allFest, isoOfMD(dates[shownDay]), trip.setup?.days?.[shownDay] ?? ['daegu'])
+    : [];
   const busy = !!sheet || editingStack !== null || quickExp !== null || login !== null || region || trip.passport || mapOpen || settings;
   // 대구 맛 도감: 일정 순서대로, 마친 음식점은 먹었어요
   const food = useMemo(
@@ -1466,7 +1479,9 @@ export function TripScreen() {
                 </View>
               </View>
               {asFr ? <AsFriendBar onExit={() => setAsFr(false)} /> : null}
+              <FestivalCards items={dayFest} />
               {tl ? renderDay(shownDay) : null}
+              <FestivalSource show={dayFest.length > 0} />
             </>
           )}
         </ScrollView>
