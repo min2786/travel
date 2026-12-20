@@ -2579,10 +2579,10 @@ async function ktoTab(){
     <div class="adbar" style="margin-top:12px"><h2 style="margin:0;font-size:14px">오늘 호출 사용량</h2></div>${todayUse}
     <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:12px 0 2px;font-size:12.5px"><b>서울 예상 완료일 계산</b><span>서울 하루 몫 <span class="kp-tog" id="kpQ"><button data-v="900" class="on">전부 900</button><button data-v="450">절반 450</button><button data-v="180">1/5 180</button></span></span><span>장소당 호출 <span class="kp-tog" id="kpC"><button data-v="1" class="on">1번</button><button data-v="2">2번</button></span></span></div>
     <div class="mut">5개 도시를 같이 받으면 서울 몫이 줄어요. 위 선택에 따라 2·3단계 예상 완료일이 바뀌어요.</div></div>`:'';
-  setTimeout(()=>{const root=$('ktoPlan');if(!root)return;let q=900,c=1;const fmt=d=>`${d.getMonth()+1}.${d.getDate()}`,add=n=>{const d=new Date();d.setDate(d.getDate()+Math.max(0,n-1)+1);return d};
+  const wirePlan=()=>{const root=$('ktoPlan');if(!root)return;let q=900,c=1;const fmt=d=>`${d.getMonth()+1}.${d.getDate()}`,add=n=>{const d=new Date();d.setDate(d.getDate()+Math.max(0,n-1)+1);return d};
     const calc=()=>{const per=q/c,d2=Math.ceil(S2_TOT/per),d3=Math.ceil((S2_TOT+S3_TOT)/per);const a=$('kpE2'),b=$('kpE3'),s=$('kpE3s');if(a)a.textContent=fmt(add(d2));if(b)b.textContent=fmt(add(d3));if(s)s.textContent=`예상 완료 (약 ${d3}일${d3>60?` · 약 ${Math.round(d3/30)}개월`:''})`};
     root.addEventListener('click',e=>{const t=e.target.closest('[data-kptab]');if(t){root.querySelectorAll('[data-kptab]').forEach(x=>x.classList.toggle('on',x===t));root.querySelectorAll('[data-kpbody]').forEach(x=>x.hidden=x.dataset.kpbody!==t.dataset.kptab);return}
-      const g=e.target.closest('#kpQ button,#kpC button');if(g){g.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===g));if(g.parentElement.id==='kpQ')q=+g.dataset.v;else c=+g.dataset.v;calc()}});calc()},0);
+      const g=e.target.closest('#kpQ button,#kpC button');if(g){g.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===g));if(g.parentElement.id==='kpQ')q=+g.dataset.v;else c=+g.dataset.v;calc()}});calc()};
   window._ktoAt=new Date();
   const U=(await api('api_usage').catch(()=>({rows:[]}))).rows||[];
   const SRC={data_go_kr:['관광공사 TourAPI','장소 이름·설명·사진·영업시간',KTO_CAP*5,'공공누리 출처 표시'],seoul_subway:['서울 열린데이터 지하철','미니 내비 지하철 정보',1000,'서울특별시 공공데이터 표시'],kakao_local:['카카오 로컬','장소 검색·좌표',3000,'무료'],osm_nominatim:['OSM 주소 검색','주소 찾기',0,'OSM 출처 표시'],osm_photon:['OSM Photon 검색','장소 이름 검색',0,'OSM 출처 표시'],claude_ai_fill:['Claude AI(빈 시간 채우기)','AI 추천',0,'유료(토큰)'],claude_parse_hotel:['Claude AI(숙소 읽기)','숙소 정보 읽기',0,'유료(토큰)']};
@@ -2599,6 +2599,7 @@ async function ktoTab(){
     <div class="pan" id="ktoPl" hidden></div>
     ${usePan}
     <div class="pan"><h2>최근 14일 부른 수</h2>${use}</div><div class="pan"><h2>받은 기록</h2>${lg}</div>`);
+  wirePlan();
   const m=$('main');
   m.onclick=async e=>{
     const t=e.target;
