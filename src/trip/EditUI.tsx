@@ -590,7 +590,7 @@ export function EditRail({
             accessibilityLabel={tx('この上に予定を追加', '위에 일정 추가', 'Add a stop above')}
             testID="rail-top"
           >
-            <Ionicons name="add" size={19} color={topActive ? '#fff' : '#b4bac4'} />
+            <Ionicons name="add" size={19} color={topActive ? '#fff' : '#a3abb8'} />
           </Pressable>
         ) : (
           <View style={s.railCell} />
@@ -604,7 +604,7 @@ export function EditRail({
           accessibilityLabel={tx('この下に予定を追加', '아래에 일정 추가', 'Add a stop below')}
           testID="rail-bottom"
         >
-          <Ionicons name="add" size={19} color={bottomActive ? '#fff' : '#b4bac4'} />
+          <Ionicons name="add" size={19} color={bottomActive ? '#fff' : '#a3abb8'} />
         </Pressable>
       </View>
     </View>
@@ -813,11 +813,11 @@ const s = StyleSheet.create({
   gapBtnT: { fontSize: 12, fontWeight: '800', color: '#fff' },
   undoLink: { fontSize: 13, fontWeight: '800', color: 'rgba(255,255,255,0.75)', textDecorationLine: 'underline' },
   railSpace: { width: 30, alignSelf: 'stretch' },
-  rail: { position: 'absolute', right: -14, top: -14, bottom: -14, width: 44, backgroundColor: '#f6f7f9', borderLeftWidth: 1, borderLeftColor: '#eceef2' },
+  rail: { position: 'absolute', right: -14, top: -14, bottom: -14, width: 44, backgroundColor: '#f8f9fb', borderLeftWidth: 1, borderLeftColor: '#e9ecf1' },
   railCell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  railPlus: { backgroundColor: '#eff1f5' },
+  railPlus: { backgroundColor: '#f0f2f6' },
   railOn: { backgroundColor: '#d2401f' },
-  railMid: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#eceef2' },
+  railMid: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#e9ecf1' },
   grip: { width: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   slot: { position: 'absolute', left: 6, right: 6, top: -3, borderRadius: 3 },
   slotBox: {
