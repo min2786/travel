@@ -5,7 +5,7 @@ import { crowdLevel } from '../../lib/crowdCore';
 import { matchName, normName } from '../../../supabase/functions/_shared/crowdMatch';
 
 test('붐빔 단계', () => {
-  assert.deepEqual([0, 29.9, 30, 59, 60, 79, 80, 100].map(crowdLevel), [1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.deepEqual([0, 44.9, 45, 64, 65, 79, 80, 100].map(crowdLevel), [1, 1, 2, 2, 3, 3, 4, 4]);
 });
 
 test('이름 맞추기: 같은 이름·띄어쓰기·괄호는 맞고, 짧은 이름 오매칭은 막아요', () => {
