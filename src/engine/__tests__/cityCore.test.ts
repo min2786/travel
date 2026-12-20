@@ -57,3 +57,12 @@ test('공공데이터 사진: 공공누리 1·3유형만 https 로 바꿔 쓰고
   assert.equal(parsePlace(kto('Type2'))!.info!.photos, undefined);
   assert.equal(parsePlace(kto('Type1', 'http://evil.example/a.jpg'))!.info!.photos, undefined);
 });
+
+test('동네 인기 등급: 정해진 값만 받아요', () => {
+  const base = { id: 'kto-2', kind: 'must', name: { ja: 'A', ko: 'A' }, lat: 37, lng: 127, curators: 0, editor_pick: false };
+  const info = { desc: { ja: 'x', ko: 'x' } };
+  assert.deepEqual(parsePlace({ ...base, detail: { info, pop: { f: 10, s: 30 } } })!.info!.pop, { f: 10, s: 30 });
+  assert.deepEqual(parsePlace({ ...base, detail: { info, pop: { f: 10, s: 7 } } })!.info!.pop, { f: 10 });
+  assert.equal(parsePlace({ ...base, detail: { info, pop: { f: 99 } } })!.info!.pop, undefined);
+  assert.equal(parsePlace({ ...base, detail: { info } })!.info!.pop, undefined);
+});
