@@ -459,6 +459,53 @@ export function TripScreen() {
     }, 1800);
   };
 
+  // ⋯ → 공유예시작동 (개발·데모용): 다른 사람이 공유 활동을 했을 때 내 화면에 뜨는 모습을 순서대로 재생해요.
+  // 서버에는 아무것도 쓰지 않고 이 기기 안에서만 보여줘요.
+  const shareDemoTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => shareDemoTimers.current.forEach(clearTimeout), []);
+  const runShareDemo = () => {
+    shareDemoTimers.current.forEach(clearTimeout);
+    shareDemoTimers.current = [];
+    const at = (ms: number, fn: () => void) => shareDemoTimers.current.push(setTimeout(fn, ms));
+    joinShared(2);
+    note('共有例の再生を始めます', '공유 예시를 시작해요');
+    at(1500, () =>
+      trip.emit({
+        type: 'push',
+        title: { ja: 'ユイが旅程を開きました', ko: '유이가 일정을 열어 봤어요' },
+        msg: { ja: '友だちが招待から参加しました', ko: '친구가 초대로 들어왔어요' },
+        target: 'recv',
+      }),
+    );
+    at(5500, () => {
+      const nx = trip.timelines[trip.d]?.stops[trip.i + 1];
+      if (!nx) return note('追加できる次の予定がありません', '넣을 다음 일정이 없어요');
+      const nm = trip.contentOf(nx.stop.id).name;
+      setFriendAt(nx.stop.id);
+      setCoToast(pick(nm));
+      trip.addNotice({
+        kind: 'co',
+        title: { ja: `ミキが「${nm.ja}」を旅程に入れました`, ko: `미키가 '${nm.ko}'을(를) 일정에 넣었어요` },
+      });
+    });
+    at(13000, () =>
+      trip.emit({
+        type: 'push',
+        title: { ja: 'ミキが到着しました', ko: '미키가 도착했어요' },
+        msg: { ja: 'ミキが今の場所に着きました・一緒に楽しみましょう', ko: '미키가 지금 장소에 도착했어요 · 같이 즐겨요' },
+        target: 'recv',
+      }),
+    );
+    at(17000, () => {
+      trip.addNotice({
+        kind: 'co',
+        title: { ja: 'ミキがレビューを書きました', ko: '미키가 후기를 남겼어요' },
+        msg: { ja: '「また行きたい！」★★★★★', ko: '“또 가고 싶어요!” ★★★★★' },
+      });
+      note('ミキがレビューを書きました・お知らせで見られます', '미키가 후기를 남겼어요 · 알림에서 볼 수 있어요');
+    });
+  };
+
   const shownDay = viewDay ?? trip.d;
   const live = shownDay === trip.d;
   const dayFest = dates[shownDay]
@@ -1510,6 +1557,7 @@ export function TripScreen() {
                 ['play-skip-forward-outline', tx('この場所をスキップ', '이번 장소 건너뛰기'), 'skip'],
                 ['create-outline', tx('予定を直す', '일정 고치기'), 'edit'],
                 ['speedometer-outline', `${tx('サンプル時間', '샘플 시간')} ×${trip.speed}`, 'speed'],
+                ['people-outline', tx('共有例を再生', '공유예시작동'), 'share'],
                 ['refresh-outline', tx('最初からやり直す', '처음부터 다시'), 'reset'],
               ] as const
             ).map(([ic, label, k]) => (
@@ -1522,6 +1570,7 @@ export function TripScreen() {
                   if (k === 'speed') return trip.nextSpeed();
                   setMoreOpen(false);
                   if (k === 'reset') return setConfirmReset(true);
+                  if (k === 'share') return runShareDemo();
                   if (k === 'edit')
                     return note(
                       '予定を直す・カードを長押しすると順番を変えたり外したりできます',
