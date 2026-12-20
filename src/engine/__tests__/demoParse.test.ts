@@ -23,6 +23,6 @@ test('장소·날·새 여행 바로가기', () => {
 });
 
 test('share 바로가기: 공유예시작동 바로 재생', () => {
-  assert.deepEqual(parseDemo('?demo=share', H), { share: true });
+  assert.deepEqual(parseDemo('?demo=share', 'localhost'), { share: true });
   assert.equal(parseDemo('?demo=share', 'travel.min-d85.workers.dev'), null);
 });
