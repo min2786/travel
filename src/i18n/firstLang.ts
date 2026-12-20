@@ -7,7 +7,14 @@
 import { getLocales } from 'expo-localization';
 import type { Lang } from './index';
 
+/**
+ * 개발 중 임시 규칙 (민 2026-12-20): 기본 언어는 무조건 한국어.
+ * 출시 전에 null 로 바꾸면 아래 지역 기준 규칙이 다시 켜져요. 사람이 직접 고른 언어는 그대로 우선이에요.
+ */
+export const FORCE_FIRST_LANG: Lang | null = 'ko';
+
 export function firstLang(): Lang {
+  if (FORCE_FIRST_LANG) return FORCE_FIRST_LANG;
   try {
     const loc = getLocales()[0];
     const region = loc?.regionCode?.toUpperCase();
