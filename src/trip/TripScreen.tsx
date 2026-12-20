@@ -602,13 +602,15 @@ export function TripScreen() {
   useEffect(() => {
     if (!stayShown || !curCardId) return;
     // 도착 (민 2026-12-20): 카드가 박스 밑 남은 화면의 가운데쯤 오게. 카드가 더 크면 박스 바로 아래 12px
-    const id = setTimeout(() => {
+    // 카드가 펼쳐지고 박스 자리가 벌어지는 동안 목록 길이가 늘어서, 첫 스크롤은 끝자리에서 잘릴 수 있어요 → 안정될 때까지 세 번 맞춰요
+    const go = () => {
       const c = ys.current[`card-${curCardId}`];
       const room = viewH.current - stayResH.current;
       const gap = c ? Math.max(CARD_GAP_HERE, Math.round((room - c.h) / 2)) : CARD_GAP_HERE;
       scrollTo(`card-${curCardId}`, gap);
-    }, 450);
-    return () => clearTimeout(id);
+    };
+    const ids = [450, 1000, 1700].map((ms) => setTimeout(go, ms));
+    return () => ids.forEach(clearTimeout);
   }, [stayShown, curCardId, scrollTo]);
   useEffect(() => {
     const k = pendingScroll.current;
