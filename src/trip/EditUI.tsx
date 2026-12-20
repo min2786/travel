@@ -619,9 +619,9 @@ const RAIL_C = 30;
 /** 굵은 + 표시 (아이콘 글꼴보다 선을 굵게) */
 function PlusMark({ color }: { color: string }) {
   return (
-    <View style={{ width: 15, height: 15, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', width: 15, height: 3, borderRadius: 1.5, backgroundColor: color }} />
-      <View style={{ position: 'absolute', width: 3, height: 15, borderRadius: 1.5, backgroundColor: color }} />
+    <View style={{ width: 11, height: 11, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', width: 11, height: 2.5, borderRadius: 1.25, backgroundColor: color }} />
+      <View style={{ position: 'absolute', width: 2.5, height: 11, borderRadius: 1.25, backgroundColor: color }} />
     </View>
   );
 }
