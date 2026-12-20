@@ -287,6 +287,8 @@ interface Props {
   nameTag?: ReactNode;
   /** 설명 줄 아래 추가 줄 (친구 한마디, 참가 인원 등) */
   below?: ReactNode;
+  /** 그날 붐빔 예측 한 줄 (공공데이터 집중률, 없으면 안 보여요) */
+  crowd?: ReactNode;
   /** 따로 또 같이: 나만의 자유시간 카드 (보라 점선) */
   mine?: boolean;
   /** ⋯ 메뉴로 건너뛴 장소: 도장 대신 회색 "건너뜀" */
@@ -343,6 +345,7 @@ export function StopCard({
   footer,
   nameTag,
   below,
+  crowd,
   panel,
   mine,
   skipped,
@@ -482,6 +485,7 @@ export function StopCard({
               ) : null}
             </Text>
 
+            {past ? null : crowd}
             {below}
             {ev && !past ? <Evidence ev={ev} /> : null}
 

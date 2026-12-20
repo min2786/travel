@@ -133,28 +133,24 @@ export const CONTENT: Record<string, StopContent> = {
     stamp: { ja: '完食！', ko: '완뚝!' },
     stampColor: '#cc3a1f',
     evidence: { curators: 34, editorPick: true, media: ['yt', 'blog', 'ct'] },
-    rating: { score: 4.6, count: 212 },
   },
   kundae: {
     name: { ja: '近代路地(クンデゴルモク)散策', ko: '근대골목 투어' },
     note: { ja: '青蘿(チョンナ)の丘・桂山(ケサン)聖堂', ko: '청라언덕 · 계산성당' },
     stamp: { ja: 'てくてく', ko: '뚜벅뚜벅' },
     stampColor: '#6d5bb8',
-    rating: { score: 4.6, count: 301 },
   },
   kgs: {
     name: { ja: 'キム・グァンソク通り', ko: '김광석 다시그리기길' },
     note: { ja: '壁画の路地・約40分', ko: '벽화 골목 · 약 40분' },
     stamp: { ja: 'パシャ！', ko: '찰칵!' },
     stampColor: '#0b6e69',
-    rating: { score: 4.4, count: 256 },
   },
   apsan: {
     name: { ja: '前山(アプサン)展望台ケーブルカー', ko: '앞산전망대 케이블카' },
     note: { ja: '平日18:30まで・チケットは18:00まで', ko: '평일 18:30까지 · 매표 18:00 마감' },
     stamp: { ja: '絶景！', ko: '절경!' },
     stampColor: '#2f6f9f',
-    rating: { score: 4.8, count: 412 },
   },
   dinner: {
     name: { ja: '夕食・安芝廊(アンジラン)コプチャン通り', ko: '저녁 · 안지랑 곱창골목' },
@@ -162,14 +158,12 @@ export const CONTENT: Record<string, StopContent> = {
     stamp: { ja: '満腹！', ko: '배불러!' },
     stampColor: '#cc3a1f',
     evidence: { curators: 41, editorPick: false, media: ['yt', 'blog', 'ig'] },
-    rating: { score: 4.5, count: 388 },
   },
   oy: {
     name: { ja: '東城路のオリーブヤングでお買い物', ko: '동성로 올리브영 쇼핑' },
     note: { ja: '22:00閉店', ko: '22:00 마감' },
     stamp: { ja: 'ゲット！', ko: '득템!' },
     stampColor: '#a0307a',
-    rating: { score: 4.2, count: 58 },
   },
   h1: {
     name: { ja: '宿に到着', ko: '숙소 도착' },
@@ -183,7 +177,6 @@ export const CONTENT: Record<string, StopContent> = {
     stamp: { ja: 'ゲット！', ko: '득템!' },
     stampColor: '#a0307a',
     evidence: { curators: 22, editorPick: false, media: ['blog', 'cafe'] },
-    rating: { score: 4.4, count: 167 },
   },
   lunch2: {
     name: { ja: 'ランチ・大邱タロクッパ', ko: '점심 · 대구 따로국밥' },
@@ -191,21 +184,18 @@ export const CONTENT: Record<string, StopContent> = {
     stamp: { ja: 'ほっこり', ko: '든든' },
     stampColor: '#cc3a1f',
     evidence: { curators: 19, editorPick: true, media: ['blog', 'cafe'] },
-    rating: { score: 4.3, count: 94 },
   },
   cafe: {
     name: { ja: '寿城池(スソンモッ)のカフェ', ko: '수성못 카페' },
     note: { ja: '湖を眺めてひと休み', ko: '호수 보며 쉬어가기' },
     stamp: { ja: 'ひと息', ko: '한 모금' },
     stampColor: '#8a5f00',
-    rating: { score: 4.5, count: 73 },
   },
   bread: {
     name: { ja: '三松(サムソン)パンでおみやげ', ko: '삼송빵집 기념품' },
     note: { ja: '名物のトウモロコシパン', ko: '명물 통옥수수빵' },
     stamp: { ja: 'おみやげ！', ko: '챙김!' },
     stampColor: '#d0461e',
-    rating: { score: 4.6, count: 189 },
   },
   bag: {
     name: { ja: '宿で荷物を受け取る', ko: '숙소에서 짐 찾기' },
