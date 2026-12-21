@@ -1,0 +1,61 @@
+{
+ "days": [
+  [
+   "seoul"
+  ],
+  [
+   "seoul"
+  ],
+  [
+   "seoul"
+  ]
+ ],
+ "dates": [
+  "12.24",
+  "12.25",
+  "12.26"
+ ],
+ "fin": {
+  "airport": "ICN",
+  "at": 665
+ },
+ "fout": {
+  "airport": "ICN",
+  "at": 1140
+ },
+ "hotels": [
+  {
+   "name": "명동 호텔",
+   "lat": 37.5636,
+   "lng": 126.9838,
+   "checkIn": 900,
+   "checkOut": 660
+  },
+  {
+   "name": "명동 호텔",
+   "lat": 37.5636,
+   "lng": 126.9838,
+   "checkIn": 900,
+   "checkOut": 660
+  }
+ ],
+ "areas": {
+  "seoul": [
+   "11110",
+   "11200"
+  ]
+ },
+ "taste": {
+  "who": "friends",
+  "expect": "food",
+  "likes": [
+   "food",
+   "cafe"
+  ],
+  "pace": 1,
+  "avoid": [],
+  "budget": 1,
+  "move": "transit",
+  "picks": []
+ }
+}

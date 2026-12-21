@@ -1,0 +1,753 @@
+{
+ "plans": [
+  {
+   "day": 1,
+   "startAt": 665,
+   "stops": [
+    {
+     "id": "ap",
+     "kind": "fixed",
+     "stayMin": 105,
+     "fixedStart": 665,
+     "legToNext": {
+      "mode": "subway",
+      "minutes": 70
+     }
+    },
+    {
+     "id": "lug",
+     "kind": "stay",
+     "stayMin": 10,
+     "legToNext": {
+      "mode": "bus",
+      "minutes": 14
+     }
+    },
+    {
+     "id": "se-gwangjangmarket",
+     "kind": "must",
+     "stayMin": 70,
+     "hours": {
+      "open": 540,
+      "close": 1080
+     },
+     "legToNext": {
+      "mode": "bus",
+      "minutes": 16
+     }
+    },
+    {
+     "id": "kto-130459",
+     "kind": "must",
+     "stayMin": 90,
+     "legToNext": {
+      "mode": "walk",
+      "minutes": 3
+     }
+    },
+    {
+     "id": "se-tosokchon",
+     "kind": "eat",
+     "stayMin": 60,
+     "hours": {
+      "open": 600,
+      "close": 1320,
+      "lastEntry": 1260
+     },
+     "legToNext": {
+      "mode": "bus",
+      "minutes": 13
+     }
+    },
+    {
+     "id": "se-onion-anguk",
+     "kind": "cafe",
+     "stayMin": 40,
+     "hours": {
+      "open": 420,
+      "close": 1320
+     },
+     "legToNext": {
+      "mode": "walk",
+      "minutes": 10
+     }
+    },
+    {
+     "id": "kto-2650046",
+     "kind": "must",
+     "stayMin": 70,
+     "legToNext": {
+      "mode": "bus",
+      "minutes": 13
+     }
+    },
+    {
+     "id": "h1",
+     "kind": "stay",
+     "stayMin": 0
+    }
+   ]
+  },
+  {
+   "day": 2,
+   "startAt": 580,
+   "stops": [
+    {
+     "id": "co",
+     "kind": "stay",
+     "stayMin": 10,
+     "legToNext": {
+      "mode": "bus",
+      "minutes": 13
+     }
+    },
+    {
+     "id": "kto-1849416",
+     "kind": "must",
+     "stayMin": 90,
+     "legToNext": {
+      "mode": "walk",
+      "minutes": 7
+     }
+    },
+    {
+     "id": "kto-134752",
+     "kind": "eat",
+     "stayMin": 60,
+     "legToNext": {
+      "mode": "bus",
+      "minutes": 13
+     }
+    },
+    {
+     "id": "se-gyeongbokgung",
+     "kind": "must",
+     "stayMin": 80,
+     "hours": {
+      "open": 540,
+      "close": 1020,
+      "lastEntry": 960
+     },
+     "legToNext": {
+      "mode": "walk",
+      "minutes": 15
+     }
+    },
+    {
+     "id": "se-londonbagel-anguk",
+     "kind": "cafe",
+     "stayMin": 40,
+     "hours": {
+      "open": 480,
+      "close": 1080
+     },
+     "legToNext": {
+      "mode": "bus",
+      "minutes": 13
+     }
+    },
+    {
+     "id": "kto-129811",
+     "kind": "must",
+     "stayMin": 90,
+     "legToNext": {
+      "mode": "bus",
+      "minutes": 14
+     }
+    },
+    {
+     "id": "kto-398384",
+     "kind": "eat",
+     "stayMin": 60,
+     "legToNext": {
+      "mode": "bus",
+      "minutes": 13
+     }
+    },
+    {
+     "id": "h2",
+     "kind": "stay",
+     "stayMin": 0
+    }
+   ]
+  },
+  {
+   "day": 3,
+   "startAt": 580,
+   "stops": [
+    {
+     "id": "co2",
+     "kind": "stay",
+     "stayMin": 10,
+     "legToNext": {
+      "mode": "bus",
+      "minutes": 15
+     }
+    },
+    {
+     "id": "kto-126511",
+     "kind": "must",
+     "stayMin": 80,
+     "hours": {
+      "open": 540,
+      "close": 1260,
+      "lastEntry": 1200
+     },
+     "legToNext": {
+      "mode": "bus",
+      "minutes": 13
+     }
+    },
+    {
+     "id": "se-jinokhwa",
+     "kind": "eat",
+     "stayMin": 60,
+     "legToNext": {
+      "mode": "bus",
+      "minutes": 13
+     }
+    },
+    {
+     "id": "kto-129501",
+     "kind": "must",
+     "stayMin": 60,
+     "legToNext": {
+      "mode": "subway",
+      "minutes": 33
+     }
+    },
+    {
+     "id": "kto-2946540",
+     "kind": "cafe",
+     "stayMin": 40,
+     "legToNext": {
+      "mode": "subway",
+      "minutes": 30
+     }
+    },
+    {
+     "id": "bag",
+     "kind": "stay",
+     "stayMin": 15,
+     "legToNext": {
+      "mode": "subway",
+      "minutes": 70
+     }
+    },
+    {
+     "id": "fly",
+     "kind": "end",
+     "stayMin": 0,
+     "arriveBy": 1020
+    }
+   ]
+  }
+ ],
+ "content": {
+  "ap": {
+   "name": {
+    "ja": "仁川国際空港 到着 (11:05着)",
+    "ko": "인천국제공항 도착 (11:05 착)"
+   },
+   "note": {
+    "ja": "入国審査・荷物・SIM/両替",
+    "ko": "입국 심사 · 짐 · 유심/환전"
+   },
+   "stamp": {
+    "ja": "入国！",
+    "ko": "입국!"
+   },
+   "stampColor": "#2f6f9f"
+  },
+  "lug": {
+   "name": {
+    "ja": "명동 호텔に荷物を預ける",
+    "ko": "명동 호텔에 짐 맡기기"
+   },
+   "note": {
+    "ja": "チェックイン15:00・荷物だけ先に",
+    "ko": "체크인 15:00 · 짐 먼저"
+   },
+   "stamp": {
+    "ja": "チェックイン",
+    "ko": "체크인"
+   },
+   "stampColor": "#0b6e69"
+  },
+  "h1": {
+   "name": {
+    "ja": "명동 호텔に到着",
+    "ko": "명동 호텔 도착"
+   },
+   "note": {
+    "ja": "おつかれさま",
+    "ko": "오늘도 수고했어요"
+   },
+   "stamp": {
+    "ja": "おやすみ",
+    "ko": "굿밤"
+   },
+   "stampColor": "#2f6f9f"
+  },
+  "co": {
+   "name": {
+    "ja": "명동 호텔を出発",
+    "ko": "명동 호텔에서 출발"
+   },
+   "note": {
+    "ja": "今夜も同じ宿・荷物は置いたまま",
+    "ko": "오늘 밤도 같은 숙소 · 짐은 두고 가요"
+   },
+   "stamp": {
+    "ja": "いってきます",
+    "ko": "다녀올게요"
+   },
+   "stampColor": "#0b6e69"
+  },
+  "h2": {
+   "name": {
+    "ja": "명동 호텔に到着",
+    "ko": "명동 호텔 도착"
+   },
+   "note": {
+    "ja": "おつかれさま",
+    "ko": "오늘도 수고했어요"
+   },
+   "stamp": {
+    "ja": "おやすみ",
+    "ko": "굿밤"
+   },
+   "stampColor": "#2f6f9f"
+  },
+  "co2": {
+   "name": {
+    "ja": "명동 호텔をチェックアウト",
+    "ko": "명동 호텔 체크아웃"
+   },
+   "note": {
+    "ja": "チェックアウト11:00まで",
+    "ko": "체크아웃 11:00까지"
+   },
+   "stamp": {
+    "ja": "チェックアウト",
+    "ko": "체크아웃"
+   },
+   "stampColor": "#0b6e69"
+  },
+  "bag": {
+   "name": {
+    "ja": "명동 호텔で荷物を受け取る",
+    "ko": "명동 호텔에서 짐 찾기"
+   },
+   "note": {
+    "ja": "空港へ向かう前に",
+    "ko": "공항 가기 전에"
+   },
+   "stamp": {
+    "ja": "荷物OK",
+    "ko": "짐 OK"
+   },
+   "stampColor": "#2f6f9f"
+  },
+  "fly": {
+   "name": {
+    "ja": "仁川国際空港から出国",
+    "ko": "인천국제공항 출국"
+   },
+   "note": {
+    "ja": "19:00発・17:00までに空港へ",
+    "ko": "19:00 출발 · 17:00까지 공항 도착"
+   },
+   "stamp": {
+    "ja": "出国！",
+    "ko": "출국!"
+   },
+   "stampColor": "#6d5bb8"
+  },
+  "se-gwangjangmarket": {
+   "name": {
+    "ja": "広蔵市場(クァンジャンシジャン)",
+    "ko": "광장시장",
+    "zh-Hans": "广藏市场",
+    "zh-Hant": "廣藏市場"
+   },
+   "note": {
+    "ja": "屋台通りは23時まで毎日",
+    "ko": "먹자골목 23시까지 매일",
+    "zh-Hans": "小吃街每天营业至23点",
+    "zh-Hant": "小吃街每天營業至23點"
+   },
+   "stamp": {
+    "ja": "食べ歩き！",
+    "ko": "먹방!",
+    "zh-Hans": "边走边吃！",
+    "zh-Hant": "邊走邊吃！"
+   },
+   "stampColor": "#2f6f9f",
+   "art": "market"
+  },
+  "kto-130459": {
+   "name": {
+    "ja": "大林美術館",
+    "ko": "대림미술관",
+    "en": "Daelim Museum"
+   },
+   "note": {
+    "ja": "",
+    "ko": ""
+   },
+   "stamp": {
+    "ja": "",
+    "ko": ""
+   },
+   "stampColor": "#0b6e69"
+  },
+  "se-tosokchon": {
+   "name": {
+    "ja": "土俗村参鶏湯(トソクチョン サムゲタン)",
+    "ko": "토속촌삼계탕",
+    "zh-Hans": "土俗村参鸡汤",
+    "zh-Hant": "土俗村蔘雞湯"
+   },
+   "note": {
+    "ja": "名物は参鶏湯",
+    "ko": "대표 메뉴 삼계탕",
+    "zh-Hans": "招牌是参鸡汤",
+    "zh-Hant": "招牌是蔘雞湯"
+   },
+   "stamp": {
+    "ja": "ごちそうさま！",
+    "ko": "잘 먹었습니다!",
+    "zh-Hans": "吃饱啦！",
+    "zh-Hant": "吃飽啦！"
+   },
+   "stampColor": "#cc3a1f",
+   "art": "hansik"
+  },
+  "se-onion-anguk": {
+   "name": {
+    "ja": "カフェ オニオン安国(オニオン アングク)",
+    "ko": "어니언 안국",
+    "zh-Hans": "Onion 咖啡 安国店",
+    "zh-Hant": "Onion 咖啡 安國店"
+   },
+   "note": {
+    "ja": "パンドーロとバニララテ",
+    "ko": "팡도르 & 바닐라빈 라떼",
+    "zh-Hans": "潘多洛面包和香草拿铁",
+    "zh-Hant": "潘多洛麵包和香草拿鐵"
+   },
+   "stamp": {
+    "ja": "ひと休み！",
+    "ko": "쉬어가기!",
+    "zh-Hans": "歇一会儿！",
+    "zh-Hant": "休息一下！"
+   },
+   "stampColor": "#0b6e69",
+   "art": "coffee"
+  },
+  "kto-2650046": {
+   "name": {
+    "ja": "益善洞韓屋通り",
+    "ko": "익선동 한옥거리",
+    "en": "Ikseon-dong Hanok Street",
+    "zh-Hans": "益善洞韩屋街",
+    "zh-Hant": "益善洞韓屋街"
+   },
+   "note": {
+    "ja": "",
+    "ko": ""
+   },
+   "stamp": {
+    "ja": "",
+    "ko": ""
+   },
+   "stampColor": "#0b6e69"
+  },
+  "kto-1849416": {
+   "name": {
+    "ja": "大韓民国歴史博物館",
+    "ko": "대한민국역사박물관",
+    "en": "National Museum of Korean Contemporary History",
+    "zh-Hans": "韩国历史博物馆",
+    "zh-Hant": "韓國歷史博物館"
+   },
+   "note": {
+    "ja": "",
+    "ko": ""
+   },
+   "stamp": {
+    "ja": "",
+    "ko": ""
+   },
+   "stampColor": "#0b6e69"
+  },
+  "kto-134752": {
+   "name": {
+    "ja": "光化門美進",
+    "ko": "광화문미진",
+    "en": "Mijin",
+    "zh-Hans": "모던샤브하우스 광화문D타워점（Modern火锅店光化门D塔店）"
+   },
+   "note": {
+    "ja": "",
+    "ko": ""
+   },
+   "stamp": {
+    "ja": "",
+    "ko": ""
+   },
+   "stampColor": "#0b6e69"
+  },
+  "se-gyeongbokgung": {
+   "name": {
+    "ja": "景福宮(キョンボックン)",
+    "ko": "경복궁",
+    "zh-Hans": "景福宫",
+    "zh-Hant": "景福宮"
+   },
+   "note": {
+    "ja": "冬は17時閉門・火曜休み",
+    "ko": "겨울 17시 폐문 · 화요일 휴궁",
+    "zh-Hans": "冬季17点关门・周二闭馆",
+    "zh-Hant": "冬季17點關門・週二休館"
+   },
+   "stamp": {
+    "ja": "入宮！",
+    "ko": "입궁!",
+    "zh-Hans": "入宫！",
+    "zh-Hant": "入宮！"
+   },
+   "stampColor": "#2f6f9f",
+   "art": "palace"
+  },
+  "se-londonbagel-anguk": {
+   "name": {
+    "ja": "ロンドンベーグルミュージアム安国(ロンドン ベーグル ミュージアム アングク)",
+    "ko": "런던베이글뮤지엄 안국점",
+    "zh-Hans": "London Bagel Museum 安国店",
+    "zh-Hant": "London Bagel Museum 安國店"
+   },
+   "note": {
+    "ja": "ジャンボンブールベーグル",
+    "ko": "잠봉뵈르 베이글",
+    "zh-Hans": "火腿黄油贝果",
+    "zh-Hant": "火腿奶油貝果"
+   },
+   "stamp": {
+    "ja": "ひと休み！",
+    "ko": "쉬어가기!",
+    "zh-Hans": "歇一会儿！",
+    "zh-Hant": "休息一下！"
+   },
+   "stampColor": "#0b6e69",
+   "art": "bakery"
+  },
+  "kto-129811": {
+   "name": {
+    "ja": "国立古宮博物館",
+    "ko": "국립고궁박물관",
+    "en": "National Palace Museum of Korea",
+    "zh-Hans": "国立古宫博物馆",
+    "zh-Hant": "國立古宮博物館"
+   },
+   "note": {
+    "ja": "",
+    "ko": ""
+   },
+   "stamp": {
+    "ja": "",
+    "ko": ""
+   },
+   "stampColor": "#0b6e69"
+  },
+  "kto-398384": {
+   "name": {
+    "ja": "チャニャンチプ",
+    "ko": "찬양집",
+    "en": "Chanyangjip",
+    "zh-Hant": "讚揚家"
+   },
+   "note": {
+    "ja": "",
+    "ko": ""
+   },
+   "stamp": {
+    "ja": "",
+    "ko": ""
+   },
+   "stampColor": "#0b6e69"
+  },
+  "kto-126511": {
+   "name": {
+    "ja": "昌慶宮",
+    "ko": "창경궁",
+    "en": "Changgyeonggung Palace",
+    "zh-Hans": "昌庆宫",
+    "zh-Hant": "昌慶宮"
+   },
+   "note": {
+    "ja": "",
+    "ko": ""
+   },
+   "stamp": {
+    "ja": "",
+    "ko": ""
+   },
+   "stampColor": "#0b6e69"
+  },
+  "se-jinokhwa": {
+   "name": {
+    "ja": "陳玉華ハルメ元祖タッカンマリ(チノクァ ハルメ ウォンジョ タッカンマリ)",
+    "ko": "진옥화할매원조닭한마리",
+    "zh-Hans": "陈玉华奶奶元祖一只鸡",
+    "zh-Hant": "陳玉華阿嬤元祖一隻雞"
+   },
+   "note": {
+    "ja": "名物タッカンマリ",
+    "ko": "대표 메뉴 닭한마리",
+    "zh-Hans": "招牌一只鸡",
+    "zh-Hant": "招牌一隻雞"
+   },
+   "stamp": {
+    "ja": "ごちそうさま！",
+    "ko": "잘 먹었습니다!",
+    "zh-Hans": "吃饱啦！",
+    "zh-Hant": "吃飽啦！"
+   },
+   "stampColor": "#cc3a1f",
+   "art": "chicken"
+  },
+  "kto-129501": {
+   "name": {
+    "ja": "駱山公園",
+    "ko": "낙산공원",
+    "en": "Naksan Park",
+    "zh-Hans": "骆山公园",
+    "zh-Hant": "駱山公園"
+   },
+   "note": {
+    "ja": "",
+    "ko": ""
+   },
+   "stamp": {
+    "ja": "",
+    "ko": ""
+   },
+   "stampColor": "#0b6e69"
+  },
+  "kto-2946540": {
+   "name": {
+    "ja": "エイビーカフェ（ab cafe） At Bali",
+    "ko": "에이비카페",
+    "en": "ab Cafe At Bali"
+   },
+   "note": {
+    "ja": "",
+    "ko": ""
+   },
+   "stamp": {
+    "ja": "",
+    "ko": ""
+   },
+   "stampColor": "#0b6e69"
+  }
+ },
+ "geo": {
+  "ap": [
+   126.4407,
+   37.4602
+  ],
+  "lug": [
+   126.9838,
+   37.5636
+  ],
+  "h1": [
+   126.9838,
+   37.5636
+  ],
+  "co": [
+   126.9838,
+   37.5636
+  ],
+  "h2": [
+   126.9838,
+   37.5636
+  ],
+  "co2": [
+   126.9838,
+   37.5636
+  ],
+  "bag": [
+   126.9838,
+   37.5636
+  ],
+  "fly": [
+   126.4407,
+   37.4602
+  ],
+  "se-gwangjangmarket": [
+   126.999,
+   37.57
+  ],
+  "kto-130459": [
+   126.9733378475,
+   37.577502879
+  ],
+  "se-tosokchon": [
+   126.971591,
+   37.577779
+  ],
+  "se-onion-anguk": [
+   126.986554,
+   37.577624
+  ],
+  "kto-2650046": [
+   126.9897757035,
+   37.5734657272
+  ],
+  "kto-1849416": [
+   126.97776575297,
+   37.573857128977
+  ],
+  "kto-134752": [
+   126.979923655863,
+   37.5708445235793
+  ],
+  "se-gyeongbokgung": [
+   126.9768,
+   37.579884
+  ],
+  "se-londonbagel-anguk": [
+   126.986152,
+   37.579183
+  ],
+  "kto-129811": [
+   126.9749748635,
+   37.5765915642
+  ],
+  "kto-398384": [
+   126.9902419954,
+   37.5728148386
+  ],
+  "kto-126511": [
+   126.9938390772,
+   37.5776236271
+  ],
+  "se-jinokhwa": [
+   127.0056982,
+   37.5703749
+  ],
+  "kto-129501": [
+   127.0064960929,
+   37.5805179477
+  ],
+  "kto-2946540": [
+   127.0279516492,
+   37.5029569643
+  ]
+ },
+ "counts": {
+  "seoul": 138
+ }
+}
