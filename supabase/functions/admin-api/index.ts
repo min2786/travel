@@ -169,40 +169,74 @@ async function makeBackup() {
 }
 
 
-// ── 업데이트 기록: GitHub main 에 반영된 PR 을 가져와 dev_updates 에 저장 (공개 저장소 읽기. 한도가 걸리면 admin_secret 'github_token' 에 읽기 토큰을 넣을 수 있어요) ──
-const GH_REPO = 'min2786/travel';
-async function ghGet(path: string): Promise<any> {
+// ── 업데이트 기록: GitHub 에 반영된 기록을 가져와 dev_updates 에 저장 (공개 저장소 읽기. 한도가 걸리면 admin_secret 'github_token' 에 읽기 토큰을 넣을 수 있어요) ──
+// travel(웹 체험판) 은 PR 로 병합하니 PR 기준, trip-ios(Swift 앱) 는 가지에서 작업하다 민이 직접 main 에 병합·push 하니(PR 안 씀) 커밋 기준으로 모아요.
+const GH_REPOS: { repo: string; app: string; mode: 'pr' | 'commit' }[] = [
+  { repo: 'min2786/travel', app: '웹 체험판', mode: 'pr' },
+  { repo: 'min2786/trip-ios', app: 'Swift 앱', mode: 'commit' },
+];
+async function ghGet(repo: string, path: string): Promise<any> {
   const token = await secretGet('github_token');
-  const r = await fetch('https://api.github.com/repos/' + GH_REPO + path, {
+  const r = await fetch('https://api.github.com/repos/' + repo + path, {
     headers: { accept: 'application/vnd.github+json', 'user-agent': 'travel-admin', ...(token ? { authorization: 'Bearer ' + token } : {}) },
   });
   if (!r.ok) throw new Error('GitHub ' + r.status);
   return r.json();
 }
-async function syncUpdates(force = false): Promise<{ added: number }> {
-  const last = Number(await secretGet('upd_sync_at')) || 0;
-  if (!force && Date.now() - last < 5 * 60 * 1000) return { added: 0 };
-  const { count } = await db.from('dev_updates').select('*', { count: 'exact', head: true });
-  const first = (count ?? 0) === 0;           // 처음 가져올 땐 모두 '확인함' 으로 시작해요 (옛 기록이 새 알림처럼 쌓이지 않게)
-  const prs: any[] = await ghGet(`/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=${first ? 100 : 30}`);
+const buildOf = (title: string): number | null => { const m = /빌드\s*번호\s*(\d+)/.exec(title); return m ? Number(m[1]) : null; };
+
+async function syncPr(repo: string, app: string, first: boolean): Promise<number> {
+  const prs: any[] = await ghGet(repo, `/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=${first ? 100 : 30}`);
   const merged = prs.filter((p) => p.merged_at);
-  const have = new Set((await db.from('dev_updates').select('pr').in('pr', merged.map((p) => p.number))).data?.map((x: any) => x.pr) ?? []);
+  const have = new Set((await db.from('dev_updates').select('pr').eq('repo', repo).in('pr', merged.map((p) => p.number))).data?.map((x: any) => x.pr) ?? []);
   let added = 0;
   for (const p of merged) {
     if (have.has(p.number)) continue;
     let files: any[] = [];
-    try { files = await ghGet(`/pulls/${p.number}/files?per_page=100`); } catch { /* 파일 목록 없이도 기록은 남겨요 */ }
+    try { files = await ghGet(repo, `/pulls/${p.number}/files?per_page=100`); } catch { /* 파일 목록 없이도 기록은 남겨요 */ }
     const names: string[] = files.map((f) => String(f.filename));
     const has = (re: RegExp) => names.some((n) => re.test(n));
     const areas = [has(/^src\//) && '앱', has(/^admin\//) && '관리자', has(/^supabase\//) && '서버'].filter(Boolean) as string[];
     const todo = [has(/^supabase\/migrations\//) && 'SQL 실행', has(/^supabase\/functions\//) && '함수 배포'].filter(Boolean) as string[];
     const { error } = await db.from('dev_updates').insert({
-      pr: p.number, title: String(p.title).slice(0, 300), merged_at: p.merged_at, author: p.user?.login ?? null,
+      repo, app, pr: p.number, title: String(p.title).slice(0, 300), merged_at: p.merged_at, author: p.user?.login ?? null,
       sha: p.merge_commit_sha ? String(p.merge_commit_sha).slice(0, 7) : null, url: p.html_url,
-      areas: areas.length ? areas : ['기타'], server_todo: todo, files: names.length,
+      areas: areas.length ? areas : ['기타'], server_todo: todo, files: names.length, build: buildOf(p.title),
       ...(first ? { seen_at: new Date().toISOString(), seen_by: '처음 가져올 때 자동 확인' } : {}),
     });
     if (!error) added++;
+  }
+  return added;
+}
+
+async function syncCommits(repo: string, app: string, first: boolean): Promise<number> {
+  const commits: any[] = await ghGet(repo, `/commits?sha=main&per_page=${first ? 100 : 30}`);
+  const have = new Set((await db.from('dev_updates').select('sha').eq('repo', repo).in('sha', commits.map((c) => String(c.sha).slice(0, 7)))).data?.map((x: any) => x.sha) ?? []);
+  let added = 0;
+  for (const c of commits) {
+    const sha = String(c.sha).slice(0, 7);
+    if (have.has(sha)) continue;
+    const title = String(c.commit?.message ?? '').split('\n')[0];
+    const { error } = await db.from('dev_updates').insert({
+      repo, app, pr: null, title: title.slice(0, 300), merged_at: c.commit?.author?.date ?? c.commit?.committer?.date ?? new Date().toISOString(),
+      author: c.author?.login ?? c.commit?.author?.name ?? null, sha, url: c.html_url,
+      areas: ['Swift 앱'], server_todo: [], files: 0, build: buildOf(title),
+      ...(first ? { seen_at: new Date().toISOString(), seen_by: '처음 가져올 때 자동 확인' } : {}),
+    });
+    if (!error) added++;
+  }
+  return added;
+}
+
+async function syncUpdates(force = false): Promise<{ added: number }> {
+  const last = Number(await secretGet('upd_sync_at')) || 0;
+  if (!force && Date.now() - last < 5 * 60 * 1000) return { added: 0 };
+  let added = 0;
+  for (const { repo, app, mode } of GH_REPOS) {
+    const { count } = await db.from('dev_updates').select('*', { count: 'exact', head: true }).eq('repo', repo);
+    const first = (count ?? 0) === 0;   // 저장소별로 처음 가져올 땐 모두 '확인함' 으로 시작해요 (옛 기록이 새 알림처럼 쌓이지 않게)
+    try { added += mode === 'pr' ? await syncPr(repo, app, first) : await syncCommits(repo, app, first); }
+    catch { /* 한 저장소가 실패해도 나머지는 가져와요 */ }
   }
   await secretSet('upd_sync_at', String(Date.now()));
   return { added };
@@ -369,14 +403,15 @@ Deno.serve(async (req) => {
     if (seenV === '') { await secretSet('ver_seen', String(latest)); seenV = String(latest); }   // 처음엔 NEW 없이 시작
     const out: Record<string, unknown> = { unseen: count ?? 0, ver_new: latest > Number(seenV) };
     if (a === 'upd_list') {
-      out.rows = (await db.from('dev_updates').select('pr,title,merged_at,author,sha,url,areas,server_todo,files,seen_at,seen_by').order('merged_at', { ascending: false }).limit(150)).data ?? [];
+      out.rows = (await db.from('dev_updates').select('repo,app,pr,title,merged_at,author,sha,url,areas,server_todo,files,build,seen_at,seen_by').order('merged_at', { ascending: false }).limit(150)).data ?? [];
       out.synced_at = Number(await secretGet('upd_sync_at')) || null;
     }
     return json(out);
   }
   if (a === 'upd_seen') {
     const q = db.from('dev_updates').update({ seen_at: new Date().toISOString(), seen_by: String(me.email).split('@')[0] }).is('seen_at', null);
-    const { error } = b.all ? await q : await q.eq('pr', Number(b.pr));
+    const { error } = b.all ? await q
+      : await (b.pr != null ? q.eq('repo', String(b.repo ?? 'min2786/travel')).eq('pr', Number(b.pr)) : q.eq('repo', String(b.repo)).eq('sha', String(b.sha)));
     return error ? fail(error.message, 500) : json({ ok: true });
   }
   if (a === 'ver_seen') {
