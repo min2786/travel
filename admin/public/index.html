@@ -661,7 +661,7 @@ async function updCount(){try{const j=await api('upd_count');if(j.unseen!==updNe
 const NAV=()=>TABS.filter(([k])=>!PARENT[k]&&k!=='req');
 const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
-const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['apps:ver','앱 버전'],['upd','업데이트 기록'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
+const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['paidapi','유료 API 설정'],['apps:ver','앱 버전'],['upd','업데이트 기록'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
 const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
 const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}${v==='upd'&&updNew?` <i class="bd" aria-label="새 업데이트 ${updNew}건">${updNew}</i>`:''}${v==='apps:ver'&&verNew?' <i class="nw">NEW</i>':''}</button>`).join('')}</div>`};
 function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
@@ -807,7 +807,7 @@ async function show(k){
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();dtClose();$('dtmodal')?.remove();
   $('main').classList.toggle('wide',k==='apps'||k==='data'||k==='kto');clearTimeout(window._ktoT);$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
-  try{await({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  try{await({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k)+gbar(k)+html};
 
@@ -2865,6 +2865,69 @@ async function acct(){
   const ST={pending:'승인 대기',approved:'승인됨',rejected:'거절됨'};
   put('acct','가입을 신청한 사람은 여기서 승인해야 쓸 수 있어요',`<div class="pan"><div class="tw"><table><thead><tr><th>이메일</th><th>이름</th><th>역할</th><th>상태</th><th>가입</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.email)}</td><td>${esc(x.name)}</td><td>${x.role==='owner'?'대표':'관리자'}</td><td><span class="chip ${x.status}">${ST[x.status]}</span></td><td>${fmtD(x.created_at)}</td><td style="white-space:nowrap">${x.role==='owner'?'':x.status==='approved'?`<button class="btn d s" data-s="rejected" data-i="${x.id}">접근 막기</button>`:`<button class="btn p s" data-s="approved" data-i="${x.id}">승인</button> ${x.status==='pending'?`<button class="btn d s" data-s="rejected" data-i="${x.id}">거절</button>`:''}`}</td></tr>`).join('')}</tbody></table></div></div>`);
   $('main').onclick=async e=>{const i=e.target.dataset.i;if(i){try{await api('account_set',{id:i,status:e.target.dataset.s});acct()}catch(x){alert(x.message)}}};
+}
+
+/* ── 유료 API 설정 (AI 등. 서비스별 카드. 나중에 번역·푸시도 같은 카드 형식으로 추가 가능) ── */
+const PA_LABEL={ai_fill:'AI 빈 시간 채우기'};
+const PA_LANG=[['ko','한국어'],['ja','日本語'],['en','English'],['zh-Hans','简体中文'],['zh-Hant','繁體中文']];
+async function paidApiTab(){
+  const j=await api('paid_api_get');const C=j.cards||[],L=j.logs||[];
+  const krw=n=>Math.round(n||0).toLocaleString()+'원';
+  const card=c=>`<div class="pan" data-pacard="${c.service}">
+    <h2>${esc(PA_LABEL[c.service]||c.service)} <span class="chip ${c.enabled?'approved':'rejected'}">${c.enabled?'켜짐':'꺼짐'}</span> <span class="chip ${c.key_registered?'approved':'pending'}">키 ${c.key_registered?'등록됨':'미등록'}</span></h2>
+    <div class="stat" style="margin:8px 0"><span class="chip">오늘 호출 ${c.today.calls}회 · 추정 ${krw(c.today.est_krw)}</span><span class="chip">이번 달 호출 ${c.month.calls}회 · 추정 ${krw(c.month.est_krw)}</span></div>
+    <label style="display:block;margin:8px 0"><input type="checkbox" data-pa="enabled" ${c.enabled?'checked':''}> 켜짐 (끄면 바로 막혀요 — 긴급 차단용)</label>
+    <div class="row">
+      <label class="fld"><span>기본 모델</span><input data-pa="model" value="${esc(c.model||'')}"></label>
+      <label class="fld"><span>재시도 모델</span><input data-pa="escalate_model" value="${esc(c.escalate_model||'')}"></label>
+    </div>
+    <label class="fld"><span>재시도 조건(메모)</span><input data-pa="escalate_rule" value="${esc(c.escalate_rule||'')}"></label>
+    <div class="row">
+      <label class="fld"><span>사용자당 하루 한도</span><input type="number" min="0" data-pa="daily_limit_per_user" value="${c.daily_limit_per_user??''}"></label>
+      <label class="fld"><span>전체 하루 한도(비우면 무제한)</span><input type="number" min="0" data-pa="daily_limit_total" value="${c.daily_limit_total??''}"></label>
+      <label class="fld"><span>최대 응답 토큰</span><input type="number" min="0" data-pa="max_output_tokens" value="${c.max_output_tokens??''}"></label>
+    </div>
+    <div class="row">
+      <label class="fld"><span>월 예산(원, 비우면 없음)</span><input type="number" min="0" data-pa="monthly_budget_krw" value="${c.monthly_budget_krw??''}"></label>
+      <label style="align-self:flex-end"><input type="checkbox" data-pa="monthly_auto_stop" ${c.monthly_auto_stop?'checked':''}> 예산 도달 시 자동 중지</label>
+    </div>
+    <p class="sub" style="margin-top:12px">한도 초과·꺼짐일 때 앱에 보일 안내 문구 (4개 언어)</p>
+    <div class="row">${PA_LANG.map(([k,n])=>`<label class="fld"><span>${n}</span><textarea data-pa="msg_${k}" rows="2">${esc(c.limit_message?.[k]||'')}</textarea></label>`).join('')}</div>
+    <button class="btn p s" data-pasave="${c.service}">저장</button><span class="msg" data-pamsg="${c.service}"></span>
+    <p class="sub" style="margin-top:14px">오늘 사용자별 상위 사용량</p>
+    ${c.top_users?.length?`<div class="tw"><table><tbody>${c.top_users.map(u=>`<tr><td>${esc(String(u.user_id).slice(0,8))}…</td><td class="num">${u.calls}회</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">아직 없어요</p>'}
+  </div>`;
+  const logHtml=`<div class="pan"><h2>변경 이력</h2>${L.length?`<div class="tw"><table><thead><tr><th>때</th><th>누가</th><th>서비스</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${fmtD(x.changed_at)}</td><td>${esc(x.changed_by||'')}</td><td>${esc(PA_LABEL[x.service]||x.service)}</td><td><button class="btn g s" data-parollback="${x.id}">이 값으로 되돌리기</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">아직 바뀐 적 없어요</p>'}</div>`;
+  put('paidapi','켜기·끄기, 모델, 하루 한도, 예산을 여기서 바로 조정해요. 키 자체는 보이지 않아요',`${C.map(card).join('')}${logHtml}`);
+  $('main').onclick=async e=>{
+    const sv=e.target.closest('[data-pasave]');
+    if(sv){
+      const service=sv.dataset.pasave;const panel=sv.closest('[data-pacard]');const m=panel.querySelector(`[data-pamsg="${service}"]`);
+      const g=sel=>panel.querySelector(sel);
+      const num=v=>{const s=(v??'').trim?.()??v;return s===''||s==null?null:Number(s)};
+      const config={
+        enabled:g('[data-pa="enabled"]').checked,
+        model:g('[data-pa="model"]').value.trim(),
+        escalate_model:g('[data-pa="escalate_model"]').value.trim()||null,
+        escalate_rule:g('[data-pa="escalate_rule"]').value.trim()||null,
+        daily_limit_per_user:num(g('[data-pa="daily_limit_per_user"]').value),
+        daily_limit_total:num(g('[data-pa="daily_limit_total"]').value),
+        max_output_tokens:num(g('[data-pa="max_output_tokens"]').value),
+        monthly_budget_krw:num(g('[data-pa="monthly_budget_krw"]').value),
+        monthly_auto_stop:g('[data-pa="monthly_auto_stop"]').checked,
+        limit_message:Object.fromEntries(PA_LANG.map(([k])=>[k,g(`[data-pa="msg_${k}"]`).value])),
+      };
+      m.className='msg';m.textContent='저장 중…';
+      try{await api('paid_api_set',{service,config});m.className='msg ok';m.textContent='저장했어요';toastAm('저장했어요');paidApiTab()}
+      catch(er){m.className='msg err';m.textContent=er.message}
+      return;
+    }
+    const rb=e.target.closest('[data-parollback]');
+    if(rb){
+      if(!confirm('이 기록의 이전 값으로 되돌릴까요?'))return;
+      try{await api('paid_api_rollback',{log_id:+rb.dataset.parollback});toastAm('되돌렸어요');paidApiTab()}catch(er){alert(er.message)}
+    }
+  };
 }
 boot();
 </script>

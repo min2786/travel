@@ -957,6 +957,74 @@ Deno.serve(async (req) => {
     return fail('unknown action');
   }
 
+  // ── 앱 관리: 유료 API 설정 (AI 등. 서비스별 카드 — enabled·모델·한도·예산·안내문구) ──
+  if (a.startsWith('paid_api_')) {
+    const actor = String(me.email);
+    // 서비스 이름 → api_calls/claude usage 기록에 쓰는 서비스 이름, 대략 단가(1M 토큰당 KRW, 환율 대략치)
+    const USAGE_SERVICE: Record<string, string> = { ai_fill: 'claude_ai_fill' };
+    const KEY_ENV: Record<string, string> = { ai_fill: 'ANTHROPIC_API_KEY' };
+    const PRICE: Record<string, { in: number; out: number }> = {
+      'claude-haiku-5-5': { in: 0.5 * 1450, out: 2.5 * 1450 },
+      'claude-sonnet-5-5': { in: 3 * 1450, out: 15 * 1450 },
+      'claude-opus-5-5': { in: 15 * 1450, out: 75 * 1450 },
+    };
+    if (a === 'paid_api_get') {
+      const [{ data: cfgs }, { data: logs }] = await Promise.all([
+        db.from('paid_api_config').select('*').order('service'),
+        db.from('paid_api_config_log').select('id,service,old_value,new_value,changed_by,changed_at').order('changed_at', { ascending: false }).limit(50),
+      ]);
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+      const monthStart = today.slice(0, 7) + '-01';
+      const cards = await Promise.all((cfgs ?? []).map(async (c) => {
+        const svc = USAGE_SERVICE[c.service] ?? c.service;
+        const [{ data: t1 }, { data: mrows }, { data: top }] = await Promise.all([
+          db.from('api_calls').select('calls,errors,tokens_in,tokens_out').eq('service', svc).eq('day', today).maybeSingle(),
+          db.from('api_calls').select('calls,tokens_in,tokens_out').eq('service', svc).gte('day', monthStart),
+          db.from('paid_api_user_usage').select('user_id,calls').eq('service', c.service).eq('day', today).order('calls', { ascending: false }).limit(10),
+        ]);
+        const price = PRICE[c.model] ?? { in: 0, out: 0 };
+        const estToday = ((t1?.tokens_in ?? 0) / 1e6) * price.in + ((t1?.tokens_out ?? 0) / 1e6) * price.out;
+        const monthTotals = (mrows ?? []).reduce((s, r) => ({ calls: s.calls + r.calls, in: s.in + r.tokens_in, out: s.out + r.tokens_out }), { calls: 0, in: 0, out: 0 });
+        const estMonth = (monthTotals.in / 1e6) * price.in + (monthTotals.out / 1e6) * price.out;
+        return {
+          ...c,
+          key_registered: !!Deno.env.get(KEY_ENV[c.service] ?? ''),
+          today: { calls: t1?.calls ?? 0, errors: t1?.errors ?? 0, est_krw: Math.round(estToday) },
+          month: { calls: monthTotals.calls, est_krw: Math.round(estMonth) },
+          top_users: top ?? [],
+        };
+      }));
+      return json({ cards, logs: logs ?? [] });
+    }
+    if (a === 'paid_api_set') {
+      const service = String(b.service ?? '');
+      if (!service) return fail('서비스를 확인해 주세요');
+      const { data: before } = await db.from('paid_api_config').select('*').eq('service', service).maybeSingle();
+      if (!before) return fail('없는 서비스예요');
+      const next: Record<string, unknown> = { updated_by: actor, updated_at: new Date().toISOString() };
+      for (const k of ['enabled', 'model', 'escalate_model', 'escalate_rule', 'daily_limit_per_user', 'daily_limit_total', 'monthly_budget_krw', 'monthly_auto_stop', 'max_output_tokens', 'limit_message']) {
+        if (b.config?.[k] !== undefined) next[k] = b.config[k];
+      }
+      if (next.limit_message !== undefined && JSON.stringify(next.limit_message).length > 4000) return fail('안내 문구가 너무 길어요');
+      const { error } = await db.from('paid_api_config').update(next).eq('service', service);
+      if (error) return fail('저장하지 못했어요', 500);
+      await db.from('paid_api_config_log').insert({ service, old_value: before, new_value: { ...before, ...next }, changed_by: actor });
+      return json({ ok: true });
+    }
+    if (a === 'paid_api_rollback') {
+      const logId = Number(b.log_id);
+      const { data: entry } = await db.from('paid_api_config_log').select('*').eq('id', logId).maybeSingle();
+      if (!entry) return fail('그 기록을 찾지 못했어요');
+      const restore = { ...entry.old_value, updated_by: actor, updated_at: new Date().toISOString() };
+      const { data: before } = await db.from('paid_api_config').select('*').eq('service', entry.service).maybeSingle();
+      const { error } = await db.from('paid_api_config').update(restore).eq('service', entry.service);
+      if (error) return fail('되돌리지 못했어요', 500);
+      await db.from('paid_api_config_log').insert({ service: entry.service, old_value: before, new_value: restore, changed_by: actor, changed_at: new Date().toISOString() });
+      return json({ ok: true });
+    }
+    return fail('unknown action');
+  }
+
   // 문의·공지·비용 공통 목록/추가/수정/삭제
   const t = String(b.table ?? '');
   if (a === 'list' && t in LIST_TABLES) {
