@@ -2808,22 +2808,26 @@ async function cost(){
 /* ── 업데이트 기록: main 에 반영된 PR (GitHub 에서 자동으로). 확인은 관리자 누구나 하면 모두에게 확인 처리 ── */
 async function updTab(){
   const j=await api('upd_list');updNew=j.unseen;verNew=j.ver_new;drawNav();
-  const R=j.rows||[],F=window._upf||'전체';
-  const rows=R.filter(r=>F==='전체'||(F==='서버 반영 필요'?r.server_todo.length:r.areas.includes(F)));
+  const R=j.rows||[],F=window._upf||'전체',A=window._upapp||'전체';
+  const rows=R.filter(r=>(A==='전체'||r.app===A)&&(F==='전체'||(F==='서버 반영 필요'?r.server_todo.length:r.areas.includes(F))));
   const wk=R.filter(r=>Date.now()-new Date(r.merged_at)<7*864e5).length;
+  const apps=['전체',...new Set(R.map(r=>r.app))];
+  const aflt=apps.map(x=>`<button class="btn ${x===A?'p':'g'} s" data-a="${x}">${x}</button>`).join(' ');
   const flt=['전체','앱','관리자','서버','서버 반영 필요'].map(x=>`<button class="btn ${x===F?'p':'g'} s" data-f="${x}">${x}</button>`).join(' ');
-  put('upd','main 에 반영된(병합된) 수정을 날짜순으로 모아 봐요. GitHub 에서 하루 한 번, 이 탭을 열 때도 가져와요',
+  put('upd','main 에 반영된 수정을 날짜순으로 모아 봐요(웹 체험판은 PR, Swift 앱은 커밋 기준). GitHub 에서 하루 한 번, 이 탭을 열 때도 가져와요',
    `<div class="pan"><div class="stat"><span class="chip approved">이번 주 업데이트 ${wk}건</span><span class="chip ${j.unseen?'pending':'approved'}">${j.unseen?`확인 안 한 것 ${j.unseen}건`:'모두 확인했어요'}</span><span class="chip">마지막 가져옴 ${j.synced_at?fmtD(j.synced_at):'-'}</span></div>
-    <div class="links" style="margin-top:10px">${flt} <button class="btn g s" id="upn">지금 가져오기</button>${j.unseen?' <button class="btn g s" id="upa">모두 확인</button>':''}</div><div id="upm" class="msg"></div>
+    <div class="links" style="margin-top:10px">${aflt}</div>
+    <div class="links" style="margin-top:6px">${flt} <button class="btn g s" id="upn">지금 가져오기</button>${j.unseen?' <button class="btn g s" id="upa">모두 확인</button>':''}</div><div id="upm" class="msg"></div>
     <p class="mut" style="margin:10px 0 0;font-size:13px">파란 점이 있는 줄을 누르면 확인 처리돼요(관리자 누구나, 모두에게 같이 적용). <b>서버 반영 필요</b>는 SQL 실행이나 함수 배포를 따로 해야 서버에 반영되는 업데이트예요.</p></div>
-    <div class="pan">${rows.length?`<div class="tw"><table><thead><tr><th>#</th><th>날짜</th><th>내용</th><th>구분</th><th>서버</th><th>확인</th></tr></thead><tbody>${rows.map(r=>`<tr class="up-row ${r.seen_at?'':'un'}" data-pr="${r.pr}"><td class="up-pr"><b>#${r.pr}</b></td><td>${fmtD(r.merged_at)}</td><td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></td><td>${r.areas.map(x=>`<span class="chip">${esc(x)}</span>`).join(' ')}</td><td>${r.server_todo.length?`<span class="chip srv" title="${esc(r.server_todo.join(' · '))}">서버 반영 필요 · ${esc(r.server_todo.join(' · '))}</span>`:'<span class="mut">-</span>'}</td><td>${r.seen_at?`<span class="mut">${esc(r.seen_by||'')}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">표시할 업데이트가 없어요</div>'}</div>`);
+    <div class="pan">${rows.length?`<div class="tw"><table><thead><tr><th>구분</th><th>날짜</th><th>내용</th><th>빌드</th><th>구분</th><th>서버</th><th>확인</th></tr></thead><tbody>${rows.map(r=>`<tr class="up-row ${r.seen_at?'':'un'}" data-pr="${r.pr??''}" data-sha="${esc(r.sha||'')}" data-repo="${esc(r.repo)}"><td class="up-pr"><span class="chip">${esc(r.app)}</span> <b>${r.pr?`#${r.pr}`:(r.sha||'')}</b></td><td>${fmtD(r.merged_at)}</td><td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></td><td>${r.build?`<span class="chip">빌드 ${r.build}</span>`:'<span class="mut">-</span>'}</td><td>${r.areas.map(x=>`<span class="chip">${esc(x)}</span>`).join(' ')}</td><td>${r.server_todo.length?`<span class="chip srv" title="${esc(r.server_todo.join(' · '))}">서버 반영 필요 · ${esc(r.server_todo.join(' · '))}</span>`:'<span class="mut">-</span>'}</td><td>${r.seen_at?`<span class="mut">${esc(r.seen_by||'')}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">표시할 업데이트가 없어요</div>'}</div>`);
   const m=$('main');
   m.onclick=async e=>{
     const f=e.target.closest('[data-f]');if(f){window._upf=f.dataset.f;return updTab()}
+    const a=e.target.closest('[data-a]');if(a){window._upapp=a.dataset.a;return updTab()}
     if(e.target.closest('#upn')){const x=$('upm');x.className='msg';x.textContent='가져오는 중이에요…';try{await api('upd_list',{force:true});updTab()}catch(er){x.className='msg err';x.textContent=er.message}return}
     if(e.target.closest('#upa')){await api('upd_seen',{all:true});return updTab()}
     if(e.target.closest('a'))return;
-    const r=e.target.closest('.up-row.un');if(r){await api('upd_seen',{pr:+r.dataset.pr});updTab()}
+    const r=e.target.closest('.up-row.un');if(r){await api('upd_seen',r.dataset.pr?{repo:r.dataset.repo,pr:+r.dataset.pr}:{repo:r.dataset.repo,sha:r.dataset.sha});updTab()}
   };
 }
 
