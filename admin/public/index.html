@@ -2516,7 +2516,7 @@ const KTO_CAP=900;
 const KTO_PH={list:'목록 받는 중',pick:'고르는 중',detail:'상세 받는 중',build:'묶는 중',done:'완료'};
 const ktoDay=s=>s?new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}):'-';
 async function ktoTab(){
-  const [K,Uj]=await Promise.all([api('kto_status'),api('api_usage').catch(()=>({rows:[]}))]);
+  const [K,Uj,Sj]=await Promise.all([api('kto_status'),api('api_usage').catch(()=>({rows:[]})),api('source_list').catch(()=>({rows:[]}))]);
   const KP=window._kp||(window._kp={tab:0,q:900,c:1});
   const C=K.cities||[],today=K.today||{};
   const doneN=C.filter(c=>c.phase==='done'||c.built).length;
@@ -2612,7 +2612,13 @@ async function ktoTab(){
   const days=[...new Set((K.days||[]).map(x=>x.day))].sort();
   const use=days.length?`<div class="tw"><table><thead><tr><th>날짜</th>${KTO_SV.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${days.slice().reverse().map(d=>`<tr><td>${ktoDay(d)}</td>${KTO_SV.map(([k])=>{const n=((K.days||[]).find(x=>x.day===d&&x.service===k)||{}).calls||0;return `<td class="num">${n} ${bar(n,KTO_CAP)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 부른 기록이 없어요</div>';
   const lg=(K.log||[]).length?`<ul class="kto-log">${K.log.map(x=>`<li><span class="mut">${fmtD(x.at)}</span> ${x.city?`<b>${esc(CITY[x.city]||x.city)}</b> `:''}${esc(x.msg)}</li>`).join('')}</ul>`:'<div class="empty">키를 넣으면 받은 기록이 여기에 쌓여요</div>';
-  put('kto','관광공사 공공데이터를 서버가 하루 한도 안에서 매일 받아요. 받은 자료는 앱에 바로 들어가지 않고, 확인하고 다듬은 뒤 넣어요',band+planPan+keyPan+
+  /* 출처별 자료 현황: 파일로 받은 자료의 수량 (받음 → 골라냄 → 번역 → 서버에 넣음) */
+  const SS={wait:['pending','승인 대기'],work:['','정리 중'],done:['approved','넣음'],aux:['','보조 자료']};
+  const S=Sj.rows||[],nn=v=>v==null?'<span class="mut">-</span>':Number(v).toLocaleString(),ssum=k=>S.reduce((a,r)=>a+(r.status==='aux'?0:+r[k]||0),0);
+  const srcPan=`<div class="pan" id="srcPan"><div class="adbar"><h2 style="margin:0">출처별 자료 현황</h2><span class="sp"></span><span class="mut">받음 ${nn(ssum('received'))} · 골라냄 ${nn(ssum('picked'))} · 번역 ${nn(ssum('translated'))} · 서버에 넣음 ${nn(ssum('inserted'))}</span></div>
+    <p class="sub">관광공사 말고 따로 받은 자료예요. 서버에 넣은 수는 앱 장소로 등록한 수예요.</p>
+    ${S.length?`<div class="tw"><table><thead><tr><th>출처</th><th>받은 날</th><th>받음</th><th>골라냄</th><th>번역</th><th>서버에 넣음</th><th>상태</th><th>이용 조건</th></tr></thead><tbody>${S.map(r=>{const st=SS[r.status]||['',r.status];return `<tr><td><b>${/^https:\/\//.test(r.url||'')?`<a href="${esc(r.url)}" target="_blank" rel="noopener" style="color:inherit;text-underline-offset:3px">${esc(r.name)}</a>`:esc(r.name)}</b><div class="mut" style="font-size:12px">${esc(r.note||'')}</div></td><td>${ktoDay(r.received_at)}</td><td class="num">${nn(r.received)}</td><td class="num">${nn(r.picked)}</td><td class="num">${nn(r.translated)}</td><td class="num"><b>${nn(r.inserted)}</b></td><td><span class="chip ${st[0]}" style="white-space:nowrap">${esc(st[1])}</span></td><td class="mut" style="font-size:12.5px">${esc(r.license||'-')}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">아직 적은 자료가 없어요</div>'}</div>`;
+  put('kto','관광공사 공공데이터를 서버가 하루 한도 안에서 매일 받아요. 받은 자료는 앱에 바로 들어가지 않고, 확인하고 다듬은 뒤 넣어요',band+srcPan+planPan+keyPan+
     `<div class="pan"><div class="adbar"><h2 style="margin:0">도시별 현황</h2><span class="sp"></span><span class="mut" id="ktoAt">${hhmm(window._ktoAt)} 에 불러옴</span></div>
     <p class="sub">한 도시를 다 묶은 뒤 다음 도시로 넘어가요. 언어마다 하루 ${KTO_CAP}건까지 부르고, 남은 건 다음 날 이어 받아요. 위쪽 게이지는 목록 → 고르기 → 상세 → 묶기 순서로 차올라요. 언어 막대는 고른 곳 중 그 언어로 상세를 받은 수예요. ‘앱에 있는 곳’은 공공데이터에서 가져온 장소 / 그 도시 전체 장소예요.</p>
     <div class="kzh"><div><b style="color:var(--k-zs)">简 중국어 간체</b>중국 본토, 싱가포르, 말레이시아 여행자가 읽는 글자예요. 한국을 찾는 중화권 관광객 중 가장 많고, 위챗·샤오홍슈 같은 중국 SNS로 정보를 찾아요.</div><div><b style="color:var(--k-zt)">繁 중국어 번체</b>대만, 홍콩, 마카오 여행자가 읽는 글자예요. 일본인처럼 자유여행·카페·맛집을 좋아하는 편이고, 한국에 오는 대만 여행자가 특히 많아요.</div></div>
