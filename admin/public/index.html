@@ -46,6 +46,16 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .adt td.n,.adt th.n{text-align:right;font-variant-numeric:tabular-nums}
 .adnote{font-size:13px;color:var(--ink-2);margin:10px 2px 0}
 .kto-bar{display:inline-block;width:46px;height:5px;border-radius:3px;background:var(--sea);vertical-align:middle;margin-left:6px;overflow:hidden}.kto-bar i{display:block;height:100%}
+/* 출처별 자료 현황 */
+.pan.src{padding:26px 30px 30px}.src-top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:20px}.src-top h2{margin:0}
+.src .adseg{max-width:100%;overflow-x:auto}.src .adseg button{padding:8px 14px;white-space:nowrap}.src .adseg button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.src-r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(200px,1fr) 88px 96px;column-gap:32px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+.src-h{padding:0 0 10px;border-top:0;font-size:12px;font-weight:600;color:var(--ink-2)}.src-r .n{text-align:right;font-variant-numeric:tabular-nums}
+.src-nm{font-weight:700}.src-nm a{color:inherit;text-underline-offset:3px}.src-nt{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.src-bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.src-bar i{display:block;height:100%;border-radius:7px;background:var(--ink)}.src-bar.full i{background:var(--good)}.src-st{font-size:12.5px;color:var(--ink-2);margin-top:8px}
+.src-log{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}.src-log h3{font-size:14px;margin:0 0 14px}.src-day{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:16px;padding:8px 0}.src-day time{font-weight:600;color:var(--ink-2);font-size:13px;line-height:22px}
+.src-day ul{list-style:none;margin:0;padding:0;font-size:13.5px;line-height:22px}.src-day li+li{margin-top:6px}
+@media(max-width:760px){.pan.src{padding:20px 18px}.src-h{display:none}.src-r{grid-template-columns:1fr 1fr;gap:12px 16px}.src-r>.w{grid-column:1/-1}.src-r .n{text-align:left}.src-r .n::before{content:attr(data-l);display:block;font-size:12px;color:var(--ink-2)}.src-day{grid-template-columns:56px minmax(0,1fr)}}
 .kp-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}.kp-tab{flex:1 0 150px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:var(--ink)}.kp-tab.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
 .kp-t1{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;font-weight:700}.kp-mini{display:grid;grid-template-columns:26px 1fr 62px;gap:6px;align-items:center;font-size:11px;margin:2px 0}.kp-mini .n,.kp-pb .n{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
 .kp-stage{display:grid;grid-template-columns:200px 1fr 190px;gap:18px;padding:14px 0;border-top:1px solid var(--line);align-items:start}.kp-stage:first-of-type{border-top:0}
@@ -2612,7 +2622,23 @@ async function ktoTab(){
   const days=[...new Set((K.days||[]).map(x=>x.day))].sort();
   const use=days.length?`<div class="tw"><table><thead><tr><th>날짜</th>${KTO_SV.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${days.slice().reverse().map(d=>`<tr><td>${ktoDay(d)}</td>${KTO_SV.map(([k])=>{const n=((K.days||[]).find(x=>x.day===d&&x.service===k)||{}).calls||0;return `<td class="num">${n} ${bar(n,KTO_CAP)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 부른 기록이 없어요</div>';
   const lg=(K.log||[]).length?`<ul class="kto-log">${K.log.map(x=>`<li><span class="mut">${fmtD(x.at)}</span> ${x.city?`<b>${esc(CITY[x.city]||x.city)}</b> `:''}${esc(x.msg)}</li>`).join('')}</ul>`:'<div class="empty">키를 넣으면 받은 기록이 여기에 쌓여요</div>';
-  put('kto','관광공사 공공데이터를 서버가 하루 한도 안에서 매일 받아요. 받은 자료는 앱에 바로 들어가지 않고, 확인하고 다듬은 뒤 넣어요',band+planPan+keyPan+
+  /* 출처별 자료 현황: 출처마다 받기 → 고르기 → 번역 → 앱에 넣기 네 단계 */
+  const SCT=[['all','전체'],...PLAN_ORDER.map(k=>[k,CITY[k]]),['etc','그 밖']],SST=['받기까지 했어요','고르기까지 했어요','번역까지 했어요','앱에 넣었어요'];
+  const S=K.sources||[],SL=S.flatMap(r=>(r.log||[]).map(x=>({...x,name:r.name}))).sort((x,y)=>new Date(y.at)-new Date(x.at));
+  const srcBody=ct=>{
+    const at=r=>{const L=ct==='all'?Object.values(r.cities||{}):[(r.cities||{})[ct]].filter(Boolean);return L.length?L.reduce((o,x)=>{['received','picked','translated','inserted'].forEach(k=>o[k]+=+x[k]||0);return o},{received:0,picked:0,translated:0,inserted:0}):null};
+    const rows=S.map(r=>[r,at(r)]).filter(x=>x[1]);
+    if(!rows.length)return '<div class="empty">이 지역에서 받은 자료가 아직 없어요</div>';
+    return `<div class="src-r src-h" aria-hidden="true"><span>출처</span><span>진행</span><span class="n">받은 수</span><span class="n">앱에 넣은 수</span></div>`+rows.map(([r,v])=>{const st=v.inserted?4:v.translated?3:v.picked?2:1;
+      return `<div class="src-r"><div class="w"><div class="src-nm">${/^https:\/\//.test(r.url||'')?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>`:esc(r.name)}</div><div class="src-nt">${esc(r.note||'')}</div></div>
+      <div class="w"><div class="src-bar${st===4?' full':''}" role="img" aria-label="4단계 중 ${st}단계"><i style="width:${st*25}%"></i></div><div class="src-st">${SST[st-1]}</div></div>
+      <div class="n" data-l="받은 수">${v.received.toLocaleString()}</div><div class="n" data-l="앱에 넣은 수"><b>${v.inserted.toLocaleString()}</b></div></div>`}).join('')};
+  const sDays=[...new Set(SL.map(x=>ktoDay(x.at)))];
+  const srcPan=`<div class="pan src" id="srcPan"><div class="src-top"><h2>출처별 자료 현황</h2><div class="adseg" role="group" aria-label="지역">${SCT.map(([k,l])=>`<button data-sct="${k}" aria-pressed="${k===(window._sct||'all')}" class="${k===(window._sct||'all')?'on':''}">${l}</button>`).join('')}</div></div>
+    <div id="srcBody">${srcBody(window._sct||'all')}</div>
+    ${SL.length?`<div class="src-log"><h3>날짜별 기록</h3>${sDays.map(d=>`<div class="src-day"><time>${d}</time><ul>${SL.filter(x=>ktoDay(x.at)===d).map(x=>`<li><b>${esc(x.name)}</b> ${esc(x.msg)}</li>`).join('')}</ul></div>`).join('')}</div>`:''}</div>`;
+  const wireSrc=()=>{const p=$('srcPan');if(p)p.addEventListener('click',e=>{const t=e.target.closest('[data-sct]');if(!t)return;window._sct=t.dataset.sct;p.querySelectorAll('[data-sct]').forEach(x=>{x.classList.toggle('on',x===t);x.setAttribute('aria-pressed',x===t)});$('srcBody').innerHTML=srcBody(window._sct)})};
+  put('kto','관광공사 공공데이터를 서버가 하루 한도 안에서 매일 받아요. 받은 자료는 앱에 바로 들어가지 않고, 확인하고 다듬은 뒤 넣어요',band+srcPan+planPan+keyPan+
     `<div class="pan"><div class="adbar"><h2 style="margin:0">도시별 현황</h2><span class="sp"></span><span class="mut" id="ktoAt">${hhmm(window._ktoAt)} 에 불러옴</span></div>
     <p class="sub">한 도시를 다 묶은 뒤 다음 도시로 넘어가요. 언어마다 하루 ${KTO_CAP}건까지 부르고, 남은 건 다음 날 이어 받아요. 위쪽 게이지는 목록 → 고르기 → 상세 → 묶기 순서로 차올라요. 언어 막대는 고른 곳 중 그 언어로 상세를 받은 수예요. ‘앱에 있는 곳’은 공공데이터에서 가져온 장소 / 그 도시 전체 장소예요.</p>
     <div class="kzh"><div><b style="color:var(--k-zs)">简 중국어 간체</b>중국 본토, 싱가포르, 말레이시아 여행자가 읽는 글자예요. 한국을 찾는 중화권 관광객 중 가장 많고, 위챗·샤오홍슈 같은 중국 SNS로 정보를 찾아요.</div><div><b style="color:var(--k-zt)">繁 중국어 번체</b>대만, 홍콩, 마카오 여행자가 읽는 글자예요. 일본인처럼 자유여행·카페·맛집을 좋아하는 편이고, 한국에 오는 대만 여행자가 특히 많아요.</div></div>
@@ -2620,7 +2646,7 @@ async function ktoTab(){
     <div class="pan" id="ktoPl" hidden></div>
     ${usePan}
     <div class="pan"><h2>최근 14일 부른 수</h2>${use}</div><div class="pan"><h2>받은 기록</h2>${lg}</div>`);
-  wirePlan();
+  wirePlan();wireSrc();
   const m=$('main');
   m.onclick=async e=>{
     const t=e.target;
