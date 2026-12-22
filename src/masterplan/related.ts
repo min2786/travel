@@ -37,8 +37,15 @@ export function makeRelatedRank(names: string[] = RELATED_NAMES, graph: Record<s
   }
   // 앱 장소 이름 → 목록 번호 (이름이 같거나, 4글자 이상이면 한쪽이 다른 쪽을 품을 때)
   const cache = new Map<string, number | undefined>();
+  // 원래 이름으로도 기억해요 (이름 다듬기는 같은 이름에 수만 번 불려요)
+  const rawCache = new Map<string, number | undefined>();
   const find = (raw: string) => {
-    const n = normName(raw);
+    if (rawCache.has(raw)) return rawCache.get(raw);
+    const r = lookup(normName(raw));
+    rawCache.set(raw, r);
+    return r;
+  };
+  const lookup = (n: string) => {
     if (cache.has(n)) return cache.get(n);
     let r = idx.get(n);
     if (r === undefined && n.length >= 4) {

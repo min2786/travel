@@ -224,13 +224,37 @@ interface State {
   stayTotal: number;
 }
 
+/** 아직 고르지 않은 다음 한 곳. 목록·설명 글은 살아남은 것만 만들어요 (전부 만들면 서버 계산 시간을 넘겨요) */
+interface Draft {
+  s: State;
+  c: Cand;
+  leg: ReturnType<typeof legBetween>;
+  arrive: Minutes;
+  start: Minutes;
+  end: Minutes;
+  score: number;
+  /** 가지치기 점수 */
+  part: number;
+  mealKind?: 'lunch' | 'dinner';
+  repeat: boolean;
+  rel: number;
+  relName: string;
+  relRank: number;
+  firstLiked: boolean;
+}
+
 /** 하루 후보를 키워서 가장 좋은 일정을 내요 */
 export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayResult {
   const w = cfg.weights;
   const move = req.taste.move ?? 'transit';
   const maxStops = Math.max(2, cfg.pace.maxStops[Math.max(0, Math.min(2, req.taste.pace))] + layer(cfg, req.taste).stopsDelta);
   const ratio = cfg.pace.fillRatio[Math.max(0, Math.min(2, req.taste.pace))];
-  const tail = (pos: Geo) => req.finish(pos)?.minutes;
+  // 같은 자리에서 마무리까지 걸리는 시간은 하루 안에서 변하지 않아 한 번만 계산해요
+  const tails = new Map<Geo, number | undefined>();
+  const tail = (pos: Geo) => {
+    if (!tails.has(pos)) tails.set(pos, req.finish(pos)?.minutes);
+    return tails.get(pos);
+  };
   const free0 = req.deadline - req.start - (tail(req.startPos) ?? 0);
   const target = Math.max(0, free0 * ratio);
   // 식사가 들어갈 시간대인지 (그 시간대를 90분 이상 쓸 수 있으면 꼭 넣어요)
@@ -255,10 +279,40 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     return { x, notes };
   };
 
+  const isLiked = (c: Cand) =>
+    c.cat !== 'eat' &&
+    (CAT_LIKES[c.cat].some((l) => req.taste.likes.includes(l)) ||
+      (!!req.taste.expect && !!EXPECT_CATS[req.taste.expect]?.includes(c.cat)));
+  // 가지치기는 식사 감점을 빼고 비교해요 (아직 점심 전인 후보를 억울하게 버리지 않게)
+  const part = (score: number, stayTotal: number) => score + w.fillPerMin * Math.min(stayTotal, target);
+  const grow = (d: Draft): State => {
+    const { s, c, leg, arrive, start, end } = d;
+    const why = [...c.parts];
+    if (leg.minutes) why.push(`이동 ${leg.minutes}분 −${(w.travelPerMin * leg.minutes).toFixed(1)}`);
+    if (d.mealKind) why.push(`${d.mealKind === 'lunch' ? '점심' : '저녁'} 시간 식당 +${w.meal}`);
+    if (d.repeat) why.push(`같은 종류 연속 −${w.repeatKind}`);
+    if (d.rel > 0) why.push(`한국인 이동 연관(${d.relName} ${d.relRank}위) +${d.rel.toFixed(1)}`);
+    if (d.firstLiked) why.push(`오늘 처음 넣는 좋아하는 종류 +${w.newCat}`);
+    if (c.stayNote) why.push(`머무는 시간 ${c.stay}분 (${c.stayNote})`);
+    if (start > arrive) why.push(`문 열 때까지 ${start - arrive}분 기다림`);
+    return {
+      t: end,
+      pos: c.p.geo,
+      picks: [...s.picks, { c, leg, arrive, start, end, why }],
+      ids: new Set([...s.ids, c.p.id]),
+      score: d.score,
+      lunch: s.lunch || d.mealKind === 'lunch',
+      dinner: s.dinner || d.mealKind === 'dinner',
+      cafes: s.cafes + (c.cat === 'cafe' ? 1 : 0),
+      cats: new Set([...s.cats, c.cat]),
+      stayTotal: s.stayTotal + c.stay,
+    };
+  };
+
   let beam: State[] = [{ t: req.start, pos: req.startPos, picks: [], ids: new Set(), score: 0, lunch: false, dinner: false, cafes: 0, cats: new Set(), stayTotal: 0 }];
   const finals: State[] = [...beam];
   for (let step = 0; step < maxStops; step++) {
-    const next: State[] = [];
+    const next: Draft[] = [];
     for (const s of beam) {
       for (const c of cands) {
         if (s.ids.has(c.p.id) || c.closed) continue;
@@ -286,22 +340,16 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
           if (!inL && !inD) continue;
           mealKind = inL ? 'lunch' : 'dinner';
         }
-        const why = [...c.parts];
         let sc = c.base - w.travelPerMin * leg.minutes;
-        if (leg.minutes) why.push(`이동 ${leg.minutes}분 −${(w.travelPerMin * leg.minutes).toFixed(1)}`);
-        if (mealKind) {
-          sc += w.meal;
-          why.push(`${mealKind === 'lunch' ? '점심' : '저녁'} 시간 식당 +${w.meal}`);
-        }
+        if (mealKind) sc += w.meal;
         const prev = s.picks[s.picks.length - 1];
-        if (prev && prev.c.cat === c.cat && c.cat !== 'eat') {
-          sc -= w.repeatKind;
-          why.push(`같은 종류 연속 −${w.repeatKind}`);
-        }
+        const repeat = !!prev && prev.c.cat === c.cat && c.cat !== 'eat';
+        if (repeat) sc -= w.repeatKind;
+        let rel = 0;
+        let relName = '';
+        let relRank = 0;
         if (req.related && w.related) {
           // 방금 들른 곳과의 연관은 전부, 오늘 앞서 들른 다른 곳과의 연관은 절반
-          let rel = 0;
-          let relFrom = '';
           s.picks.forEach((q, qi) => {
             const rk = req.related!(q.c.p.name.ko, c.p.name.ko);
             if (rk === undefined || rk > w.relatedMaxRank) return;
@@ -309,44 +357,21 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
             const v = qi === s.picks.length - 1 ? base : base / 2;
             if (v > rel) {
               rel = v;
-              relFrom = `${q.c.p.name.ko} ${rk}위`;
+              relName = q.c.p.name.ko;
+              relRank = rk;
             }
           });
-          if (rel > 0) {
-            sc += rel;
-            why.push(`한국인 이동 연관(${relFrom}) +${rel.toFixed(1)}`);
-          }
+          if (rel > 0) sc += rel;
         }
-        const liked =
-          c.cat !== 'eat' &&
-          (CAT_LIKES[c.cat].some((l) => req.taste.likes.includes(l)) ||
-            (!!req.taste.expect && EXPECT_CATS[req.taste.expect]?.includes(c.cat)));
-        if (liked && !s.cats.has(c.cat)) {
-          sc += w.newCat;
-          why.push(`오늘 처음 넣는 좋아하는 종류 +${w.newCat}`);
-        }
-        if (c.stayNote) why.push(`머무는 시간 ${c.stay}분 (${c.stayNote})`);
-        if (start > arrive) why.push(`문 열 때까지 ${start - arrive}분 기다림`);
-        const ns: State = {
-          t: end,
-          pos: c.p.geo,
-          picks: [...s.picks, { c, leg, arrive, start, end, why }],
-          ids: new Set([...s.ids, c.p.id]),
-          score: s.score + sc,
-          lunch: s.lunch || mealKind === 'lunch',
-          dinner: s.dinner || mealKind === 'dinner',
-          cafes: s.cafes + (c.cat === 'cafe' ? 1 : 0),
-          cats: new Set([...s.cats, c.cat]),
-          stayTotal: s.stayTotal + c.stay,
-        };
-        next.push(ns);
+        const firstLiked = !s.cats.has(c.cat) && isLiked(c);
+        if (firstLiked) sc += w.newCat;
+        const score = s.score + sc;
+        next.push({ s, c, leg, arrive, start, end, score, part: part(score, s.stayTotal + c.stay), mealKind, repeat, rel, relName, relRank, firstLiked });
       }
     }
     if (!next.length) break;
-    // 가지치기는 식사 감점을 빼고 비교해요 (아직 점심 전인 후보를 억울하게 버리지 않게)
-    const part = (s: State) => s.score + w.fillPerMin * Math.min(s.stayTotal, target);
-    next.sort((a, b) => part(b) - part(a));
-    beam = next.slice(0, cfg.search.beam);
+    next.sort((a, b) => b.part - a.part);
+    beam = next.slice(0, cfg.search.beam).map(grow);
     finals.push(...beam);
   }
   let best = finals[0];
