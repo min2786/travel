@@ -2527,7 +2527,7 @@ async function ktoTab(){
     <div class="kpi"><div class="n">${K.key?'<span class="chip approved">넣음</span>':'<span class="chip rejected">없음</span>'}</div><div class="l">공공데이터 키</div><div class="d">${K.key?'서버가 10분마다 이어 받아요':'키를 넣으면 받기 시작해요'}</div></div>
     <div class="kpi"><div class="n num">${tot.toLocaleString()}</div><div class="l">오늘 부른 수</div><div class="d">${KTO_SV.map(([k,l])=>`${l} ${today[k]||0}/${KTO_CAP}`).join(' · ')}</div></div>
     <div class="kpi"><div class="n num">${doneN}/${C.length}</div><div class="l">묶은 도시</div><div class="d">${C.filter(c=>c.phase!=='done').map(c=>CITY[c.city]||c.city).join(' · ')||'모두 받았어요'}${C.some(c=>c.phase!=='done')?' 받는 중':''}</div></div>
-    <div class="kpi"><div class="n num">${last?ktoDay(last):'-'}</div><div class="l">마지막으로 묶은 날</div><div class="d">${K.locked?'지금 받는 중이에요':'7일마다 목록을 새로 받아요'}</div></div></div>`;
+    <div class="kpi"><div class="n num">${last?ktoDay(last):'-'}</div><div class="l">마지막으로 묶은 날</div><div class="d">${K.locked?'지금 받는 중이에요':'7일마다 목록을 새로 받아요'} · 받은 현황 숫자는 10분마다 갱신</div></div></div>`;
   const keyPan=K.owner?`<div class="pan"><h2>공공데이터 키</h2><p class="sub">공공데이터포털 마이페이지 → 데이터 활용 → 활용신청 현황에서 <b>일반 인증키</b>를 그대로 붙여 넣어요. 국문·일문·영문 관광정보 세 가지가 모두 승인된 키여야 해요. 저장한 키는 다시 보이지 않아요.</p>
     <div class="row"><input id="ktoKey" type="password" autocomplete="off" placeholder="${K.key?'새 키로 바꾸려면 붙여 넣기':'일반 인증키 붙여 넣기'}" aria-label="공공데이터 일반 인증키"><button class="btn p" id="ktoKS">저장하고 확인</button>${K.key?'<button class="btn g" id="ktoKX">키 지우기</button>':''}</div><div id="ktoKM" class="msg" role="status"></div></div>`
     :`<div class="pan"><p class="mut" style="margin:0">키는 대표 계정만 넣을 수 있어요. 지금 키는 ${K.key?'들어가 있어요':'없어요'}.</p></div>`;
@@ -2814,7 +2814,7 @@ async function updTab(){
   const apps=['전체',...new Set(R.map(r=>r.app))];
   const aflt=apps.map(x=>`<button class="btn ${x===A?'p':'g'} s" data-a="${x}">${x}</button>`).join(' ');
   const flt=['전체','앱','관리자','서버','서버 반영 필요'].map(x=>`<button class="btn ${x===F?'p':'g'} s" data-f="${x}">${x}</button>`).join(' ');
-  put('upd','main 에 반영된 수정을 날짜순으로 모아 봐요(웹 체험판은 PR, Swift 앱은 커밋 기준). GitHub 에서 하루 한 번, 이 탭을 열 때도 가져와요',
+  put('upd','main 에 반영된 수정을 날짜순으로 모아 봐요(웹 체험판은 PR, Swift 앱은 커밋 기준). GitHub 에서 하루 한 번 가져와요. 바로 보려면 지금 가져오기를 눌러요',
    `<div class="pan"><div class="stat"><span class="chip approved">이번 주 업데이트 ${wk}건</span><span class="chip ${j.unseen?'pending':'approved'}">${j.unseen?`확인 안 한 것 ${j.unseen}건`:'모두 확인했어요'}</span><span class="chip">마지막 가져옴 ${j.synced_at?fmtD(j.synced_at):'-'}</span></div>
     <div class="links" style="margin-top:10px">${aflt}</div>
     <div class="links" style="margin-top:6px">${flt} <button class="btn g s" id="upn">지금 가져오기</button>${j.unseen?' <button class="btn g s" id="upa">모두 확인</button>':''}</div><div id="upm" class="msg"></div>
