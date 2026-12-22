@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
           rows[city] = hit.rows;
           return;
         }
-        const { data, error } = await sb.from('places').select(COLS).eq('region', city).limit(2000);
+        const { data, error } = await sb.from('places').select(COLS).eq('region', city).order('id').limit(2000);
         if (error) throw new Error(`places ${city}: ${error.message}`);
         rows[city] = data ?? [];
         rowCache.set(city, { t: now, rows: rows[city] });
