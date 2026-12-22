@@ -1000,8 +1000,8 @@ Deno.serve(async (req) => {
     const KEY_ENV: Record<string, string> = { ai_fill: 'ANTHROPIC_API_KEY' };
     const PRICE: Record<string, { in: number; out: number }> = {
       'claude-haiku-5-5': { in: 0.1 * 1450, out: 0.5 * 1450 },
+      'claude-sonnet-5-6': { in: 2 * 1450, out: 10 * 1450 },
       'claude-sonnet-5-5': { in: 2 * 1450, out: 10 * 1450 },
-      'claude-opus-5-5': { in: 4 * 1450, out: 20 * 1450 },
     };
     if (a === 'paid_api_get') {
       const [{ data: cfgs }, { data: logs }] = await Promise.all([
@@ -1040,6 +1040,9 @@ Deno.serve(async (req) => {
       for (const k of ['enabled', 'model', 'escalate_model', 'escalate_rule', 'daily_limit_per_user', 'daily_limit_total', 'monthly_budget_krw', 'monthly_auto_stop', 'max_output_tokens', 'limit_message']) {
         if (b.config?.[k] !== undefined) next[k] = b.config[k];
       }
+      // 단가를 아는 모델(Haiku·Sonnet)만 저장해요. 재시도 모델은 비워도 돼요
+      if (next.model !== undefined && !(String(next.model) in PRICE)) return fail('쓸 수 없는 모델이에요');
+      if (next.escalate_model && !(String(next.escalate_model) in PRICE)) return fail('쓸 수 없는 재시도 모델이에요');
       if (next.limit_message !== undefined && JSON.stringify(next.limit_message).length > 4000) return fail('안내 문구가 너무 길어요');
       const { error } = await db.from('paid_api_config').update(next).eq('service', service);
       if (error) return fail('저장하지 못했어요', 500);

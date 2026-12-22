@@ -115,21 +115,19 @@ async function onRequest(req: Request) {
       ...FALLBACK,
     }).catch((e) => {
       usage('claude_ai_fill', false);
-      throw e;
+      if (e instanceof Anthropic.APIError) throw e;
+      return null; // 답이 잘려 JSON 으로 읽지 못함 → 빈 결과로 보고 재시도
     });
+    if (!res) return [];
     usage('claude_ai_fill', true, res.usage?.input_tokens ?? 0, res.usage?.output_tokens ?? 0);
-    return res;
+    // 끝까지 정상으로 나온 답만 써요 (refusal · max_tokens · schema_enforcement_failed 는 버림)
+    return res.stop_reason === 'end_turn' ? res.parsed_output?.picks ?? [] : [];
   }
 
-  let res = await run(cfg.model || 'claude-haiku-5-5');
-  let empty = res.stop_reason === 'refusal' || !res.parsed_output || !res.parsed_output.picks.length;
-  if (empty && cfg.escalate_model) {
-    res = await run(cfg.escalate_model);
-    empty = res.stop_reason === 'refusal' || !res.parsed_output || !res.parsed_output.picks.length;
-  }
+  let picks = await run(cfg.model || 'claude-haiku-5-5');
+  if (!picks.length && cfg.escalate_model) picks = await run(cfg.escalate_model);
 
   await admin.rpc('log_paid_api_user_call', { p_service: SERVICE, p_user: user.id });
 
-  if (empty) return json({ ok: true, lang, picks: [] });
-  return json({ ok: true, lang, picks: res.parsed_output!.picks.filter((p) => ids.has(p.id)) });
+  return json({ ok: true, lang, picks: picks.filter((p) => ids.has(p.id)) });
 }
