@@ -311,15 +311,40 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
 
   let beam: State[] = [{ t: req.start, pos: req.startPos, picks: [], ids: new Set(), score: 0, lunch: false, dinner: false, cafes: 0, cats: new Set(), stayTotal: 0 }];
   const finals: State[] = [...beam];
+  // 장소가 많아도 빠르게 (결과는 그대로): 같은 자리에서 가는 길은 한 번만 재고, 아무리 잘 받아도 순위에 못 드는 후보는 바로 넘겨요
+  const width = cfg.search.beam;
+  const relMax = req.related && w.related ? w.related : 0;
+  const bonus = cands.map((c) => Math.max(0, c.cat === 'eat' ? w.meal : isLiked(c) ? w.newCat : 0));
+  const nears = new Map<Geo, { legs: Leg[]; top: Float64Array }>();
+  const nearOf = (pos: Geo) => {
+    let v = nears.get(pos);
+    if (!v) {
+      const legs = cands.map((c) => legBetween(cfg, pos, c.p.geo, move));
+      const top = Float64Array.from(
+        cands,
+        (c, i) => c.base - w.travelPerMin * legs[i].minutes + bonus[i] + relMax + Math.max(0, w.fillPerMin) * c.stay + 1e-6,
+      );
+      nears.set(pos, (v = { legs, top }));
+    }
+    return v;
+  };
   for (let step = 0; step < maxStops; step++) {
     const next: Draft[] = [];
+    let cutoff = -Infinity;
     for (const s of beam) {
-      for (const c of cands) {
+      const { legs, top } = nearOf(s.pos);
+      const now = part(s.score, s.stayTotal);
+      // 점심 · 저녁을 먹었거나 그 시간이 지났으면 식당은 안 봐요
+      const noEat = (s.lunch || s.t > cfg.meals.lunch[1]) && (s.dinner || s.t > cfg.meals.dinner[1]);
+      for (let i = 0; i < cands.length; i++) {
+        if (now + top[i] < cutoff) continue;
+        const c = cands[i];
+        if (noEat && c.cat === 'eat') continue;
         if (s.ids.has(c.p.id) || c.closed) continue;
         if (c.cat === 'cafe' && s.cafes >= cfg.search.cafeMax) continue;
         // 바로 옆(같은 건물·같은 몰)에 같은 종류를 또 넣지 않아요
         if (c.cat !== 'eat' && s.picks.some((q) => q.c.cat === c.cat && (kmBetween(q.c.p.geo, c.p.geo) ?? 9) < cfg.search.sameSpotKm)) continue;
-        const leg = legBetween(cfg, s.pos, c.p.geo, move);
+        const leg = legs[i];
         const arrive = s.t + leg.minutes;
         let start = arrive;
         const h = c.hours;
@@ -367,11 +392,16 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
         if (firstLiked) sc += w.newCat;
         const score = s.score + sc;
         next.push({ s, c, leg, arrive, start, end, score, part: part(score, s.stayTotal + c.stay), mealKind, repeat, rel, relName, relRank, firstLiked });
+        if (next.length >= width * 2) {
+          next.sort((a, b) => b.part - a.part);
+          next.length = width;
+          cutoff = next[width - 1].part;
+        }
       }
     }
     if (!next.length) break;
     next.sort((a, b) => b.part - a.part);
-    beam = next.slice(0, cfg.search.beam).map(grow);
+    beam = next.slice(0, width).map(grow);
     finals.push(...beam);
   }
   let best = finals[0];
