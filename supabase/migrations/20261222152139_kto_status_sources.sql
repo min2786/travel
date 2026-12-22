@@ -1,4 +1,4 @@
--- 공공데이터 탭 응답(admin_kto_status)에 출처별 자료 현황(sources)을 더해요. 나머지는 그대로예요. (아직 서버에 적용 안 함)
+-- 공공데이터 탭 응답(admin_kto_status)에 출처별 자료 현황(sources)을 더해요. 나머지는 그대로예요. (2026-12-23 서버에 적용됨)
 alter function public.admin_kto_status() rename to admin_kto_status_base;
 create function public.admin_kto_status() returns jsonb language sql security definer set search_path to 'public' as $function$
   select admin_kto_status_base() || jsonb_build_object('sources', (select coalesce(jsonb_agg(jsonb_build_object(
