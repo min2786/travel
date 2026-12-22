@@ -228,7 +228,6 @@ interface State {
 interface Draft {
   s: State;
   c: Cand;
-  leg: ReturnType<typeof legBetween>;
   arrive: Minutes;
   start: Minutes;
   end: Minutes;
@@ -286,7 +285,8 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   // 가지치기는 식사 감점을 빼고 비교해요 (아직 점심 전인 후보를 억울하게 버리지 않게)
   const part = (score: number, stayTotal: number) => score + w.fillPerMin * Math.min(stayTotal, target);
   const grow = (d: Draft): State => {
-    const { s, c, leg, arrive, start, end } = d;
+    const { s, c, arrive, start, end } = d;
+    const leg = legBetween(cfg, s.pos, c.p.geo, move);
     const why = [...c.parts];
     if (leg.minutes) why.push(`이동 ${leg.minutes}분 −${(w.travelPerMin * leg.minutes).toFixed(1)}`);
     if (d.mealKind) why.push(`${d.mealKind === 'lunch' ? '점심' : '저녁'} 시간 식당 +${w.meal}`);
@@ -311,20 +311,45 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
 
   let beam: State[] = [{ t: req.start, pos: req.startPos, picks: [], ids: new Set(), score: 0, lunch: false, dinner: false, cafes: 0, cats: new Set(), stayTotal: 0 }];
   const finals: State[] = [...beam];
-  // 장소가 많아도 빠르게 (결과는 그대로): 같은 자리에서 가는 길은 한 번만 재고, 아무리 잘 받아도 순위에 못 드는 후보는 바로 넘겨요
+  // 장소가 많아도 빠르게 (결과는 그대로): 식당은 식사 시간이 가까울 때만 보고, 아무리 잘 받아도 순위에 못 드는 후보는 바로 넘겨요
   const width = cfg.search.beam;
   const relMax = req.related && w.related ? w.related : 0;
   const bonus = cands.map((c) => Math.max(0, c.cat === 'eat' ? w.meal : isLiked(c) ? w.newCat : 0));
-  const nears = new Map<Geo, { legs: Leg[]; top: Float64Array }>();
-  const nearOf = (pos: Geo) => {
+  const relOf = cands.map((c) => (relMax && (req.related!.known?.(c.p.name.ko) ?? true) ? relMax : 0));
+  const all = cands.map((_, i) => i);
+  const noEats = all.filter((i) => cands[i].cat !== 'eat');
+  const eats = all.filter((i) => cands[i].cat === 'eat');
+  // 한 번 이동하고 문 열기를 기다리는 데 걸리는 가장 긴 시간
+  const tr = cfg.travel;
+  const reach =
+    move === 'taxi'
+      ? Infinity
+      : Math.max(25, tr.maxTransit, Math.ceil((move === 'walk' ? tr.walkMaxKmLong : tr.walkMaxKm) * tr.walkMinPerKm) + 1) + cfg.search.maxWait;
+  const mealNear = (s: State, win: [number, number]) => s.t <= win[1] && s.t + reach >= win[0] - 30;
+  interface Near {
+    mins: Float64Array;
+    top: Float64Array;
+    eats: boolean;
+  }
+  const nears = new Map<Geo, Near>();
+  const fill = (v: Near, pos: Geo, idx: number[]) => {
+    for (const i of idx) {
+      const c = cands[i];
+      const m = legBetween(cfg, pos, c.p.geo, move).minutes;
+      v.mins[i] = m;
+      v.top[i] = c.base - w.travelPerMin * m + bonus[i] + relOf[i] + 1e-6;
+    }
+  };
+  const nearOf = (pos: Geo, withEats: boolean) => {
     let v = nears.get(pos);
     if (!v) {
-      const legs = cands.map((c) => legBetween(cfg, pos, c.p.geo, move));
-      const top = Float64Array.from(
-        cands,
-        (c, i) => c.base - w.travelPerMin * legs[i].minutes + bonus[i] + relMax + Math.max(0, w.fillPerMin) * c.stay + 1e-6,
-      );
-      nears.set(pos, (v = { legs, top }));
+      v = { mins: new Float64Array(cands.length), top: new Float64Array(cands.length), eats: false };
+      fill(v, pos, noEats);
+      nears.set(pos, v);
+    }
+    if (withEats && !v.eats) {
+      fill(v, pos, eats);
+      v.eats = true;
     }
     return v;
   };
@@ -332,20 +357,17 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     const next: Draft[] = [];
     let cutoff = -Infinity;
     for (const s of beam) {
-      const { legs, top } = nearOf(s.pos);
-      const now = part(s.score, s.stayTotal);
-      // 점심 · 저녁을 먹었거나 그 시간이 지났으면 식당은 안 봐요
-      const noEat = (s.lunch || s.t > cfg.meals.lunch[1]) && (s.dinner || s.t > cfg.meals.dinner[1]);
-      for (let i = 0; i < cands.length; i++) {
-        if (now + top[i] < cutoff) continue;
+      const withEats = (!s.lunch && mealNear(s, cfg.meals.lunch)) || (!s.dinner && mealNear(s, cfg.meals.dinner));
+      const { mins, top } = nearOf(s.pos, withEats);
+      for (const i of withEats ? all : noEats) {
         const c = cands[i];
-        if (noEat && c.cat === 'eat') continue;
+        if (part(s.score + top[i], s.stayTotal + c.stay) < cutoff) continue;
         if (s.ids.has(c.p.id) || c.closed) continue;
         if (c.cat === 'cafe' && s.cafes >= cfg.search.cafeMax) continue;
         // 바로 옆(같은 건물·같은 몰)에 같은 종류를 또 넣지 않아요
         if (c.cat !== 'eat' && s.picks.some((q) => q.c.cat === c.cat && (kmBetween(q.c.p.geo, c.p.geo) ?? 9) < cfg.search.sameSpotKm)) continue;
-        const leg = legs[i];
-        const arrive = s.t + leg.minutes;
+        const move1 = mins[i];
+        const arrive = s.t + move1;
         let start = arrive;
         const h = c.hours;
         if (h?.open != null && arrive < h.open) {
@@ -365,7 +387,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
           if (!inL && !inD) continue;
           mealKind = inL ? 'lunch' : 'dinner';
         }
-        let sc = c.base - w.travelPerMin * leg.minutes;
+        let sc = c.base - w.travelPerMin * move1;
         if (mealKind) sc += w.meal;
         const prev = s.picks[s.picks.length - 1];
         const repeat = !!prev && prev.c.cat === c.cat && c.cat !== 'eat';
@@ -373,7 +395,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
         let rel = 0;
         let relName = '';
         let relRank = 0;
-        if (req.related && w.related) {
+        if (relOf[i]) {
           // 방금 들른 곳과의 연관은 전부, 오늘 앞서 들른 다른 곳과의 연관은 절반
           s.picks.forEach((q, qi) => {
             const rk = req.related!(q.c.p.name.ko, c.p.name.ko);
@@ -391,7 +413,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
         const firstLiked = !s.cats.has(c.cat) && isLiked(c);
         if (firstLiked) sc += w.newCat;
         const score = s.score + sc;
-        next.push({ s, c, leg, arrive, start, end, score, part: part(score, s.stayTotal + c.stay), mealKind, repeat, rel, relName, relRank, firstLiked });
+        next.push({ s, c, arrive, start, end, score, part: part(score, s.stayTotal + c.stay), mealKind, repeat, rel, relName, relRank, firstLiked });
         if (next.length >= width * 2) {
           next.sort((a, b) => b.part - a.part);
           next.length = width;

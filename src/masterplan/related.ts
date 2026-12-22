@@ -6,7 +6,10 @@
 import { RELATED_GRAPH, RELATED_NAMES } from '../data/relatedSpots';
 
 /** 두 장소 이름을 받아 연관 순위(1이 가장 강함)를 돌려줘요. 연관이 없으면 undefined */
-export type RelatedRank = (a: string, b: string) => number | undefined;
+export type RelatedRank = ((a: string, b: string) => number | undefined) & {
+  /** 이 이름이 자료에 있는지 (없으면 점수를 받을 일이 없어서 계산을 건너뛰어요) */
+  known?: (name: string) => boolean;
+};
 
 export function normName(s: string): string {
   return s
@@ -35,6 +38,18 @@ export function makeRelatedRank(names: string[] = RELATED_NAMES, graph: Record<s
       });
     }
   }
+  // 이름 찾기용: 4글자 이상이고 연관이 있는 이름을 순서대로 한 줄 글로 이어 둬요 (장소가 많아도 목록을 매번 훑지 않게)
+  let line = '';
+  const starts: number[] = [];
+  const nums: number[] = [];
+  const order = new Map<string, number>();
+  for (const [k, i] of idx) {
+    if (k.length < 4 || !edges.has(i)) continue;
+    order.set(k, nums.length);
+    starts.push(line.length);
+    nums.push(i);
+    line += k + '\n';
+  }
   // 앱 장소 이름 → 목록 번호 (이름이 같거나, 4글자 이상이면 한쪽이 다른 쪽을 품을 때)
   const cache = new Map<string, number | undefined>();
   // 원래 이름으로도 기억해요 (이름 다듬기는 같은 이름에 수만 번 불려요)
@@ -49,24 +64,44 @@ export function makeRelatedRank(names: string[] = RELATED_NAMES, graph: Record<s
     if (cache.has(n)) return cache.get(n);
     let r = idx.get(n);
     if (r === undefined && n.length >= 4) {
-      for (const [k, i] of idx) {
-        if (k.length >= 4 && edges.has(i) && (k.includes(n) || n.includes(k))) {
-          r = i;
-          break;
+      // 목록에서 가장 앞선 것: 목록 이름이 n 을 품거나, n 이 목록 이름을 품을 때
+      let first = Infinity;
+      const at = line.indexOf(n);
+      if (at >= 0) {
+        let lo = 0;
+        let hi = starts.length - 1;
+        while (lo < hi) {
+          const mid = (lo + hi + 1) >> 1;
+          if (starts[mid] <= at) lo = mid;
+          else hi = mid - 1;
         }
+        first = lo;
       }
+      for (let a = 0; a + 4 <= n.length; a++)
+        for (let b = a + 4; b <= n.length; b++) {
+          const o = order.get(n.slice(a, b));
+          if (o !== undefined && o < first) first = o;
+        }
+      if (first < Infinity) r = nums[first];
     }
     cache.set(n, r);
     return r;
   };
-  return (a, b) => {
+  const rank = (a: string, b: string) => {
     const x = find(a);
     const y = find(b);
     if (x === undefined || y === undefined || x === y) return undefined;
     return edges.get(x)?.get(y);
   };
+  const known = (name: string) => {
+    const x = find(name);
+    return x !== undefined && edges.has(x);
+  };
+  return Object.assign(rank, { known });
 }
 
 /** 기본 연관 순위 (처음 쓸 때 만들어요) */
 let shared: RelatedRank | undefined;
-export const relatedRank: RelatedRank = (a, b) => (shared ??= makeRelatedRank())(a, b);
+export const relatedRank: RelatedRank = Object.assign((a: string, b: string) => (shared ??= makeRelatedRank())(a, b), {
+  known: (name: string) => (shared ??= makeRelatedRank()).known?.(name) ?? true,
+});
