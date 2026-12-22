@@ -24,6 +24,7 @@ const COLS = 'id,kind,name,lat,lng,curators,editor_pick,detail';
 const MAX_BODY = 20_000;
 const MAX_DAYS = 14;
 const MAX_CITIES = 5;
+const PAGE = 500;
 
 // 장소·규칙 값은 5분 동안 기억해요 (같은 도시 요청이 이어질 때 DB 를 덜 읽어요)
 const TTL = 5 * 60 * 1000;
@@ -59,9 +60,15 @@ Deno.serve(async (req) => {
           rows[city] = hit.rows;
           return;
         }
-        const { data, error } = await sb.from('places').select(COLS).eq('region', city).order('id').limit(2000);
-        if (error) throw new Error(`places ${city}: ${error.message}`);
-        rows[city] = data ?? [];
+        // 서버는 한 번에 1,000줄까지만 줘요. 나눠서 끝까지 읽어요
+        const all: unknown[] = [];
+        for (;;) {
+          const { data, error } = await sb.from('places').select(COLS).eq('region', city).order('id').range(all.length, all.length + PAGE - 1);
+          if (error) throw new Error(`places ${city}: ${error.message}`);
+          all.push(...(data ?? []));
+          if ((data?.length ?? 0) < PAGE) break;
+        }
+        rows[city] = all;
         rowCache.set(city, { t: now, rows: rows[city] });
       }),
     );
