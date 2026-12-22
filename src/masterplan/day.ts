@@ -133,6 +133,11 @@ export function makeCands(
       s += w.editorPick;
       parts.push(`에디터 픽 +${w.editorPick}`);
     }
+    if (p.minor) {
+      const m = w.minor ?? 6;
+      s -= m;
+      parts.push(`덜 알려진 곳 −${m}`);
+    }
     const nm = `${p.name.ko} ${p.name.ja}`;
     if (lay.exclude.some((re) => re.test(nm))) continue;
     if (cat === 'eat') {

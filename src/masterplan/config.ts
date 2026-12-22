@@ -72,6 +72,8 @@ export interface MasterConfig {
     /** 큐레이터(한국인이 추천한 수) 10명당 점수 · 최대 */
     curatorsMax: number;
     editorPick: number;
+    /** 덜 알려진 곳(detail.minor) 감점. 공개한 규칙 값에 없으면 기본값을 써요 */
+    minor?: number;
     /** 고른 지역구 안 */
     area: number;
     /** 고른 지역구와 맞닿은 구 (고른 구에 모자라면 옆 구부터) */
@@ -173,6 +175,7 @@ export const DEFAULT_CONFIG: MasterConfig = {
     see: 1.5,
     curatorsMax: 3,
     editorPick: 1.5,
+    minor: 6,
     area: 8,
     areaNear: 4,
     likeTag: 3,

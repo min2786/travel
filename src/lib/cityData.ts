@@ -111,8 +111,14 @@ async function refresh(city: string) {
   const ver = await serverVer(city);
   if (!ver || ver === packs.get(city)?.ver) return;
   if (ver.startsWith('0|')) return; // 서버에 아직 이 도시 장소가 없으면 받을 것도 없어요
-  const { data, error } = await supabase.from('places').select(COLS).eq('region', city).limit(2000);
-  if (error || !Array.isArray(data)) return;
+  // 서버는 한 번에 1,000줄까지만 줘요. 나눠서 끝까지 받고, 중간에 실패하면 받아 둔 자료를 그대로 써요
+  const data: unknown[] = [];
+  for (;;) {
+    const r = await supabase.from('places').select(COLS).eq('region', city).order('id').range(data.length, data.length + 499);
+    if (r.error || !Array.isArray(r.data)) return;
+    data.push(...r.data);
+    if (r.data.length < 500) break;
+  }
   const places = data.map(parsePlace).filter((p): p is CityPlace => !!p);
   if (!places.length) return;
   const s = { ver, places };

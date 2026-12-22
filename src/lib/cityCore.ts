@@ -55,6 +55,8 @@ export interface CityPlace {
   tags?: PlaceTag[];
   /** 마스터플랜 표준 태그 (서버 detail.mtags · 없으면 src/masterplan/tags.ts) */
   mtags?: string[];
+  /** 덜 알려진 곳 (서버 detail.minor): 일정을 자동으로 짤 때 유명한 곳을 먼저 골라요 */
+  minor?: true;
 }
 
 function toContent(r: PlaceRow, c: unknown): StopContent | undefined {
@@ -184,6 +186,7 @@ export function parsePlace(x: unknown): CityPlace | null {
     ...(Array.isArray(r.detail.mtags)
       ? { mtags: r.detail.mtags.filter((t): t is string => isStr(t) && t.length <= 40).slice(0, 40) }
       : {}),
+    ...(r.detail.minor === true ? { minor: true as const } : {}),
   };
 }
 
