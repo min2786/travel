@@ -999,9 +999,9 @@ Deno.serve(async (req) => {
     const USAGE_SERVICE: Record<string, string> = { ai_fill: 'claude_ai_fill' };
     const KEY_ENV: Record<string, string> = { ai_fill: 'ANTHROPIC_API_KEY' };
     const PRICE: Record<string, { in: number; out: number }> = {
-      'claude-haiku-5-5': { in: 0.5 * 1450, out: 2.5 * 1450 },
-      'claude-sonnet-5-5': { in: 3 * 1450, out: 15 * 1450 },
-      'claude-opus-5-5': { in: 15 * 1450, out: 75 * 1450 },
+      'claude-haiku-5-5': { in: 0.1 * 1450, out: 0.5 * 1450 },
+      'claude-sonnet-5-5': { in: 2 * 1450, out: 10 * 1450 },
+      'claude-opus-5-5': { in: 4 * 1450, out: 20 * 1450 },
     };
     if (a === 'paid_api_get') {
       const [{ data: cfgs }, { data: logs }] = await Promise.all([

@@ -652,9 +652,9 @@ const IC={
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
 /* 현황은 뺐어요 (민 2026-12-17). 로고를 누르면 첫 메뉴(앱 관리)로 가요 */
-const TABS=[['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['upd','업데이트 기록'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['paidapi','유료 API 설정'],['upd','업데이트 기록'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 데이터·수정요청·오류 발송건은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
-const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',masterplan:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
+const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',masterplan:'apps',paidapi:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert'};
 let updNew=0,verNew=false;
 async function updCount(){try{const j=await api('upd_count');if(j.unseen!==updNew||j.ver_new!==verNew){updNew=j.unseen;verNew=j.ver_new;drawNav();if(tab==='apps'||tab==='upd')document.querySelector('.gbar')&&($('main').querySelector('.gbar').outerHTML=gbar(tab))}}catch{}}
@@ -2893,9 +2893,9 @@ async function paidApiTab(){
     </div>
     <div class="row">
       <label class="fld"><span>월 예산(원, 비우면 없음)</span><input type="number" min="0" data-pa="monthly_budget_krw" value="${c.monthly_budget_krw??''}"></label>
-      <label style="align-self:flex-end"><input type="checkbox" data-pa="monthly_auto_stop" ${c.monthly_auto_stop?'checked':''}> 예산 도달 시 자동 중지</label>
+      <label style="align-self:center"><input type="checkbox" style="width:auto" data-pa="monthly_auto_stop" ${c.monthly_auto_stop?'checked':''}> 예산 도달 시 자동 중지</label>
     </div>
-    <p class="sub" style="margin-top:12px">한도 초과·꺼짐일 때 앱에 보일 안내 문구 (4개 언어)</p>
+    <p class="sub" style="margin-top:12px">한도 초과·꺼짐일 때 앱에 보일 안내 문구</p>
     <div class="row">${PA_LANG.map(([k,n])=>`<label class="fld"><span>${n}</span><textarea data-pa="msg_${k}" rows="2">${esc(c.limit_message?.[k]||'')}</textarea></label>`).join('')}</div>
     <button class="btn p s" data-pasave="${c.service}">저장</button><span class="msg" data-pamsg="${c.service}"></span>
     <p class="sub" style="margin-top:14px">오늘 사용자별 상위 사용량</p>

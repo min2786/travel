@@ -96,7 +96,7 @@ async function onRequest(req: Request) {
     const monthStart = today.slice(0, 7) + '-01';
     const { data: rows } = await admin.from('api_calls').select('tokens_in,tokens_out').eq('service', 'claude_ai_fill').gte('day', monthStart);
     // 대략치: haiku 기준 단가로 추정 (실제 청구서 아님, 관리자 화면과 같은 방식)
-    const krwPerMTokIn = 0.5 * 1450, krwPerMTokOut = 2.5 * 1450; // USD/M tok * 환율(대략)
+    const krwPerMTokIn = 0.1 * 1450, krwPerMTokOut = 0.5 * 1450; // USD/M tok * 환율(대략)
     const estKrw = (rows ?? []).reduce((s, r) => s + (r.tokens_in / 1e6) * krwPerMTokIn + (r.tokens_out / 1e6) * krwPerMTokOut, 0);
     if (estKrw >= cfg.monthly_budget_krw) return blocked('budget', msg);
   }
