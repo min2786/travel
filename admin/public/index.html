@@ -2526,7 +2526,7 @@ const KTO_CAP=900;
 const KTO_PH={list:'목록 받는 중',pick:'고르는 중',detail:'상세 받는 중',build:'묶는 중',done:'완료'};
 const ktoDay=s=>s?new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}):'-';
 async function ktoTab(){
-  const [K,Uj,Sj]=await Promise.all([api('kto_status'),api('api_usage').catch(()=>({rows:[]})),api('source_list').catch(()=>({rows:[]}))]);
+  const [K,Uj]=await Promise.all([api('kto_status'),api('api_usage').catch(()=>({rows:[]}))]);
   const KP=window._kp||(window._kp={tab:0,q:900,c:1});
   const C=K.cities||[],today=K.today||{};
   const doneN=C.filter(c=>c.phase==='done'||c.built).length;
@@ -2624,7 +2624,7 @@ async function ktoTab(){
   const lg=(K.log||[]).length?`<ul class="kto-log">${K.log.map(x=>`<li><span class="mut">${fmtD(x.at)}</span> ${x.city?`<b>${esc(CITY[x.city]||x.city)}</b> `:''}${esc(x.msg)}</li>`).join('')}</ul>`:'<div class="empty">키를 넣으면 받은 기록이 여기에 쌓여요</div>';
   /* 출처별 자료 현황: 출처마다 받기 → 고르기 → 번역 → 앱에 넣기 네 단계 */
   const SCT=[['all','전체'],...PLAN_ORDER.map(k=>[k,CITY[k]]),['etc','그 밖']],SST=['받기까지 했어요','고르기까지 했어요','번역까지 했어요','앱에 넣었어요'];
-  const S=Sj.rows||[],SL=Sj.log||[];
+  const S=K.sources||[],SL=S.flatMap(r=>(r.log||[]).map(x=>({...x,name:r.name}))).sort((x,y)=>new Date(y.at)-new Date(x.at));
   const srcBody=ct=>{
     const at=r=>{const L=ct==='all'?Object.values(r.cities||{}):[(r.cities||{})[ct]].filter(Boolean);return L.length?L.reduce((o,x)=>{['received','picked','translated','inserted'].forEach(k=>o[k]+=+x[k]||0);return o},{received:0,picked:0,translated:0,inserted:0}):null};
     const rows=S.map(r=>[r,at(r)]).filter(x=>x[1]);
