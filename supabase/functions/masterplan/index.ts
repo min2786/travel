@@ -25,6 +25,8 @@ const MAX_BODY = 20_000;
 const MAX_DAYS = 14;
 const MAX_CITIES = 5;
 const PAGE = 500;
+// 숨긴 곳(detail.hidden)과 앱에서만 보여 주는 곳(detail.plan = false)은 일정을 짤 때 안 읽어요 (장소가 수천 곳이면 서버 계산 한도를 넘어요)
+const PLAN_ROWS = 'detail->>hidden.is.null,detail->>hidden.neq.true';
 
 // 장소·규칙 값은 5분 동안 기억해요 (같은 도시 요청이 이어질 때 DB 를 덜 읽어요)
 const TTL = 5 * 60 * 1000;
@@ -63,7 +65,7 @@ Deno.serve(async (req) => {
         // 서버는 한 번에 1,000줄까지만 줘요. 나눠서 끝까지 읽어요
         const all: unknown[] = [];
         for (;;) {
-          const { data, error } = await sb.from('places').select(COLS).eq('region', city).order('id').range(all.length, all.length + PAGE - 1);
+          const { data, error } = await sb.from('places').select(COLS).eq('region', city).or(PLAN_ROWS).is('detail->plan', null).order('id').range(all.length, all.length + PAGE - 1);
           if (error) throw new Error(`places ${city}: ${error.message}`);
           all.push(...(data ?? []));
           if ((data?.length ?? 0) < PAGE) break;
