@@ -423,6 +423,21 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
   if (a === 'api_usage') { const { data, error } = await db.rpc('admin_api_usage'); return error ? fail('불러오지 못했어요', 500) : json({ rows: data }); }
+  // 출처별 자료 현황 (앱 관리 > 공공데이터). 관광공사의 '앱에 넣은 수'는 장소 표에서 바로 세요
+  if (a === 'source_list') {
+    const [{ data, error }, { data: ap }] = await Promise.all([
+      db.from('data_sources').select('*').order('ord'),
+      db.from('places').select('region').like('id', 'kto-%').limit(5000),
+    ]);
+    if (error) return fail('불러오지 못했어요', 500);
+    const rows = (data ?? []).map((r: any) => {
+      if (r.id !== 'kto' || !ap) return r;
+      const cities = Object.fromEntries(Object.entries(r.cities).map(([k, v]: any) => [k, { ...v, inserted: ap.filter((x: any) => x.region === k).length }]));
+      return { ...r, cities };
+    });
+    const log = rows.flatMap((r: any) => (r.log ?? []).map((x: any) => ({ ...x, name: r.name }))).sort((x: any, y: any) => Date.parse(y.at) - Date.parse(x.at));
+    return json({ rows, log });
+  }
   if (a === 'cf_usage') return json(await cfUsage());
   if (a === 'cf_save') {
     if (me.role !== 'owner') return fail('대표만 바꿀 수 있어요', 403);
