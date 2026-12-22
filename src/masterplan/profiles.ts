@@ -83,6 +83,14 @@ export function activeSources(cfg: MasterConfig, t: PickInput): Source[] {
   return out;
 }
 
+/** 규칙의 글 무늬를 한 번만 만들어 다시 써요 (장소마다 새로 만들면 장소가 많을 때 느려요) */
+const rxCache = new Map<string, RegExp>();
+export function rx(pattern: string): RegExp {
+  let r = rxCache.get(pattern);
+  if (!r) rxCache.set(pattern, (r = new RegExp(pattern)));
+  return r;
+}
+
 export function layer(cfg: MasterConfig, t: PickInput): Layered {
   const sources = activeSources(cfg, t);
   let stayMul = 1;
@@ -109,7 +117,7 @@ export function scoreFor(l: Layered, cat: string, name: string): { score: number
       parts.push(`${nameOf(s)} ${c > 0 ? '+' : ''}${c}`);
     }
     for (const r of s.fx.rules ?? []) {
-      if (new RegExp(r.pattern).test(name)) {
+      if (rx(r.pattern).test(name)) {
         score += r.score;
         parts.push(`${nameOf(s)}: ${r.note ?? r.pattern} ${r.score > 0 ? '+' : ''}${r.score}`);
       }

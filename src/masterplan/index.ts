@@ -16,7 +16,7 @@ import { areaTier } from '../lib/districts';
 import { buildCityPlans, weekdayOf, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
 import type { RelatedRank } from './related';
-import { legBetween, makeCands, planDay, kmBetween, type DayRequest, type Pick } from './day';
+import { legBetween, makeCands, makeLegMemo, planDay, kmBetween, type DayRequest, type LegMemo, type Pick } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
 export type { MasterConfig } from './config';
@@ -90,6 +90,13 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   const excluded = new Set(inp.excluded ?? []);
   const plans: DayPlan[] = [];
   const trace: DayTrace[] = [];
+  // 같은 도시의 날끼리 이동 분 표를 함께 써요 (이동 방법과 규칙 값은 여행 안에서 같아요)
+  const memos = new Map<string, LegMemo>();
+  const memoOf = (city: string) => {
+    let m = memos.get(city);
+    if (!m) memos.set(city, (m = makeLegMemo(inp.places(city))));
+    return m;
+  };
 
   const cityOf = (d: number) => days[d][0] ?? days[Math.max(0, d - 1)]?.[0] ?? 'seoul';
   const inAp = inp.fin?.airport ?? CITY_AIRPORT[cityOf(0)] ?? 'ICN';
@@ -189,7 +196,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         const t = areaTier(city, inp.areas?.[city], g);
         return t === 'in' ? cfg.weights.area : t === 'near' ? cfg.weights.areaNear : 0;
       }, excluded, inp.stayOver);
-    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related };
+    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(city) };
     let bagsUsed: 'hotel' | 'carry' | undefined;
     let res;
     if (!last) {

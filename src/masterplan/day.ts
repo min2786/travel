@@ -7,7 +7,7 @@ import type { Leg, Minutes, OpeningHours } from '../engine/types';
 import type { CityPlace } from '../lib/cityCore';
 import { parseHoursFor } from './hours';
 import type { MasterConfig } from './config';
-import { layer, scoreFor, tagRule } from './profiles';
+import { layer, rx, scoreFor, tagRule } from './profiles';
 import { TAG_DEFS, PLACE_MTAGS } from './tags';
 import type { RelatedRank } from './related';
 
@@ -136,17 +136,17 @@ export function makeCands(
     const nm = `${p.name.ko} ${p.name.ja}`;
     if (lay.exclude.some((re) => re.test(nm))) continue;
     if (cat === 'eat') {
-      const bad = (taste.avoid ?? []).find((a) => cfg.avoidRules[a] && new RegExp(cfg.avoidRules[a]).test(nm));
+      const bad = (taste.avoid ?? []).find((a) => cfg.avoidRules[a] && rx(cfg.avoidRules[a]).test(nm));
       if (bad) continue;
     }
     for (const r of cfg.whoRules) {
-      if (!r.off && taste.who && r.who.includes(taste.who) && new RegExp(r.pattern).test(nm)) {
+      if (!r.off && taste.who && r.who.includes(taste.who) && rx(r.pattern).test(nm)) {
         s += r.score;
         parts.push(`${r.note} ${r.score > 0 ? '+' : ''}${r.score}`);
       }
     }
     for (const r of cfg.placeRules) {
-      if (!r.off && new RegExp(r.pattern).test(nm)) {
+      if (!r.off && rx(r.pattern).test(nm)) {
         s += r.score;
         parts.push(`${r.note} ${r.score}`);
       }
@@ -165,7 +165,7 @@ export function makeCands(
     let stayNote: string | undefined;
     const name = `${p.name.ko} ${p.name.ja}`;
     for (const r of cfg.stayRules) {
-      if (!r.off && new RegExp(r.pattern).test(name) && cat !== 'eat') {
+      if (!r.off && rx(r.pattern).test(name) && cat !== 'eat') {
         stay = r.minutes;
         stayNote = r.note;
         break;
@@ -185,6 +185,24 @@ export function makeCands(
   return out;
 }
 
+/**
+ * 여러 날에 걸쳐 다시 쓰는 이동 분 표. 같은 자리에서 같은 장소까지 걸리는 분은 날이 바뀌어도 같아서 한 번만 계산해요.
+ * 같은 도시 · 같은 이동 방법 · 같은 규칙 값으로 짜는 날끼리만 같은 표를 넘겨요.
+ */
+export interface LegMemo {
+  /** 장소 → 칸 번호 */
+  cols: Map<CityPlace, number>;
+  /** 칸 수 (그 도시의 장소 수) */
+  n: number;
+  /** 자리 → 칸마다 이동 분 (아직 안 잰 칸은 NaN) */
+  rows: Map<Geo, Float64Array>;
+}
+export function makeLegMemo(places: CityPlace[]): LegMemo {
+  const cols = new Map<CityPlace, number>();
+  places.forEach((p, i) => cols.set(p, i));
+  return { cols, n: places.length, rows: new Map() };
+}
+
 export interface DayRequest {
   start: Minutes;
   startPos: Geo;
@@ -200,6 +218,8 @@ export interface DayRequest {
   related?: RelatedRank;
   /** 이 날 쓸 수 있는 시간을 목표 비율로 계산할 때 쓰는 끝 시각 보정 */
   mealCheck?: boolean;
+  /** 여러 날 함께 쓰는 이동 분 표. 없으면 하루 안에서만 기억해요 (결과는 같아요) */
+  memo?: LegMemo;
 }
 
 export interface DayResult {
@@ -215,19 +235,26 @@ interface State {
   t: Minutes;
   pos: Geo;
   picks: Pick[];
-  ids: Set<string>;
   score: number;
   lunch: boolean;
   dinner: boolean;
   cafes: number;
-  cats: Set<Cat>;
+  /** 오늘 넣은 종류 (CAT_BIT 를 더한 값) */
+  cats: number;
+  /** 오늘 넣은 곳의 칸 번호 (picks 와 같은 순서) */
+  cols: number[];
   stayTotal: number;
 }
+/** 종류 번호 (숫자 배열에 담을 때 써요) · CAT_BIT[CATS[k]] 는 1 << k */
+const CATS: Cat[] = ['eat', 'cafe', 'shop', 'see'];
+const CAT_BIT: Record<Cat, number> = { eat: 1, cafe: 2, shop: 4, see: 8 };
 
 /** 아직 고르지 않은 다음 한 곳. 목록·설명 글은 살아남은 것만 만들어요 (전부 만들면 서버 계산 시간을 넘겨요) */
 interface Draft {
   s: State;
   c: Cand;
+  /** 칸 번호 */
+  i: number;
   arrive: Minutes;
   start: Minutes;
   end: Minutes;
@@ -240,6 +267,137 @@ interface Draft {
   relName: string;
   relRank: number;
   firstLiked: boolean;
+  /** 순서 번호 (앞선 일정 · 앞선 후보일수록 작아요). 점수가 같으면 번호가 작은 쪽이 앞 */
+  seq: number;
+}
+
+/** 한 자리에서 후보마다 걸리는 이동 분 */
+interface Near {
+  mins: Float64Array;
+  eats: boolean;
+}
+
+/** 어떤 곳 다음에 가면 연관 점수를 받는 후보들 (칸 번호 · 바로 다음일 때 점수 · 순위) */
+interface RelNext {
+  cols: number[];
+  vals: number[];
+  ranks: number[];
+}
+
+/**
+ * sweep 이 읽고 쓰는 값. 후보마다 변하지 않는 값은 planDay 가 하루에 한 번 숫자 배열(칸 번호로 읽어요)에 담아 두고,
+ * 일정(State)을 하나 볼 때마다 "지금 보는 일정" 칸만 바꿔요.
+ */
+interface Sweep {
+  // ---- 후보마다 (하루 동안 그대로)
+  /** 종류 번호 (CATS 순서) */
+  catIx: Uint8Array;
+  bases: Float64Array;
+  stays: Float64Array;
+  /** 영업시간 (없으면 NaN: 비교가 늘 거짓이라 "제한 없음"과 같아요) */
+  opens: Float64Array;
+  lastIns: Float64Array;
+  closes: Float64Array;
+  /** 그 후보에서 하루를 마무리하는 데 걸리는 분 (아직 안 잰 칸은 NaN, 마무리할 수 없으면 Infinity) */
+  rests: Float64Array;
+  /** 받을 수 있는 가장 높은 점수 (이동 감점 전, 머무는 시간 점수 포함) */
+  bound: Float64Array;
+  /** 큰 것부터 훑다가 bound 로도 순위에 못 들면 그 뒤는 안 봐도 되는지 */
+  canStop: boolean;
+  // ---- 규칙 값
+  tpm: number;
+  fpm: number;
+  target: number;
+  meal: number;
+  repeatKind: number;
+  newCat: number;
+  maxWait: number;
+  lunch0: number;
+  lunch1: number;
+  dinner0: number;
+  dinner1: number;
+  deadline: number;
+  /** 좋아하는 종류 (1 << 종류 번호 를 더한 값) */
+  likedMask: number;
+  // ---- 지금 보는 일정
+  t: number;
+  score: number;
+  stayTotal: number;
+  cats: number;
+  /** 같은 종류가 연달아 나오는지 볼 종류 번호 (없으면 -1) */
+  repCat: number;
+  cafeFull: boolean;
+  lunch: boolean;
+  dinner: boolean;
+  /** 연관 점수: relAt 이 mark 와 같은 칸만 relVal 을 받아요 */
+  relAt: Int32Array;
+  relVal: Float64Array;
+  mark: number;
+  // ---- 결과 (살아남은 후보)
+  outIx: Int32Array;
+  outStart: Float64Array;
+  outScore: Float64Array;
+  outPart: Float64Array;
+  /** 0 식당 아님 · 1 점심 · 2 저녁 */
+  outMeal: Uint8Array;
+}
+
+/**
+ * 지금 보는 일정 뒤에 붙일 수 있는 후보를 list 에서 추려 out* 에 담고, 담은 뒤의 개수를 돌려줘요.
+ * 시간(이동 · 문 여는 시각 · 마감 · 식사 시간대)이 맞고 점수가 cutoff 이상인 것만 남아요.
+ * 가장 많이 도는 곳이라 숫자 배열만 읽는 작은 함수로 따로 뒀어요 (장소가 수백 곳이면 하루에 수십만 번 돌아요).
+ */
+function sweep(k: Sweep, list: Int32Array, mins: Float64Array, cutoff: number, count: number): number {
+  const { catIx, bases, stays, opens, lastIns, closes, rests, bound, canStop } = k;
+  const { tpm, fpm, target, meal, repeatKind, newCat, maxWait, lunch0, lunch1, dinner0, dinner1, deadline } = k;
+  const { t, score, stayTotal, repCat, cafeFull, lunch, dinner, relAt, relVal, mark } = k;
+  const { outIx, outStart, outScore, outPart, outMeal } = k;
+  // 오늘 아직 안 넣은 좋아하는 종류
+  const firstMask = k.likedMask & ~k.cats;
+  const sBase = score + fpm * Math.min(stayTotal, target);
+  for (let x = 0; x < list.length; x++) {
+    const i = list[x];
+    if (canStop && sBase + bound[i] < cutoff) break;
+    const ci = catIx[i];
+    if (ci === 1 && cafeFull) continue;
+    const move1 = mins[i];
+    const arrive = t + move1;
+    let start = arrive;
+    const open = opens[i];
+    if (arrive < open) {
+      if (open - arrive > maxWait) continue;
+      start = open;
+    }
+    if (start > lastIns[i]) continue;
+    const stay = stays[i];
+    const end = start + stay;
+    if (end > closes[i]) continue;
+    // 아직 안 잰 칸(NaN)은 여기서 안 걸러지고, planDay 가 재서 다시 봐요
+    if (end + rests[i] > deadline) continue;
+    let sc = bases[i] - tpm * move1;
+    // 식당은 점심 · 저녁 때만
+    let mealKind = 0;
+    if (ci === 0) {
+      const inL = !lunch && start >= lunch0 - 30 && start <= lunch1;
+      const inD = !dinner && start >= dinner0 - 30 && start <= dinner1;
+      if (!inL && !inD) continue;
+      mealKind = inL ? 1 : 2;
+      sc += meal;
+    }
+    if (ci === repCat) sc -= repeatKind;
+    if (relAt[i] === mark && relVal[i] > 0) sc += relVal[i];
+    if (firstMask & (1 << ci)) sc += newCat;
+    const total = score + sc;
+    const part = total + fpm * Math.min(stayTotal + stay, target);
+    if (part < cutoff) continue;
+    outIx[count] = i;
+    outStart[count] = start;
+    outScore[count] = total;
+    outPart[count] = part;
+    outMeal[count] = mealKind;
+    count++;
+  }
+  return count;
 }
 
 /** 하루 후보를 키워서 가장 좋은 일정을 내요 */
@@ -270,20 +428,20 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   );
   const finalScore = (s: State) => {
     let x = s.score + w.fillPerMin * Math.min(s.stayTotal, target);
-    const notes: string[] = [];
     if (needLunch && !s.lunch) x -= w.missingMeal;
     if (needDinner && !s.dinner) x -= w.missingMeal;
-    for (const cat of likedCats) if (!s.cats.has(cat)) x -= w.missingCat;
+    for (const cat of likedCats) if (!(s.cats & CAT_BIT[cat])) x -= w.missingCat;
     if (req.carry) x -= w.carryBags;
-    return { x, notes };
+    return x;
   };
 
-  const isLiked = (c: Cand) =>
-    c.cat !== 'eat' &&
-    (CAT_LIKES[c.cat].some((l) => req.taste.likes.includes(l)) ||
-      (!!req.taste.expect && !!EXPECT_CATS[req.taste.expect]?.includes(c.cat)));
-  // 가지치기는 식사 감점을 빼고 비교해요 (아직 점심 전인 후보를 억울하게 버리지 않게)
-  const part = (score: number, stayTotal: number) => score + w.fillPerMin * Math.min(stayTotal, target);
+  // 좋아하는 종류인지 (종류 번호 순서)
+  const likedCat = CATS.map(
+    (cat) =>
+      cat !== 'eat' &&
+      (CAT_LIKES[cat].some((l) => req.taste.likes.includes(l)) ||
+        (!!req.taste.expect && !!EXPECT_CATS[req.taste.expect]?.includes(cat))),
+  );
   const grow = (d: Draft): State => {
     const { s, c, arrive, start, end } = d;
     const leg = legBetween(cfg, s.pos, c.p.geo, move);
@@ -299,137 +457,336 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       t: end,
       pos: c.p.geo,
       picks: [...s.picks, { c, leg, arrive, start, end, why }],
-      ids: new Set([...s.ids, c.p.id]),
       score: d.score,
       lunch: s.lunch || d.mealKind === 'lunch',
       dinner: s.dinner || d.mealKind === 'dinner',
       cafes: s.cafes + (c.cat === 'cafe' ? 1 : 0),
-      cats: new Set([...s.cats, c.cat]),
+      cats: s.cats | CAT_BIT[c.cat],
+      cols: [...s.cols, d.i],
       stayTotal: s.stayTotal + c.stay,
     };
   };
 
-  let beam: State[] = [{ t: req.start, pos: req.startPos, picks: [], ids: new Set(), score: 0, lunch: false, dinner: false, cafes: 0, cats: new Set(), stayTotal: 0 }];
+  let beam: State[] = [{ t: req.start, pos: req.startPos, picks: [], score: 0, lunch: false, dinner: false, cafes: 0, cats: 0, cols: [], stayTotal: 0 }];
   const finals: State[] = [...beam];
-  // 장소가 많아도 빠르게 (결과는 그대로): 식당은 식사 시간이 가까울 때만 보고, 아무리 잘 받아도 순위에 못 드는 후보는 바로 넘겨요
-  const width = cfg.search.beam;
+  // 장소가 많아도 가볍게 (결과는 그대로). 후보마다 변하지 않는 값은 숫자 배열에 미리 담아 두고 점수 · 시간을 그 배열로만 계산해요.
+  // 다음 한 곳은 "가장 좋은 beam 개"만 들고 있어서 순위에 못 드는 후보는 만들지도 않아요
+  const n = cands.length;
+  const width = Math.max(1, cfg.search.beam);
+  const tpm = w.travelPerMin;
+  const fpm = w.fillPerMin;
   const relMax = req.related && w.related ? w.related : 0;
-  const bonus = cands.map((c) => Math.max(0, c.cat === 'eat' ? w.meal : isLiked(c) ? w.newCat : 0));
-  const relOf = cands.map((c) => (relMax && (req.related!.known?.(c.p.name.ko) ?? true) ? relMax : 0));
-  const all = cands.map((_, i) => i);
-  const noEats = all.filter((i) => cands[i].cat !== 'eat');
-  const eats = all.filter((i) => cands[i].cat === 'eat');
-  // 한 번 이동하고 문 열기를 기다리는 데 걸리는 가장 긴 시간
+  // 칸 번호: 여러 날 함께 쓰는 표가 있으면 그 표의 번호, 없으면(또는 표에 없는 장소가 있으면) 후보 순서
+  const colOf = new Int32Array(n);
+  let shared = req.memo;
+  if (shared) {
+    const seen = new Uint8Array(shared.n);
+    for (let k = 0; k < n; k++) {
+      const col = shared.cols.get(cands[k].p);
+      if (col === undefined || seen[col]) {
+        shared = undefined;
+        break;
+      }
+      seen[col] = 1;
+      colOf[k] = col;
+    }
+  }
+  if (!shared) for (let k = 0; k < n; k++) colOf[k] = k;
+  const size = shared ? shared.n : n;
+  const rows = shared ? shared.rows : new Map<Geo, Float64Array>();
+  /** 칸 번호 → 후보 */
+  const at: Cand[] = new Array(size);
+  /** 칸 번호 → 후보 순서 (점수가 같을 때 앞선 후보가 남아요) */
+  const ordOf = new Int32Array(size);
+  let likedMask = 0;
+  likedCat.forEach((on, ci) => {
+    if (on) likedMask |= 1 << ci;
+  });
+  const k: Sweep = {
+    catIx: new Uint8Array(size),
+    bases: new Float64Array(size),
+    stays: new Float64Array(size),
+    opens: new Float64Array(size),
+    lastIns: new Float64Array(size),
+    closes: new Float64Array(size),
+    rests: new Float64Array(size).fill(NaN),
+    bound: new Float64Array(size),
+    canStop: false,
+    tpm,
+    fpm,
+    target,
+    meal: w.meal,
+    repeatKind: w.repeatKind,
+    newCat: w.newCat,
+    maxWait: cfg.search.maxWait,
+    lunch0: cfg.meals.lunch[0],
+    lunch1: cfg.meals.lunch[1],
+    dinner0: cfg.meals.dinner[0],
+    dinner1: cfg.meals.dinner[1],
+    deadline: req.deadline,
+    likedMask,
+    t: 0,
+    score: 0,
+    stayTotal: 0,
+    cats: 0,
+    repCat: -1,
+    cafeFull: false,
+    lunch: false,
+    dinner: false,
+    relAt: new Int32Array(size),
+    relVal: new Float64Array(size),
+    mark: 0,
+    outIx: new Int32Array(size),
+    outStart: new Float64Array(size),
+    outScore: new Float64Array(size),
+    outPart: new Float64Array(size),
+    outMeal: new Uint8Array(size),
+  };
+  const { catIx, bases, stays, opens, lastIns, closes, rests, bound, relAt, relVal, outIx, outStart, outScore, outPart, outMeal } = k;
+  const hasGeo = new Uint8Array(size);
+  const lngs = new Float64Array(size);
+  const lats = new Float64Array(size);
+  const cosLats = new Float64Array(size);
+  const noEatList: number[] = [];
+  const eatList: number[] = [];
+  /** 오늘 후보 가운데 연관 자료에 있는 칸 */
+  const relCols: number[] = [];
+  // 이동 · 머무는 시간 점수의 방향이 보통과 같을 때만 중간에 멈출 수 있어요 (규칙 값을 이상하게 바꿔도 결과가 틀리지 않게)
   const tr = cfg.travel;
+  let canStop =
+    fpm >= 0 && tpm >= 0 && tr.walkMinPerKm >= 0 && tr.taxiBase >= 0 && tr.taxiPerKm >= 0 && tr.transitBase >= 0 && tr.transitPerKm >= 0 && tr.maxTransit >= 0;
+  for (let k = 0; k < n; k++) {
+    const c = cands[k];
+    const i = colOf[k];
+    const ci = CATS.indexOf(c.cat);
+    at[i] = c;
+    ordOf[i] = k;
+    catIx[i] = ci;
+    bases[i] = c.base;
+    stays[i] = c.stay;
+    opens[i] = c.hours?.open ?? NaN;
+    lastIns[i] = c.hours?.lastEntry ?? NaN;
+    closes[i] = c.hours?.close ?? NaN;
+    const known = !!relMax && (req.related!.known?.(c.p.name.ko) ?? true);
+    if (known) relCols.push(i);
+    bound[i] =
+      c.base +
+      Math.max(0, ci === 0 ? w.meal : likedCat[ci] ? w.newCat : 0) +
+      (ci === 0 ? 0 : Math.max(0, -w.repeatKind)) +
+      (known ? Math.max(0, relMax) : 0) +
+      fpm * Math.max(0, c.stay) +
+      1e-6;
+    if (!(bound[i] === bound[i])) canStop = false;
+    const g = c.p.geo;
+    if (g) {
+      hasGeo[i] = 1;
+      lngs[i] = g[0];
+      lats[i] = g[1];
+      cosLats[i] = Math.cos((g[1] * Math.PI) / 180);
+    }
+    // 쉬는 날인 곳은 어차피 못 넣어서 처음부터 빼 둬요
+    if (c.closed) continue;
+    (ci === 0 ? eatList : noEatList).push(i);
+  }
+  const byBound = (a: number, b: number) => bound[b] - bound[a] || ordOf[a] - ordOf[b];
+  const noEats = Int32Array.from(noEatList.sort(byBound));
+  const eats = Int32Array.from(eatList.sort(byBound));
+  // 한 번 이동하고 문 열기를 기다리는 데 걸리는 가장 긴 시간
+  const walkMax = move === 'walk' ? tr.walkMaxKmLong : tr.walkMaxKm;
   const reach =
     move === 'taxi'
       ? Infinity
-      : Math.max(25, tr.maxTransit, Math.ceil((move === 'walk' ? tr.walkMaxKmLong : tr.walkMaxKm) * tr.walkMinPerKm) + 1) + cfg.search.maxWait;
+      : Math.max(25, tr.maxTransit, Math.ceil(walkMax * tr.walkMinPerKm) + 1) + cfg.search.maxWait;
   const mealNear = (s: State, win: [number, number]) => s.t <= win[1] && s.t + reach >= win[0] - 30;
-  interface Near {
-    mins: Float64Array;
-    top: Float64Array;
-    eats: boolean;
-  }
   const nears = new Map<Geo, Near>();
-  const fill = (v: Near, pos: Geo, idx: number[]) => {
-    for (const i of idx) {
-      const c = cands[i];
-      const m = legBetween(cfg, pos, c.p.geo, move).minutes;
-      v.mins[i] = m;
-      v.top[i] = c.base - w.travelPerMin * m + bonus[i] + relOf[i] + 1e-6;
+  // 이동 분: kmBetween · legBetween 과 글자 그대로 같은 식이에요 (그쪽을 바꾸면 여기도 같이 바꿔요). 좌표 계산만 미리 해 둔 값을 써요
+  const fill = (mins: Float64Array, pos: Geo, idx: Int32Array) => {
+    const cosPos = pos ? Math.cos((pos[1] * Math.PI) / 180) : 0;
+    for (let k = 0; k < idx.length; k++) {
+      const i = idx[k];
+      // 앞선 날에 이미 잰 칸
+      if (mins[i] === mins[i]) continue;
+      if (!pos || !hasGeo[i]) {
+        mins[i] = 25;
+        continue;
+      }
+      const dLat = ((lats[i] - pos[1]) * Math.PI) / 180;
+      const dLng = ((lngs[i] - pos[0]) * Math.PI) / 180;
+      const h = Math.sin(dLat / 2) ** 2 + cosPos * cosLats[i] * Math.sin(dLng / 2) ** 2;
+      const d = 2 * 6371 * Math.asin(Math.sqrt(h));
+      mins[i] =
+        d <= walkMax
+          ? Math.max(1, Math.round(d * tr.walkMinPerKm))
+          : move === 'taxi'
+            ? Math.round(tr.taxiBase + d * tr.taxiPerKm)
+            : Math.min(tr.maxTransit, Math.round(tr.transitBase + d * tr.transitPerKm));
     }
   };
   const nearOf = (pos: Geo, withEats: boolean) => {
     let v = nears.get(pos);
     if (!v) {
-      v = { mins: new Float64Array(cands.length), top: new Float64Array(cands.length), eats: false };
-      fill(v, pos, noEats);
+      let mins = rows.get(pos);
+      if (!mins) rows.set(pos, (mins = new Float64Array(size).fill(NaN)));
+      v = { mins, eats: false };
+      fill(mins, pos, noEats);
       nears.set(pos, v);
     }
     if (withEats && !v.eats) {
-      fill(v, pos, eats);
+      fill(v.mins, pos, eats);
       v.eats = true;
+    }
+    return v.mins;
+  };
+  // 연관 점수: 넣은 곳마다 "이어서 많이 가는 후보"를 한 번만 찾아 두고, 일정마다 그 후보들에만 점수를 적어 둬요
+  const nexts = new Map<number, RelNext>();
+  const nextOf = (q: number) => {
+    let v = nexts.get(q);
+    if (!v) {
+      v = { cols: [], vals: [], ranks: [] };
+      nexts.set(q, v);
+      const name = at[q].p.name.ko;
+      // 자료에 없는 이름은 어느 후보와도 연관이 없어요
+      if (req.related!.known?.(name) ?? true)
+        for (const j of relCols) {
+          const rk = req.related!(name, at[j].p.name.ko);
+          if (rk === undefined || rk > w.relatedMaxRank) continue;
+          v.cols.push(j);
+          v.vals.push(w.related * (1 - (0.6 * (rk - 1)) / Math.max(1, w.relatedMaxRank - 1)));
+          v.ranks.push(rk);
+        }
     }
     return v;
   };
+  // 일정 하나를 볼 때마다 번호(mark)를 올려서, 이번 일정에서 적은 칸만 읽어요
+  const relPick = new Int32Array(size);
+  const relRanks = new Float64Array(size);
+  let mark = 0;
+  k.canStop = canStop;
+  // 살아남은 후보 묶음: 맨 앞(heap[0])이 가장 나쁜 것. 점수가 같으면 순서 번호가 큰 쪽이 더 나빠요.
+  // 훑는 순서와 상관없이 "점수 높은 순 → 순서 번호 작은 순"으로 beam 개가 남아서, 차례대로 다 만들어 줄 세운 것과 결과가 같아요
+  const heap: Draft[] = [];
+  const worse = (a: Draft, b: Draft) => a.part < b.part || (a.part === b.part && a.seq > b.seq);
   for (let step = 0; step < maxStops; step++) {
-    const next: Draft[] = [];
+    heap.length = 0;
     let cutoff = -Infinity;
-    for (const s of beam) {
+    for (let si = 0; si < beam.length; si++) {
+      const s = beam[si];
       const withEats = (!s.lunch && mealNear(s, cfg.meals.lunch)) || (!s.dinner && mealNear(s, cfg.meals.dinner));
-      const { mins, top } = nearOf(s.pos, withEats);
-      for (const i of withEats ? all : noEats) {
-        const c = cands[i];
-        if (part(s.score + top[i], s.stayTotal + c.stay) < cutoff) continue;
-        if (s.ids.has(c.p.id) || c.closed) continue;
-        if (c.cat === 'cafe' && s.cafes >= cfg.search.cafeMax) continue;
-        // 바로 옆(같은 건물·같은 몰)에 같은 종류를 또 넣지 않아요
-        if (c.cat !== 'eat' && s.picks.some((q) => q.c.cat === c.cat && (kmBetween(q.c.p.geo, c.p.geo) ?? 9) < cfg.search.sameSpotKm)) continue;
-        const move1 = mins[i];
-        const arrive = s.t + move1;
-        let start = arrive;
-        const h = c.hours;
-        if (h?.open != null && arrive < h.open) {
-          if (h.open - arrive > cfg.search.maxWait) continue;
-          start = h.open;
-        }
-        if (h?.lastEntry != null && start > h.lastEntry) continue;
-        const end = start + c.stay;
-        if (h?.close != null && end > h.close) continue;
-        const rest = tail(c.p.geo);
-        if (rest == null || end + rest > req.deadline) continue;
-        // 식당은 점심 · 저녁 때만
-        let mealKind: 'lunch' | 'dinner' | undefined;
-        if (c.cat === 'eat') {
-          const inL = !s.lunch && start >= cfg.meals.lunch[0] - 30 && start <= cfg.meals.lunch[1];
-          const inD = !s.dinner && start >= cfg.meals.dinner[0] - 30 && start <= cfg.meals.dinner[1];
-          if (!inL && !inD) continue;
-          mealKind = inL ? 'lunch' : 'dinner';
-        }
-        let sc = c.base - w.travelPerMin * move1;
-        if (mealKind) sc += w.meal;
-        const prev = s.picks[s.picks.length - 1];
-        const repeat = !!prev && prev.c.cat === c.cat && c.cat !== 'eat';
-        if (repeat) sc -= w.repeatKind;
-        let rel = 0;
-        let relName = '';
-        let relRank = 0;
-        if (relOf[i]) {
-          // 방금 들른 곳과의 연관은 전부, 오늘 앞서 들른 다른 곳과의 연관은 절반
-          s.picks.forEach((q, qi) => {
-            const rk = req.related!(q.c.p.name.ko, c.p.name.ko);
-            if (rk === undefined || rk > w.relatedMaxRank) return;
-            const base = w.related * (1 - (0.6 * (rk - 1)) / Math.max(1, w.relatedMaxRank - 1));
-            const v = qi === s.picks.length - 1 ? base : base / 2;
-            if (v > rel) {
-              rel = v;
-              relName = q.c.p.name.ko;
-              relRank = rk;
+      const mins = nearOf(s.pos, withEats);
+      const picks = s.picks;
+      const np = picks.length;
+      const prev = np ? picks[np - 1] : undefined;
+      const sT = s.t;
+      const sCats = s.cats;
+      mark++;
+      if (relCols.length)
+        // 방금 들른 곳과의 연관은 전부, 오늘 앞서 들른 다른 곳과의 연관은 절반
+        for (let q = 0; q < np; q++) {
+          const nx = nextOf(s.cols[q]);
+          for (let x = 0; x < nx.cols.length; x++) {
+            const j = nx.cols[x];
+            const v = q === np - 1 ? nx.vals[x] : nx.vals[x] / 2;
+            if (relAt[j] !== mark) {
+              relAt[j] = mark;
+              relVal[j] = 0;
             }
-          });
-          if (rel > 0) sc += rel;
+            if (v > relVal[j]) {
+              relVal[j] = v;
+              relPick[j] = q;
+              relRanks[j] = nx.ranks[x];
+            }
+          }
         }
-        const firstLiked = !s.cats.has(c.cat) && isLiked(c);
-        if (firstLiked) sc += w.newCat;
-        const score = s.score + sc;
-        next.push({ s, c, arrive, start, end, score, part: part(score, s.stayTotal + c.stay), mealKind, repeat, rel, relName, relRank, firstLiked });
-        if (next.length >= width * 2) {
-          next.sort((a, b) => b.part - a.part);
-          next.length = width;
-          cutoff = next[width - 1].part;
+      k.t = sT;
+      k.score = s.score;
+      k.stayTotal = s.stayTotal;
+      k.cats = sCats;
+      // 같은 종류가 연달아 나오는지 (식당은 안 봐요)
+      k.repCat = prev && prev.c.cat !== 'eat' ? CATS.indexOf(prev.c.cat) : -1;
+      k.cafeFull = s.cafes >= cfg.search.cafeMax;
+      k.lunch = s.lunch;
+      k.dinner = s.dinner;
+      k.mark = mark;
+      // 숫자만으로 추린 뒤(sweep), 남은 것만 하나씩 더 확인해 묶음에 넣어요
+      let count = sweep(k, noEats, mins, cutoff, 0);
+      if (withEats) count = sweep(k, eats, mins, cutoff, count);
+      scan: for (let x = 0; x < count; x++) {
+        const i = outIx[x];
+        const part = outPart[x];
+        const seq = si * n + ordOf[i];
+        // 묶음이 찼고 가장 나쁜 것보다 낫지 않으면 넘겨요 (점수가 같으면 순서 번호가 작은 쪽이 남아요)
+        if (heap.length >= width && !(part > cutoff || (part === cutoff && seq < heap[0].seq))) continue;
+        const c = at[i];
+        const ci = catIx[i];
+        const start = outStart[x];
+        const end = start + stays[i];
+        let rest = rests[i];
+        if (rest !== rest) {
+          const r = tail(c.p.geo);
+          rest = rests[i] = r == null ? Infinity : r;
         }
+        if (rest === Infinity || end + rest > req.deadline) continue;
+        // 오늘 이미 넣은 곳
+        for (let q = 0; q < np; q++) if (picks[q].c.p.id === c.p.id) continue scan;
+        // 바로 옆(같은 건물·같은 몰)에 같은 종류를 또 넣지 않아요
+        if (ci !== 0)
+          for (let q = 0; q < np; q++)
+            if (picks[q].c.cat === c.cat && (kmBetween(picks[q].c.p.geo, c.p.geo) ?? 9) < cfg.search.sameSpotKm) continue scan;
+        const rel = relAt[i] === mark && relVal[i] > 0 ? relVal[i] : 0;
+        const d: Draft = {
+          s,
+          c,
+          i,
+          arrive: sT + mins[i],
+          start,
+          end,
+          score: outScore[x],
+          part,
+          mealKind: outMeal[x] === 1 ? 'lunch' : outMeal[x] === 2 ? 'dinner' : undefined,
+          repeat: ci === k.repCat,
+          rel,
+          relName: rel > 0 ? picks[relPick[i]].c.p.name.ko : '',
+          relRank: rel > 0 ? relRanks[i] : 0,
+          firstLiked: likedCat[ci] && !(sCats & (1 << ci)),
+          seq,
+        };
+        let j: number;
+        if (heap.length < width) {
+          j = heap.length;
+          heap.push(d);
+          while (j > 0) {
+            const up = (j - 1) >> 1;
+            if (!worse(d, heap[up])) break;
+            heap[j] = heap[up];
+            j = up;
+          }
+        } else {
+          j = 0;
+          const m = heap.length;
+          for (;;) {
+            let kid = 2 * j + 1;
+            if (kid >= m) break;
+            if (kid + 1 < m && worse(heap[kid + 1], heap[kid])) kid++;
+            if (!worse(heap[kid], d)) break;
+            heap[j] = heap[kid];
+            j = kid;
+          }
+        }
+        heap[j] = d;
+        if (heap.length >= width) cutoff = heap[0].part;
       }
     }
-    if (!next.length) break;
-    next.sort((a, b) => b.part - a.part);
-    beam = next.slice(0, width).map(grow);
+    if (!heap.length) break;
+    beam = heap
+      .slice()
+      .sort((a, b) => b.part - a.part || a.seq - b.seq)
+      .map(grow);
     finals.push(...beam);
   }
   let best = finals[0];
   let bestX = -Infinity;
   for (const s of finals) {
-    const x = finalScore(s).x;
+    const x = finalScore(s);
     if (x > bestX) {
       bestX = x;
       best = s;
