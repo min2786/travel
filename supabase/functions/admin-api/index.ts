@@ -16,6 +16,8 @@ const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'content-type, authorization, apikey, x-client-info, x-admin-token',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  // 브라우저가 미리 확인(OPTIONS) 결과를 기억해서 탭마다 서버를 한 번 더 다녀오지 않게 해요
+  'Access-Control-Max-Age': '86400',
 };
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'content-type': 'application/json' } });
@@ -395,7 +397,8 @@ Deno.serve(async (req) => {
   }
   // ── 업데이트 기록 탭 (앱 관리 > 업데이트 기록). 확인은 관리자 누구나 하면 모두에게 확인 처리 ──
   if (a === 'upd_count' || a === 'upd_list') {
-    if (a === 'upd_list') { try { await syncUpdates(!!b.force); } catch (e) { if (b.force) return fail('GitHub에서 가져오지 못했어요: ' + String((e as Error).message).slice(0, 80)); } }
+    // 탭을 열 때는 저장된 목록만 바로 보여줘요. GitHub 가져오기는 하루 한 번(daily_check)과 '지금 가져오기' 버튼에서만.
+    if (a === 'upd_list' && b.force) { try { await syncUpdates(true); } catch (e) { return fail('GitHub에서 가져오지 못했어요: ' + String((e as Error).message).slice(0, 80)); } }
     const { count } = await db.from('dev_updates').select('*', { count: 'exact', head: true }).is('seen_at', null);
     const { data: lv } = await db.from('app_config_releases').select('version').order('version', { ascending: false }).limit(1);
     const latest = lv?.[0]?.version ?? 0;
@@ -492,7 +495,9 @@ Deno.serve(async (req) => {
       const p = fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/kto-collect`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-region': 'ap-northeast-2', 'x-kto-token': tok },
         body: JSON.stringify(city ? { city } : {}),
-      }).then((r) => r.json()).catch(() => null);
+      }).then((r) => r.json()).catch(() => null)
+        // 수집이 끝나면 탭에서 읽는 현황 집계를 바로 새로 계산해요 (평소엔 pg_cron 10분마다)
+        .then(async (x) => { await db.rpc('admin_kto_stats_refresh'); return x; });
       // 한 번에 최대 2분쯤 걸려요. 화면은 기다리지 않고 현황을 다시 불러요
       // deno-lint-ignore no-explicit-any
       const ER = (globalThis as any).EdgeRuntime;
