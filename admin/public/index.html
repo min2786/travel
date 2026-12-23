@@ -59,12 +59,13 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .kp-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}.kp-tab{flex:1 0 150px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:var(--ink)}.kp-tab.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
 .kp-t1{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;font-weight:700}.kp-mini{display:grid;grid-template-columns:26px 1fr 62px;gap:6px;align-items:center;font-size:11px;margin:2px 0}.kp-mini .n,.kp-pb .n{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
 .kp-stage{display:grid;grid-template-columns:200px 1fr 190px;gap:18px;padding:14px 0;border-top:1px solid var(--line);align-items:start}.kp-stage:first-of-type{border-top:0}
-.kp-pb{display:grid;grid-template-columns:62px 1fr 96px;gap:8px;align-items:center;margin:4px 0;font-size:12.5px}.kp-bar{height:8px;background:#eef0f5;border-radius:4px;overflow:hidden}.kp-bar u{display:block;height:100%;text-decoration:none}
+.kp-pb{display:grid;grid-template-columns:76px 1fr 96px;gap:8px;align-items:center;margin:4px 0;font-size:12.5px}.kp-bar{height:8px;background:#eef0f5;border-radius:4px;overflow:hidden}.kp-bar u{display:block;height:100%;text-decoration:none}
 .kp-stg{font-size:11.5px;padding:2px 9px;border-radius:999px;font-weight:600;display:inline-block;margin-bottom:4px}.kp-stg.ok{background:#e6f5ef;color:#1f8a47}.kp-stg.wait{background:#fff3df;color:#b26a00}.kp-stg.todo{background:#eceef1;color:#5b6370}
 .kp-eta b{font-size:20px;font-variant-numeric:tabular-nums}.kp-eta small{display:block;color:var(--mut);font-size:12px}
 .kp-today{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:6px}.kp-today div{background:#faf9f6;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px}.kp-today b{font-size:16px;display:block;font-variant-numeric:tabular-nums}
 .kp-tog{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.kp-tog button{border:0;background:#fff;padding:5px 11px;font:600 12px inherit;cursor:pointer;color:var(--ink)}.kp-tog button.on{background:var(--ink);color:#fff}
-@media(max-width:820px){.kp-stage{grid-template-columns:1fr}.kp-today{grid-template-columns:repeat(2,1fr)}}
+.kp-pb[data-lg]{grid-template-columns:90px 1fr 120px 120px}.kp-stage>*,.kcity>*{min-width:0}.kp-grp{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:820px){.kp-stage{grid-template-columns:minmax(0,1fr);gap:10px}.kp-today{grid-template-columns:repeat(2,minmax(0,1fr))}.kp-grp{grid-template-columns:minmax(0,1fr)}.kp-pb[data-lg]{grid-template-columns:80px minmax(0,1fr) auto}.kp-pb[data-lg] .n:last-child{grid-column:1/-1}}
 .kto-log{list-style:none;margin:8px 0 0;padding:0;max-height:320px;overflow:auto;font-size:13px}.kto-log li{padding:6px 0;border-top:1px solid var(--line)}.kto-log li:first-child{border-top:0}
 /* 데이터 (앱 관리 안: 장소 · 후기 표 + 오른쪽 고치기 패널) */
 .dtt td{vertical-align:middle}.dtt tr.rw{cursor:pointer}.dtt tr.rw:hover td,.dtt tr.rw:focus-visible td{background:var(--sea)}.dtt tr.rw:focus-visible{outline:2px solid var(--coral);outline-offset:-2px}
@@ -98,7 +99,7 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .dt-ft input{border:1.5px solid var(--line-2);border-radius:10px;padding:9px 11px;font:inherit}.dt-fb{display:flex;gap:8px;align-items:center}.dt-fb .sp{flex:1}
 .dt-rs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.dt-rs .btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .dt-act{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
-@media (max-width:620px){.dt-g3{grid-template-columns:1fr}.dt-hd,.dt-bd,.dt-ft{padding-left:16px;padding-right:16px}}
+@media (max-width:620px){.dt-pg{justify-content:space-between}.dt-g3{grid-template-columns:1fr}.dt-hd,.dt-bd,.dt-ft{padding-left:16px;padding-right:16px}}
 .gate-art p{position:relative;font-size:clamp(22px,2.6vw,34px);line-height:1.35;font-weight:700;max-width:16em;margin:0}
 .gate-form{display:flex;align-items:center;justify-content:center;padding:32px;background:var(--paper)}
 .gate-box{width:100%;max-width:360px}
@@ -313,7 +314,7 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 /* ── 작은 화면 ── */
 @media (max-width:920px){
   .gate{grid-template-columns:1fr}.gate-art{padding:28px;min-height:200px}.gate-art p{font-size:20px}
-  .shell{grid-template-columns:1fr}
+  .shell{grid-template-columns:minmax(0,1fr)}
   .side{display:none}
   .main{padding-bottom:110px}
   .band{grid-template-columns:1fr 1fr}.kpi{border-left:0;border-top:1px solid var(--line)}.kpi:nth-child(-n+2){border-top:0}.kpi:nth-child(even){border-left:1px solid var(--line)}
@@ -632,7 +633,7 @@ textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
 <div id="app"></div>
 <div class="tip" id="tip" role="status"></div>
 <script>
-const API='https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/admin-api';
+const API='https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/admin-api',APIP=API.replace('admin-api','admin-places');
 const PUB='https://pmxvusgfgrkopwblrrpo.supabase.co/storage/v1/object/public/review-photos/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -695,10 +696,21 @@ function api(action,extra={}){
   const c=RCM.get(action);if(c&&Date.now()-c.t<ttl)return c.p;
   const p=apiRaw(action,extra);RCM.set(action,{t:Date.now(),p});p.catch(()=>{if(RCM.get(action)?.p===p)RCM.delete(action)});return p;
 }
-async function apiRaw(action,extra={}){
-  const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})});
+/* 장소는 admin-places 함수에서 1,000곳씩 나눠 받아요 (서버가 한 번에 1,000곳까지만 줘요) */
+const apiP=(action,extra)=>apiRaw(action,extra,APIP);
+async function placesAll(){
+  const a=await apiP('rows',{page:0}),size=a.size||1000,total=a.total||0;
+  const more=await Promise.all(Array.from({length:Math.max(0,Math.ceil(total/size)-1)},(_,i)=>apiP('rows',{page:i+1})));
+  const by=new Map();for(const j of [a,...more])for(const r of j.rows||[])by.set(r.id,r);
+  const o=k=>{const i=Object.keys(CITY).indexOf(k);return i<0?99:i};
+  const rows=[...by.values()].sort((x,y)=>o(x.region)-o(y.region)||(x.kind<y.kind?-1:x.kind>y.kind?1:0)||(x.id<y.id?-1:1));
+  if(rows.length<total)throw new Error(`장소 ${total}곳 중 ${rows.length}곳만 받았어요. 새로 불러와 주세요`);
+  return {rows,last:a.last||{}};
+}
+async function apiRaw(action,extra={},url=API){
+  const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})});
   const j=await r.json().catch(()=>({error:'서버 응답 오류'}));
-  if(!r.ok){if(r.status===401&&token)logout(true);throw new Error(j.error||'오류')}
+  if(!r.ok){if(r.status===401&&token&&url===API)logout(true);throw new Error(j.error||'오류')}
   return j;
 }
 function logout(expired){RCM.clear();token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
@@ -1442,7 +1454,7 @@ const MP_HOT={'종로2가':[37.5704,126.9876],'명동':[37.5636,126.9822],'홍�
 async function mpBoot(){
   if(!window.MP){await new Promise((ok,no)=>{const e=document.createElement('script');e.src='/masterplan.js';e.onload=ok;e.onerror=()=>no(new Error('엔진 파일을 못 불러왔어요'));document.head.appendChild(e)})}
   if(!MPS.ready){
-    const rows=(await api('data_places')).rows||[];
+    const rows=(await placesAll()).rows;
     MPS.by={};for(const r of rows){const p=MP.parsePlace(r);if(p&&!r.detail?.hidden){(MPS.by[r.region]??=[]).push(p)}}
     MPS.def=JSON.parse(JSON.stringify(MP.DEFAULT_CONFIG));
     let sv;try{sv=JSON.parse(localStorage.getItem('mpdraft')||'null')}catch{}
@@ -2007,7 +2019,7 @@ async function masterplan(){
    고친 것은 모두 수정 기록에 남아요. 장소를 고친 것 · 지운 것은 수정 기록에서 되돌릴 수 있어요.
    사진은 place-photos 저장소에 올라가고(긴 변 1600px로 줄여서), 첫 사진이 대표 사진이에요.
    숨긴 후기는 앱에서 쓴 사람에게만 보여요. */
-const DT={v:'place',city:'',kind:'',q:'',miss:'',rv:'all',rq:'',P:null,last:{},R:null,L:null};
+const DT={v:'place',city:'',kind:'',q:'',miss:'',rv:'all',rq:'',pg:0,pk:'',P:null,last:{},R:null,L:null};
 const KIND2={...KIND,stay:'숙소',fixed:'고정 일정',end:'마무리'};
 const LN3=[['ko','한국어'],['ja','일본어'],['en','영어'],['zh-Hans','중국어 간체'],['zh-Hant','중국어 번체']];
 const DT_MISS=[['photo','사진 없음',p=>!(p.photos||[]).length],['ja','일본어 이름 없음',p=>!p.name?.ja],['en','영어 이름 없음',p=>!p.name?.en],['zh','중국어 이름 없음',p=>!p.name?.['zh-Hans']||!p.name?.['zh-Hant']],
@@ -2020,20 +2032,26 @@ const dtNv=p=>{const v=p.detail?.verify;if(!v)return '<span class="mut">-</span>
 const dtNm=p=>p.name?.ko||p.name?.ja||p.id;
 const dtMiss=p=>DT_MISS.filter(m=>m[2](p)).map(m=>m[1].replace(/ 없음$/,''));
 const dtCp=o=>JSON.parse(JSON.stringify(o??null));
-async function dtLoadP(){const j=await api('data_places');DT.P=j.rows||[];DT.last=j.last||{}}
+async function dtLoadP(id){
+  if(!id||!DT.P){const j=await placesAll();DT.P=j.rows;DT.last=j.last;return}
+  const j=await apiP('rows',{id}),r=(j.rows||[])[0],i=DT.P.findIndex(x=>x.id===id);
+  if(r)i<0?DT.P.unshift(r):DT.P[i]=r;else if(i>=0)DT.P.splice(i,1);
+  Object.assign(DT.last,j.last||{});
+}
 async function dtLoadR(){DT.R=(await api('data_reviews')).rows||[]}
 async function dataTab(){
+  if(!DT.P)$('main').innerHTML='<p class="mut" style="padding:20px 0">장소를 모두 불러오는 중이에요…</p>';
   await Promise.all([DT.P?0:dtLoadP(),DT.R?0:dtLoadR()]);
   if(DT.v==='log')DT.L=(await api('data_log')).rows||[];
   dtDraw();
 }
 function dtDraw(){
   const P=DT.P,R=DT.R;
-  const seg=`<div class="adbar"><div class="adseg" role="tablist" aria-label="자료 종류">${[['place',`장소 ${P.length}`],['review',`후기 ${R.length}`],['log','수정 기록']].map(([k,l])=>`<button role="tab" data-dv="${k}" class="${DT.v===k?'on':''}" aria-selected="${DT.v===k}">${l}</button>`).join('')}</div>
+  const seg=`<div class="adbar"><div class="adseg" role="tablist" aria-label="자료 종류">${[['place',`장소 ${P.length.toLocaleString()}`],['review',`후기 ${R.length}`],['log','수정 기록']].map(([k,l])=>`<button role="tab" data-dv="${k}" class="${DT.v===k?'on':''}" aria-selected="${DT.v===k}">${l}</button>`).join('')}</div>
     <span class="sp"></span>${DT.v==='place'?'<button class="btn p s" id="dtNew">+ 장소 추가</button>':''}<button class="btn g s" id="dtRe">새로 불러오기</button></div>`;
-  const band=`<div class="band"><div class="kpi"><div class="n num">${P.length}</div><div class="l">장소</div><div class="d">${[...new Set(P.map(x=>x.region))].length}개 도시</div></div>
+  const band=`<div class="band"><div class="kpi"><div class="n num">${P.length.toLocaleString()}</div><div class="l">장소</div><div class="d">${[...new Set(P.map(x=>x.region))].length}개 도시</div></div>
     <div class="kpi"><div class="n num">${P.filter(x=>(x.photos||[]).length).length}</div><div class="l">사진 있는 곳</div><div class="d">우리가 올린 사진 ${P.reduce((a,x)=>a+(x.photos||[]).length,0)}장</div></div>
-    <div class="kpi"><div class="n num">${P.filter(x=>dtMiss(x).length).length}</div><div class="l">정보가 빠진 곳</div><div class="d">사진 · 이름 · 영업시간 · 설명 · 확인 필요</div></div>
+    <div class="kpi"><div class="n num">${P.filter(x=>dtMiss(x).length).length.toLocaleString()}</div><div class="l">정보가 빠진 곳</div><div class="d">사진 · 이름 · 영업시간 · 설명 · 확인 필요</div></div>
     <div class="kpi" data-nvf="1" role="button" tabindex="0" style="cursor:pointer" title="누르면 어긋난 곳만 보여줘요"><div class="n num">${P.filter(x=>['위치어긋남','못찾음'].includes(x.detail?.verify?.verdict)).length}</div><div class="l">네이버 확인 필요</div><div class="d">확인한 ${P.filter(x=>x.detail?.verify).length}곳 중 · 위치 어긋남 ${P.filter(x=>x.detail?.verify?.verdict==='위치어긋남').length} · 못 찾음 ${P.filter(x=>x.detail?.verify?.verdict==='못찾음').length}</div></div>
     <div class="kpi"><div class="n num">${R.length}</div><div class="l">후기</div><div class="d">숨김 ${R.filter(x=>x.hidden).length}개</div></div></div>`;
   let body='';
@@ -2045,13 +2063,14 @@ function dtDraw(){
     const big=t.closest('[data-big]');if(big)return lightbox(big.dataset.big);
     const dv=t.closest('[data-dv]');if(dv){DT.v=dv.dataset.dv;return dataTab()}
     if(t.closest('[data-nvf]')){DT.v='place';DT.miss='nv';DT.city=DT.kind=DT.q='';return dtDraw()}
+    const pg=t.closest('[data-pg]');if(pg){DT.pg+=+pg.dataset.pg;dtDraw();return $('dtCity').scrollIntoView({block:'start'})}
     if(t.id==='dtNew')return dtEdit(null);
     if(t.id==='dtRe'){DT.P=DT.R=null;return dataTab()}
     const rf=t.closest('[data-rf]');if(rf){DT.rv=rf.dataset.rf;return dtDraw()}
     const hid=t.closest('[data-hide]');if(hid)return dtHide(hid.dataset.hide);
     const un=t.closest('[data-unhide]');if(un){try{await api('data_review_hide',{id:un.dataset.unhide,hidden:false});toastAm('후기를 다시 보이게 했어요');await dtLoadR();dtDraw()}catch(er){toastAm(er.message)}return}
     const rd=t.closest('[data-rdel]');if(rd){if(!confirm('이 후기를 완전히 지울까요? 사진은 남고, 글은 수정 기록에만 남아요.'))return;try{await api('data_review_delete',{id:rd.dataset.rdel});toastAm('후기를 지웠어요');await dtLoadR();dtDraw()}catch(er){toastAm(er.message)}return}
-    const ud=t.closest('[data-undo]');if(ud)return dtUndo(ud.dataset.undo);
+    const ud=t.closest('[data-undo]');if(ud)return dtUndo(ud.dataset.undo,ud.dataset.up);
     const op=t.closest('[data-open]');if(op&&DT.P.some(x=>x.id===op.dataset.open))return dtEdit(op.dataset.open);
     const rw=t.closest('tr[data-pid]');if(rw)return dtEdit(rw.dataset.pid);
   };
@@ -2064,6 +2083,9 @@ function dtPlaces(){
   const P=DT.P,q=DT.q.trim().toLowerCase(),mf=DT_MISS.find(x=>x[0]===DT.miss);
   const L=P.filter(p=>(!DT.city||p.region===DT.city)&&(!DT.kind||p.kind===DT.kind)&&(!mf||mf[2](p))&&(!q||[p.id,p.name?.ko,p.name?.ja,p.name?.en,p.name?.['zh-Hans'],p.name?.['zh-Hant'],p.detail?.addr].some(s=>String(s||'').toLowerCase().includes(q))));
   const cities=[...new Set(P.map(x=>x.region))],kinds=[...new Set(P.map(x=>x.kind))];
+  const pk=[DT.city,DT.kind,DT.miss,q].join('|');if(pk!==DT.pk){DT.pk=pk;DT.pg=0}
+  const PG=100,pn=Math.max(1,Math.ceil(L.length/PG));DT.pg=Math.min(DT.pg,pn-1);const V=L.slice(DT.pg*PG,DT.pg*PG+PG);
+  const pager=pn>1?`<div class="adbar dt-pg"><button class="btn g s" data-pg="-1" ${DT.pg?'':'disabled'}>이전</button><span class="mut" aria-live="polite">${(DT.pg*PG+1).toLocaleString()}~${(DT.pg*PG+V.length).toLocaleString()}번째 · ${DT.pg+1} / ${pn}쪽</span><button class="btn g s" data-pg="1" ${DT.pg<pn-1?'':'disabled'}>다음</button></div>`:'';
   const dash='<span class="mut">-</span>';
   const opt=(v,cur,l)=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(l)}</option>`;
   return `<div class="adbar">
@@ -2071,8 +2093,8 @@ function dtPlaces(){
     <select id="dtKind" aria-label="종류"><option value="">모든 종류</option>${kinds.map(k=>opt(k,DT.kind,KIND2[k]||k)).join('')}</select>
     <select id="dtMissSel" aria-label="빠진 정보"><option value="">빠진 정보 거르기</option>${DT_MISS.map(([k,l])=>opt(k,DT.miss,l)).join('')}</select>
     <input id="dtQ" type="search" placeholder="이름 · ID · 주소로 찾기" value="${esc(DT.q)}" aria-label="이름 · ID · 주소로 찾기">
-    <span class="sp"></span><span class="mut">${L.length}곳</span></div>
-  ${L.length?`<div class="tw"><table class="adt dtt"><thead><tr><th>사진</th><th>장소</th><th>도시</th><th>종류</th><th class="n">별점</th><th>에디터 픽</th><th>빠진 정보</th><th>네이버 확인</th><th>마지막 수정</th></tr></thead><tbody>${L.map(p=>{
+    <span class="sp"></span><span class="mut">${L.length.toLocaleString()}곳</span></div>
+  ${L.length?`<div class="tw"><table class="adt dtt"><thead><tr><th>사진</th><th>장소</th><th>도시</th><th>종류</th><th class="n">별점</th><th>에디터 픽</th><th>빠진 정보</th><th>네이버 확인</th><th>마지막 수정</th></tr></thead><tbody>${V.map(p=>{
     const ph=(p.photos||[])[0],r=p.detail?.content?.rating,ms=dtMiss(p),ls=DT.last[p.id];
     return `<tr class="rw" data-pid="${esc(p.id)}" tabindex="0" aria-label="${esc(dtNm(p))} 고치기">
       <td>${ph?`<img class="dt-th" src="${esc(ph.url)}" alt="" loading="lazy">`:'<span class="dt-th no">없음</span>'}${(p.photos||[]).length>1?`<small class="mut"> +${p.photos.length-1}</small>`:''}</td>
@@ -2082,7 +2104,7 @@ function dtPlaces(){
       <td>${p.editor_pick?'<span class="chip approved">에디터 픽</span>':dash}</td>
       <td>${ms.length?`<span class="dt-miss" title="${esc(ms.join(', '))}">${esc(ms.slice(0,2).join(' · '))}${ms.length>2?` 외 ${ms.length-2}`:''}</span>`:'<span class="chip approved">다 있음</span>'}</td>
       <td>${dtNv(p)}</td>
-      <td>${ls?`${fmtD(ls.at)}<br><small class="mut">${esc(String(ls.actor).split('@')[0])}</small>`:`<small class="mut">${p.updated_at?fmtD(p.updated_at):'-'}</small>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">조건에 맞는 장소가 없어요</div>'}
+      <td>${ls?`${fmtD(ls.at)}<br><small class="mut">${esc(String(ls.actor).split('@')[0])}</small>`:`<small class="mut">${p.updated_at?fmtD(p.updated_at):'-'}</small>`}</td></tr>`}).join('')}</tbody></table></div>${pager}`:'<div class="empty">조건에 맞는 장소가 없어요</div>'}
   <p class="adnote">줄을 누르면 오른쪽에서 고칠 수 있어요. 일정 · 도장 · 후기에서 쓰는 장소는 지울 수 없어요.</p>`;
 }
 function dtReviews(){
@@ -2106,21 +2128,24 @@ function dtReviews(){
 }
 function dtLogRows(L,withTarget){
   const nm=l=>{if(l.target!=='place')return '후기';const p=DT.P?.find(x=>x.id===l.target_id);return p?dtNm(p):(l.before?.name?.ko||l.after?.name?.ko||l.target_id)};
-  const cols=l=>Object.keys(l.action==='update'?(l.after||{}):{}).map(k=>DT_COL[k]||k).join(', ');
-  const can=l=>l.target==='place'&&(l.action==='update'||l.action==='delete');
+  const has=l=>DT.P?.some(x=>x.id===l.target_id);
+  const cols=l=>Object.keys(l.action==='update'?(l.after||{}):{}).filter(k=>k!=='count'&&(l.before||k!=='name')).map(k=>DT_COL[k]||k).join(', ');
+  /* 여러 곳을 한꺼번에 넣은 기록은 고치기 전 값이 없어서 되돌리기 단추를 보이지 않아요 */
+  const can=l=>l.target==='place'&&(l.action==='delete'?!has(l):l.action==='update'&&has(l)&&Object.keys(l.before||{}).some(k=>DT_COL[k]&&k!=='photos'));
+  const bulk=l=>l.target==='place'&&l.action==='update'&&!l.before;
   return `<div class="tw"><table class="adt dtt"><thead><tr><th>언제</th><th>누가</th>${withTarget?'<th>대상</th>':''}<th>한 일</th><th>바뀐 칸 · 메모</th><th></th></tr></thead><tbody>${L.map(l=>`<tr>
     <td><small>${fmtD(l.at)}</small></td><td><small>${esc(String(l.actor).split('@')[0])}</small></td>
-    ${withTarget?`<td>${l.target==='place'?`<button class="lnk" data-open="${esc(l.target_id)}">${esc(nm(l))}</button>`:esc(nm(l))}</td>`:''}
+    ${withTarget?`<td>${l.target==='place'&&has(l)?`<button class="lnk" data-open="${esc(l.target_id)}">${esc(nm(l))}</button>`:bulk(l)?`여러 곳${l.after?.count?` (${Number(l.after.count).toLocaleString()}곳)`:l.after?.name?.ko?` · ${esc(l.after.name.ko)}`:''}`:esc(nm(l))}</td>`:''}
     <td>${esc(DT_ACT[l.action]||l.action)}</td><td><small>${esc(cols(l))}${l.note?`${cols(l)?' · ':''}<span class="mut">${esc(l.note)}</span>`:''}</small></td>
-    <td>${can(l)?`<button class="btn g s" data-undo="${l.id}">되돌리기</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+    <td>${can(l)?`<button class="btn g s" data-undo="${l.id}" data-up="${esc(l.target_id)}">되돌리기</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function dtLog(){
   const L=DT.L||[];
-  return L.length?dtLogRows(L,1)+'<p class="adnote">장소를 고친 것과 지운 것은 되돌릴 수 있어요. 되돌린 것도 새 기록으로 남아요. 최근 300개까지 보여요.</p>':'<div class="empty">아직 고친 기록이 없어요</div>';
+  return L.length?dtLogRows(L,1)+'<p class="adnote">장소를 고친 것과 지운 것은 되돌릴 수 있어요. 여러 곳을 한꺼번에 넣은 기록에는 되돌리기가 없어요. 되돌린 것도 새 기록으로 남아요. 최근 300개까지 보여요.</p>':'<div class="empty">아직 고친 기록이 없어요</div>';
 }
-async function dtUndo(id){
+async function dtUndo(id,pid){
   if(!confirm('이 기록을 되돌릴까요? 그 칸들이 고치기 전 값으로 돌아가요.'))return;
-  try{await api('data_undo',{log_id:+id});toastAm('되돌렸어요');await dtLoadP();if(DT.v==='log')DT.L=(await api('data_log')).rows||[];dtDraw();if($('dtdr'))dtEdit($('dtdr').dataset.pid||null)}catch(e){toastAm(e.message)}
+  try{await api('data_undo',{log_id:+id});toastAm('되돌렸어요');await dtLoadP(pid);if(DT.v==='log')DT.L=(await api('data_log')).rows||[];dtDraw();if($('dtdr'))dtEdit($('dtdr').dataset.pid||null)}catch(e){toastAm(e.message)}
 }
 function dtModal(html){
   $('dtmodal')?.remove();const m=document.createElement('div');m.className='am-modal';m.id='dtmodal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
@@ -2239,16 +2264,16 @@ function dtEdit(id,draft,sc){
     try{
       const j=await api('data_place_save',{place:n,create:!id,base:id?src.updated_at:undefined,note:q('#dtNote').value.trim()||undefined});
       toastAm(!id?'장소를 추가했어요':j.changed?`저장했어요 (${j.changed}칸 바뀜)`:'바뀐 게 없어요');
-      await dtLoadP();dtDraw();dtEdit(n.id);
+      await dtLoadP(n.id);dtDraw();dtEdit(n.id);
     }catch(e){btn.disabled=false;toastAm(e.message)}
   };
   if(id){
     q('#dtDel').onclick=async()=>{
       if(!confirm(`'${dtNm(p)}' 장소를 지울까요? 수정 기록에서 되살릴 수 있어요.`))return;
-      try{await api('data_place_delete',{id,note:q('#dtNote').value.trim()||undefined});toastAm('장소를 지웠어요');dtClose();await dtLoadP();dtDraw()}catch(e){toastAm(e.message)}
+      try{await api('data_place_delete',{id,note:q('#dtNote').value.trim()||undefined});toastAm('장소를 지웠어요');dtClose();await dtLoadP(id);dtDraw()}catch(e){toastAm(e.message)}
     };
     const setPhotos=async list=>{
-      try{await api('data_photos_set',{id,photos:list.map(x=>({path:x.path,by:x.by,at:x.at,cap:x.cap}))});await dtLoadP();dtDraw();redraw()}catch(e){toastAm(e.message)}
+      try{await api('data_photos_set',{id,photos:list.map(x=>({path:x.path,by:x.by,at:x.at,cap:x.cap}))});await dtLoadP(id);dtDraw();redraw()}catch(e){toastAm(e.message)}
     };
     d.addEventListener('click',e=>{
       const big=e.target.closest('[data-big]');if(big)return lightbox(big.dataset.big);
@@ -2277,7 +2302,7 @@ function dtEdit(id,draft,sc){
       if(add.length)await setPhotos([...(p.photos||[]),...add]);else redraw();
     };
     api('data_log',{target:'place',target_id:id}).then(j=>{const h=$('dtHist');if(!h)return;const L=j.rows||[];h.innerHTML=L.length?dtLogRows(L.slice(0,20),0):'<p class="mut">아직 이 장소를 고친 기록이 없어요.</p>';
-      h.onclick=e=>{const ud=e.target.closest('[data-undo]');if(ud)dtUndo(ud.dataset.undo)}}).catch(()=>{const h=$('dtHist');if(h)h.innerHTML='<p class="mut">기록을 불러오지 못했어요.</p>'});
+      h.onclick=e=>{const ud=e.target.closest('[data-undo]');if(ud)dtUndo(ud.dataset.undo,ud.dataset.up)}}).catch(()=>{const h=$('dtHist');if(h)h.innerHTML='<p class="mut">기록을 불러오지 못했어요.</p>'});
   }
   if(sc)q('.dt-bd').scrollTop=sc;else setTimeout(()=>(id?q('[data-nm="ko"]'):q('#dtId'))?.focus(),0);
   return d;
@@ -2526,8 +2551,9 @@ const KTO_CAP=900;
 const KTO_PH={list:'목록 받는 중',pick:'고르는 중',detail:'상세 받는 중',build:'묶는 중',done:'완료'};
 const ktoDay=s=>s?new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}):'-';
 async function ktoTab(){
-  const [K,Uj]=await Promise.all([api('kto_status'),api('api_usage').catch(()=>({rows:[]}))]);
-  const KP=window._kp||(window._kp={tab:0,q:900,c:1});
+  let AR=null;
+  const [K,Uj]=await Promise.all([api('kto_status'),api('api_usage').catch(()=>({rows:[]})),apiP('areas').then(j=>AR=j.areas||{}).catch(()=>{})]);
+  const KP=window._kp||(window._kp={tab:0});
   const C=K.cities||[],today=K.today||{};
   const doneN=C.filter(c=>c.phase==='done'||c.built).length;
   const last=C.map(c=>c.built_at).filter(Boolean).sort().pop();
@@ -2570,16 +2596,16 @@ async function ktoTab(){
   /* ── 도시별 수집 계획 (민 2026-12-20 시안): 받은 곳 = 서버에 저장 / 앱 적용 = 앱 장소로 등록 ── */
   const PLAN_ORDER=['seoul','daegu','busan','gyeongju','daejeon'];
   /* 도시별 일본인/대만인 묶음 (민 2026-12-20, 추정). 구성: /mnt/project-files/collection-plan/groups.json */
-  const MINP={food:30,sight:15,shop:10},PERAREA=MINP.food+MINP.sight+MINP.shop;
+  const MINP={food:30,sight:15,shop:10};
   const GRP={seoul:{b:'추정',jp:['성동','마포','용산','중구','강남'],tw:['중구','마포','종로','용산','송파'],jpA:['종로','동대문'],twA:['성동','강남','동대문']},
     busan:{b:'추정(보통)',jp:['해운대구','수영구','중구','부산진구'],tw:['해운대구','영도구','동구','기장군']},
     daegu:{b:'추정(약함)',jp:['중구','수성구','동구'],tw:['중구','달성군','북구']},
     gyeongju:{b:'추정(보통)',jp:['도심 권역(황리단길·대릉원·첨성대)'],tw:['유적·리조트 권역(불국사·석굴암·보문)'],todo:'권역은 좌표로 나눠야 해요'},
     daejeon:{b:'추정(가장 약함)',jp:['유성구','중구'],tw:['서구','중구']}};
-  const SEOUL_CORE=['성동','마포','용산','중구','강남','종로','송파'],S2_TOT=SEOUL_CORE.length*PERAREA,S3_TOT=PERAREA,S4_TOT=7448-4421;
+  const SEOUL_CORE=['성동','마포','용산','중구','강남','종로','송파'],SEOUL_ALL='종로 중구 용산 성동 광진 동대문 중랑 성북 강북 도봉 노원 은평 서대문 마포 양천 강서 구로 금천 영등포 동작 관악 서초 강남 송파 강동'.split(' ');
   const KLG=[['KorService2','한국어','var(--k-ko)'],['ChtService2','중국어 번체','var(--k-zt)'],['ChsService2','중국어 간체','var(--k-zs)'],['EngService2','영어','var(--k-en)'],['JpnService2','일본어','var(--k-ja)']];
   const pb=(l,n,t,col)=>`<div class="kp-pb"><span style="font-weight:600">${l}</span><div class="kp-bar"><u style="width:${t?Math.min(100,Math.round(n/t*100)):0}%;background:${col}"></u></div><span class="n">${n.toLocaleString()} / ${t.toLocaleString()}</span></div>`;
-  const recv=c=>Math.max(...Object.values(c.det_lang||{0:0}).map(Number),0);
+  const recv=c=>Math.min(c.built||Math.max(...Object.values(c.det_lang||{0:0}).map(Number),0),c.picked||0);
   const pcity=c=>{const r=recv(c),pk=c.picked||0,st=c.phase==='done'||c.built?['done','완료']:c.enabled===false?['off','꺼짐']:['run','받는 중'];
     return {c,r,pk,st}};
   const PC=PLAN_ORDER.map(id=>C.find(x=>x.city===id)).filter(Boolean).concat(C.filter(x=>!PLAN_ORDER.includes(x.city))).map(pcity);
@@ -2587,33 +2613,33 @@ async function ktoTab(){
   const tabBtn=(p,i)=>`<button class="kp-tab${i===KP.tab?' on':''}" data-kptab="${i}"><div class="kp-t1"><span>${esc(CITY[p.c.city]||p.c.city)}</span><span class="chip">${p.st[1]}</span></div><div class="kp-mini"><span>받음</span><div class="kp-bar"><u style="width:${p.pk?Math.min(100,Math.round(p.r/p.pk*100)):0}%;background:var(--ink)"></u></div><span class="n">${p.r} / ${p.pk}</span></div><div class="kp-mini"><span>앱</span><div class="kp-bar"><u style="width:${p.c.in_app_all?Math.round(p.c.in_app/p.c.in_app_all*100):0}%;background:#1f8a47"></u></div><span class="n">${p.c.in_app}</span></div></button>`;
   const chips=(arr,cls)=>arr.map(x=>`<span class="chip${cls?' '+cls:''}">${esc(x)}</span>`).join(' ');
   const grpBox=(city)=>{const g=GRP[city];if(!g)return '';const per=city==='seoul'?'':`<div class="mut" style="font-size:12px;margin-top:4px">핵심 곳당 최소: 식당 ${MINP.food} · 관광·문화 ${MINP.sight} · 쇼핑 ${MINP.shop}</div>`;
-    return `<div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="pan" style="margin:0;padding:10px 12px"><b>일본인 묶음</b> <span class="chip pending">${esc(g.b)}</span><div style="margin-top:6px">${chips(g.jp)}${g.jpA?` <span class="mut">보조</span> ${chips(g.jpA,'')}`:''}</div></div><div class="pan" style="margin:0;padding:10px 12px"><b>대만인 묶음</b> <span class="chip pending">${esc(g.b)}</span><div style="margin-top:6px">${chips(g.tw)}${g.twA?` <span class="mut">보조</span> ${chips(g.twA,'')}`:''}</div></div></div>${per}${g.todo?`<div class="mut" style="font-size:12px;margin-top:4px">${esc(g.todo)}</div>`:''}<div class="mut" style="font-size:12px;margin-top:4px">구별 받은 수는 아직 따로 세지 않아요. 아래 막대는 도시 전체 값이에요.</div>`};
+    return `<div class="kp-grp"><div class="pan" style="margin:0;padding:10px 12px"><b>일본인 묶음</b> <span class="chip pending">${esc(g.b)}</span><div style="margin-top:6px">${chips(g.jp)}${g.jpA?` <span class="mut">보조</span> ${chips(g.jpA,'')}`:''}</div></div><div class="pan" style="margin:0;padding:10px 12px"><b>대만인 묶음</b> <span class="chip pending">${esc(g.b)}</span><div style="margin-top:6px">${chips(g.tw)}${g.twA?` <span class="mut">보조</span> ${chips(g.twA,'')}`:''}</div></div></div>${per}${g.todo?`<div class="mut" style="font-size:12px;margin-top:4px">${esc(g.todo)}</div>`:''}<div class="mut" style="font-size:12px;margin-top:4px">막대는 도시 전체 값이에요.</div>`};
   const plainBody=p=>`<div data-kpbody="${PC.indexOf(p)}" ${PC.indexOf(p)===KP.tab?'':'hidden'}>${p.c.city==='seoul'?'@@SEOUL@@':`${pb('받은 곳',p.r,p.pk,'var(--ink)')}${pb('앱 적용',p.c.in_app_pick??p.c.in_app,p.pk||p.c.in_app_all,'#1f8a47')}<div class="mut">${p.st[1]==='완료'?'받아 둔 곳 중 앱에 적용된 수예요. 숨김 처리한 곳은 빠져요':'도시 순서대로 이어 받아요'}</div>${grpBox(p.c.city)}`}${K.owner?`<div class="krow" style="margin-top:10px"><button class="btn g s" data-ken="${p.c.city}" data-on="${p.c.enabled?0:1}">${p.c.enabled?'일시정지':'재개'}</button> <span class="mut">${p.c.enabled?'지금 이 도시를 차례대로 받고 있어요':'멈춘 도시는 건너뛰고 다음 도시를 받아요'}</span></div>`:''}</div>`;
   const seoulP=PC.find(p=>p.c.city==='seoul');
   const s1=seoulP?`<article class="kp-stage"><div><span class="kp-stg ${seoulP.st[1]==='완료'?'ok':'wait'}">${seoulP.st[1]==='완료'?'완료':'받는 중'}</span><div style="font-weight:700;font-size:15px">1단계 · 기존 선정 ${seoulP.pk}곳</div><div class="mut">인기·대표 장소로 먼저 고른 곳</div></div><div>${pb('받은 곳',seoulP.r,seoulP.pk,'var(--ink)')}${pb('앱 적용',seoulP.c.in_app_pick??seoulP.c.in_app,seoulP.pk,'#1f8a47')}</div><div class="kp-eta"><b>${seoulP.c.built_at?ktoDay(seoulP.c.built_at):'-'}</b><small>${seoulP.st[1]==='완료'?'묶은 날':'진행 중'}</small></div></article>`:'';
   const sl=seoulP?seoulP.c.listed||{}:{},sd=seoulP?seoulP.c.det_lang||{}:{};
   const SLG=[['ko','한국어','var(--k-ko)','KorService2'],['ja','일본어','var(--k-ja)','JpnService2'],['en','영어','var(--k-en)','EngService2'],['zh-Hans','중국어 간체','var(--k-zs)','ChsService2'],['zh-Hant','중국어 번체','var(--k-zt)','ChtService2']];
-  const seoulLang=seoulP?`<div class="pan" style="margin:0 0 12px;padding:12px 14px"><div class="adbar"><h2 style="margin:0;font-size:14px">서울 언어별 상세 진행</h2><span class="sp"></span><span class="mut">목록 전체 대비 상세를 받은 수 · 하루 ${KTO_CAP}건씩, 언어마다 따로 세요</span></div>${SLG.map(([l,t,col,sv])=>{const tot=sl[l]||0,n=sd[l]||0,rem=Math.max(0,tot-n),days=Math.ceil(rem/KTO_CAP),td=today[sv]||0;return `<div class="kp-pb" style="grid-template-columns:90px 1fr 120px 120px"><span style="font-weight:600;color:${col}">${t}</span><div class="kp-bar"><u style="width:${tot?Math.min(100,Math.round(n/tot*100)):0}%;background:${col}"></u></div><span class="n">${n.toLocaleString()} / ${tot.toLocaleString()}</span><span class="n">${rem?`남은 ${rem.toLocaleString()} · 약 ${days}일`:'다 받았어요'}${td?` · 오늘 ${td}`:''}</span></div>`}).join('')}<div class="mut" style="margin-top:6px">언어가 동시에 진행되면 가장 많이 남은 언어(${(()=>{const m=SLG.map(([l,t])=>[t,Math.max(0,(sl[l]||0)-(sd[l]||0))]).sort((x,y)=>y[1]-x[1])[0];return m?m[0]+' '+Math.ceil(m[1]/KTO_CAP)+'일':''})()})가 끝나는 날이 전체 완료일이에요. 지금은 한국어가 먼저 받아지고, 다른 언어는 그 다음이에요.</div></div>`:'';
-  const rec=seoulP?seoulP.r:0,extra=Math.max(0,rec-(seoulP?seoulP.pk:0));
-  const stg=(cls,badge,t,d,rows,id,note)=>`<article class="kp-stage"><div><span class="kp-stg ${cls}">${badge}</span><div style="font-weight:700;font-size:15px">${t}</div><div class="mut">${d}</div></div><div>${rows}</div><div class="kp-eta"><b id="kpE${id}">-</b><small>${note}</small></div></article>`;
-  const s23=stg('wait','추정','2단계 · 핵심구 7곳','성동·마포·용산·중구·강남·종로·송파<br>곳마다 최소: 식당 30 · 관광·문화 15 · 쇼핑 10',pb('받은 곳',0,S2_TOT,'var(--coral)')+pb('앱 적용',0,S2_TOT,'#1f8a47')+'<div class="mut" style="margin-top:6px">일본인 묶음 = 성동·마포·용산·중구·강남(보조 종로·동대문), 대만인 묶음 = 중구·마포·종로·용산·송파(보조 성동·강남·동대문). 목록 약 4,421건</div>','2','예상 완료 · 목표 '+S2_TOT+'곳')
-   +stg('todo','추정','3단계 · 동대문','핵심구 다음 순서예요',pb('받은 곳',0,S3_TOT,'var(--coral)')+pb('앱 적용',0,S3_TOT,'#1f8a47'),'3','예상 완료')
-   +stg('todo','추정','4단계 · 나머지 구','인기 높은 순서로 계속 · 목록 약 3,027건',pb('받은 곳',0,S4_TOT,'var(--coral)')+pb('앱 적용',0,S4_TOT,'#1f8a47')+'<div class="mut" style="margin-top:6px">구별 받은 수는 아직 따로 세지 않아 0으로 보여요. 근거는 추정이에요(국적별 구 단위 공공 지표 없음).</div>','4','예상 완료');
+  const seoulLang=seoulP?`<div class="pan" style="margin:0 0 12px;padding:12px 14px"><div class="adbar"><h2 style="margin:0;font-size:14px">서울 언어별 상세 진행</h2><span class="sp"></span><span class="mut">목록 전체 대비 상세를 받은 수 · 하루 ${KTO_CAP}건씩, 언어마다 따로 세요</span></div>${SLG.map(([l,t,col,sv])=>{const tot=sl[l]||0,n=sd[l]||0,rem=Math.max(0,tot-n),days=Math.ceil(rem/KTO_CAP),td=today[sv]||0;return `<div class="kp-pb" data-lg><span style="font-weight:600;color:${col}">${t}</span><div class="kp-bar"><u style="width:${tot?Math.min(100,Math.round(n/tot*100)):0}%;background:${col}"></u></div><span class="n">${n.toLocaleString()} / ${tot.toLocaleString()}</span><span class="n">${rem?`남은 ${rem.toLocaleString()} · 약 ${days}일`:'다 받았어요'}${td?` · 오늘 ${td}`:''}</span></div>`}).join('')}<div class="mut" style="margin-top:6px">언어가 동시에 진행되면 가장 많이 남은 언어(${(()=>{const m=SLG.map(([l,t])=>[t,Math.max(0,(sl[l]||0)-(sd[l]||0))]).sort((x,y)=>y[1]-x[1])[0];return m?m[0]+' '+Math.ceil(m[1]/KTO_CAP)+'일':''})()})가 끝나는 날이 전체 완료일이에요. 지금은 한국어가 먼저 받아지고, 다른 언어는 그 다음이에요.</div></div>`:'';
+  /* 2~4단계: 앱에 보이는 곳을 구별로 직접 세어 최소 기준(식당 30·관광 15·쇼핑 10)과 견줘요. 카페는 식당에 넣지 않아요 */
+  const guN=g=>{const o=(AR||{})[g==='중구'?'중':g]||{};return {food:o.eat||0,sight:(o.must||0)+(o.sight||0),shop:o.shop||0,all:Object.values(o).reduce((x,y)=>x+y,0)}};
+  const MNM={food:'식당',sight:'관광',shop:'쇼핑'};
+  const stg=(n,title,desc,gus)=>{
+    const head=(cls,badge)=>`<article class="kp-stage"><div><span class="kp-stg ${cls}">${badge}</span><div style="font-weight:700;font-size:15px">${n}단계 · ${title}</div><div class="mut">${desc}</div></div>`;
+    if(!AR)return head('todo','확인 못 함')+'<div class="mut">구별 숫자를 불러오지 못했어요</div><div class="kp-eta"><b>-</b></div></article>';
+    const G=gus.map(g=>({g,...guN(g)})),lack=G.map(x=>[x.g,Object.keys(MINP).filter(k=>x[k]<MINP[k]).map(k=>`${MNM[k]} ${MINP[k]-x[k]}곳`)]).filter(x=>x[1].length),ok=G.length-lack.length,sum=k=>G.reduce((a,x)=>a+x[k],0);
+    return head(lack.length?'wait':'ok',lack.length?'채우는 중':'완료')+`<div>${pb('기준 채운 구',ok,G.length,'#1f8a47')}<div class="mut" style="margin-top:6px">앱에 보이는 곳: 식당 ${sum('food').toLocaleString()} · 관광 ${sum('sight').toLocaleString()} · 쇼핑 ${sum('shop').toLocaleString()}</div>${lack.length?`<div style="margin-top:6px;font-size:12.5px"><b>더 필요해요</b> ${lack.map(([g,l])=>`${esc(g)}(${l.join(', ')})`).join(' · ')}</div>`:''}</div><div class="kp-eta"><b>${sum('all').toLocaleString()}곳</b><small>앱에 보이는 곳 (카페 포함)</small></div></article>`};
+  const s23=stg(2,'핵심구 7곳','성동·마포·용산·중구·강남·종로·송파<br>구마다 최소: 식당 30 · 관광 15 · 쇼핑 10',SEOUL_CORE)+stg(3,'동대문','핵심구 다음 순서예요',['동대문'])+stg(4,'나머지 구 17곳','같은 최소 기준으로 봐요',SEOUL_ALL.filter(g=>g!=='동대문'&&!SEOUL_CORE.includes(g)));
   const todayUse=`<div class="kp-today">${KLG.map(([k,l,col])=>{const n=today[k]||0;return `<div><span style="color:${col};font-weight:600">${l}</span><b>${n.toLocaleString()}</b><div class="kp-bar"><u style="width:${Math.min(100,Math.round(n/1000*100))}%;background:${col}"></u></div></div>`}).join('')}</div><div class="mut" style="margin-top:6px">남은 한도: ${KLG.map(([k,l])=>`${l} ${Math.max(0,1000-(today[k]||0))}`).join(' · ')} (언어마다 하루 1,000건 · 수집기는 ${KTO_CAP}건까지만 써요)</div>`;
   const planPan=PC.length?`<div class="pan" id="ktoPlan"><div class="adbar"><h2 style="margin:0">도시별 수집 계획</h2><span class="sp"></span><span class="mut">순서: 서울 → 대구 → 부산 → 경주 → 대전 · <span id="kpAt">${hhmm(new Date())}</span> 에 불러옴</span><button class="btn g s" id="kpRe">↻ 새로고침</button><button class="btn p s" id="kpRun" ${K.key&&!K.locked?'':'disabled'} title="한도 안에서 지금 바로 이어 받아요">지금 받기</button></div>
-    <p class="sub">받은 곳 = 관광공사에서 내려받아 우리 서버에 저장한 곳 · 앱 적용 = 앱 장소로 등록돼 사용자에게 보이는 곳</p>
+    <p class="sub">받은 곳 = 관광공사에서 처음 고른 곳 중 다 받은 곳 · 앱 적용 = 그중 앱에 보이는 곳. 서울 2~4단계는 모든 출처를 합쳐 앱에 보이는 곳을 구별로 세요</p>
     <div class="kp-tabs">${PC.map(tabBtn).join('')}</div>
     ${PC.map(plainBody).join('').replace('@@SEOUL@@',seoulLang+s1+s23)}
-    <div class="adbar" style="margin-top:12px"><h2 style="margin:0;font-size:14px">오늘 호출 사용량</h2></div>${todayUse}
-    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:12px 0 2px;font-size:12.5px"><b>서울 예상 완료일 계산</b><span>서울 하루 몫 <span class="kp-tog" id="kpQ">${[[900,'전부 900'],[450,'절반 450'],[180,'1/5 180']].map(([v,l])=>`<button data-v="${v}"${KP.q===v?' class="on"':''}>${l}</button>`).join('')}</span></span><span>장소당 호출 <span class="kp-tog" id="kpC">${[1,2].map(v=>`<button data-v="${v}"${KP.c===v?' class="on"':''}>${v}번</button>`).join('')}</span></span></div>
-    <div class="mut">5개 도시를 같이 받으면 서울 몫이 줄어요. 위 선택에 따라 2·3단계 예상 완료일이 바뀌어요.</div></div>`:'';
+    <div class="adbar" style="margin-top:12px"><h2 style="margin:0;font-size:14px">오늘 호출 사용량</h2></div>${todayUse}</div>`:'';
   const wirePlan=()=>{const root=$('ktoPlan');if(!root)return;
     const re=$('kpRe'),run=$('kpRun');
     if(re)re.onclick=async()=>{re.disabled=true;re.textContent='불러오는 중…';await ktoTab();toastAm(hhmm(new Date())+' 에 불러왔어요')};
-    if(run)run.onclick=async()=>{run.disabled=true;try{await api('kto_run');toastAm('받기 시작했어요. 2분쯤 걸려요');setTimeout(()=>{if(window._lastTab==='kto')ktoTab()},4000)}catch(er){toastAm(er.message);run.disabled=false}};const fmt=d=>`${d.getMonth()+1}.${d.getDate()}`,add=n=>{const d=new Date();d.setDate(d.getDate()+Math.max(0,n-1)+1);return d};
-    const calc=()=>{const per=KP.q/KP.c;[['2',S2_TOT],['3',S2_TOT+S3_TOT],['4',S2_TOT+S3_TOT+S4_TOT]].forEach(([id,n])=>{const d=Math.ceil(n/per),e=$('kpE'+id);if(e)e.innerHTML=fmt(add(d))+`<small>예상 완료 (약 ${d}일${d>60?` · 약 ${Math.round(d/30)}개월`:''})</small>`})};
-    root.addEventListener('click',e=>{const t=e.target.closest('[data-kptab]');if(t){root.querySelectorAll('[data-kptab]').forEach(x=>x.classList.toggle('on',x===t));root.querySelectorAll('[data-kpbody]').forEach(x=>x.hidden=x.dataset.kpbody!==t.dataset.kptab);KP.tab=+t.dataset.kptab;return}
-      const g=e.target.closest('#kpQ button,#kpC button');if(g){g.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===g));if(g.parentElement.id==='kpQ')KP.q=+g.dataset.v;else KP.c=+g.dataset.v;calc()}});calc()};
+    if(run)run.onclick=async()=>{run.disabled=true;try{await api('kto_run');toastAm('받기 시작했어요. 2분쯤 걸려요');setTimeout(()=>{if(window._lastTab==='kto')ktoTab()},4000)}catch(er){toastAm(er.message);run.disabled=false}};
+    root.addEventListener('click',e=>{const t=e.target.closest('[data-kptab]');if(t){root.querySelectorAll('[data-kptab]').forEach(x=>x.classList.toggle('on',x===t));root.querySelectorAll('[data-kpbody]').forEach(x=>x.hidden=x.dataset.kpbody!==t.dataset.kptab);KP.tab=+t.dataset.kptab;return}});};
   window._ktoAt=new Date();
   const U=Uj.rows||[];
   const SRC={data_go_kr:['관광공사 TourAPI','장소 이름·설명·사진·영업시간',KTO_CAP*5,'공공누리 출처 표시'],seoul_subway:['서울 열린데이터 지하철','미니 내비 지하철 정보',1000,'서울특별시 공공데이터 표시'],kakao_local:['카카오 로컬','장소 검색·좌표',3000,'무료'],osm_nominatim:['OSM 주소 검색','주소 찾기',0,'OSM 출처 표시'],osm_photon:['OSM Photon 검색','장소 이름 검색',0,'OSM 출처 표시'],claude_ai_fill:['Claude AI(빈 시간 채우기)','AI 추천',0,'유료(토큰)'],claude_parse_hotel:['Claude AI(숙소 읽기)','숙소 정보 읽기',0,'유료(토큰)']};
