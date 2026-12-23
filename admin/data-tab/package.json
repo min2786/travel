@@ -1,0 +1,1 @@
+{"name":"admin-data-tab","private":true,"type":"module","scripts":{"build":"vite build"},"dependencies":{"@tanstack/react-query":"^5.108.9","@tanstack/react-virtual":"^3.15.4","react":"^19.3.1","react-dom":"^19.3.1"},"devDependencies":{"vite":"^8.4.5"}}

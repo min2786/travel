@@ -72,7 +72,7 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 @media(max-width:820px){.kp-stage{grid-template-columns:minmax(0,1fr);gap:10px}.kp-today{grid-template-columns:repeat(2,minmax(0,1fr))}.kp-grp{grid-template-columns:minmax(0,1fr)}.kp-pb[data-lg]{grid-template-columns:80px minmax(0,1fr) auto}.kp-pb[data-lg] .n:last-child{grid-column:1/-1}}
 .kto-log{list-style:none;margin:8px 0 0;padding:0;max-height:320px;overflow:auto;font-size:13px}.kto-log li{padding:6px 0;border-top:1px solid var(--line)}.kto-log li:first-child{border-top:0}
 /* 데이터 (앱 관리 안: 장소 · 후기 표 + 오른쪽 고치기 패널) */
-.dtt td{vertical-align:middle}.dtt tr.rw{cursor:pointer}.dtt tr.rw:hover td,.dtt tr.rw:focus-visible td{background:var(--sea)}.dtt tr.rw:focus-visible{outline:2px solid var(--coral);outline-offset:-2px}
+.dtt td{vertical-align:middle}#dtApp .dtt td:nth-child(3),#dtApp .dtt td:nth-child(4){white-space:nowrap}.dtt tr.rw{cursor:pointer}.dtt tr.rw:hover td,.dtt tr.rw:focus-visible td{background:var(--sea)}.dtt tr.rw:focus-visible{outline:2px solid var(--coral);outline-offset:-2px}
 .dt-th{display:inline-block;vertical-align:middle;width:52px;height:52px;border-radius:10px;object-fit:cover;border:1.5px solid var(--line)}
 .dt-th.no{display:inline-grid;place-items:center;background:var(--sea);color:var(--ink-3);font-size:11px;font-weight:600}
 .dt-id{font-family:ui-monospace,Menlo,monospace;font-size:11px}
@@ -741,91 +741,18 @@ function api(action,extra={}){
 }
 /* 장소는 admin-places 함수에서 1,000곳씩 나눠 받아요 (서버가 한 번에 1,000곳까지만 줘요) */
 const apiP=(action,extra)=>apiRaw(action,extra,APIP);
-/* 받은 장소는 도시별로 이 브라우저(IndexedDB)에 사본을 둬요. 원본은 늘 서버예요.
-   열 때 사본을 먼저 띄우고, 고친 시각(updated_at)을 기준으로 바뀐 곳만 받아 맞춰요. 로그아웃하면 사본을 지워요. */
-const PDB={
-  db:null,
-  open(){return this.db??=new Promise((ok,no)=>{const q=indexedDB.open('mk-admin',1);q.onupgradeneeded=()=>q.result.createObjectStore('places');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}).catch(()=>null)},
-  async run(mode,f){const d=await this.open();if(!d)return;return new Promise(ok=>{try{const t=d.transaction('places',mode),q=f(t.objectStore('places'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>ok()}catch{ok()}})},
-  get(k){return this.run('readonly',o=>o.get(k))},
-  put(k,v){return this.run('readwrite',o=>o.put(v,k))},
-  clear(){return this.run('readwrite',o=>o.clear())},
-};
-/* 고친 시각 비교용: 소수점 아래 자릿수를 6자리로 맞춰요 */
-const tKey=s=>{const m=/^(.{19})(?:\.(\d+))?/.exec(String(s||''));return m?m[1]+'.'+(m[2]||'').padEnd(6,'0').slice(0,6):''};
-const tMax=(a,b)=>tKey(a)>=tKey(b)?a:b;
-const PL={by:{},since:{},regs:null,last:{},log:0,ix:new Map(),saveT:{},wait:{},bad:{}};
-const plAll=()=>{const o=k=>{const i=Object.keys(CITY).indexOf(k);return i<0?99:i};return Object.keys(PL.by).sort((x,y)=>o(x)-o(y)).flatMap(k=>PL.by[k])};
-const plIndex=()=>{PL.ix=new Map();for(const k in PL.by)for(const r of PL.by[k])PL.ix.set(r.id,r)};
-const plSave=k=>{clearTimeout(PL.saveT[k]);PL.saveT[k]=setTimeout(()=>{if(token&&PL.by[k])PDB.put(k,{v:1,rows:PL.by[k],since:PL.since[k]})},1500)};
+/* 예전에는 도시를 통째로 받아 이 브라우저에 사본을 뒀어요. 이제 안 쓰니 남은 사본을 지워요 */
+try{indexedDB.deleteDatabase('mk-admin')}catch{}
+const PL={regs:null,last:{},log:0};
 const plSort=a=>a.sort((x,y)=>x.kind<y.kind?-1:x.kind>y.kind?1:x.id<y.id?-1:1);
 async function plRegions(){PL.regs=(await apiP('regions')).regions;return PL.regs}
-/* 도시 하나를 통째로 받아요 (한 번에 3쪽씩: 더 많이 겹치면 서버가 밀려서 오히려 늦어요) */
-async function plFetch(k,tell){
-  const t0=await apiP('sync',{regions:[]}),a=await apiP('rows',{region:k,page:0}),size=a.size||1000,total=a.total||0,by=new Map();
-  const add=j=>{for(const r of j.rows||[])by.set(r.id,r);tell?.(by.size,total)};add(a);
-  const pages=Array.from({length:Math.max(0,Math.ceil(total/size)-1)},(_,i)=>i+1);
-  await Promise.all(Array.from({length:3},async()=>{for(let p;(p=pages.shift());)add(await apiP('rows',{region:k,page:p}))}));
-  if(by.size<total)throw new Error(`${CITY[k]||k} 장소 ${total.toLocaleString()}곳 중 ${by.size.toLocaleString()}곳만 받았어요. 새로 불러와 주세요`);
-  PL.by[k]=plSort([...by.values()]);
-  PL.since[k]=plSince(PL.by[k].reduce((m,r)=>tMax(m,r.updated_at),'1970-01-01T00:00:00+00:00'),t0.now);
-  plIndex();plSave(k);
-}
-/* 서버에서 오래 걸린 저장은 고친 시각보다 늦게 보여요. 그래서 기준 시각은 늘 1분 넘게 뒤에 둬요 */
-const plSince=(mx,now)=>{const lag=new Date(Date.parse(now)-60e3).toISOString();return tKey(mx)<tKey(lag)?mx:lag};
-/* 도시를 쓸 수 있게 준비해요: 사본이 있으면 사본, 없으면 서버. 같은 도시를 두 번 받지 않아요 */
-function plLoad(k,tell){
-  if(PL.by[k])return Promise.resolve();
-  return PL.wait[k]??=(async()=>{
-    const c=await PDB.get(k);
-    if(c?.v===1&&c.rows?.length&&c.since){PL.by[k]=c.rows;PL.since[k]=c.since;plIndex()}
-    else await plFetch(k,tell);
-  })().finally(()=>{delete PL.wait[k]});
-}
-/* 서버와 맞춰요. 돌려주는 값: 바뀐 장소 id 들, 새 수정 기록 */
+/* 다른 곳에서 고친 기록만 가볍게 받아요 (데이터 탭이 보일 때 10초마다) */
 let plBusy=null;
-const plSync=()=>plBusy??=plSync1().finally(()=>{plBusy=null});
-async function plSync1(){
-  const regs=Object.keys(PL.by),ids=new Set();
-  const since=regs.reduce((m,k)=>m===null||tKey(PL.since[k])<tKey(m)?PL.since[k]:m,null);
-  const j=await apiP('sync',{regions:regs,since:since||undefined,log:PL.log});
-  const logs=[...j.logs].reverse(),first=!PL.log;
-  for(const l of logs){
-    PL.log=Math.max(PL.log,l.id);
-    if(l.target!=='place')continue;
-    PL.last[l.target_id]={at:l.at,actor:l.actor};
-    const r=PL.ix.get(l.target_id);
-    if(l.action==='delete'&&r&&tKey(r.updated_at)<=tKey(l.at)){plDrop(l.target_id);ids.add(l.target_id)}
-  }
-  const want=j.changed.filter(([id,at])=>PL.ix.get(id)?.updated_at!==at).map(x=>x[0]);
-  if(want.length>1500){for(const k of regs)await plFetch(k);want.forEach(i=>ids.add(i))}
-  else if(want.length){
-    const parts=[];for(let i=0;i<want.length;i+=200)parts.push(want.slice(i,i+200));
-    const got=(await Promise.all(parts.map(p=>apiP('rows',{ids:p})))).flatMap(x=>x.rows);
-    plPut(got);got.forEach(r=>ids.add(r.id));
-  }
-  for(const k of regs){
-    const mx=j.changed.reduce((m,x)=>tMax(m,x[1]),PL.since[k]);
-    const s=plSince(mx,j.now);if(tKey(s)>tKey(PL.since[k])){PL.since[k]=s;plSave(k)}
-    /* 수가 두 번 이어서 다르면(기록 없이 지운 곳 등) 그 도시만 다시 받아요 */
-    if(PL.by[k].length!==j.counts[k]){if(PL.bad[k]){delete PL.bad[k];await plFetch(k);ids.add(k)}else PL.bad[k]=1}else delete PL.bad[k];
-    const g=PL.regs?.find(x=>x.region===k);if(g)g.count=j.counts[k];
-  }
-  return {ids,logs:first?[]:logs,first};
-}
-function plDrop(id){const r=PL.ix.get(id);if(!r)return;const k=r.region,a=PL.by[k],i=a?a.indexOf(r):-1;if(i>=0){a.splice(i,1);plSave(k)}PL.ix.delete(id)}
-/* 받은 줄을 제자리에 넣어요. 새로 생긴 곳은 맨 위로, 아직 안 받은 도시면 넣지 않아요 */
-function plPut(rows){
-  const pos={};
-  for(const r of rows){
-    const o=PL.ix.get(r.id);
-    if(o&&o.region!==r.region)plDrop(r.id),delete pos[o.region];
-    const a=PL.by[r.region];if(!a){DT.X[r.id]=r;continue}
-    if(o&&o.region===r.region){const m=pos[r.region]??=new Map(a.map((x,i)=>[x.id,i]));a[m.get(r.id)]=r}
-    else{a.unshift(r);delete pos[r.region]}
-    PL.ix.set(r.id,r);plSave(r.region);
-  }
-}
+const plSync=()=>plBusy??=(async()=>{
+  const j=await apiP('sync',{regions:[],log:PL.log}),logs=[...j.logs].reverse(),first=!PL.log;
+  for(const l of logs){PL.log=Math.max(PL.log,l.id);if(l.target==='place')PL.last[l.target_id]={at:l.at,actor:l.actor}}
+  return {logs:first?[]:logs};
+})().finally(()=>{plBusy=null});
 /* 읽기 요청은 서버가 잠깐 바빠도 바로 오류를 띄우지 않고 쉬었다가 세 번까지 다시 해 봐요.
    저장·삭제는 두 번 들어갈 수 있어서 다시 하지 않아요. 401·403 은 서버가 바쁠 때도 나와서 한 번만 다시 확인해요 */
 async function fetchAgain(url,opt,read){
@@ -843,7 +770,7 @@ async function apiRaw(action,extra={},url=API,quiet){
   if(!quiet&&url===API&&LV_READ.has(action))LV.seen[lvKey(action,extra)]=JSON.stringify(j);
   return j;
 }
-function logout(expired){RCM.clear();INF.clear();lvStop();LV.seen={};if(!expired){Object.values(PL.saveT).forEach(clearTimeout);PL.by={};PL.since={};PL.last={};PL.log=0;PL.regs=null;PL.ix=new Map();DT.X={};DT.R=DT.L=null;PDB.clear()}token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
+function logout(expired){RCM.clear();INF.clear();lvStop();LV.seen={};if(!expired){PL.last={};PL.log=0;PL.regs=null;DT.X={};DT.C=DT.R=DT.L=null;window.DTAB?.clear()}token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
 async function boot(){
   if(!token)return gate();
   try{me=await api('me');start()}catch{gate()}
@@ -2319,10 +2246,9 @@ async function masterplan(){
    고친 것은 모두 수정 기록에 남아요. 장소를 고친 것 · 지운 것은 수정 기록에서 되돌릴 수 있어요.
    사진은 place-photos 저장소에 올라가고(긴 변 1600px로 줄여서), 첫 사진이 대표 사진이에요.
    숨긴 후기는 앱에서 쓴 사람에게만 보여요. */
-const DT={v:'place',city:null,kind:'',q:'',miss:'',rv:'all',rq:'',pg:0,pk:'',R:null,L:null,X:{},at:0,err:'',typed:0};
-/* P: 고른 도시의 장소 (고르지 않으면 모든 도시), last: 마지막 수정 */
-Object.defineProperties(DT,{P:{get(){return DT.city?PL.by[DT.city]||[]:plAll()}},last:{get(){return PL.last}}});
-const dtFind=id=>PL.ix.get(id)||DT.X[id]||null;
+const DT={v:'place',city:null,kind:'',q:'',miss:'',rv:'all',rq:'',pg:0,pk:'',R:null,L:null,X:{},C:null,at:0,err:'',typed:0};
+/* X: 받은 장소 (id → 장소, 없는 곳은 null) · C: 고른 도시의 숫자 */
+const dtFind=id=>DT.X[id]||null;
 const DT_SYNC=10e3;
 const KIND2={...KIND,stay:'숙소',fixed:'고정 일정',end:'마무리'};
 const LN3=[['ko','한국어'],['ja','일본어'],['en','영어'],['zh-Hans','중국어 간체'],['zh-Hant','중국어 번체']];
@@ -2338,28 +2264,30 @@ const dtMiss=p=>DT_MISS.filter(m=>m[2](p)).map(m=>m[1].replace(/ 없음$/,''));
 const dtCp=o=>JSON.parse(JSON.stringify(o??null));
 /* 한 곳만 다시 받아요 (저장 · 지우기 · 되돌리기 뒤) */
 async function dtLoadP(id){
-  const j=await apiP('rows',{id}),r=(j.rows||[])[0];
-  if(r){plPut([r]);PL.by[r.region]?delete DT.X[id]:DT.X[id]=r}else{plDrop(id);delete DT.X[id]}
+  const j=await apiP('rows',{id});DT.X[id]=(j.rows||[])[0]||null;
   Object.assign(PL.last,j.last||{});
 }
 /* 아직 안 받은 도시의 장소를 몇 곳만 받아요 (수정 기록 · 후기에서 눌렀을 때) */
 async function dtNeed(ids){
-  const w=[...new Set(ids)].filter(i=>i&&!PL.ix.has(i)&&!(i in DT.X));
+  const w=[...new Set(ids)].filter(i=>i&&!(i in DT.X));
   for(let i=0;i<w.length;i+=200){const p=w.slice(i,i+200),j=await apiP('rows',{ids:p});p.forEach(x=>DT.X[x]=null);for(const r of j.rows)DT.X[r.id]=r}
 }
 async function dtLoadR(){DT.R=(await api('data_reviews')).rows||[]}
 async function dtLoadL(){DT.L=(await api('data_log')).rows||[];await dtNeed(DT.L.filter(l=>l.target==='place').map(l=>l.target_id))}
-/* 고른 도시를 준비해요. 처음 받을 때만 몇 곳 받았는지 보여줘요 */
+/* 고른 도시의 숫자만 받아요. 장소는 목록(datatab.js)이 50곳씩 받아요 */
 async function dtCity(){
   if(!PL.regs)await plRegions();
-  if(DT.city===null){let c;try{c=localStorage.getItem('dtcity')}catch{}DT.city=PL.regs.some(x=>x.region===c)?c:[...PL.regs].sort((a,b)=>b.count-a.count)[0]?.region||''}
-  for(const k of DT.city?[DT.city]:PL.regs.map(x=>x.region))
-    await plLoad(k,(n,t)=>{const e=$('dtLoad');if(e)e.textContent=`${CITY[k]||k} 장소를 받는 중이에요 · ${n.toLocaleString()} / ${t.toLocaleString()}곳`});
+  if(DT.city===null){let c;try{c=localStorage.getItem('dtcity')}catch{}DT.city=c===''||PL.regs.some(x=>x.region===c)?c:[...PL.regs].sort((a,b)=>b.count-a.count)[0]?.region||''}
 }
+const dtCount=async()=>{DT.C=await apiP('count',{region:DT.city})};
+const dtApp=()=>window.DTAB?0:new Promise((ok,no)=>{const e=document.createElement('script');e.src='/datatab.js';e.onload=ok;e.onerror=()=>{e.remove();no(new Error('목록 파일을 못 불러왔어요. 새로고침해 주세요'))};document.head.appendChild(e)});
+/* 목록(React)에 넘겨주는 것들 */
+const DTH={api:apiP,city:CITY,kind:KIND2,miss:DT_MISS,nm:p=>dtNm(p),missOf:p=>dtMiss(p),nv:p=>dtNv(p),date:x=>fmtD(x),last:()=>PL.last,regs:()=>PL.regs||[],reviews:()=>DT.R||[],
+  keep:a=>{for(const p of a)DT.X[p.id]=p},count:(c,k)=>{if(k===DT.city)DT.C=c},ready:()=>dtLiveDraw(),
+  filter:f=>{DT.city=f.city;DT.kind=f.kind;DT.miss=f.miss;DT.q=f.q;try{localStorage.setItem('dtcity',f.city)}catch{}}};
 async function dataTab(){
-  const ready=DT.city!==null&&DT.R&&PL.regs&&(DT.city?PL.by[DT.city]:PL.regs.every(x=>PL.by[x.region]));
-  if(!ready)$('main').innerHTML='<p class="mut" id="dtLoad" role="status" style="padding:20px 0">장소를 불러오는 중이에요…</p>';
-  await Promise.all([dtCity(),DT.R?0:dtLoadR()]);
+  if(!DT.R||!PL.regs)$('main').innerHTML='<p class="mut" id="dtLoad" role="status" style="padding:20px 0">장소를 불러오는 중이에요…</p>';
+  await Promise.all([dtCity().then(()=>DT.v==='place'?0:dtCount()),DT.R?0:dtLoadR(),dtApp()]);
   if(DT.v==='log')await dtLoadL();
   if(tab!=='data')return;
   dtDraw();dtTick(true);
@@ -2373,14 +2301,14 @@ async function dtTick(now){
   if(!token||tab!=='data')return;
   if(now&&!document.hidden){
     try{
-      const {ids,logs,first}=await plSync();
+      const {logs}=await plSync(),ids=new Set(logs.filter(l=>l.target==='place').map(l=>l.target_id));
       if(!token||tab!=='data')return;
       DT.at=Date.now();DT.err='';
-      if(logs.length){for(const l of logs)if(l.target==='place'){if(DT.X[l.target_id]!==undefined){delete DT.X[l.target_id];ids.add(l.target_id)}}
+      if(logs.length){const w=[...ids].filter(i=>i in DT.X);w.forEach(i=>{delete DT.X[i]});await dtNeed(w);
         if(DT.v==='log')await dtLoadL()}
       const rv=logs.some(l=>l.target!=='place')||(DT.v==='review'&&Date.now()-(DT.rat||0)>60e3);
       let rch=false;if(rv){const b=JSON.stringify(DT.R);await dtLoadR();DT.rat=Date.now();rch=JSON.stringify(DT.R)!==b}
-      if(first||ids.size||logs.length||rch)DT.stale=true;
+      if(logs.length||rch)DT.stale=true;
       dtMine(ids);
     }catch(e){DT.err=e.message||'오류'}
     if(!token||tab!=='data')return;
@@ -2391,6 +2319,7 @@ async function dtTick(now){
 /* 표를 새로 그려요. 글을 쓰는 중이거나 목록을 고르는 중이면 다음 번으로 미뤄요 */
 function dtFresh(){
   if(!DT.stale)return;
+  if(DT.v==='place'){DT.stale=false;return dtDraw()}
   const a=document.activeElement,inq=a?.id==='dtQ';
   if(a?.tagName==='SELECT'&&$('main').contains(a))return;
   if(inq&&Date.now()-DT.typed<3000)return;
@@ -2411,26 +2340,34 @@ function dtMine(ids){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='data'&&token&&me&&DT.at)dtTick(true)});
 function dtDraw(){
-  const P=DT.P,R=DT.R;
-  const seg=`<div class="adbar"><div class="adseg" role="tablist" aria-label="자료 종류">${[['place',`장소 ${P.length.toLocaleString()}`],['review',`후기 ${R.length}`],['log','수정 기록']].map(([k,l])=>`<button role="tab" data-dv="${k}" class="${DT.v===k?'on':''}" aria-selected="${DT.v===k}">${l}</button>`).join('')}</div>
-    <span class="sp"></span><span id="dtLive" class="mut">${dtLive()}</span>${DT.v==='place'?'<button class="btn p s" id="dtNew">+ 장소 추가</button>':''}<button class="btn g s" id="dtRe">새로 불러오기</button></div>`;
-  const band=`<div class="band"><div class="kpi"><div class="n num">${P.length.toLocaleString()}</div><div class="l">장소</div><div class="d">${DT.city?`${esc(CITY[DT.city]||DT.city)} · 모든 도시 ${PL.regs.reduce((a,x)=>a+x.count,0).toLocaleString()}곳`:`${PL.regs.length}개 도시`}</div></div>
-    <div class="kpi"><div class="n num">${P.filter(x=>(x.photos||[]).length).length}</div><div class="l">사진 있는 곳</div><div class="d">우리가 올린 사진 ${P.reduce((a,x)=>a+(x.photos||[]).length,0)}장</div></div>
-    <div class="kpi"><div class="n num">${P.filter(x=>dtMiss(x).length).length.toLocaleString()}</div><div class="l">정보가 빠진 곳</div><div class="d">사진 · 이름 · 영업시간 · 설명 · 확인 필요</div></div>
-    <div class="kpi" data-nvf="1" role="button" tabindex="0" style="cursor:pointer" title="누르면 어긋난 곳만 보여줘요"><div class="n num">${P.filter(x=>['위치어긋남','못찾음'].includes(x.detail?.verify?.verdict)).length}</div><div class="l">네이버 확인 필요</div><div class="d">확인한 ${P.filter(x=>x.detail?.verify).length}곳 중 · 위치 어긋남 ${P.filter(x=>x.detail?.verify?.verdict==='위치어긋남').length} · 못 찾음 ${P.filter(x=>x.detail?.verify?.verdict==='못찾음').length}</div></div>
+  const R=DT.R,C=DT.C||{},N=x=>(x||0).toLocaleString();
+  if(DT.v==='place'){
+    if($('dtApp'))return window.DTAB.refresh();
+    put('data','앱이 쓰는 장소 · 후기 자료를 보고 바로 고쳐요. 고친 건 모두 기록에 남아요','<div id="dtApp"></div>');
+    window.DTAB.mount($('dtApp'),DTH,{city:DT.city,kind:DT.kind,miss:DT.miss,q:DT.q});return dtOn();
+  }
+  window.DTAB?.unmount();
+  const seg=`<div class="adbar"><div class="adseg" role="tablist" aria-label="자료 종류">${[['place',`장소 ${N(C.total)}`],['review',`후기 ${R.length}`],['log','수정 기록']].map(([k,l])=>`<button role="tab" data-dv="${k}" class="${DT.v===k?'on':''}" aria-selected="${DT.v===k}">${l}</button>`).join('')}</div>
+    <span class="sp"></span><span id="dtLive" class="mut">${dtLive()}</span><button class="btn g s" id="dtRe">새로 불러오기</button></div>`;
+  const band=`<div class="band"><div class="kpi"><div class="n num">${N(C.total)}</div><div class="l">장소</div><div class="d">${DT.city?`${esc(CITY[DT.city]||DT.city)} · 모든 도시 ${N(PL.regs.reduce((a,x)=>a+x.count,0))}곳`:`${PL.regs.length}개 도시`}</div></div>
+    <div class="kpi"><div class="n num">${N(C.photos)}</div><div class="l">사진 있는 곳</div><div class="d">우리가 올린 사진 ${N(C.photo_n)}장</div></div>
+    <div class="kpi"><div class="n num">${N(C.missing)}</div><div class="l">정보가 빠진 곳</div><div class="d">사진 · 이름 · 영업시간 · 설명 · 확인 필요</div></div>
+    <div class="kpi" data-nvf="1" role="button" tabindex="0" style="cursor:pointer" title="누르면 어긋난 곳만 보여줘요"><div class="n num">${N(C.moved+C.lost)}</div><div class="l">네이버 확인 필요</div><div class="d">확인한 ${N(C.verified)}곳 중 · 위치 어긋남 ${N(C.moved)} · 못 찾음 ${N(C.lost)}</div></div>
     <div class="kpi"><div class="n num">${R.length}</div><div class="l">후기</div><div class="d">숨김 ${R.filter(x=>x.hidden).length}개</div></div></div>`;
   let body='';
-  if(DT.v==='place')body=dtPlaces();else if(DT.v==='review')body=dtReviews();else body=dtLog();
+  if(DT.v==='review')body=dtReviews();else body=dtLog();
   put('data','앱이 쓰는 장소 · 후기 자료를 보고 바로 고쳐요. 고친 건 모두 기록에 남아요',band+`<div class="pan">${seg}${body}</div>`);
+  dtOn();
+}
+function dtOn(){
   const m=$('main');
   m.onclick=async e=>{
     const t=e.target;
     const big=t.closest('[data-big]');if(big)return lightbox(big.dataset.big);
     const dv=t.closest('[data-dv]');if(dv){DT.v=dv.dataset.dv;return dataTab()}
-    if(t.closest('[data-nvf]')){DT.v='place';DT.miss='nv';DT.kind=DT.q='';return dtDraw()}
-    const pg=t.closest('[data-pg]');if(pg){DT.pg+=+pg.dataset.pg;dtDraw();return $('dtCity').scrollIntoView({block:'start'})}
+    if(t.closest('[data-nvf]')){DT.v='place';DT.miss='nv';DT.kind=DT.q='';return dataTab()}
     if(t.id==='dtNew')return dtEdit(null);
-    if(t.id==='dtRe'){t.disabled=true;try{const ks=DT.city?[DT.city]:PL.regs.map(x=>x.region);DT.X={};await plRegions();for(const k of ks)await plFetch(k,(n,a)=>{t.textContent=`${CITY[k]||k} ${n.toLocaleString()} / ${a.toLocaleString()}`});await dtLoadR();if(tab==='data')await dataTab()}catch(er){toastAm(er.message);t.disabled=false;t.textContent='새로 불러오기'}return}
+    if(t.id==='dtRe'){t.disabled=true;try{DT.X={};await Promise.all([plRegions(),dtLoadR(),DT.v==='place'?0:dtCount()]);if(DT.v==='log')await dtLoadL();if(tab==='data')await dtDraw()}catch(er){toastAm(er.message)}if(t.isConnected)t.disabled=false;return}
     const rf=t.closest('[data-rf]');if(rf){DT.rv=rf.dataset.rf;return dtDraw()}
     const hid=t.closest('[data-hide]');if(hid)return dtHide(hid.dataset.hide);
     const un=t.closest('[data-unhide]');if(un){try{await api('data_review_hide',{id:un.dataset.unhide,hidden:false});toastAm('후기를 다시 보이게 했어요');await dtLoadR();dtDraw()}catch(er){toastAm(er.message)}return}
@@ -2440,39 +2377,7 @@ function dtDraw(){
     const rw=t.closest('tr[data-pid]');if(rw)return dtEdit(rw.dataset.pid);
   };
   m.onkeydown=e=>{const rw=e.target.closest&&e.target.closest('tr[data-pid]');if(rw&&(e.key==='Enter'||e.key===' ')){e.preventDefault();dtEdit(rw.dataset.pid)}};
-  const on=(id,k)=>{const el=m.querySelector('#'+id);if(el)el.onchange=e=>{DT[k]=e.target.value;dtDraw()}};
-  on('dtKind','kind');
-  const cs=m.querySelector('#dtCity');if(cs)cs.onchange=async()=>{const o=DT.city;DT.city=cs.value;cs.disabled=true;try{await dtCity();try{localStorage.setItem('dtcity',DT.city)}catch{}}catch(er){DT.city=o;toastAm(er.message)}if(tab==='data'){dtDraw();dtTick(true)}};
-  on('dtMissSel','miss');
-  const qi=m.querySelector('#dtQ');if(qi)qi.oninput=e=>{DT.typed=Date.now();DT[DT.v==='review'?'rq':'q']=e.target.value;clearTimeout(DT.t);DT.t=setTimeout(()=>{dtDraw();const n=$('dtQ');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
-}
-function dtPlaces(){
-  const P=DT.P,q=DT.q.trim().toLowerCase(),mf=DT_MISS.find(x=>x[0]===DT.miss);
-  const L=P.filter(p=>(!DT.city||p.region===DT.city)&&(!DT.kind||p.kind===DT.kind)&&(!mf||mf[2](p))&&(!q||[p.id,p.name?.ko,p.name?.ja,p.name?.en,p.name?.['zh-Hans'],p.name?.['zh-Hant'],p.detail?.addr].some(s=>String(s||'').toLowerCase().includes(q))));
-  const cities=PL.regs,kinds=[...new Set(P.map(x=>x.kind))];
-  const pk=[DT.city,DT.kind,DT.miss,q].join('|');if(pk!==DT.pk){DT.pk=pk;DT.pg=0}
-  const PG=100,pn=Math.max(1,Math.ceil(L.length/PG));DT.pg=Math.min(DT.pg,pn-1);const V=L.slice(DT.pg*PG,DT.pg*PG+PG);
-  const pager=pn>1?`<div class="adbar dt-pg"><button class="btn g s" data-pg="-1" ${DT.pg?'':'disabled'}>이전</button><span class="mut" aria-live="polite">${(DT.pg*PG+1).toLocaleString()}~${(DT.pg*PG+V.length).toLocaleString()}번째 · ${DT.pg+1} / ${pn}쪽</span><button class="btn g s" data-pg="1" ${DT.pg<pn-1?'':'disabled'}>다음</button></div>`:'';
-  const dash='<span class="mut">-</span>';
-  const opt=(v,cur,l)=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(l)}</option>`;
-  return `<div class="adbar">
-    <select id="dtCity" aria-label="도시"><option value="">모든 도시</option>${cities.map(c=>opt(c.region,DT.city,`${CITY[c.region]||c.region} ${c.count.toLocaleString()}`)).join('')}</select>
-    <select id="dtKind" aria-label="종류"><option value="">모든 종류</option>${kinds.map(k=>opt(k,DT.kind,KIND2[k]||k)).join('')}</select>
-    <select id="dtMissSel" aria-label="빠진 정보"><option value="">빠진 정보 거르기</option>${DT_MISS.map(([k,l])=>opt(k,DT.miss,l)).join('')}</select>
-    <input id="dtQ" type="search" placeholder="이름 · ID · 주소로 찾기" value="${esc(DT.q)}" aria-label="이름 · ID · 주소로 찾기">
-    <span class="sp"></span><span class="mut">${L.length.toLocaleString()}곳</span></div>
-  ${L.length?`<div class="tw"><table class="adt dtt"><thead><tr><th>사진</th><th>장소</th><th>도시</th><th>종류</th><th class="n">별점</th><th>에디터 픽</th><th>빠진 정보</th><th>네이버 확인</th><th>마지막 수정</th></tr></thead><tbody>${V.map(p=>{
-    const ph=(p.photos||[])[0],r=p.detail?.content?.rating,ms=dtMiss(p),ls=DT.last[p.id];
-    return `<tr class="rw" data-pid="${esc(p.id)}" tabindex="0" aria-label="${esc(dtNm(p))} 고치기">
-      <td>${ph?`<img class="dt-th" src="${esc(ph.url)}" alt="" loading="lazy">`:'<span class="dt-th no">없음</span>'}${(p.photos||[]).length>1?`<small class="mut"> +${p.photos.length-1}</small>`:''}</td>
-      <td><b>${esc(dtNm(p))}</b>${p.name?.ja?`<br><small class="mut">${esc(p.name.ja)}</small>`:''}<br><small class="mut dt-id">${esc(p.id)}</small></td>
-      <td>${esc(CITY[p.region]||p.region)}</td><td>${esc(KIND2[p.kind]||p.kind)}</td>
-      <td class="n">${r?.score!=null?`★ ${Number(r.score).toFixed(1)}`:dash}</td>
-      <td>${p.editor_pick?'<span class="chip approved">에디터 픽</span>':dash}</td>
-      <td>${ms.length?`<span class="dt-miss" title="${esc(ms.join(', '))}">${esc(ms.slice(0,2).join(' · '))}${ms.length>2?` 외 ${ms.length-2}`:''}</span>`:'<span class="chip approved">다 있음</span>'}</td>
-      <td>${dtNv(p)}</td>
-      <td>${ls?`${fmtD(ls.at)}<br><small class="mut">${esc(String(ls.actor).split('@')[0])}</small>`:`<small class="mut">${p.updated_at?fmtD(p.updated_at):'-'}</small>`}</td></tr>`}).join('')}</tbody></table></div>${pager}`:'<div class="empty">조건에 맞는 장소가 없어요</div>'}
-  <p class="adnote">줄을 누르면 오른쪽에서 고칠 수 있어요. 일정 · 도장 · 후기에서 쓰는 장소는 지울 수 없어요.</p>`;
+  const qi=m.querySelector('#dtQ');if(qi)qi.oninput=e=>{DT.typed=Date.now();DT.rq=e.target.value;clearTimeout(DT.t);DT.t=setTimeout(()=>{dtDraw();const n=$('dtQ');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
 }
 function dtReviews(){
   const R=DT.R,q=DT.rq.trim().toLowerCase();
@@ -2544,7 +2449,7 @@ function dtEdit(id,draft,sc){
   const dim=document.createElement('button');dim.id='dtdim';dim.className='dt-dim';dim.setAttribute('aria-label','닫기');dim.onclick=dtClose;
   const d=document.createElement('aside');d.id='dtdr';d.className='dt-dr';d.dataset.pid=id||'';const base=p.updated_at;d.dataset.base=base||'';d.setAttribute('role','dialog');d.setAttribute('aria-label',id?`${dtNm(p)} 고치기`:'장소 추가');
   document.body.append(dim,d);document.addEventListener('keydown',dtEsc);
-  const cities=[...new Set([...Object.keys(CITY),...PL.regs.map(x=>x.region)])],kinds=[...new Set([...Object.keys(KIND2).filter(k=>k!=='sight'),...DT.P.map(x=>x.kind)])];
+  const cities=[...new Set([...Object.keys(CITY),...PL.regs.map(x=>x.region)])],kinds=[...new Set([...Object.keys(KIND2).filter(k=>k!=='sight'),...(DT.C?.kinds||[])])];
   const g=(o,a)=>a.reduce((x,k)=>x?.[k],o);
   const H=p.hours||{};
   const tri=(key,l,path,big)=>{const v=g(p.detail,path)||{};const val=typeof v==='string'?{ko:v}:v;return `<div class="dt-tri"><span class="dt-lb">${l}</span>${LN3.map(([lg,ln])=>`<label class="dt-ln"><i>${ln}</i>${big?`<textarea data-t="${key}" data-lg="${lg}" rows="3">${esc(val[lg]||'')}</textarea>`:`<input data-t="${key}" data-lg="${lg}" value="${esc(val[lg]||'')}">`}</label>`).join('')}</div>`};

@@ -74,6 +74,19 @@ Deno.serve(async (req) => {
     return json({ rows: data, total: count, size: PAGE, last });
   }
 
+  // 데이터 탭 목록: 서버가 찾아서 50곳씩 줘요. after 는 앞 쪽이 준 next (마지막으로 본 곳) 그대로예요
+  if (b.action === 'page' || b.action === 'count') {
+    const s = (x: unknown, n: number) => String(x ?? '').slice(0, n);
+    const f = { p_region: s(b.region, 40), p_kind: s(b.kind, 40), p_miss: s(b.miss, 20), p_q: s(b.q, 100).trim() };
+    if (b.action === 'count') {
+      const { data, error } = await db.rpc('admin_places_count', f);
+      return error ? fail('수를 세지 못했어요', 500) : json(data);
+    }
+    const after = Array.isArray(b.after) && b.after.length === 3 ? b.after.map(String) : null;
+    const { data, error } = await db.rpc('admin_places_page', { ...f, p_after: after, p_limit: Math.min(200, Math.max(1, Math.trunc(Number(b.limit) || 50))) });
+    return error ? fail('불러오지 못했어요', 500) : json(data);
+  }
+
   // 도시 목록과 도시별 장소 수
   if (b.action === 'regions') {
     const regions: { region: string; count: number }[] = [];
