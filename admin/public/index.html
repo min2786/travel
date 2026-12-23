@@ -1716,13 +1716,23 @@ let mpTm;
 const mpSync=()=>{if(!MPS.srvOk)return;clearTimeout(mpTm);MPS.wait=true;mpTm=setTimeout(async()=>{const c=JSON.stringify(MPS.cfg);try{await api('mp_cfg_draft',{config:MPS.cfg});if(JSON.stringify(MPS.cfg)===c)MPS.wait=false}catch(e){const m=$('mpsm');if(m){m.className='msg err';m.textContent='임시본을 서버에 저장하지 못했어요: '+e.message}}},900)};
 async function mpSrvAct(f){const m=$('mpsm');try{const msg=await f();MPS.srv=await api('mp_cfg_get');await masterplan();if(msg)toastOk(msg)}catch(e){if(m){m.className='msg err';m.textContent=e.message}}}
 function mpSave(){tgSoon();mpSync();localStorage.setItem('mpdraft',JSON.stringify({cfg:MPS.cfg,sc:MPS.sc,excl:[...MPS.excl],stay:MPS.stay}))}
+/* 같은 조건·같은 장소면 한 번 계산한 일정을 다시 써요 (서울은 한 번에 십몇 초 걸려요). 최근 8가지만 기억해요 */
+const mpMemo=new Map();let mpMemoPl=null;
+const mpKey=inp=>JSON.stringify({...inp,places:0});
+function mpPlan(inp,pl){
+  if(mpMemoPl!==pl){mpMemo.clear();mpMemoPl=pl}
+  const k=mpKey(inp);let o=mpMemo.get(k);
+  if(o)mpMemo.delete(k);else{const t=performance.now();o=MP.buildMasterPlans(inp);o.ms=Math.round(performance.now()-t)}
+  mpMemo.set(k,o);if(mpMemo.size>8)mpMemo.delete(mpMemo.keys().next().value);
+  return o;
+}
 function mpRun(rg){
   const c=MPS.sc,pl=MPS.by[c.city]||[];
   const d0=new Date(c.date+'T00:00:00Z'),dates=[];for(let i=0;i<c.n;i++){const d=new Date(d0.getTime()+i*864e5);dates.push((d.getUTCMonth()+1)+'.'+d.getUTCDate())}
   const hotel={name:c.hot+' 숙소',lat:+c.lat,lng:+c.lng,checkIn:mpM(c.ci),checkOut:mpM(c.co)};
   const inp={days:Array.from({length:c.n},()=>[c.city]),hotels:Array.from({length:c.n},()=>hotel),dates,fin:{airport:c.fa,at:mpM(c.ft)},fout:{airport:c.oa,at:mpM(c.ot)},
     taste:rg===undefined?mpTasteOf(c):{...mpTasteOf(c),region:rg||undefined},places:()=>pl,areas:c.areas.length?{[c.city]:c.areas}:{},config:MPS.cfg,excluded:[...MPS.excl],stayOver:MPS.stay};
-  const t=performance.now();const out=MP.buildMasterPlans(inp);out.ms=Math.round(performance.now()-t);
+  const out={...mpPlan(inp,pl)};
   out.legacy=MPS.legacy&&rg===undefined?MP.buildCityPlans({...inp,taste:inp.taste}):null;out.pl=pl;out.dates=dates;return out;
 }
 const MPK={must:'볼거리',eat:'식당',cafe:'카페',shop:'쇼핑',fixed:'고정',stay:'숙소',end:'마감'};
@@ -1770,7 +1780,7 @@ function mpRegionHtml(){
   }).join('');
   return `<h2>여행자 지역별로 비교하기</h2><p class="sub">같은 조건으로 지역 프로필만 바꿔서 일정이 어떻게 달라지는지 나란히 봐요. ${di+1}일차 기준이에요.</p><div class="mx-cmp">${cols}</div><p class="mx-note">"핫플", "올리브영", "유적" 같은 규칙은 장소 이름이나 태그가 맞아야 정확해져요. 지금 데이터에는 태그가 부족해서 차이가 작게 나올 수 있어요.</p>`;
 }
-let mxRegTm;const mpRegDraw=()=>{clearTimeout(mxRegTm);mxRegTm=setTimeout(()=>{const r=$('mpreg');if(r)r.innerHTML=mpRegionHtml()},250)};
+let mxRegTm;const mpRegDraw=()=>{clearTimeout(mxRegTm);if(!MPS.advOpen)return;const w=$('mpreg');if(w&&!w.innerHTML)w.innerHTML='<h2>여행자 지역별로 비교하기</h2><p class="sub" role="status">지역별 일정을 계산하고 있어요…</p>';mxRegTm=setTimeout(()=>{const r=$('mpreg');if(r&&MPS.advOpen)r.innerHTML=mpRegionHtml()},250)};
 function mpDraw(){
   tgSoon();
   const out=mpRun(),c=MPS.sc,C=MPS.cfg;
@@ -2113,6 +2123,7 @@ function tgDraw(){
 let tgTm;const tgSoon=()=>{clearTimeout(tgTm);tgTm=setTimeout(tgDraw,60)};
 async function masterplan(){
   await mpBoot();
+  const first=!$('mpres');
   const c=MPS.sc,regs=Object.keys(MPS.by),dis=MP.DISTRICTS[c.city]||[];
   const chip=(arr,cur,key)=>arr.map(([k,l])=>`<button class="btn g s ${cur.includes(k)?'on':''}" data-ch="${key}" data-v="${k}" style="${cur.includes(k)?'background:var(--ink);color:#fff':''}">${l}</button>`).join(' ');
   const sel=(id,opts,cur)=>`<select id="${id}" data-s="${id==='mp_city'?'city':id==='mp_n'?'n':id}">${opts.map(([k,l])=>`<option value="${k}" ${String(cur)===String(k)?'selected':''}>${l}</option>`).join('')}</select>`;
@@ -2152,7 +2163,12 @@ async function masterplan(){
   <div id="mpsrv" class="mx-wide" style="display:${MPS.srvOpen?'block':'none'}"></div>
   <div class="mx-bottom" id="mpstick"></div>
   </div>`);
-  mpDraw();mpSrvDraw();tgDraw();
+  if(first){
+    $('tgq').innerHTML=tgQHtml();$('tged').innerHTML=tgEdHtml();
+    $('tgtest').innerHTML='<h2>이 손님이라면 어떻게 걸러질까요?</h2><p class="tsub" role="status">일정을 계산하고 있어요. 장소가 많은 도시는 조금 걸려요…</p>';
+    setTimeout(()=>{if($('mpres'))mpDraw()},50);
+  }else{mpDraw();tgDraw()}
+  mpSrvDraw();
   const m=$('main');
   const redraw=()=>{mpSave();mpDraw();mpSrvDraw()};
   const fxp=()=>setTimeout(()=>{const x=$('mpfxp');if(x)x.innerHTML=mpEffectPanel()},0);const grp=()=>setTimeout(()=>{const x=$('mpgrp');if(x)x.innerHTML=mpGroupPanel()},0);
