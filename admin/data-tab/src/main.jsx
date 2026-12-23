@@ -41,7 +41,7 @@ function List({ f, h }) {
   const v = useWindowVirtualizer({ count: rows.length, estimateSize: () => 86, overscan: 8, scrollMargin: top, getItemKey: (i) => rows[i].id });
   const items = v.getVirtualItems(), end = items.at(-1)?.index ?? 0;
   useEffect(() => { if (q.hasNextPage && !q.isFetching && !q.isError && end >= rows.length - 12) q.fetchNextPage(); }, [end, rows.length, q.hasNextPage, q.isFetching, q.isError]);
-  if (q.isPending) return <p className="mut" role="status" style={{ padding: '20px 0' }}>장소를 불러오는 중이에요…</p>;
+  if (q.isPending) return <div style={{ padding: '14px 0' }}><p className="mut" role="status" style={{ margin: 0 }}>장소 50곳을 불러오는 중이에요…</p><div className="ldbar mv"><i /></div></div>;
   const again = <div className="empty" role="alert">{q.error?.message || '불러오지 못했어요'} <button className="btn g s" onClick={() => (rows.length ? q.fetchNextPage() : q.refetch())}>다시 불러오기</button></div>;
   if (q.isError && !rows.length) return again;
   if (!rows.length) return <div className="empty">조건에 맞는 장소가 없어요</div>;
@@ -49,6 +49,7 @@ function List({ f, h }) {
   const pad = (px) => px > 0 && <tr aria-hidden="true"><td colSpan={9} style={{ height: px, padding: 0, border: 0 }} /></tr>;
   return (
     <>
+      {q.isPlaceholderData && <div className="ldbar mv" role="progressbar" aria-label="찾는 중"><i /></div>}
       <div className="tw" ref={box} style={{ opacity: q.isPlaceholderData ? 0.5 : 1 }}>
         <table className="adt dtt"><thead><tr><th>사진</th><th>장소</th><th>도시</th><th>종류</th><th className="n">별점</th><th>에디터 픽</th><th>빠진 정보</th><th>네이버 확인</th><th>마지막 수정</th></tr></thead>
           <tbody>{pad(before)}{items.map((x) => <Row key={x.key} p={rows[x.index]} h={h} vi={x.index} measure={v.measureElement} />)}{pad(after)}</tbody></table>

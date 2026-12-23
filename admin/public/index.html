@@ -383,6 +383,14 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .rq .alarm{margin:-16px -18px 12px;padding:7px 18px;border-radius:14px 14px 0 0;background:repeating-linear-gradient(-45deg,#e5392b 0 14px,#c62d1f 14px 28px);color:#fff;font-size:13px}
 .alarm b::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:8px;animation:blink 1.1s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
+/* 탭을 여는 동안 보이는 진행 창. 막대는 transform 으로만 움직여서 계산 중에도 멈추지 않아요 */
+.ld{background:var(--paper);border-radius:var(--r-l);padding:18px 22px;max-width:560px;box-shadow:0 1px 0 var(--line);animation:ldin .15s .12s both}
+.ld-t{display:flex;justify-content:space-between;gap:12px;font-weight:700}.ld-t span:last-child{font-weight:400;color:var(--ink-3)}
+.ldbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:12px 0}.ldbar i{display:block;height:100%;width:100%;border-radius:3px;background:var(--coral);transform-origin:left;transform:scaleX(0);transition:transform .25s}
+.ldbar.mv i{width:35%;transition:none;animation:ldmv 1.1s ease-in-out infinite}
+.ld ul{list-style:none;margin:0;padding:0;font-size:14px}.ld li{display:flex;gap:8px;padding:3px 0;color:var(--ink)}.ld li b{width:16px;text-align:center;color:var(--coral-d)}.ld li span{flex:1}.ld li small{color:var(--ink-3)}
+.ld li.ok{color:var(--ink-3)}.ld li.ok b{color:var(--good)}.ld li.no,.ld li.no b{color:var(--bad)}.ld li.on b{animation:blink 1s infinite}
+@keyframes ldin{from{opacity:0}}@keyframes ldmv{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 .alarm.big{padding:12px 18px;border-radius:14px;margin-bottom:18px;font-size:15px;background:repeating-linear-gradient(-45deg,#e5392b 0 14px,#c62d1f 14px 28px);color:#fff}
 .rqh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rqh h3{font-size:16px;flex:1 1 220px}
 .rqb{margin:8px 0 0;white-space:pre-wrap;color:var(--ink-2)}.rqm{font-size:13px;margin-top:6px}
@@ -755,17 +763,47 @@ const plSync=()=>plBusy??=(async()=>{
 })().finally(()=>{plBusy=null});
 /* 읽기 요청은 서버가 잠깐 바빠도 바로 오류를 띄우지 않고 쉬었다가 세 번까지 다시 해 봐요.
    저장·삭제는 두 번 들어갈 수 있어서 다시 하지 않아요. 401·403 은 서버가 바쁠 때도 나와서 한 번만 다시 확인해요 */
-async function fetchAgain(url,opt,read){
+/* 탭을 여는 동안 지금 하는 일을 한 줄씩 적어요. 전체 양을 아는 일만 숫자와 채워지는 막대로, 모르면 움직이는 막대로 보여줘요 */
+const LDN={regions:'도시별 장소 수',count:'장소 수 세기',page:'장소 목록',rows:'장소 내용',areas:'구별 장소 수',data_reviews:'후기',data_log:'수정 기록',kto_status:'공공데이터 받은 현황',api_usage:'오늘 쓴 요청 수',stats:'이용 현황',visits:'방문 기록',errors:'오류 기록',users:'회원 목록',reviews:'후기 목록',screens:'화면별 기록',paths:'이동 경로',screen_issues:'화면 문제',sup_list:'고객문의',tpl_list:'답변 서식',pi_list:'제휴문의',upd_list:'업데이트 기록',backup_list:'백업 목록',tg_status:'알림 상태',accounts:'관리자 계정',paid_api_get:'유료 API 설정',app_cfg_get:'앱 설정 값',app_cfg_history:'앱 설정 기록',app_cfg_fetch_stats:'앱이 받아 간 기록',app_cfg_deploys:'배포 시각',mp_cfg_get:'마스터플랜 설정',forecast:'용량 예상',cf_usage:'서버 사용량',retention:'다시 온 사람'};
+let LD=null;
+function ldOpen(k){
+  clearInterval(LD?.tm);
+  const o=LD={k,t:performance.now(),L:[]};o.tm=setInterval(()=>{if(LD!==o||!$('ld'))return clearInterval(o.tm);ldDraw(o)},100);
+  return `<div class="ld" id="ld"><div class="ld-t"><span role="status">${esc(LBL(k))} 여는 중</span><span id="ldT"></span></div><div class="ldbar mv" id="ldB" role="progressbar" aria-label="불러오는 정도"><i></i></div><ul id="ldL"></ul></div>`;
+}
+function ldStep(name){
+  const o=LD,x={name,t:performance.now(),st:'on'};if(!o)return x;
+  o.L.push(x);ldDraw(o);return x;
+}
+function ldEnd(x,ok=true){if(x.st!=='on')return;x.st=ok?'ok':'no';x.ms=performance.now()-x.t;if(LD)ldDraw(LD)}
+function ldDraw(o){
+  const u=$('ldL');if(!u||LD!==o)return;
+  const now=performance.now(),sec=ms=>(ms/1000).toFixed(1)+'초';
+  $('ldT').textContent=sec(now-o.t);
+  while(u.children.length<o.L.length)u.insertAdjacentHTML('beforeend','<li><b aria-hidden="true"></b><span></span><small class="num"></small></li>');
+  o.L.forEach((x,i)=>{const li=u.children[i],w=x.st==='on'&&!x.note&&now-x.t>5000?'평소보다 오래 걸리고 있어요':x.st==='on'?x.note:'';
+    li.className=x.st;li.children[0].textContent=x.st==='ok'?'✓':x.st==='no'?'!':'•';
+    li.children[1].textContent=x.name+(x.total?` ${Math.min(x.n||0,x.total).toLocaleString()} / ${x.total.toLocaleString()}곳`:'')+(w?` · ${w}`:'');
+    li.children[2].textContent=sec(x.ms??now-x.t)});
+  const g=o.L.find(x=>x.st==='on'&&x.total),b=$('ldB');b.classList.toggle('mv',!g);
+  if(g){const v=Math.min(1,(g.n||0)/g.total);b.firstChild.style.transform=`scaleX(${v})`;b.setAttribute('aria-valuenow',Math.round(v*100))}else{b.firstChild.style.transform='';b.removeAttribute('aria-valuenow')}
+}
+async function ldRun(name,f){const x=ldStep(name);try{const v=await f(x);ldEnd(x);return v}catch(e){ldEnd(x,false);throw e}}
+/* 탭이 다 그려졌어요. 오류로 끝났으면 창을 남기고 막대만 멈춰요 */
+function ldClose(o,err){if(LD!==o)return;clearInterval(o.tm);LD=null;const b=$('ldB');if(b){if(err){b.remove();$('ld').querySelector('[role=status]').textContent=LBL(o.k)+' 탭을 열지 못했어요'}else $('ld').remove()}}
+async function fetchAgain(url,opt,read,step){
   for(let n=0;;n++){
     let r,e;try{r=await fetch(url,opt)}catch(x){e=x}
     const again=e||r.status>=500||r.status===429||((r.status===401||r.status===403)&&n===0);
     if(!read||!again||n>=3){if(e)throw new Error('인터넷이나 서버 연결이 끊겼어요. 잠시 뒤 다시 해 주세요');return r}
+    if(step)step.note=`서버가 바빠서 다시 해 보는 중 (${n+2}번째)`;
     await new Promise(ok=>setTimeout(ok,[700,2000,4500][n]*(.8+Math.random()*.4)));
   }
 }
 async function apiRaw(action,extra={},url=API,quiet){
-  const r=await fetchAgain(url,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})},url===APIP||LV_READ.has(action));
-  const j=await r.json().catch(()=>({error:'서버 응답 오류'}));
+  const step=LD&&!quiet&&LDN[action]?ldStep(LDN[action]):null;let r,j;
+  try{r=await fetchAgain(url,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})},url===APIP||LV_READ.has(action),step);
+    j=await r.json().catch(()=>({error:'서버 응답 오류'}))}finally{if(step)ldEnd(step,!!r?.ok)}
   if(!r.ok){if(r.status===401&&token&&url===API&&!quiet)logout(true);const e=new Error(j.error||'오류');e.status=r.status;throw e}
   if(!quiet&&url===API&&LV_READ.has(action))LV.seen[lvKey(action,extra)]=JSON.stringify(j);
   return j;
@@ -904,8 +942,8 @@ async function show(k){
   if(k==='req'||window._lastTab==='req')rqCount();window._lastTab=k;
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();dtClose();$('dtmodal')?.remove();
-  $('main').classList.toggle('wide',k==='apps'||k==='data'||k==='kto');$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
-  try{await TABF()[k]()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  $('main').classList.toggle('wide',k==='apps'||k==='data'||k==='kto');$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+ldOpen(k);const ld=LD;$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
+  try{await TABF()[k]();ldClose(ld)}catch(e){ldClose(ld,true);if(tab===k)$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 /* ── 모든 탭 자동 동기화 ──
    보고 있는 탭이 읽은 것과 같은 것을 서버에 조용히 다시 물어보고, 답이 달라졌을 때만 화면을 다시 그려요.
@@ -1654,18 +1692,19 @@ const MP_LIKE=[['food','맛집'],['cafe','카페'],['shop','쇼핑'],['sight','�
 const MP_AVOID=[['sea','해산물'],['raw','날것'],['offal','내장'],['meat','고기']];
 const MP_HOT={'종로2가':[37.5704,126.9876],'명동':[37.5636,126.9822],'홍대입구':[37.5572,126.9245],'강남역':[37.4979,127.0276],'잠실':[37.5133,127.1001],'서울역':[37.5547,126.9707]};
 /* 일정에 쓰는 장소만 받아요 (체인점 등 plan 이 있는 곳과 숨긴 곳은 서버에서 빼요). 순서는 전과 같게: 도시 → 종류 → id */
-async function mpRows(){
+async function mpRows(step={}){
   const q='select=id,region,kind,name,lat,lng,hours,curators,editor_pick,detail&detail->plan=is.null&or=(detail->>hidden.is.null,detail->>hidden.neq.true)&order=region,id&limit=1000&offset=';
-  const page=async p=>{const r=await fetchAgain(`${SB}/rest/v1/places?${q}${p*1000}`,{headers:{apikey:SBKEY}},true);if(!r.ok)throw new Error('일정에 쓰는 장소를 못 불러왔어요. 잠시 뒤 다시 열어 주세요');return r.json()};
+  const page=async p=>{const r=await fetchAgain(`${SB}/rest/v1/places?${q}${p*1000}`,{headers:{apikey:SBKEY,...(p?{}:{prefer:'count=exact'})}},true,step);if(!r.ok)throw new Error('일정에 쓰는 장소를 못 불러왔어요. 잠시 뒤 다시 열어 주세요');
+    if(!p)step.total=+(r.headers.get('content-range')||'').split('/')[1]||0;const a=await r.json();step.n=(step.n||0)+a.length;step.note='';return a};
   const by={};
   for(let p=0,more=true;more;p+=4){const a=await Promise.all([0,1,2,3].map(i=>page(p+i)));for(const r of a.flat())(by[r.region]??=[]).push(r);more=a[3].length===1000}
   const o=k=>{const i=Object.keys(CITY).indexOf(k);return i<0?99:i};
   return Object.keys(by).sort((x,y)=>o(x)-o(y)).flatMap(k=>plSort(by[k]));
 }
 async function mpBoot(){
-  if(!window.MP){await new Promise((ok,no)=>{const e=document.createElement('script');e.src='/masterplan.js';e.onload=ok;e.onerror=()=>no(new Error('엔진 파일을 못 불러왔어요'));document.head.appendChild(e)})}
+  if(!window.MP){await ldRun('일정 엔진 준비',()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src='/masterplan.js';e.onload=ok;e.onerror=()=>no(new Error('엔진 파일을 못 불러왔어요'));document.head.appendChild(e)}))}
   if(!MPS.ready){
-    const rows=await mpRows();
+    const rows=await ldRun('일정에 쓰는 장소',mpRows);
     MPS.by={};for(const r of rows){const p=MP.parsePlace(r);if(p&&!r.detail?.hidden&&r.detail?.plan==null){(MPS.by[r.region]??=[]).push(p)}}
     MPS.def=JSON.parse(JSON.stringify(MP.DEFAULT_CONFIG));
     let sv;try{sv=JSON.parse(localStorage.getItem('mpdraft')||'null')}catch{}
@@ -2150,7 +2189,7 @@ async function masterplan(){
   </div>`);
   if(first){
     $('tgq').innerHTML=tgQHtml();$('tged').innerHTML=tgEdHtml();
-    $('tgtest').innerHTML='<h2>이 손님이라면 어떻게 걸러질까요?</h2><p class="tsub" role="status">일정을 계산하고 있어요. 장소가 많은 도시는 조금 걸려요…</p>';
+    $('tgtest').innerHTML=`<h2>이 손님이라면 어떻게 걸러질까요?</h2><p class="tsub" role="status">${esc(CITY[c.city]||c.city)} 장소 ${(MPS.by[c.city]||[]).length.toLocaleString()}곳으로 일정을 계산하고 있어요. 장소가 많으면 조금 걸려요.</p><div class="ldbar mv"><i></i></div>`;
     setTimeout(()=>{if($('mpres'))mpDraw()},50);
   }else{mpDraw();tgDraw()}
   mpSrvDraw();
@@ -2280,13 +2319,12 @@ async function dtCity(){
   if(DT.city===null){let c;try{c=localStorage.getItem('dtcity')}catch{}DT.city=c===''||PL.regs.some(x=>x.region===c)?c:[...PL.regs].sort((a,b)=>b.count-a.count)[0]?.region||''}
 }
 const dtCount=async()=>{DT.C=await apiP('count',{region:DT.city})};
-const dtApp=()=>window.DTAB?0:new Promise((ok,no)=>{const e=document.createElement('script');e.src='/datatab.js';e.onload=ok;e.onerror=()=>{e.remove();no(new Error('목록 파일을 못 불러왔어요. 새로고침해 주세요'))};document.head.appendChild(e)});
+const dtApp=()=>window.DTAB?0:ldRun('목록 화면 준비',()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src='/datatab.js';e.onload=ok;e.onerror=()=>{e.remove();no(new Error('목록 파일을 못 불러왔어요. 새로고침해 주세요'))};document.head.appendChild(e)}));
 /* 목록(React)에 넘겨주는 것들 */
 const DTH={api:apiP,city:CITY,kind:KIND2,miss:DT_MISS,nm:p=>dtNm(p),missOf:p=>dtMiss(p),nv:p=>dtNv(p),date:x=>fmtD(x),last:()=>PL.last,regs:()=>PL.regs||[],reviews:()=>DT.R||[],
   keep:a=>{for(const p of a)DT.X[p.id]=p},count:(c,k)=>{if(k===DT.city)DT.C=c},ready:()=>dtLiveDraw(),
   filter:f=>{DT.city=f.city;DT.kind=f.kind;DT.miss=f.miss;DT.q=f.q;try{localStorage.setItem('dtcity',f.city)}catch{}}};
 async function dataTab(){
-  if(!DT.R||!PL.regs)$('main').innerHTML='<p class="mut" id="dtLoad" role="status" style="padding:20px 0">장소를 불러오는 중이에요…</p>';
   await Promise.all([dtCity().then(()=>DT.v==='place'?0:dtCount()),DT.R?0:dtLoadR(),dtApp()]);
   if(DT.v==='log')await dtLoadL();
   if(tab!=='data')return;
@@ -2954,7 +2992,7 @@ async function ktoTab(){
   const MNM={food:'식당',sight:'관광',shop:'쇼핑'};
   const stg=(n,title,desc,gus)=>{
     const head=(cls,badge)=>`<article class="kp-stage"><div><span class="kp-stg ${cls}">${badge}</span><div style="font-weight:700;font-size:15px">${n}단계 · ${title}</div><div class="mut">${desc}</div></div>`;
-    if(!AR&&arWait)return head('todo','세는 중')+'<div class="mut" role="status">구별 숫자를 세고 있어요…</div><div class="kp-eta"><b>-</b></div></article>';
+    if(!AR&&arWait)return head('todo','세는 중')+'<div class="mut" role="status">구별 숫자를 세고 있어요…</div><div class="ldbar mv"><i></i></div><div class="kp-eta"><b>-</b></div></article>';
     if(!AR)return head('todo','확인 못 함')+'<div class="mut">구별 숫자를 불러오지 못했어요</div><div class="kp-eta"><b>-</b></div></article>';
     const G=gus.map(g=>({g,...guN(g)})),lack=G.map(x=>[x.g,Object.keys(MINP).filter(k=>x[k]<MINP[k]).map(k=>`${MNM[k]} ${MINP[k]-x[k]}곳`)]).filter(x=>x[1].length),ok=G.length-lack.length,sum=k=>G.reduce((a,x)=>a+x[k],0);
     return head(lack.length?'wait':'ok',lack.length?'채우는 중':'완료')+`<div>${pb('기준 채운 구',ok,G.length,'#1f8a47')}<div class="mut" style="margin-top:6px">앱에 보이는 곳: 식당 ${sum('food').toLocaleString()} · 관광 ${sum('sight').toLocaleString()} · 쇼핑 ${sum('shop').toLocaleString()}</div>${lack.length?`<div style="margin-top:6px;font-size:12.5px"><b>더 필요해요</b> ${lack.map(([g,l])=>`${esc(g)}(${l.join(', ')})`).join(' · ')}</div>`:''}</div><div class="kp-eta"><b>${sum('all').toLocaleString()}곳</b><small>앱에 보이는 곳 (카페 포함)</small></div></article>`};
