@@ -760,12 +760,12 @@ const plIndex=()=>{PL.ix=new Map();for(const k in PL.by)for(const r of PL.by[k])
 const plSave=k=>{clearTimeout(PL.saveT[k]);PL.saveT[k]=setTimeout(()=>{if(token&&PL.by[k])PDB.put(k,{v:1,rows:PL.by[k],since:PL.since[k]})},1500)};
 const plSort=a=>a.sort((x,y)=>x.kind<y.kind?-1:x.kind>y.kind?1:x.id<y.id?-1:1);
 async function plRegions(){PL.regs=(await apiP('regions')).regions;return PL.regs}
-/* 도시 하나를 통째로 받아요 (한 번에 6쪽씩) */
+/* 도시 하나를 통째로 받아요 (한 번에 3쪽씩: 더 많이 겹치면 서버가 밀려서 오히려 늦어요) */
 async function plFetch(k,tell){
   const t0=await apiP('sync',{regions:[]}),a=await apiP('rows',{region:k,page:0}),size=a.size||1000,total=a.total||0,by=new Map();
   const add=j=>{for(const r of j.rows||[])by.set(r.id,r);tell?.(by.size,total)};add(a);
   const pages=Array.from({length:Math.max(0,Math.ceil(total/size)-1)},(_,i)=>i+1);
-  await Promise.all(Array.from({length:6},async()=>{for(let p;(p=pages.shift());)add(await apiP('rows',{region:k,page:p}))}));
+  await Promise.all(Array.from({length:3},async()=>{for(let p;(p=pages.shift());)add(await apiP('rows',{region:k,page:p}))}));
   if(by.size<total)throw new Error(`${CITY[k]||k} 장소 ${total.toLocaleString()}곳 중 ${by.size.toLocaleString()}곳만 받았어요. 새로 불러와 주세요`);
   PL.by[k]=plSort([...by.values()]);
   PL.since[k]=plSince(PL.by[k].reduce((m,r)=>tMax(m,r.updated_at),'1970-01-01T00:00:00+00:00'),t0.now);
@@ -826,13 +826,18 @@ function plPut(rows){
     PL.ix.set(r.id,r);plSave(r.region);
   }
 }
-/* 모든 도시 (마스터플랜 탭이 써요) */
-async function placesAll(){
-  for(const g of await plRegions())await plLoad(g.region);
-  await plSync();return {rows:plAll()};
+/* 읽기 요청은 서버가 잠깐 바빠도 바로 오류를 띄우지 않고 쉬었다가 세 번까지 다시 해 봐요.
+   저장·삭제는 두 번 들어갈 수 있어서 다시 하지 않아요. 401·403 은 서버가 바쁠 때도 나와서 한 번만 다시 확인해요 */
+async function fetchAgain(url,opt,read){
+  for(let n=0;;n++){
+    let r,e;try{r=await fetch(url,opt)}catch(x){e=x}
+    const again=e||r.status>=500||r.status===429||((r.status===401||r.status===403)&&n===0);
+    if(!read||!again||n>=3){if(e)throw new Error('인터넷이나 서버 연결이 끊겼어요. 잠시 뒤 다시 해 주세요');return r}
+    await new Promise(ok=>setTimeout(ok,[700,2000,4500][n]*(.8+Math.random()*.4)));
+  }
 }
 async function apiRaw(action,extra={},url=API,quiet){
-  const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})});
+  const r=await fetchAgain(url,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})},url===APIP||LV_READ.has(action));
   const j=await r.json().catch(()=>({error:'서버 응답 오류'}));
   if(!r.ok){if(r.status===401&&token&&url===API&&!quiet)logout(true);const e=new Error(j.error||'오류');e.status=r.status;throw e}
   if(!quiet&&url===API&&LV_READ.has(action))LV.seen[lvKey(action,extra)]=JSON.stringify(j);
@@ -1603,7 +1608,7 @@ const ADS={city:'',st:'',q:'',sort:'pick',asc:false,range:'7',n:0};
 function goHome(){closeSheet?.();tab='dash';drawNav();show('dash');scrollTo(0,0)}
 const ADS_N=100,ADS_K='kind=in.(eat,cafe,must,sight,shop,night)'; // 숙소 · 공항 · 체크아웃 같은 일정 칸은 광고 대상이 아니라 빼요
 async function adsGet(qs){
-  const r=await fetch(`${SB}/rest/v1/places?${ADS_K}&${qs}`,{headers:{apikey:SBKEY,authorization:`Bearer ${SBKEY}`,prefer:'count=exact'}});
+  const r=await fetchAgain(`${SB}/rest/v1/places?${ADS_K}&${qs}`,{headers:{apikey:SBKEY,authorization:`Bearer ${SBKEY}`,prefer:'count=exact'}},true);
   if(!r.ok)throw new Error('장소 자료를 불러오지 못했어요');
   return {rows:await r.json(),total:+(r.headers.get('content-range')||'').split('/')[1]||0};
 }
@@ -1721,10 +1726,19 @@ const MP_AP={ICN:'인천',GMP:'김포',PUS:'김해',TAE:'대구'};
 const MP_LIKE=[['food','맛집'],['cafe','카페'],['shop','쇼핑'],['sight','볼거리'],['kpop','K-POP'],['night','야경'],['nature','자연'],['market','시장']];
 const MP_AVOID=[['sea','해산물'],['raw','날것'],['offal','내장'],['meat','고기']];
 const MP_HOT={'종로2가':[37.5704,126.9876],'명동':[37.5636,126.9822],'홍대입구':[37.5572,126.9245],'강남역':[37.4979,127.0276],'잠실':[37.5133,127.1001],'서울역':[37.5547,126.9707]};
+/* 일정에 쓰는 장소만 받아요 (체인점 등 plan 이 있는 곳과 숨긴 곳은 서버에서 빼요). 순서는 전과 같게: 도시 → 종류 → id */
+async function mpRows(){
+  const q='select=id,region,kind,name,lat,lng,hours,curators,editor_pick,detail&detail->plan=is.null&or=(detail->>hidden.is.null,detail->>hidden.neq.true)&order=region,id&limit=1000&offset=';
+  const page=async p=>{const r=await fetchAgain(`${SB}/rest/v1/places?${q}${p*1000}`,{headers:{apikey:SBKEY}},true);if(!r.ok)throw new Error('일정에 쓰는 장소를 못 불러왔어요. 잠시 뒤 다시 열어 주세요');return r.json()};
+  const by={};
+  for(let p=0,more=true;more;p+=4){const a=await Promise.all([0,1,2,3].map(i=>page(p+i)));for(const r of a.flat())(by[r.region]??=[]).push(r);more=a[3].length===1000}
+  const o=k=>{const i=Object.keys(CITY).indexOf(k);return i<0?99:i};
+  return Object.keys(by).sort((x,y)=>o(x)-o(y)).flatMap(k=>plSort(by[k]));
+}
 async function mpBoot(){
   if(!window.MP){await new Promise((ok,no)=>{const e=document.createElement('script');e.src='/masterplan.js';e.onload=ok;e.onerror=()=>no(new Error('엔진 파일을 못 불러왔어요'));document.head.appendChild(e)})}
   if(!MPS.ready){
-    const rows=(await placesAll()).rows;
+    const rows=await mpRows();
     MPS.by={};for(const r of rows){const p=MP.parsePlace(r);if(p&&!r.detail?.hidden&&r.detail?.plan==null){(MPS.by[r.region]??=[]).push(p)}}
     MPS.def=JSON.parse(JSON.stringify(MP.DEFAULT_CONFIG));
     let sv;try{sv=JSON.parse(localStorage.getItem('mpdraft')||'null')}catch{}
