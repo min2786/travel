@@ -149,15 +149,17 @@ function km(a?: [number, number], b?: [number, number]) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 const walkMin = (m: number) => Math.max(1, Math.round((m * 1.3) / 70));
+/** 지하철이 없는 도시 (먼 거리도 버스로 안내해요) */
+export const hasSubway = (city?: string) => city !== 'gyeongju';
 /** 같은 도시 안 이동: 가까우면 걷고, 아니면 취향(대중교통 먼저 · 택시 · 걷기)대로 */
-export function cityLeg(a: [number, number] | undefined, b: [number, number] | undefined, move: PlanTaste['move']): Leg {
+export function cityLeg(a: [number, number] | undefined, b: [number, number] | undefined, move: PlanTaste['move'], city?: string): Leg {
   const d = km(a, b);
   const walkMax = move === 'walk' ? 1.5 : 0.9;
   if (d != null && d <= walkMax) return { mode: 'walk', minutes: walkMin(d * 1000) };
   if (move === 'taxi') return { mode: 'taxi', minutes: d != null ? Math.round(6 + d * 2.5) : 15 };
   if (d != null) {
     const mins = Math.round(8 + d * 3.5);
-    return { mode: d > 4 ? 'subway' : 'bus', minutes: Math.min(mins, 60) };
+    return { mode: d > 4 && hasSubway(city) ? 'subway' : 'bus', minutes: Math.min(mins, 60) };
   }
   return { mode: 'bus', minutes: 25 };
 }
@@ -378,7 +380,7 @@ export function buildCityPlans(inp: CityPlanInput): CityPlanOut {
           const isEat = c.p.kind === 'eat';
           if (isEat && !wantEat) continue;
           if (c.p.kind === 'cafe' && cafeToday >= 1) continue;
-          const leg = stops.length && stops[stops.length - 1].legToNext ? undefined : cityLeg(pos, c.p.geo, move);
+          const leg = stops.length && stops[stops.length - 1].legToNext ? undefined : cityLeg(pos, c.p.geo, move, here);
           const at = t + (leg?.minutes ?? 0);
           const stay = STAY[c.p.kind] ?? 50;
           if (at + stay > cityEnd) continue;
@@ -422,7 +424,7 @@ export function buildCityPlans(inp: CityPlanInput): CityPlanOut {
       if (d > 0 && here === nightCity(d - 1)) {
         // 숙소 도시에서 마무리: 맡긴 짐 찾고 공항으로
         const g = ll(lastHotel);
-        pushLeg(cityLeg(pos, g, move));
+        pushLeg(cityLeg(pos, g, move, here));
         stops.push({ id: 'bag', kind: 'stay', stayMin: 15 });
         const nm = hotelName(d - 1);
         content.bag = {
@@ -457,7 +459,7 @@ export function buildCityPlans(inp: CityPlanInput): CityPlanOut {
       const id = nightId(d);
       const h = hotelOf(d);
       const g = ll(h);
-      pushLeg(cityLeg(pos, g, move));
+      pushLeg(cityLeg(pos, g, move, here));
       stops.push({ id, kind: 'stay', stayMin: 0 });
       const nm = hotelName(d);
       content[id] = {

@@ -204,7 +204,7 @@ export const DEFAULT_CONFIG: MasterConfig = {
   ],
   placeRules: [
     // 시내에서 멀어 거리 감점으로 빠지던 곳 (불국사밀면·서울 불국사는 안 걸리게 뒤에 빈칸)
-    { pattern: '^불국사 ', score: 3, note: '경주 대표 명소' },
+    { pattern: '^불국사 ', score: 5, note: '경주 대표 명소' },
     { pattern: '에비뉴엘점|사후면세|事後免税', score: -3, note: '브랜드 매장 한 곳 (백화점 단위로 묶는 편이 나아요)' },
     { pattern: '씨어터|극장|공연장|시어터', score: -6, note: '공연 시간이 맞아야 가요' },
   ],
