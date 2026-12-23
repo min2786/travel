@@ -31,7 +31,7 @@ const AIRPORT: Record<string, { city: string; name: Localized; geo: [number, num
   GMP: { city: 'seoul', name: { ja: '金浦国際空港', ko: '김포국제공항' }, geo: [126.7942, 37.5587] },
 };
 const CITY_AIRPORT: Record<string, string> = { daegu: 'TAE', busan: 'PUS', gyeongju: 'PUS', seoul: 'ICN', daejeon: 'ICN' };
-/** 다른 도시 공항에서 올 때 내리는 곳 (역 · 터미널) */
+/** 다른 도시에서 올 때 내리는 곳 (역 · 터미널) */
 const HUB: Record<string, [number, number]> = { gyeongju: [129.2057, 35.8396], daejeon: [127.4343, 36.3323], daegu: [128.6286, 35.8794], busan: [129.0415, 35.1151], seoul: [126.9707, 37.5547] };
 const ll = (h?: PlanHotel | null): [number, number] | undefined =>
   h?.lat != null && h?.lng != null ? [h.lng, h.lat] : undefined;
@@ -105,6 +105,16 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   const outAp = inp.fout?.airport ?? CITY_AIRPORT[cityOf(n - 1)] ?? inAp;
   const apOf = (code: string) => AIRPORT[code] ?? { city: cityOf(0), name: L(`${code}空港`, `${code} 공항`), geo: undefined };
   const hotelOf = (k: number) => inp.hotels?.[k] ?? null;
+  /** 밤 k 숙소가 있는 도시: 좌표를 알면 가장 가까운 도시, 모르면 그날 도시 */
+  const nightCity = (k: number): string => {
+    const own = cityOf(k);
+    const g = ll(hotelOf(k));
+    if (!g || !HUB[own]) return own;
+    return Object.keys(HUB).reduce((a, b) => (kmBetween(g, HUB[b])! < kmBetween(g, HUB[a])! ? b : a), own);
+  };
+  /** 도시 사이 이동 */
+  const between = (a: string, b: string): Leg =>
+    move === 'taxi' ? { mode: 'taxi', minutes: interMin(a, b) } : { mode: 'train', minutes: interMin(a, b), art: 'train' };
   const hotelName = (k: number): Localized => {
     const h = hotelOf(k);
     if (h?.name) return { ja: h.name, ko: h.name };
@@ -150,7 +160,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       if (a.geo) geo.ap = a.geo;
       startT = at + cfg.day.arrivalBuffer;
       const h = hotelOf(0);
-      if (h?.name) {
+      if (h?.name && nightCity(0) === city) {
         stops[0].legToNext = airportIn(inAp, city, ll(h));
         startT += stops[0].legToNext.minutes;
         sc({ id: 'lug', kind: 'stay', stayMin: cfg.day.bagDrop });
@@ -197,11 +207,20 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       if (ll(h)) geo[id] = ll(h)!;
       startT = startAt + 10;
       startPos = ll(h);
+      const from = nightCity(d - 1);
+      if (from !== city) {
+        // 어젯밤 숙소가 다른 도시: 도시 사이 이동부터
+        stops[0].legToNext = between(from, city);
+        startT += stops[0].legToNext.minutes;
+        startPos = HUB[city];
+      }
     }
 
     // ---- 하루 끝 설정
     const hotelHere = hotelOf(last ? d - 1 : d);
     const hg = ll(hotelHere);
+    const hotelCity = nightCity(last ? d - 1 : d);
+    const toHotel = (pos?: [number, number]): Leg => (hotelCity !== city ? between(city, hotelCity) : legBetween(cfg, pos, hg, move));
     const apOut = apOf(outAp);
     const arriveBy = last ? (inp.fout ? inp.fout.at - cfg.day.airportBuffer : hm('16:30')) : undefined;
     const cands = () =>
@@ -216,7 +235,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       const req: DayRequest = {
         ...baseReq,
         deadline: cfg.day.end,
-        finish: (pos) => ({ minutes: legBetween(cfg, pos, hg, move).minutes }),
+        finish: (pos) => ({ minutes: toHotel(pos).minutes }),
       };
       res = planDay(cands(), req, cfg);
     } else {
@@ -233,7 +252,8 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         carry: true,
         finish: (pos) => ({ minutes: airportIn(outAp, city, pos).minutes }),
       };
-      const modes = cfg.bags === 'auto' ? (['hotel', 'carry'] as const) : ([cfg.bags] as const);
+      // 숙소가 다른 도시면 짐 찾으러 되돌아가지 않고 아침에 들고 나와요
+      const modes = hotelCity !== city ? (['carry'] as const) : cfg.bags === 'auto' ? (['hotel', 'carry'] as const) : ([cfg.bags] as const);
       const tries = modes.map((m) => ({ m, r: planDay(cands(), m === 'hotel' ? viaHotel : carry, cfg) }));
       const best = tries.sort((a, b) => b.r.score - a.r.score)[0];
       bagsUsed = best.m;
@@ -262,7 +282,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const endPos = res.picks.length ? res.picks[res.picks.length - 1].c.p.geo : startPos;
     if (!last) {
       const id = `h${d + 1}`;
-      setLeg(legBetween(cfg, endPos, hg, move));
+      setLeg(toHotel(endPos));
       sc({ id, kind: 'stay', stayMin: 0 });
       const nm = hotelName(d);
       content[id] = {
