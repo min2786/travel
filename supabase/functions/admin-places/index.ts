@@ -28,6 +28,11 @@ async function verify(tok: string): Promise<string | null> {
 }
 
 const PAGE = 1000;
+const PID = /^[^\s",()\\]{1,80}$/; // 한글이 든 ID 도 있어요
+const countOf = async (region: string) => {
+  const { count, error } = await db.from('places').select('region', { count: 'exact' }).eq('region', region).limit(1);
+  return error ? null : count;
+};
 const GU = '종로 중 용산 성동 광진 동대문 중랑 성북 강북 도봉 노원 은평 서대문 마포 양천 강서 구로 금천 영등포 동작 관악 서초 강남 송파 강동'.split(' ');
 const GU_RE = new RegExp(`(?:^|[\\s,(])(${GU.join('|')})구(?=[\\s,)]|$)`);
 
@@ -50,16 +55,68 @@ Deno.serve(async (req) => {
       ]);
       return error ? fail('불러오지 못했어요', 500) : json({ rows: data, last: lg?.[0] ? { [pid]: { at: lg[0].at, actor: lg[0].actor } } : {} });
     }
+    // 바뀐 곳만 골라 받을 때 (한 번에 200곳까지)
+    if (Array.isArray(b.ids)) {
+      const ids = b.ids.map(String).filter((x: string) => PID.test(x)).slice(0, 200);
+      if (!ids.length) return json({ rows: [] });
+      const { data, error } = await db.from('places').select('*').in('id', ids);
+      return error ? fail('불러오지 못했어요', 500) : json({ rows: data });
+    }
     const page = Math.trunc(Number(b.page ?? 0));
     if (!(page >= 0 && page < 100)) return fail('bad page');
-    const { data, error, count } = await db.from('places').select('*', { count: 'exact' }).order('id').range(page * PAGE, page * PAGE + PAGE - 1);
+    let q = db.from('places').select('*', page ? {} : { count: 'exact' }); // 세는 건 첫 쪽에서만
+    if (b.region) q = q.eq('region', String(b.region)); // 도시 하나만
+    const { data, error, count } = await q.order('id').range(page * PAGE, page * PAGE + PAGE - 1);
     // 마지막 쪽을 넘어가면 PostgREST 가 416 을 줘요 → 빈 쪽으로 봐요
     if (error) return error.code === 'PGRST103' ? json({ rows: [], total: null, size: PAGE }) : fail('불러오지 못했어요', 500);
-    if (page) return json({ rows: data, total: count, size: PAGE });
+    if (page) return json({ rows: data, size: PAGE });
     const { data: lg } = await db.from('admin_data_log').select('target_id,at,actor').eq('target', 'place').order('id', { ascending: false }).limit(PAGE);
     const last: Record<string, { at: string; actor: string }> = {};
     for (const r of lg ?? []) last[r.target_id] ??= { at: r.at, actor: r.actor };
     return json({ rows: data, total: count, size: PAGE, last });
+  }
+
+  // 도시 목록과 도시별 장소 수
+  if (b.action === 'regions') {
+    const regions: { region: string; count: number }[] = [];
+    for (let last = ''; regions.length < 100;) {
+      const { data, error } = await db.from('places').select('region').gt('region', last).order('region').limit(1);
+      if (error) return fail('불러오지 못했어요', 500);
+      if (!data.length) break;
+      last = data[0].region;
+      regions.push({ region: last, count: 0 });
+    }
+    const n = await Promise.all(regions.map((r) => countOf(r.region)));
+    if (n.some((x) => x === null)) return fail('불러오지 못했어요', 500);
+    regions.forEach((r, i) => (r.count = n[i]!));
+    return json({ regions });
+  }
+
+  // 자동 동기화: since 뒤에 고친 장소의 id·고친 시각, log 뒤의 수정 기록, 도시별 장소 수만 가볍게 줘요
+  if (b.action === 'sync') {
+    const now = new Date().toISOString();
+    const want = (Array.isArray(b.regions) ? b.regions : []).map(String).slice(0, 100);
+    const since = String(b.since ?? '');
+    if (want.length && !/^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/.test(since)) return fail('bad since');
+    const log = Math.max(0, Math.trunc(Number(b.log) || 0));
+    const changed = async () => {
+      const out: unknown[] = [];
+      for (let p = 0; want.length && p < 100; p++) {
+        const { data, error } = await db.from('places').select('id,updated_at').in('region', want).gt('updated_at', since)
+          .order('updated_at').order('id').range(p * PAGE, p * PAGE + PAGE - 1);
+        if (error) { if (error.code === 'PGRST103') break; return null; }
+        for (const r of data) out.push([r.id, r.updated_at]);
+        if (data.length < PAGE) break;
+      }
+      return out;
+    };
+    const [ch, lg, n] = await Promise.all([
+      changed(),
+      db.from('admin_data_log').select('id,target,target_id,action,at,actor').gt('id', log).order('id', { ascending: false }).limit(PAGE),
+      Promise.all(want.map(countOf)),
+    ]);
+    if (!ch || lg.error || n.some((x) => x === null)) return fail('불러오지 못했어요', 500);
+    return json({ now, changed: ch, logs: lg.data, counts: Object.fromEntries(want.map((r, i) => [r, n[i]])) });
   }
 
   // 서울 구별로 앱에 보이는 곳을 종류별로 세요 (숨긴 곳 제외, 주소의 구 이름으로)
