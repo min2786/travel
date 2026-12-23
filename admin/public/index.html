@@ -45,6 +45,7 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .adt th[data-sort]{cursor:pointer;white-space:nowrap}.adt th[data-sort]:hover{color:var(--ink)}
 .adt td.n,.adt th.n{text-align:right;font-variant-numeric:tabular-nums}
 .dt-live{font-size:13px;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}.dt-live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--good)}
+.lv-warn{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;flex-wrap:wrap;max-width:min(720px,calc(100vw - 24px));box-sizing:border-box;padding:12px 16px;border-radius:12px;background:#fff7e8;border:1px solid #f0cf94;color:var(--ink);font-size:14px;box-shadow:0 8px 24px rgba(23,32,58,.16)}.lv-warn span{flex:1 1 240px}
 .dt-live.off{color:var(--bad)}.dt-live.off::before{background:var(--bad)}
 .dt-warn{padding:12px 20px;background:var(--coral-wash);border-bottom:1px solid var(--line);font-size:14px}.dt-warn .btn{margin-left:6px}
 .adnote{font-size:13px;color:var(--ink-2);margin:10px 2px 0}
@@ -725,6 +726,8 @@ document.addEventListener('mousemove',e=>{
    쓰기(저장·게시·되돌리기 등)를 하면 배포 시각 말고는 바로 비워서 항상 최신 값이 보여요. */
 const RC={app_cfg_get:30e3,app_cfg_history:30e3,app_cfg_fetch_stats:30e3,app_cfg_deploys:300e3},RCM=new Map();
 function api(action,extra={}){
+  const h=LV.hold?.get(lvKey(action,extra));if(h){LV.seen[lvKey(action,extra)]=JSON.stringify(h);return Promise.resolve(h)}
+  if(!LV_READ.has(action))LV.n++;
   const ttl=RC[action];
   if(!ttl){for(const k of RCM.keys())if(k!=='app_cfg_deploys')RCM.delete(k);return apiRaw(action,extra)}
   const c=RCM.get(action);if(c&&Date.now()-c.t<ttl)return c.p;
@@ -822,13 +825,14 @@ async function placesAll(){
   for(const g of await plRegions())await plLoad(g.region);
   await plSync();return {rows:plAll()};
 }
-async function apiRaw(action,extra={},url=API){
+async function apiRaw(action,extra={},url=API,quiet){
   const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})});
   const j=await r.json().catch(()=>({error:'서버 응답 오류'}));
-  if(!r.ok){if(r.status===401&&token&&url===API)logout(true);throw new Error(j.error||'오류')}
+  if(!r.ok){if(r.status===401&&token&&url===API&&!quiet)logout(true);const e=new Error(j.error||'오류');e.status=r.status;throw e}
+  if(!quiet&&url===API&&LV_READ.has(action))LV.seen[lvKey(action,extra)]=JSON.stringify(j);
   return j;
 }
-function logout(expired){RCM.clear();if(!expired){Object.values(PL.saveT).forEach(clearTimeout);PL.by={};PL.since={};PL.last={};PL.log=0;PL.regs=null;PL.ix=new Map();DT.X={};DT.R=DT.L=null;PDB.clear()}token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
+function logout(expired){RCM.clear();lvStop();LV.seen={};if(!expired){Object.values(PL.saveT).forEach(clearTimeout);PL.by={};PL.since={};PL.last={};PL.log=0;PL.regs=null;PL.ix=new Map();DT.X={};DT.R=DT.L=null;PDB.clear()}token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
 async function boot(){
   if(!token)return gate();
   try{me=await api('me');start()}catch{gate()}
@@ -878,8 +882,9 @@ function start(){
   <div class="msheet" id="msheet" role="dialog" aria-modal="true" aria-label="전체 메뉴"><button class="dim" id="mdim" aria-label="닫기"></button><div class="box"><div class="grab"></div><h2>전체 메뉴</h2><div class="grid" id="mgrid"></div><button class="rqb lt" id="rqb2" data-k="req"></button><button class="ustat lt" id="ustat2" aria-label="앱 사용자 통계, 누르면 사용자 탭으로 가요"></button><button class="btn g out" id="mout">로그아웃</button></div></div>`;
   labelTables();
   $('out').onclick=()=>logout();
+  ['input','change'].forEach(t=>$('main').addEventListener(t,e=>{if(e.target.id!=='q')LV.typed=true},true));
   $('main').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;e.stopPropagation();e.preventDefault();if(b.dataset.g!==subKey(tab))goSub(b.dataset.g)},true);
-  drawNav();show(tab);ustat();rqCount();supCount();piCount();amAlertCheck();updCount();api('app_cfg_deploys').catch(()=>{});setInterval(()=>{ustat();rqCount();supCount();piCount();amAlertCheck();updCount()},300000);
+  drawNav();show(tab);ustat();rqCount();supCount();piCount();amAlertCheck();updCount();api('app_cfg_deploys').catch(()=>{});clearInterval(LV.badge);LV.badge=setInterval(()=>{if(token&&!document.hidden&&!LV.typed&&!$('dtdr')){ustat();rqCount();supCount();piCount();amAlertCheck();updCount()}},60e3);
   api('accounts').then(j=>{pend=j.rows.filter(x=>x.status==='pending').length;drawNav()}).catch(()=>{});
 }
 function drawNav(){
@@ -939,14 +944,120 @@ function labelTables(){
 const mob=()=>`<div class="mobtop"><div class="brand home" role="button" tabindex="0" title="첫 메뉴로" onclick="goHome()"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
 /* 제목: 하위 메뉴가 있는 묶음이면 위에 묶음 이름을 작게, 제목은 지금 보는 메뉴 이름 */
 const head=(t,s,k)=>{const g=k&&SUBS[top_(k)],c=g&&g.find(x=>x[0]===subKey(k));return `${mob()}<div class="top"><div>${c?`<div class="crumb">${t}</div>`:''}<h1>${c?c[1]:t}</h1>${s?`<p>${s}</p>`:''}</div></div>`};
+const TABF=()=>({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct});
 async function show(k){
+  lvStop();
   if(k==='req'||window._lastTab==='req')rqCount();window._lastTab=k;
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();dtClose();$('dtmodal')?.remove();
-  $('main').classList.toggle('wide',k==='apps'||k==='data'||k==='kto');clearTimeout(window._ktoT);$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
-  try{await({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct}[k])()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  $('main').classList.toggle('wide',k==='apps'||k==='data'||k==='kto');$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+'<p class="mut">불러오는 중…</p>';$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
+  try{await TABF()[k]()}catch(e){$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
-const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k)+gbar(k)+html};
+/* ── 모든 탭 자동 동기화 ──
+   보고 있는 탭이 읽은 것과 같은 것을 서버에 조용히 다시 물어보고, 답이 달라졌을 때만 화면을 다시 그려요.
+   글을 쓰는 중이거나 창이 열려 있으면 그리지 않고 위에 알려만 줘요. (데이터 탭은 dtTick 이 따로 해요) */
+const LV={k:null,n:0,seen:{},base:{},hold:null,got:null,typed:false,at:0,err:'',tm:0,run:false,badge:0};
+const lvKey=(a,x)=>a+JSON.stringify(x||{});
+const LVT={
+  dash:{s:60,r:()=>[['stats'],['visits',{days:7}],['errors',{days:7}]]},
+  users:{r:()=>[['users']]},
+  reviews:{r:()=>[['reviews']]},
+  screens:{s:60,r:()=>{if(window._at==='screen'){const days=+(window._sd||7);return [['screens',{days}],['paths',{days}],['screen_issues',{days}]]}return [['visits',{days:+(window._vd||7)}],['stats']]}},
+  support:{r:()=>[['sup_list'],['tpl_list']]},
+  tpl:{r:()=>[['tpl_list']]},
+  partner:{r:()=>[['pi_list']]},
+  errors:{r:()=>[['errors',{days:+(window._ed||7)}]]},
+  req:{r:()=>[['list',{table:'admin_requests'}],['list',{table:'admin_request_comments'}]]},
+  cost:{s:60,r:()=>[['list',{table:'admin_costs'}],['stats']]},
+  upd:{r:()=>[['upd_list']]},
+  backup:{s:60,r:()=>[['backup_list']]},
+  alert:{r:()=>[['tg_status']]},
+  acct:{r:()=>[['accounts']]},
+  paidapi:{r:()=>[['paid_api_get']]},
+  kto:{s:60,r:()=>[['kto_status'],['api_usage']]},
+  apps:{r:()=>window._amv==='ver'?[['app_cfg_get'],['app_cfg_history'],['app_cfg_fetch_stats']]:[['app_cfg_get']],
+    what:g=>window._amv==='ver'?null:lvApps(g[0]),
+    busy:()=>AMS.dirty.size||AMS.saving||[...$('main').querySelectorAll('[data-new]')].some(e=>e.value),
+    drop:()=>{clearTimeout(amTimer);AMS.local={};AMS.dirty.clear();amBackup()}},
+  masterplan:{r:()=>MPS.srvOk?[['mp_cfg_get']]:[],what:g=>lvMp(g[0]),busy:()=>MPS.wait,
+    use:g=>{clearTimeout(mpTm);MPS.wait=false;MPS.srv=g[0];const b=lvMpCfg(g[0]);MPS.cfg=b?MP.mergeConfig(b):JSON.parse(JSON.stringify(MPS.def))}},
+};
+const LV_READ=new Set(['users','reviews','screens','paths','screen_issues','visits','stats','sup_list','tpl_list','pi_list','errors','list','upd_list','upd_count','backup_list','tg_status','accounts','paid_api_get','kto_status','api_usage','app_cfg_get','app_cfg_history','app_cfg_fetch_stats','app_cfg_deploys','mp_cfg_get','me','forecast','cf_usage','retention']);
+/* 화면 편집: 다른 곳에서 바뀐 항목 이름들. 내가 방금 저장한 값은 같으니 걸리지 않아요 */
+function lvApps(j){
+  const m=a=>Object.fromEntries((a||[]).map(r=>[r.screen+'.'+r.item,r.value])),p=m(j.published),d=m(j.drafts),out=[];
+  for(const k of new Set([...Object.keys(p),...Object.keys(d),...Object.keys(AMS.pub),...Object.keys(AMS.draft)])){
+    const v=k in d?d[k]:p[k],o=k in AMS.draft?AMS.draft[k]:AMS.pub[k];
+    if(!same(v,o)||!same(p[k],AMS.pub[k])){const [a,b]=k.split('.');out.push(AMI[k]?amLabel(a,b):k)}
+  }
+  return out.length||(j.last?.version||0)!==(AMS.last?.version||0)?out:false;
+}
+const lvMpCfg=j=>j.draft?.config||j.live?.config||null;
+/* 마스터플랜: 임시본 값이 다르거나 새로 적용됐으면 바뀐 거예요 */
+function lvMp(j){
+  const b=lvMpCfg(j),ch=b?mpDiff(MP.mergeConfig(b),MPS.cfg):[];
+  return ch.length||(j.live?.version||0)!==(MPS.srv?.live?.version||0)?ch.map(c=>mpLbl(c.path)):false;
+}
+function lvStop(){clearTimeout(LV.tm);LV.k=null;LV.n++;LV.got=null;LV.typed=false;LV.at=0;LV.err='';$('lvwarn')?.remove()}
+/* 탭이 화면을 그릴 때마다 불러요: 이때 쓴 답을 기준으로 삼아요 */
+function lvDrawn(k){
+  $('lvwarn')?.remove();LV.n++;LV.got=null;LV.typed=false;
+  const T=LVT[k];if(!T||k!==tab){LV.k=null;return}
+  if(LV.k!==k)LV.at=Date.now();
+  LV.k=k;LV.base={};for(const [a,x] of T.r()){const q=lvKey(a,x);LV.base[q]=LV.seen[q]}
+  $('main').querySelector('.top')?.insertAdjacentHTML('beforeend','<span id="lvLive" class="mut" role="status" aria-live="off"></span>');lvLabel();
+  if(!LV.run){clearTimeout(LV.tm);LV.tm=setTimeout(lvTick,(T.s||15)*1e3)}
+}
+function lvLabel(){const e=$('lvLive');if(e)e.innerHTML=LV.err?`<span class="dt-live off">${LV.err}</span>`:`<span class="dt-live">자동으로 맞추는 중 · ${new Date(LV.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}</span>`}
+const lvBusy=()=>{const a=document.activeElement;
+  return !!(LVT[LV.k]?.busy?LVT[LV.k].busy():LV.typed)||(a&&a.id!=='q'&&a.matches('input:not([type=checkbox]),textarea,select')&&$('main').contains(a))||!!document.querySelector('#ammodal,#amsim,.lb')};
+async function lvTick(){
+  if(LV.run)return;clearTimeout(LV.tm);
+  const k=LV.k,T=LVT[k];if(!token||!T||tab!==k)return;
+  LV.run=true;
+  try{
+    if(!document.hidden){
+      const n=LV.n,C=T.r(),g=await Promise.all(C.map(([a,x])=>apiRaw(a,x,API,true)));
+      if(token&&LV.k===k&&LV.n===n&&C.length){
+        LV.at=Date.now();LV.err='';
+        const own=T.what?T.what(g):null;
+        const ch=own===null||own===undefined?C.some(([a,x],i)=>{const b=LV.base[lvKey(a,x)];return b!==undefined&&b!==JSON.stringify(g[i])}):own!==false;
+        if(ch){LV.got={C,g,names:own||[]};if(lvBusy())lvWarn();else await lvApply()}
+        else{LV.got=null;$('lvwarn')?.remove()}
+      }
+    }
+  }catch(e){if(LV.k===k)LV.err=e.status===401?'로그인이 만료됐어요. 쓰던 내용을 옮겨 두고 다시 로그인해 주세요':'서버와 연결이 끊겼어요. 다시 시도하고 있어요'}
+  LV.run=false;lvLabel();
+  clearTimeout(LV.tm);const N=LVT[LV.k];if(token&&N)LV.tm=setTimeout(lvTick,(N.s||15)*1e3);
+}
+/* 방금 받은 답으로 다시 그려요. 스크롤·검색어·펼친 칸·키보드 위치는 그대로 둬요 */
+async function lvApply(){
+  const k=LV.k,G=LV.got,M=$('main');if(!G||!M)return;
+  const y=scrollY,tw=[...M.querySelectorAll('.tw')].map(e=>e.scrollLeft),dt=[...M.querySelectorAll('details')].map(e=>e.open),q=$('q')?.value;
+  const a=document.activeElement,inq=a?.id==='q'?[a.selectionStart,a.selectionEnd]:null,da=a&&M.contains(a)?[...a.attributes].find(x=>x.name.startsWith('data-')&&x.value):null,sel=da?`${a.tagName.toLowerCase()}[${da.name}="${CSS.escape(da.value)}"]`:'';
+  LVT[k].use?.(G.g);
+  LV.hold=new Map(G.C.map(([x,e],i)=>[lvKey(x,e),G.g[i]]));
+  G.C.forEach(([x],i)=>{if(RC[x])RCM.set(x,{t:Date.now(),p:Promise.resolve(G.g[i])})});
+  try{await TABF()[k]()}finally{LV.hold=null}
+  if(tab!==k)return;
+  const T2=[...M.querySelectorAll('.tw')];if(T2.length===tw.length)T2.forEach((e,i)=>e.scrollLeft=tw[i]);
+  const D2=[...M.querySelectorAll('details')];if(D2.length===dt.length)D2.forEach((e,i)=>e.open=dt[i]);
+  if(q&&$('q')){$('q').value=q;$('q').dispatchEvent(new Event('input'))}
+  if(inq){$('q')?.focus({preventScroll:true});$('q')?.setSelectionRange(...inq)}else if(sel)M.querySelector(sel)?.focus({preventScroll:true});
+  scrollTo(0,y);
+}
+function lvWarn(){
+  let w=$('lvwarn');if(!w){w=document.createElement('div');w.id='lvwarn';w.className='lv-warn';w.setAttribute('role','status');document.body.appendChild(w)}
+  const N=[...new Set(LV.got.names)],t=N.length?` (${N.slice(0,3).map(esc).join(', ')}${N.length>3?` 외 ${N.length-3}곳`:''})`:'';
+  const h=`<span><b>다른 곳에서 이 화면의 내용이 바뀌었어요.</b>${t} 쓰던 내용은 그대로 있어요.</span><button class="btn g s">새 내용 불러오기</button>`;
+  if(w._h!==h){w._h=h;w.innerHTML=h;w.querySelector('button').onclick=async()=>{
+    const T=LVT[LV.k];if(!LV.got)return w.remove();
+    if((T.busy?T.busy():LV.typed)&&!confirm('저장하지 않은 내용은 사라져요. 새 내용을 불러올까요?'))return;
+    T.drop?.();try{await lvApply()}catch(e){toastAm(e.message)}
+  }}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LV.k&&token&&Date.now()-LV.at>5e3)lvTick()});
+const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k)+gbar(k)+html;lvDrawn(k)};
 
 /* ── 앱 관리: 앱 화면별 미리보기 + 고칠 수 있는 항목 ──
    고친 값은 1.5초 뒤 임시본으로 자동 저장 → [저장하기] → [업데이트 게시]로 게시본이 돼요.
@@ -1602,7 +1713,7 @@ function mpSrvDraw(){
   {const sb=$('mpstick');if(sb)sb.innerHTML=`<div class="st">${ch.length?`아직 적용하지 않은 변경 ${ch.length}곳`:'임시본 = 적용본 (바뀐 곳 없음)'}<small>${L?`지금 앱에는 v${L.version}이 적용돼 있어요 · ${fmtD(L.published_at)}`:'아직 적용한 적 없어요 (기본값 사용)'}</small></div><span class="sp"></span><button id="mxsrvbtn">${MPS.srvOpen?'변경 닫기':'변경 보기'}</button><button data-prox="mpdisc" ${ch.length?'':'disabled'}>임시본 버리기</button><button class="p" data-prox="mppub" ${ch.length?'':'disabled'}>실제 적용하기</button>`}
 }
 let mpTm;
-const mpSync=()=>{if(!MPS.srvOk)return;clearTimeout(mpTm);mpTm=setTimeout(async()=>{try{await api('mp_cfg_draft',{config:MPS.cfg})}catch(e){const m=$('mpsm');if(m){m.className='msg err';m.textContent='임시본을 서버에 저장하지 못했어요: '+e.message}}},900)};
+const mpSync=()=>{if(!MPS.srvOk)return;clearTimeout(mpTm);MPS.wait=true;mpTm=setTimeout(async()=>{const c=JSON.stringify(MPS.cfg);try{await api('mp_cfg_draft',{config:MPS.cfg});if(JSON.stringify(MPS.cfg)===c)MPS.wait=false}catch(e){const m=$('mpsm');if(m){m.className='msg err';m.textContent='임시본을 서버에 저장하지 못했어요: '+e.message}}},900)};
 async function mpSrvAct(f){const m=$('mpsm');try{const msg=await f();MPS.srv=await api('mp_cfg_get');await masterplan();if(msg)toastOk(msg)}catch(e){if(m){m.className='msg err';m.textContent=e.message}}}
 function mpSave(){tgSoon();mpSync();localStorage.setItem('mpdraft',JSON.stringify({cfg:MPS.cfg,sc:MPS.sc,excl:[...MPS.excl],stay:MPS.stay}))}
 function mpRun(rg){
@@ -2924,10 +3035,7 @@ async function ktoTab(){
     const re=t.closest('[data-kre]');if(re){if(!confirm(`${CITY[re.dataset.kre]||re.dataset.kre} 목록부터 다시 받을까요? 이미 받은 상세는 바뀐 것만 다시 받아요.`))return;try{await api('kto_city',{city:re.dataset.kre,refresh:true});toastAm('다음 차례에 목록부터 다시 받아요');ktoTab()}catch(er){toastAm(er.message)}return}
     const en=t.closest('[data-ken]');if(en){try{await api('kto_city',{city:en.dataset.ken,enabled:en.dataset.on==='1'});ktoTab()}catch(er){toastAm(er.message)}return}
   };
-  // 받는 중이면 1분마다 저절로 새로 불러요
   m.onchange=e=>{const t=e.target.closest('[data-capin]');if(t){localStorage.setItem('ktoCap_'+t.dataset.capin,String(Math.max(0,+t.value||0)));ktoTab()}};
-  clearTimeout(window._ktoT);
-  if(K.key&&C.some(c=>c.enabled&&c.phase!=='done'))window._ktoT=setTimeout(()=>{if(window._lastTab==='kto'&&!document.activeElement?.matches?.('#ktoKey'))ktoTab()},60000);
 }
 /* ── 오류 발송건 (반복 오류를 따로 크게 보여줘요) ── */
 async function errors(){
