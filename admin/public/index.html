@@ -630,6 +630,37 @@ textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
 .tg-note{color:var(--tink3);font-size:13px;margin-top:12px}
 .tg-adv{margin-top:20px;background:#fff;border-radius:22px;padding:16px 24px;box-shadow:0 1px 0 var(--tline)}.tg-adv>summary{cursor:pointer;font-weight:800;font-size:16px;color:var(--tink2)}.tg-adv[open]>summary{margin-bottom:16px}
 @media (max-width:1100px){.tg-top,.tg-ed,.tg-res,.tg-area{grid-template-columns:1fr}.tg-boxes,.tg-fun{grid-template-columns:1fr}.tg-fs{margin:0 0 10px}.tg-fs::after{display:none}}
+
+/* ── 메인 2안 ── */
+.d2-al{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:14px 18px;margin-bottom:18px;border-radius:var(--r-l);background:#fff3f0;border:1px solid #f2c1b8}
+.d2-al svg{flex:none}.d2-al>div{flex:1 1 380px;min-width:0}.d2-al code{display:block;font:13px/1.5 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink-2);overflow-wrap:anywhere}
+.d2-al .btn{min-height:44px;padding:0 18px;background:#c9371f}.d2-al .btn:hover{background:#b02e18}
+.d2-t{display:flex;flex-wrap:wrap;overflow:hidden;padding:0}
+.d2-t>div{flex:1 1 150px;box-sizing:border-box;padding:18px 20px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0}
+.d2-t .l{font-size:14px;color:var(--ink-2)}.d2-t .n{margin:2px 0;font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.d2-t .n small{font-size:16px;font-weight:600}.d2-t .n.bad{color:#b8321e}
+.d2-t .d{font-size:13px;color:var(--ink-2)}.d2-m{height:6px;border-radius:3px;background:var(--line);margin:7px 0 5px}.d2-m i{display:block;height:6px;border-radius:3px;background:#257de0}
+.d2-g{display:flex;flex-wrap:wrap;gap:18px;align-items:stretch;margin-bottom:18px}.d2-g>.pan{margin:0;min-width:0;box-sizing:border-box}.d2-a{flex:3 1 480px}.d2-b{flex:2 1 320px}
+.d2-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}.d2-hd h2{margin:0}
+.d2-lk{border:0;background:none;padding:10px 0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.d2-lk:hover{color:#b8321e}
+.d2-sel{margin:6px 0 14px;color:var(--ink-2)}.d2-sel b{color:var(--ink)}
+.d2-ch{display:flex;align-items:stretch;gap:10px}.d2-ax{display:flex;flex-direction:column;justify-content:space-between;height:180px;font-size:13px;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
+.d2-pl{flex:1;min-width:0}.d2-bs{display:flex;align-items:flex-end;gap:2px;height:180px;border-bottom:1px solid var(--line-2);background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+.d2-bs button{flex:1;min-width:0;height:100%;padding:0;border:0;background:transparent;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;cursor:pointer;font:inherit}
+.d2-bs button:hover{background:var(--sea)}.d2-bs button[aria-pressed=true]{background:var(--sea)}
+.d2-bs b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}.d2-bs i{display:block;width:min(44px,62%);border-radius:4px 4px 0 0;background:#257de0}.d2-bs button[aria-pressed=true] i{background:var(--ink)}
+.d2-xl{display:flex;gap:2px;margin-top:6px}.d2-xl span{flex:1;text-align:center;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}.d2-xl span.on{color:var(--ink);font-weight:700}
+.d2-nt{margin:12px 0 0;font-size:13px;color:var(--ink-2)}
+.d2-todo{list-style:none;margin:8px 0 0;padding:0}.d2-todo li{border-top:1px solid var(--line)}
+.d2-todo button{display:flex;align-items:center;gap:14px;width:100%;min-height:48px;padding:0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}.d2-todo button:hover b{text-decoration:underline;text-underline-offset:3px}
+.d2-todo .c{width:34px;text-align:right;font-size:19px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}.d2-todo .c.on{color:#b8321e}.d2-todo .t{flex:1;min-width:0}.d2-todo small{font-size:14px;color:var(--ink-2)}
+.d2-ct{list-style:none;margin:8px 0 0;padding:0}.d2-ct li{display:grid;grid-template-columns:44px minmax(0,1fr) 64px;align-items:center;gap:12px;min-height:34px}.d2-ct b{font-weight:600}.d2-ct i{display:block;height:14px;min-width:3px;border-radius:0 4px 4px 0;background:#257de0}.d2-ct .n{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.d2-lg{list-style:none;margin:10px 0 0;padding:0}.d2-lg li{display:grid;grid-template-columns:46px 18px minmax(0,1fr);gap:0 10px}.d2-lg time{padding-top:1px;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.d2-lg .ln{display:flex;flex-direction:column;align-items:center}.d2-lg .ln::before{content:"";margin-top:5px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:3px solid var(--coral);background:#fff;flex:none}.d2-lg .ln::after{content:"";flex:1;width:2px;background:#f2c1b8}.d2-lg li:last-child .ln::after{background:transparent}
+.d2-lg .tx{padding-bottom:14px;min-width:0}.d2-lg .tx b{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.d2-lg .tx small{font-size:14px;color:var(--ink-2)}
+.d2-st{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:var(--good)}.d2-st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}.d2-st.w{color:#8f5600}.d2-st.w::before{border-radius:2px}
+.d2-api td.num,.d2-api th.num{text-align:right;font-variant-numeric:tabular-nums}
+.d2-more{margin-top:18px}.d2-more>summary{cursor:pointer;font-weight:700;padding:12px 2px;min-height:44px;box-sizing:border-box}.d2-more>summary:focus-visible,.d2-lk:focus-visible,.d2-todo button:focus-visible,.d2-bs button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.d2-more[open]>summary{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -643,7 +674,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmtB=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':Math.round(n/1e3)+' KB';
 const fmtD=s=>s?new Date(s).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
 const app=$('app');
-let token=sessionStorage.getItem('at')||'',me=null,tab='apps',pend=0;
+let token=sessionStorage.getItem('at')||'',me=null,tab='dash',pend=0;
 
 const IC={
   dash:'<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>',
@@ -666,7 +697,7 @@ const IC={
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
 /* 현황은 뺐어요 (민 2026-12-17). 로고를 누르면 첫 메뉴(앱 관리)로 가요 */
-const TABS=[['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['paidapi','유료 API 설정'],['upd','업데이트 기록'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','메인'],['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['paidapi','유료 API 설정'],['upd','업데이트 기록'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 데이터·수정요청·오류 발송건은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
 const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',masterplan:'apps',paidapi:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert'};
@@ -1433,7 +1464,7 @@ const SB='https://pmxvusgfgrkopwblrrpo.supabase.co',SBKEY='sb_publishable_yHiAgH
 const CITY={daegu:'대구',seoul:'서울',busan:'부산',gyeongju:'경주',daejeon:'대전'};
 const KIND={eat:'식당',cafe:'카페',must:'관광',sight:'관광',shop:'쇼핑',night:'밤'};
 const ADS={city:'',st:'',q:'',sort:'pick',asc:false,range:'7'};
-function goHome(){closeSheet?.();tab='apps';drawNav();show('apps');scrollTo(0,0)}
+function goHome(){closeSheet?.();tab='dash';drawNav();show('dash');scrollTo(0,0)}
 async function adsRows(){
   if(ADS.rows)return ADS.rows;
   const r=await fetch(`${SB}/rest/v1/places?select=id,region,kind,name,curators,editor_pick,rating:detail->content->rating&order=region`,{headers:{apikey:SBKEY,authorization:`Bearer ${SBKEY}`}});
@@ -2473,19 +2504,67 @@ async function dtShrink(f){
   if(!b)return f;if(b.size>5e6)throw new Error('사진이 너무 커요 (5MB까지)');return b;
 }
 async function dash(){
-  const [s,f,rt]=await Promise.all([api('stats'),api('forecast'),api('retention')]);
+  const safe=p=>Promise.resolve(p).catch(()=>null);
+  const [s,f,rt,V,E,RG,DL,AC]=await Promise.all([api('stats'),api('forecast'),api('retention'),safe(api('visits',{days:7})),safe(api('errors',{days:7})),safe(apiP('regions')),safe(api('data_log')),safe(api('accounts')),supCount(),piCount(),rqCount()]);
+  if(AC&&AC.rows){const n=AC.rows.filter(x=>x.status==='pending').length;if(n!==pend){pend=n;drawNav()}}
+  const MB=n=>n>=1e9?(n/1e9).toFixed(n%1e9?2:0)+' GB':Math.round(n/1e6)+' MB';
   const today=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'});
+  const kst=t=>new Date(new Date(t).getTime()+9*36e5).toISOString(),tk=kst(Date.now()).slice(0,10),N=n=>Number(n||0).toLocaleString('ko-KR');
+  /* 예전 메인 내용 (자세히 안에 그대로 둬요) */
   const map=new Map(s.signups_by_day.map(x=>[x.d.slice(0,10),x.n]));const days=[];
   for(let i=29;i>=0;i--){const d=new Date(Date.now()-i*864e5);const k=new Date(d.getTime()+9*36e5).toISOString().slice(0,10);days.push([k,map.get(k)||0])}
   const mx=Math.max(1,...days.map(x=>x[1]));const sum=days.reduce((a,x)=>a+x[1],0);
   const PN={google:'Google',kakao:'카카오',email:'이메일',apple:'Apple',line:'LINE'},LN={ja:'일본어',ko:'한국어',en:'영어','?':'미선택'};
   const fc=f.points<2?'<p class="mut" style="margin:10px 0 0">용량을 매일 기록하고 있어요. 이틀 이상 쌓이면 늘어나는 속도와 도착 예정일을 계산해요 (지금 '+f.points+'일치).</p>':'';
-  put('dash',today,`
-  <div class="band"><div class="kpi"><div class="n num">${s.users}</div><div class="l">앱 사용자</div><div class="d">이번 주 <b>+${s.users_7d}</b></div></div>
-  <div class="kpi"><div class="n num">${s.active_7d}</div><div class="l">최근 7일 접속</div></div>
-  <div class="kpi"><div class="n num">${s.trips}</div><div class="l">만든 여행</div><div class="d">일정 ${s.items}개</div></div>
-  <div class="kpi"><div class="n num">${s.stamps}</div><div class="l">도장</div><div class="d">후기 ${s.reviews}개</div></div></div>
-  <div class="grid2"><div class="pan"><h2>최근 30일 가입</h2><p class="sub">${sum}명이 새로 들어왔어요</p>
+  /* 먼저 볼 것: 최근 7일 오류 */
+  const er=(E&&E.rows)||[],et=E?Number(E.total||0):null,top=er.slice().sort((a,b)=>b.c-a.c)[0],e24=er.reduce((a,x)=>a+(x.c24||0),0);
+  const alertBox=et?`<section class="d2-al" aria-label="먼저 볼 것"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8321e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 19h18z"/><path d="M12 10v4M12 16.6v.4"/></svg>
+    <div><b>최근 7일에 앱 오류가 ${N(et)}건 났어요.</b> ${top?`가장 많은 오류는 ${N(top.c)}번, 마지막은 ${fmtD(top.last_at)}예요.`:''}${top?`<code translate="no">${esc(String(top.msg).slice(0,90))}${String(top.msg).length>90?'…':''}</code>`:''}</div>
+    <button class="btn" data-go="errors">오류 ${N(et)}건 보기</button></section>`:'';
+  /* 핵심 숫자 */
+  const tv=V?V.today.visits:null,yv=V?V.yesterday.visits:null,dv=V?tv-yv:0;
+  const regs=((RG&&RG.regions)||[]).filter(r=>r.count>0).sort((a,b)=>b.count-a.count),places=regs.reduce((a,r)=>a+r.count,0);
+  const dbp=Math.min(100,f.db.cur/f.db.limit*100);
+  const tile=(l,n,d,c)=>`<div><div class="l">${l}</div><div class="n${c?' '+c:''}">${n}</div><div class="d">${d}</div></div>`;
+  const tiles=`<section class="pan d2-t" aria-label="핵심 숫자">
+    ${tile('오늘 방문',V?N(tv):'-',V?`어제는 ${N(yv)}번${dv?`, ${N(Math.abs(dv))}번 ${dv>0?'늘었어요':'줄었어요'}`:''}`:'불러오지 못했어요')}
+    ${tile('이번 주 가입',N(s.users_7d),`전체 ${N(s.users)}명`)}
+    ${tile('7일 안에 접속',N(s.active_7d),`${N(s.users)}명 가운데`)}
+    ${tile('앱에 보이는 장소',RG?N(places):'-',RG?`도시 ${regs.length}곳`:'불러오지 못했어요')}
+    ${tile('앱 오류',E?N(et):'-',E?(et?`최근 7일 · 같은 오류끼리 ${er.length}종류`:'최근 7일에 없어요'):'불러오지 못했어요',et?'bad':'')}
+    <div><div class="l">데이터베이스</div><div class="n">${MB(f.db.cur).replace(/ ([A-Z]+)$/,'<small>&nbsp;$1</small>')}</div><div class="d2-m" role="img" aria-label="무료 한도 ${MB(f.db.limit)} 가운데 ${dbp.toFixed(0)}% 사용"><i style="width:${Math.max(1,dbp)}%"></i></div><div class="d">무료 한도 ${MB(f.db.limit).replace(' ','&nbsp;')}의 ${dbp.toFixed(0)}%</div></div></section>`;
+  /* 최근 7일 방문: 막대를 누르면 그날 숫자, 표로도 볼 수 있어요 */
+  const D=window._d2||(window._d2={table:false});
+  const S7=(V&&V.series)||[];let sel=S7.length-1;
+  const vmax=Math.max(0,...S7.map(x=>x.visits)),step=[4,10,20,40,80,100,200,400,1000,2000,4000,10000].find(x=>x>=vmax)||Math.ceil(vmax/1000)*1000;
+  const dl=x=>`${+x.day.slice(5,7)}월 ${+x.day.slice(8,10)}일${x.day===tk?' (오늘)':''}`;
+  const chart=()=>{if(!S7.length)return '<div class="empty">방문 기록을 불러오지 못했어요.</div>';const c=S7[sel];
+    const selLine=`<p class="d2-sel" role="status"><b>${dl(c)}</b> 방문 ${N(c.visits)}번 · 접속 ${N(c.logins)}명 · 가입 ${N(c.signups)}명</p>`;
+    if(D.table)return `<div class="tw"><table><thead><tr><th>날짜</th><th>방문</th><th>접속</th><th>가입</th></tr></thead><tbody>${S7.map(x=>`<tr><td>${dl(x)}</td><td class="num">${N(x.visits)}</td><td class="num">${N(x.logins)}</td><td class="num">${N(x.signups)}</td></tr>`).join('')}</tbody></table></div>`;
+    return `${selLine}<div class="d2-ch"><div class="d2-ax" aria-hidden="true"><span>${N(step)}</span><span>${N(step/2)}</span><span>0</span></div><div class="d2-pl">
+      <div class="d2-bs">${S7.map((x,i)=>`<button type="button" data-vd="${i}" aria-pressed="${i===sel}" aria-label="${dl(x)} 방문 ${N(x.visits)}번" title="${dl(x)} 방문 ${N(x.visits)}번"><b>${i===sel||(x.visits===vmax&&vmax>0)?N(x.visits):''}</b><i style="height:${x.visits?Math.max(3,Math.round(x.visits/step*150)):2}px"></i></button>`).join('')}</div>
+      <div class="d2-xl" aria-hidden="true">${S7.map((x,i)=>`<span class="${i===sel?'on':''}">${x.day===tk?'오늘':+x.day.slice(8,10)}</span>`).join('')}</div></div></div>
+      <p class="d2-nt">막대를 누르면 그날 숫자가 위에 나와요. 방문은 앱을 연 횟수예요.</p>`};
+  /* 기다리는 일: 메뉴의 숫자와 같은 값이에요 */
+  const todo=[[et,'앱 오류',et?`최근 7일 · 같은 오류끼리 ${er.length}종류`:'','errors'],[supNew,'답할 고객문의','','support'],[piNew,'새 제휴문의','','partner'],[rqNew,'수정요청','관리자끼리 남긴 요청','req'],[pend,'가입 승인','관리자 계정','acct']]
+    .map(([n,t,d,k])=>`<li><button type="button" data-go="${k}"><span class="c${n?' on':''}">${n==null?'-':N(n)}</span><span class="t"><b>${t}</b>${d?` <small>${d}</small>`:''}</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></li>`).join('');
+  /* 도시별 장소 */
+  const cmax=Math.max(1,...regs.map(r=>r.count));
+  const cities=regs.length?`<ul class="d2-ct">${regs.map(r=>`<li><b>${esc(CITY[r.region]||r.region)}</b><span aria-hidden="true"><i style="width:${(r.count/cmax*100).toFixed(1)}%"></i></span><span class="n">${N(r.count)}</span></li>`).join('')}</ul>`:'<div class="empty">장소 수를 불러오지 못했어요.</div>';
+  /* 오늘 자료가 지나온 길 */
+  const tl=((DL&&DL.rows)||[]).filter(l=>l.at&&kst(l.at).slice(0,10)===tk);
+  const logs=tl.length?`<ol class="d2-lg">${tl.slice(0,5).map(l=>`<li><time>${kst(l.at).slice(11,16)}</time><span class="ln" aria-hidden="true"></span><span class="tx"><b>${esc(l.note||l.action||'')}</b><small>${esc((l.actor||'').split('@')[0])}</small></span></li>`).join('')}</ol>`:`<div class="empty">${DL?'오늘은 아직 바뀐 자료가 없어요.':'기록을 불러오지 못했어요.'}</div>`;
+  /* 오늘 서버가 부른 바깥 서비스 */
+  const AN={data_go_kr:'공공데이터 (data.go.kr)',naver_local:'네이버 지역 검색',kakao_local:'카카오 지역 검색',claude_ai_fill:'Claude (빈 시간 채우기)',osm_nominatim:'OSM 주소 찾기',osm_photon:'OSM 장소 검색'};
+  const at=Object.entries(s.api_today||{}).sort((a,b)=>(b[1].calls||0)-(a[1].calls||0));
+  const apis=at.length?`<div class="tw"><table class="d2-api"><thead><tr><th>서비스</th><th class="num">호출</th><th class="num">실패</th><th>상태</th></tr></thead><tbody>${at.map(([k,v])=>`<tr><td><b>${esc(AN[k]||k)}</b></td><td class="num">${N(v.calls)}</td><td class="num">${N(v.errors)}</td><td>${v.errors?`<span class="d2-st w">실패 ${N(v.errors)}번, 확인 필요</span>`:'<span class="d2-st">정상</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">오늘은 아직 부른 서비스가 없어요.</div>';
+  put('dash',`${today}, 지금 앱과 자료가 어떤지 한 화면에서 봐요.`,`${alertBox}${tiles}
+  <div class="d2-g"><section class="pan d2-a"><div class="d2-hd"><h2>최근 7일 방문</h2>${S7.length?`<button type="button" class="btn g s" id="d2tb" aria-pressed="${D.table}" style="min-height:40px">${D.table?'그래프로 보기':'표로 보기'}</button>`:''}</div><div id="d2ch">${chart()}</div></section>
+  <section class="pan d2-b"><h2>기다리는 일</h2><ul class="d2-todo">${todo}</ul></section>
+  <section class="pan d2-a"><div class="d2-hd"><h2>도시별 장소</h2><button type="button" class="d2-lk" data-go="data">데이터 열기</button></div>${cities}</section>
+  <section class="pan d2-b"><div class="d2-hd"><h2>오늘 자료가 지나온 길</h2>${tl.length?`<button type="button" class="d2-lk" data-go="data">오늘 기록 ${N(tl.length)}건</button>`:''}</div>${logs}</section></div>
+  <section class="pan"><h2>오늘 서버가 부른 바깥 서비스</h2>${apis}</section>
+  <details class="d2-more"><summary>가입·서버 용량·다시 오는 사람 자세히</summary><div class="grid2"><div class="pan"><h2>최근 30일 가입</h2><p class="sub">${sum}명이 새로 들어왔어요</p>
     <div class="bars" role="img" aria-label="최근 30일 일별 가입">${days.map(([d,n])=>`<i class="${n?'':'z'}" style="height:${n?Math.max(6,n/mx*100):2}%" data-tip="${d.slice(5).replace('-','/')} · ${n}명"></i>`).join('')}</div>
     <div class="axis"><span>${days[0][0].slice(5).replace('-','/')}</span><span>오늘</span></div></div>
   <div class="pan"><h2>서버 용량</h2><p class="sub">${esc(f.advice)}</p>
@@ -2493,7 +2572,13 @@ async function dash(){
   <div class="pan" style="margin-top:18px"><h2>다시 오는 사람</h2><p class="sub">가입 뒤 1일·7일·30일이 지나서 다시 로그인한 비율이에요. 자동 로그인은 덜 잡혀서 실제보다 낮게 보일 수 있어요.</p>
     <div class="band band2" style="box-shadow:none;margin:0;background:var(--sea)">${[['1일 뒤',rt.d1_back,rt.d1_base],['7일 뒤',rt.d7_back,rt.d7_base],['30일 뒤',rt.d30_back,rt.d30_base]].map(([l,b,n])=>`<div class="kpi"><div class="n num">${n?Math.round(b/n*100)+'%':'-'}</div><div class="l">${l}</div><div class="d">${n?`${n}명 중 ${b}명`:'아직 대상이 없어요'}</div></div>`).join('')}</div></div>
   <div class="grid2" style="margin-top:18px"><div class="pan"><h2>어떻게 로그인하나요</h2><p class="sub">로그인 방식별 사용자</p>${stackSeg(s.providers,PN)}</div>
-  <div class="pan"><h2>어떤 언어를 쓰나요</h2><p class="sub">앱 언어 설정</p>${stackSeg(s.langs,LN)}</div></div>`);
+  <div class="pan"><h2>어떤 언어를 쓰나요</h2><p class="sub">앱 언어 설정</p>${stackSeg(s.langs,LN)}</div></div></details>`);
+  const M=$('main');
+  M.onclick=e=>{
+    const g=e.target.closest('[data-go]');if(g){let k=g.dataset.go;k=ENTRY[k]||k;tab=k;drawNav();show(k);scrollTo(0,0);return}
+    if(e.target.closest('#d2tb')){D.table=!D.table;const b=$('d2tb');b.textContent=D.table?'그래프로 보기':'표로 보기';b.setAttribute('aria-pressed',D.table);$('d2ch').innerHTML=chart();return}
+    const v=e.target.closest('[data-vd]');if(v){sel=+v.dataset.vd;$('d2ch').innerHTML=chart();$('d2ch').querySelector(`[data-vd="${sel}"]`)?.focus()}
+  };
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     document.querySelectorAll('.track .done').forEach(e=>e.style.width=Math.max(1,e.dataset.w)+'%');
     document.querySelectorAll('.track .pin').forEach(e=>e.style.left=Math.max(1,e.dataset.l)+'%');
