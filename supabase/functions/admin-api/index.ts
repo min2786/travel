@@ -137,37 +137,108 @@ async function dailyCheck() {
   return { sent, forecast: f };
 }
 
-// ── 백업: 앱 DB와 통계·오류·용량·비용 표를 JSON 한 파일로 비공개 버킷(admin-backups)에 저장, 최근 14개만 보관 ──
-async function fetchAll(table: string, order: string[], cap = 100000) {
-  const out: unknown[] = [];
-  for (let from = 0; from < cap; from += 1000) {
-    let q = db.from(table).select('*');
-    for (const o of order) q = q.order(o, { ascending: true });
-    const { data, error } = await q.range(from, from + 999);
-    if (error) throw new Error(`${table}: ${error.message}`);
-    out.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
+// ── 백업: 표마다 만 줄씩 나눠 압축(gzip)해 비공개 버킷(admin-backups)의 날짜 폴더에 담아요. 최근 3번만 보관 ──
+// 파일 하나가 50MB 를 넘을 수 없고 한 번에 쓸 수 있는 메모리·계산 시간이 정해져 있어서, 조각마다 이 함수를 따로 불러요.
+// 받은 글을 풀지 않고 그대로 이어 붙여서 계산이 거의 들지 않아요. manifest.json 은 다 담긴 뒤에만 써요 (없으면 덜 된 백업)
+const BK = 'admin-backups', BK_KEEP = 3, BK_PART = 10000, BK_SMALL = 5000;
+type BkTable = { t: string; o: string[] };
+const bkGet = (path: string, init: RequestInit = {}) => {
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  return fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/${path}`, { ...init, headers: { apikey: key, authorization: `Bearer ${key}`, ...(init.headers ?? {}) } });
+};
+async function bkRows({ t, o }: BkTable, from: number, to: number, write: (s: string) => Promise<void>) {
+  let n = 0;
+  for (let at = from; at < to; at += 1000) {
+    const r = await bkGet(`${t}?select=*&order=${o.map((x) => `${x}.asc`).join(',')}&limit=${Math.min(1000, to - at)}&offset=${at}`);
+    const txt = (await r.text()).trim();
+    if (!r.ok) throw new Error(`${t}: ${txt.slice(0, 120)}`);
+    const m = /^(\d+)-(\d+)\//.exec(r.headers.get('content-range') ?? ''), got = m ? +m[2] - +m[1] + 1 : 0;
+    if (got) { await write((n ? ',' : '') + txt.slice(1, -1)); n += got; }
+    if (got < 1000) break;
   }
-  return out;
+  return n;
+}
+async function bkGzip(fill: (write: (s: string) => Promise<void>) => Promise<void>) {
+  const gz = new CompressionStream('gzip'), out = new Response(gz.readable).arrayBuffer(), w = gz.writable.getWriter();
+  try { await fill((s) => w.write(enc.encode(s))); await w.close(); } catch (e) { await w.abort(e).catch(() => {}); await out.catch(() => {}); throw e; }
+  return new Uint8Array(await out);
+}
+async function backupPart(b: { dir: string; name: string; tables: BkTable[]; from?: number }) {
+  const counts: Record<string, number> = {};
+  const file = await bkGzip(async (write) => {
+    await write('{');
+    for (const [i, t] of b.tables.entries()) {
+      await write(`${i ? ',' : ''}${JSON.stringify(t.t)}:[`);
+      const from = b.from ?? 0;
+      counts[t.t] = await bkRows(t, from, from + BK_PART, write);
+      await write(']');
+    }
+    await write('}');
+  });
+  const { error } = await db.storage.from(BK).upload(`${b.dir}/${b.name}`, file, { upsert: true, contentType: 'application/gzip' });
+  if (error) throw new Error(error.message);
+  return { name: b.name, size: file.length, counts };
 }
 async function makeBackup() {
-  const dump: Record<string, unknown> = { made_at: new Date().toISOString() };
-  const counts: Record<string, number> = {};
-  // 앱 DB(일정·도장·후기·프로필 등)와 통계 표 전부. 표 목록은 DB가 알려줘서, 새 표가 생기면 자동으로 포함돼요.
   const { data: list, error: le } = await db.rpc('admin_backup_tables');
   if (le) throw new Error(le.message);
-  for (const { t, o } of list as { t: string; o: string[] }[]) {
-    const rows = await fetchAll(t, o);
-    dump[t] = rows; counts[t] = rows.length;
+  const key = await secretGet('cron'), dir = `backup-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}`;
+  const small: BkTable[] = [], jobs: { name: string; tables: BkTable[]; from?: number }[] = [], want: Record<string, number> = {};
+  for (const t of list as BkTable[]) {
+    const { count, error } = await db.from(t.t).select('*', { count: 'exact', head: true });
+    if (error) throw new Error(`${t.t}: ${error.message}`);
+    want[t.t] = count ?? 0;
+    if (want[t.t] <= BK_SMALL) small.push(t);
+    else for (let p = 0; p * BK_PART < want[t.t]; p++) jobs.push({ name: `${t.t}-${String(p + 1).padStart(2, '0')}.json.gz`, tables: [t], from: p * BK_PART });
   }
-  const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  const name = `backup-${day}.json`;
-  const { error } = await db.storage.from('admin-backups').upload(name, new Blob([JSON.stringify(dump)], { type: 'application/json' }), { upsert: true, contentType: 'application/json' });
+  jobs.push({ name: 'rest.json.gz', tables: small });
+  await db.storage.from(BK).remove([`${dir}/manifest.json`]); // 같은 날 다시 할 때, 끝나기 전에는 다 된 것처럼 보이지 않게
+  const counts: Record<string, number> = {}, files: { name: string; size: number }[] = [], total = jobs.length;
+  await Promise.all([0, 1].map(async () => {
+    for (let j; (j = jobs.shift());) {
+      let r: any, err = '';
+      for (let n = 0; n < 3 && !r; n++) {
+        if (n) await new Promise((ok) => setTimeout(ok, 3000 * n));
+        try {
+          const x = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/admin-api`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'backup_part', key, dir, ...j }) });
+          const y = await x.json(); if (x.ok) r = y; else err = y.error ?? String(x.status);
+        } catch (e) { err = String((e as Error).message); }
+      }
+      if (!r) throw new Error(`${j.name}: ${err}`);
+      files.push({ name: r.name, size: r.size });
+      for (const [t, c] of Object.entries(r.counts as Record<string, number>)) counts[t] = (counts[t] ?? 0) + c;
+    }
+  }));
+  // 담는 사이에 조금 늘거나 줄 수는 있지만, 크게 모자라면 덜 담긴 거예요
+  const short = Object.keys(want).filter((t) => (counts[t] ?? 0) < want[t] * 0.99 - 20);
+  if (files.length !== total || short.length) throw new Error(`덜 담겼어요: ${short.join(', ') || files.length + '/' + total}`);
+  files.sort((a, b) => (a.name < b.name ? -1 : 1));
+  const size = files.reduce((a, f) => a + f.size, 0);
+  const { error } = await db.storage.from(BK).upload(`${dir}/manifest.json`, new Blob([JSON.stringify({ made_at: new Date().toISOString(), size, files, counts })], { type: 'application/json' }), { upsert: true, contentType: 'application/json' });
   if (error) throw new Error(error.message);
-  const { data: all } = await db.storage.from('admin-backups').list('', { limit: 200, sortBy: { column: 'name', order: 'desc' } });
-  const old = (all ?? []).map((f) => f.name).filter((n) => n.startsWith('backup-')).slice(14);
-  if (old.length) await db.storage.from('admin-backups').remove(old);
-  return { name, counts };
+  // 다 담긴 백업이 3번 모인 뒤에만, 그보다 오래된 것을 지워요 (덜 된 백업은 세지 않아요. 예전 방식 파일도 이때 정리돼요)
+  const names = await bkList(), done: string[] = [];
+  for (const n of names) {
+    if (done.length >= BK_KEEP) break;
+    if (n.endsWith('.json')) continue;
+    const { data: f } = await db.storage.from(BK).list(n, { limit: 1000 });
+    if (f?.some((x) => x.name === 'manifest.json')) done.push(n);
+  }
+  if (done.length >= BK_KEEP) {
+    const edge = done[BK_KEEP - 1];
+    for (const n of names.filter((x) => x.slice(0, 17) < edge)) {
+      if (n.endsWith('.json')) { await db.storage.from(BK).remove([n]); continue; }
+      const { data: f } = await db.storage.from(BK).list(n, { limit: 1000 });
+      if (f?.length) await db.storage.from(BK).remove(f.map((x) => `${n}/${x.name}`));
+    }
+  }
+  return { name: dir, counts, size };
+}
+/* 백업 이름 (새것부터): 예전 것은 backup-날짜.json 파일 하나, 지금 것은 backup-날짜 폴더 */
+async function bkList() {
+  const { data, error } = await db.storage.from(BK).list('', { limit: 1000 });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((f) => f.name).filter((n) => /^backup-\d{4}-\d{2}-\d{2}(\.json)?$/.test(n)).sort().reverse();
 }
 
 
@@ -297,6 +368,11 @@ Deno.serve(async (req) => {
     if (!b.key || b.key !== await secretGet('cron')) return fail('forbidden', 403);
     return json(await dailyCheck());
   }
+  // 백업 조각 하나 (makeBackup 이 스스로 불러요)
+  if (b.action === 'backup_part') {
+    if (!b.key || b.key !== await secretGet('cron')) return fail('forbidden', 403);
+    try { return json(await backupPart(b)); } catch (e) { return fail(String((e as Error).message), 500); }
+  }
   if (a === 'signup') {
     const email = String(b.email ?? '').trim().toLowerCase();
     const pw = String(b.password ?? '');
@@ -369,15 +445,29 @@ Deno.serve(async (req) => {
     try { return json(await makeBackup()); } catch (e) { return fail(String((e as Error).message), 500); }
   }
   if (a === 'backup_list') {
-    const { data, error } = await db.storage.from('admin-backups').list('', { limit: 100, sortBy: { column: 'name', order: 'desc' } });
-    if (error) return fail(error.message, 500);
-    return json({ rows: (data ?? []).filter((f) => f.name.startsWith('backup-')).map((f) => ({ name: f.name, size: f.metadata?.size ?? 0, at: f.created_at })) });
+    try {
+      const { data: top } = await db.storage.from(BK).list('', { limit: 1000 });
+      const rows = await Promise.all((await bkList()).map(async (name) => {
+        if (name.endsWith('.json')) { const f = top?.find((x) => x.name === name); return { name, size: f?.metadata?.size ?? 0, at: f?.created_at, ok: true }; }
+        const { data } = await db.storage.from(BK).list(name, { limit: 1000 });
+        const m = data?.find((x) => x.name === 'manifest.json');
+        return { name, size: (data ?? []).reduce((n, f) => n + (f.metadata?.size ?? 0), 0), at: m?.created_at ?? data?.[0]?.created_at, ok: !!m };
+      }));
+      return json({ rows });
+    } catch (e) { return fail(String((e as Error).message), 500); }
   }
   if (a === 'backup_url') {
     const n = String(b.name ?? '');
-    if (!/^backup-\d{4}-\d{2}-\d{2}\.json$/.test(n)) return fail('bad name');
-    const { data, error } = await db.storage.from('admin-backups').createSignedUrl(n, 120, { download: n });
-    return error ? fail(error.message, 500) : json({ url: data.signedUrl });
+    if (!/^backup-\d{4}-\d{2}-\d{2}(\.json)?$/.test(n)) return fail('bad name');
+    let paths = [n];
+    if (!n.endsWith('.json')) {
+      const { data, error } = await db.storage.from(BK).list(n, { limit: 1000 });
+      if (error) return fail(error.message, 500);
+      paths = (data ?? []).map((f) => `${n}/${f.name}`);
+    }
+    if (!paths.length) return fail('백업 파일이 없어요');
+    const urls = await Promise.all(paths.map(async (p) => (await db.storage.from(BK).createSignedUrl(p, 600, { download: p.replace('/', '_') })).data?.signedUrl));
+    return urls.some((u) => !u) ? fail('주소를 만들지 못했어요', 500) : json({ url: urls[0], urls });
   }
   // ── 메뉴 숫자 묶음: 화면이 1분마다 묻던 6~7개를 한 번에 답해요. 하나가 안 되면 그 칸만 null (화면은 전 숫자를 그대로 둬요) ──
   if (a === 'badge') {
