@@ -33,8 +33,6 @@ const countOf = async (region: string) => {
   const { count, error } = await db.from('places').select('region', { count: 'exact' }).eq('region', region).limit(1);
   return error ? null : count;
 };
-const GU = '종로 중 용산 성동 광진 동대문 중랑 성북 강북 도봉 노원 은평 서대문 마포 양천 강서 구로 금천 영등포 동작 관악 서초 강남 송파 강동'.split(' ');
-const GU_RE = new RegExp(`(?:^|[\\s,(])(${GU.join('|')})구(?=[\\s,)]|$)`);
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -119,24 +117,10 @@ Deno.serve(async (req) => {
     return json({ now, changed: ch, logs: lg.data, counts: Object.fromEntries(want.map((r, i) => [r, n[i]])) });
   }
 
-  // 서울 구별로 앱에 보이는 곳을 종류별로 세요 (숨긴 곳 제외, 주소의 구 이름으로)
+  // 서울 구별로 앱에 보이는 곳을 종류별로 세요 (숨긴 곳 제외). 세는 일은 데이터베이스 함수가 한 번에 해요
   if (b.action === 'areas') {
-    const out: Record<string, Record<string, number>> = {};
-    let none = 0;
-    for (let p = 0; p < 100; p++) {
-      const { data, error } = await db.from('places').select('kind,addr:detail->>addr,where:detail->info->where->>ko,hidden:detail->>hidden')
-        .eq('region', 'seoul').order('id').range(p * PAGE, p * PAGE + PAGE - 1);
-      if (error) { if (error.code === 'PGRST103') break; return fail('불러오지 못했어요', 500); }
-      for (const r of data as any[]) {
-        if (r.hidden === 'true') continue;
-        const g = (GU_RE.exec(r.where ?? '') ?? GU_RE.exec(r.addr ?? ''))?.[1];
-        if (!g) { none++; continue; }
-        const o = (out[g] ??= {});
-        o[r.kind] = (o[r.kind] ?? 0) + 1;
-      }
-      if (data.length < PAGE) break;
-    }
-    return json({ areas: out, none });
+    const { data, error } = await db.rpc('admin_seoul_areas');
+    return error ? fail('불러오지 못했어요', 500) : json(data);
   }
   return fail('unknown action');
 });
