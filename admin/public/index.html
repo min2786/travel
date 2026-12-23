@@ -703,7 +703,8 @@ const TABS=[['dash','메인'],['apps','앱 관리'],['data','데이터'],['kto',
 const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',masterplan:'apps',paidapi:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert'};
 let updNew=0,verNew=false;
-async function updCount(){try{const j=await api('upd_count');if(j.unseen!==updNew||j.ver_new!==verNew){updNew=j.unseen;verNew=j.ver_new;drawNav();if(tab==='apps'||tab==='upd')document.querySelector('.gbar')&&($('main').querySelector('.gbar').outerHTML=gbar(tab))}}catch{}}
+async function updCount(){try{updSet(await api('upd_count'))}catch{}}
+function updSet(j){if(j.unseen!==updNew||j.ver_new!==verNew){updNew=j.unseen;verNew=j.ver_new;drawNav();if(tab==='apps'||tab==='upd')document.querySelector('.gbar')&&($('main').querySelector('.gbar').outerHTML=gbar(tab))}}
 const NAV=()=>TABS.filter(([k])=>!PARENT[k]&&k!=='req');
 const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
@@ -889,7 +890,7 @@ function start(){
   $('out').onclick=()=>logout();
   ['input','change'].forEach(t=>$('main').addEventListener(t,e=>{if(e.target.id!=='q')LV.typed=true},true));
   $('main').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;e.stopPropagation();e.preventDefault();if(b.dataset.g!==subKey(tab))goSub(b.dataset.g)},true);
-  drawNav();show(tab);ustat();rqCount();supCount();piCount();amAlertCheck();updCount();api('app_cfg_deploys').catch(()=>{});clearInterval(LV.badge);LV.badge=setInterval(()=>{if(token&&!document.hidden&&!LV.typed&&!$('dtdr')){ustat();rqCount();supCount();piCount();amAlertCheck();updCount()}},60e3);
+  drawNav();show(tab);badges();api('app_cfg_deploys').catch(()=>{});clearInterval(LV.badge);LV.badge=setInterval(()=>{if(token&&!document.hidden&&!LV.typed&&!$('dtdr'))badges()},60e3);
   api('accounts').then(j=>{pend=j.rows.filter(x=>x.status==='pending').length;drawNav()}).catch(()=>{});
 }
 function drawNav(){
@@ -921,9 +922,25 @@ function drawMob(){
   $('mdim').onclick=closeSheet;$('mout').onclick=()=>logout();
 }
 /* 왼쪽 메뉴 아래 작은 사용자 통계 (앱 분석의 방문 기록을 그대로 써요) */
-async function ustat(){
+/* 메뉴 숫자를 한 번에 받아요 (badge). 서버가 이 요청을 아직 모르면 전처럼 하나씩 물어요 */
+let noBadge=false;
+async function badges(){
+  if(!noBadge){
+    let B;try{B=await api('badge')}catch(e){if(e.message!=='unknown action')return null;noBadge=true}
+    if(B){
+      if(B.visits)ustat(B.visits);
+      if(B.req!=null&&B.req!==rqNew){rqNew=B.req;drawRq()}
+      if((B.sup!=null&&B.sup!==supNew)||(B.pi!=null&&B.pi!==piNew)){supNew=B.sup??supNew;piNew=B.pi??piNew;drawNav()}
+      if(B.upd)updSet(B.upd);
+      if(B.cfg)amAlertSet(B.cfg.rows,B.cfg.version);
+      return B;
+    }
+  }
+  await Promise.all([ustat(),rqCount(),supCount(),piCount(),amAlertCheck(),updCount()]);return null;
+}
+async function ustat(V){
   const els=[$('ustat'),$('ustat2')].filter(Boolean);if(!els.length)return;
-  let V;try{V=await api('visits',{days:7})}catch{return}
+  if(!V)try{V=await api('visits',{days:7})}catch{return}
   if(!V||!V.today||!V.yesterday||!Array.isArray(V.series))return;
   const S=V.series||[],mx=Math.max(1,...S.map(x=>x.visits));
   const wk=S.reduce((a,x)=>a+x.signups,0),dv=V.today.visits-V.yesterday.visits;
@@ -987,7 +1004,7 @@ const LVT={
   masterplan:{r:()=>MPS.srvOk?[['mp_cfg_get']]:[],what:g=>lvMp(g[0]),busy:()=>MPS.wait,
     use:g=>{clearTimeout(mpTm);MPS.wait=false;MPS.srv=g[0];const b=lvMpCfg(g[0]);MPS.cfg=b?MP.mergeConfig(b):JSON.parse(JSON.stringify(MPS.def))}},
 };
-const LV_READ=new Set(['users','reviews','screens','paths','screen_issues','visits','stats','sup_list','tpl_list','pi_list','errors','list','upd_list','upd_count','backup_list','tg_status','accounts','paid_api_get','kto_status','api_usage','app_cfg_get','app_cfg_history','app_cfg_fetch_stats','app_cfg_deploys','mp_cfg_get','me','forecast','cf_usage','retention']);
+const LV_READ=new Set(['badge','users','reviews','screens','paths','screen_issues','visits','stats','sup_list','tpl_list','pi_list','errors','list','upd_list','upd_count','backup_list','tg_status','accounts','paid_api_get','kto_status','api_usage','app_cfg_get','app_cfg_history','app_cfg_fetch_stats','app_cfg_deploys','mp_cfg_get','me','forecast','cf_usage','retention']);
 /* 화면 편집: 다른 곳에서 바뀐 항목 이름들. 내가 방금 저장한 값은 같으니 걸리지 않아요 */
 function lvApps(j){
   const m=a=>Object.fromEntries((a||[]).map(r=>[r.screen+'.'+r.item,r.value])),p=m(j.published),d=m(j.drafts),out=[];
@@ -1461,12 +1478,15 @@ let amBad=null;
 async function amAlertCheck(){
   try{
     const [fs,cur]=await Promise.all([api('app_cfg_fetch_stats'),AMS.last?Promise.resolve({last:AMS.last}):api('app_cfg_get')]);
-    const V=cur.last?.version,r=V&&(fs.rows||[]).find(x=>x.version===V);
+    amAlertSet(fs.rows,cur.last?.version);
+  }catch{}
+}
+function amAlertSet(rows,V){
+    const r=V&&(rows||[]).find(x=>x.version===V);
     const bad=r?r.invalid+r.reverted:0;let seen='';try{seen=localStorage.getItem('am-alert-ok')||''}catch{}
     const next=bad&&seen!==`${V}:${bad}`?{v:V,bad,inv:r.invalid,rev:r.reverted,ok:r.applied,why:r.last_fail||''}:null;
     const changed=JSON.stringify(next)!==JSON.stringify(amBad);amBad=next;
     if(changed){drawNav();const a=$('amalert');if(a)a.outerHTML=amAlertHtml()||'<div id="amalert"></div>'}
-  }catch{}
 }
 function amAlertHtml(){
   if(!amBad)return '<div id="amalert"></div>';const b=amBad;
@@ -1705,7 +1725,7 @@ async function mpBoot(){
   if(!window.MP){await new Promise((ok,no)=>{const e=document.createElement('script');e.src='/masterplan.js';e.onload=ok;e.onerror=()=>no(new Error('엔진 파일을 못 불러왔어요'));document.head.appendChild(e)})}
   if(!MPS.ready){
     const rows=(await placesAll()).rows;
-    MPS.by={};for(const r of rows){const p=MP.parsePlace(r);if(p&&!r.detail?.hidden){(MPS.by[r.region]??=[]).push(p)}}
+    MPS.by={};for(const r of rows){const p=MP.parsePlace(r);if(p&&!r.detail?.hidden&&r.detail?.plan==null){(MPS.by[r.region]??=[]).push(p)}}
     MPS.def=JSON.parse(JSON.stringify(MP.DEFAULT_CONFIG));
     let sv;try{sv=JSON.parse(localStorage.getItem('mpdraft')||'null')}catch{}
     MPS.cfg=sv?.cfg?MP.mergeConfig(sv.cfg):JSON.parse(JSON.stringify(MPS.def));
@@ -2656,7 +2676,7 @@ async function dtShrink(f){
 }
 async function dash(){
   const safe=p=>Promise.resolve(p).catch(()=>null);
-  const [s,f,rt,V,E,RG,DL,AC]=await Promise.all([api('stats'),api('forecast'),api('retention'),safe(api('visits',{days:7})),safe(api('errors',{days:7})),safe(apiP('regions')),safe(api('data_log')),safe(api('accounts')),supCount(),piCount(),rqCount()]);
+  const [s,f,rt,V,E,RG,DL,AC]=await Promise.all([api('stats'),api('forecast'),api('retention'),safe(badges().then(B=>B?.visits||api('visits',{days:7}))),safe(api('errors',{days:7})),safe(apiP('regions')),safe(api('data_log')),safe(api('accounts'))]);
   if(AC&&AC.rows){const n=AC.rows.filter(x=>x.status==='pending').length;if(n!==pend){pend=n;drawNav()}}
   const MB=n=>n>=1e9?(n/1e9).toFixed(n%1e9?2:0)+' GB':Math.round(n/1e6)+' MB';
   const today=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'});

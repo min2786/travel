@@ -379,6 +379,29 @@ Deno.serve(async (req) => {
     const { data, error } = await db.storage.from('admin-backups').createSignedUrl(n, 120, { download: n });
     return error ? fail(error.message, 500) : json({ url: data.signedUrl });
   }
+  // ── 메뉴 숫자 묶음: 화면이 1분마다 묻던 6~7개를 한 번에 답해요. 하나가 안 되면 그 칸만 null (화면은 전 숫자를 그대로 둬요) ──
+  if (a === 'badge') {
+    const cnt = async (q: PromiseLike<{ count: number | null; error: unknown }>) => { const r = await q; return r.error ? null : r.count ?? 0; };
+    const head = (tb: string) => db.from(tb).select('*', { count: 'exact', head: true });
+    const [visits, req, sup, pi, unseen, rel, seen, fs] = await Promise.all([
+      db.rpc('admin_visits', { days: 7 }),
+      cnt(head('admin_requests').eq('status', '접수')),
+      cnt(head('support_tickets').neq('status', 'answered')),
+      cnt(head('partner_inquiries').eq('status', 'new')),
+      cnt(head('dev_updates').is('seen_at', null)),
+      db.from('app_config_releases').select('version').order('version', { ascending: false }).limit(1),
+      db.from('admin_secret').select('v').eq('k', 'ver_seen').maybeSingle(),
+      db.rpc('admin_config_fetch_stats'),
+    ]);
+    const latest = rel.data?.[0]?.version ?? 0;
+    // 확인 기록이 아직 없으면 NEW 없이 (기록은 upd_count 가 처음 한 번 남겨요)
+    const upd = unseen === null || rel.error || seen.error ? null
+      : { unseen, ver_new: seen.data?.v ? latest > Number(seen.data.v) : false };
+    return json({
+      visits: visits.error ? null : visits.data, req, sup, pi, upd,
+      cfg: rel.error || fs.error ? null : { version: latest || null, rows: fs.data ?? [] },
+    });
+  }
   if (a === 'visits') {
     const { data, error } = await db.rpc('admin_visits', { days: Math.min(30, Math.max(1, Number(b.days) || 7)) });
     return error ? fail(error.message, 500) : json(data);
