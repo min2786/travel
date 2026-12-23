@@ -724,12 +724,17 @@ document.addEventListener('mousemove',e=>{
 
 /* 앱 관리 탭 속도: 읽기 전용 호출은 잠깐 기억해 탭을 옮길 때 서버를 또 기다리지 않게 해요.
    쓰기(저장·게시·되돌리기 등)를 하면 배포 시각 말고는 바로 비워서 항상 최신 값이 보여요. */
-const RC={app_cfg_get:30e3,app_cfg_history:30e3,app_cfg_fetch_stats:30e3,app_cfg_deploys:300e3},RCM=new Map();
+const RC={app_cfg_get:30e3,app_cfg_history:30e3,app_cfg_fetch_stats:30e3,app_cfg_deploys:300e3},RCM=new Map(),INF=new Map();
 function api(action,extra={}){
   const h=LV.hold?.get(lvKey(action,extra));if(h){LV.seen[lvKey(action,extra)]=JSON.stringify(h);return Promise.resolve(h)}
   if(!LV_READ.has(action))LV.n++;
   const ttl=RC[action];
-  if(!ttl){for(const k of RCM.keys())if(k!=='app_cfg_deploys')RCM.delete(k);return apiRaw(action,extra)}
+  if(!ttl&&LV_READ.has(action)){
+    const q=lvKey(action,extra),w=INF.get(q);if(w)return w.then(j=>structuredClone(j));
+    const p=apiRaw(action,extra);INF.set(q,p);const off=()=>{if(INF.get(q)===p)INF.delete(q)};p.then(off,off);return p;
+  }
+  if(action==='data_log'||action==='data_reviews')return apiRaw(action,extra); // 읽기만 해요
+  if(!ttl){INF.clear();for(const k of RCM.keys())if(k!=='app_cfg_deploys')RCM.delete(k);return apiRaw(action,extra)}
   const c=RCM.get(action);if(c&&Date.now()-c.t<ttl)return c.p;
   const p=apiRaw(action,extra);RCM.set(action,{t:Date.now(),p});p.catch(()=>{if(RCM.get(action)?.p===p)RCM.delete(action)});return p;
 }
@@ -832,7 +837,7 @@ async function apiRaw(action,extra={},url=API,quiet){
   if(!quiet&&url===API&&LV_READ.has(action))LV.seen[lvKey(action,extra)]=JSON.stringify(j);
   return j;
 }
-function logout(expired){RCM.clear();lvStop();LV.seen={};if(!expired){Object.values(PL.saveT).forEach(clearTimeout);PL.by={};PL.since={};PL.last={};PL.log=0;PL.regs=null;PL.ix=new Map();DT.X={};DT.R=DT.L=null;PDB.clear()}token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
+function logout(expired){RCM.clear();INF.clear();lvStop();LV.seen={};if(!expired){Object.values(PL.saveT).forEach(clearTimeout);PL.by={};PL.since={};PL.last={};PL.log=0;PL.regs=null;PL.ix=new Map();DT.X={};DT.R=DT.L=null;PDB.clear()}token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
 async function boot(){
   if(!token)return gate();
   try{me=await api('me');start()}catch{gate()}
@@ -956,7 +961,7 @@ async function show(k){
 /* ── 모든 탭 자동 동기화 ──
    보고 있는 탭이 읽은 것과 같은 것을 서버에 조용히 다시 물어보고, 답이 달라졌을 때만 화면을 다시 그려요.
    글을 쓰는 중이거나 창이 열려 있으면 그리지 않고 위에 알려만 줘요. (데이터 탭은 dtTick 이 따로 해요) */
-const LV={k:null,n:0,seen:{},base:{},hold:null,got:null,typed:false,at:0,err:'',tm:0,run:false,badge:0};
+const LV={k:null,n:0,seen:{},base:{},hold:null,got:null,typed:false,at:0,err:'',tm:0,run:false,badge:0,dead:false};
 const lvKey=(a,x)=>a+JSON.stringify(x||{});
 const LVT={
   dash:{s:60,r:()=>[['stats'],['visits',{days:7}],['errors',{days:7}]]},
@@ -998,7 +1003,7 @@ function lvMp(j){
   const b=lvMpCfg(j),ch=b?mpDiff(MP.mergeConfig(b),MPS.cfg):[];
   return ch.length||(j.live?.version||0)!==(MPS.srv?.live?.version||0)?ch.map(c=>mpLbl(c.path)):false;
 }
-function lvStop(){clearTimeout(LV.tm);LV.k=null;LV.n++;LV.got=null;LV.typed=false;LV.at=0;LV.err='';$('lvwarn')?.remove()}
+function lvStop(){clearTimeout(LV.tm);LV.dead=false;LV.k=null;LV.n++;LV.got=null;LV.typed=false;LV.at=0;LV.err='';$('lvwarn')?.remove()}
 /* 탭이 화면을 그릴 때마다 불러요: 이때 쓴 답을 기준으로 삼아요 */
 function lvDrawn(k){
   $('lvwarn')?.remove();LV.n++;LV.got=null;LV.typed=false;
@@ -1026,9 +1031,9 @@ async function lvTick(){
         else{LV.got=null;$('lvwarn')?.remove()}
       }
     }
-  }catch(e){if(LV.k===k)LV.err=e.status===401?'로그인이 만료됐어요. 쓰던 내용을 옮겨 두고 다시 로그인해 주세요':'서버와 연결이 끊겼어요. 다시 시도하고 있어요'}
+  }catch(e){if(e.status===401)LV.dead=true;if(LV.k===k)LV.err=e.status===401?'로그인이 만료됐어요. 쓰던 내용을 옮겨 두고 다시 로그인해 주세요':'서버와 연결이 끊겼어요. 다시 시도하고 있어요'}
   LV.run=false;lvLabel();
-  clearTimeout(LV.tm);const N=LVT[LV.k];if(token&&N)LV.tm=setTimeout(lvTick,(N.s||15)*1e3);
+  clearTimeout(LV.tm);const N=LVT[LV.k];if(token&&N&&!LV.dead)LV.tm=setTimeout(lvTick,(N.s||15)*1e3);
 }
 /* 방금 받은 답으로 다시 그려요. 스크롤·검색어·펼친 칸·키보드 위치는 그대로 둬요 */
 async function lvApply(){
@@ -1056,7 +1061,7 @@ function lvWarn(){
     T.drop?.();try{await lvApply()}catch(e){toastAm(e.message)}
   }}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LV.k&&token&&Date.now()-LV.at>5e3)lvTick()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LV.k&&token&&!LV.dead&&Date.now()-LV.at>5e3)lvTick()});
 const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k)+gbar(k)+html;lvDrawn(k)};
 
 /* ── 앱 관리: 앱 화면별 미리보기 + 고칠 수 있는 항목 ──
@@ -1574,49 +1579,68 @@ function stackSeg(obj,names){
 const SB='https://pmxvusgfgrkopwblrrpo.supabase.co',SBKEY='sb_publishable_yHiAgH0Dz11VHCUMk5klxw_mOwjpt7X';
 const CITY={daegu:'대구',seoul:'서울',busan:'부산',gyeongju:'경주',daejeon:'대전'};
 const KIND={eat:'식당',cafe:'카페',must:'관광',sight:'관광',shop:'쇼핑',night:'밤'};
-const ADS={city:'',st:'',q:'',sort:'pick',asc:false,range:'7'};
+const ADS={city:'',st:'',q:'',sort:'pick',asc:false,range:'7',n:0};
 function goHome(){closeSheet?.();tab='dash';drawNav();show('dash');scrollTo(0,0)}
-async function adsRows(){
-  if(ADS.rows)return ADS.rows;
-  const r=await fetch(`${SB}/rest/v1/places?select=id,region,kind,name,curators,editor_pick,rating:detail->content->rating&order=region`,{headers:{apikey:SBKEY,authorization:`Bearer ${SBKEY}`}});
+const ADS_N=100,ADS_K='kind=in.(eat,cafe,must,sight,shop,night)'; // 숙소 · 공항 · 체크아웃 같은 일정 칸은 광고 대상이 아니라 빼요
+async function adsGet(qs){
+  const r=await fetch(`${SB}/rest/v1/places?${ADS_K}&${qs}`,{headers:{apikey:SBKEY,authorization:`Bearer ${SBKEY}`,prefer:'count=exact'}});
   if(!r.ok)throw new Error('장소 자료를 불러오지 못했어요');
-  const all=await r.json();
-  // 숙소 · 공항 · 체크아웃 같은 일정 칸은 광고 대상이 아니라 빼요
-  ADS.rows=all.filter(x=>KIND[x.kind]).map(x=>({id:x.id,city:x.region,kind:x.kind,name:x.name?.ko||x.name?.ja||x.id,ja:x.name?.ja||'',cur:x.curators||0,pick:!!x.editor_pick,star:x.rating?.score??null,stars:x.rating?.count??0}));
-  return ADS.rows;
+  return {rows:await r.json(),total:+(r.headers.get('content-range')||'').split('/')[1]||0};
+}
+/* 도시별 숫자: 도시마다 개수만 묻고, 에디터 픽과 별점은 있는 곳만 받아요 */
+async function adsSum(){
+  const [g,on,st]=await Promise.all([apiP('regions'),adsGet('select=region&editor_pick=is.true'),adsGet('select=region&detail->content->rating->score=not.is.null')]);
+  const cs=g.regions.map(x=>x.region),n=await Promise.all(cs.map(c=>adsGet(`select=id&limit=1&region=eq.${encodeURIComponent(c)}`)));
+  const cnt=(L,c)=>L.rows.filter(x=>x.region===c).length;
+  return {all:n.reduce((a,x)=>a+x.total,0),on:on.total,by:cs.map((c,i)=>[c,n[i].total,cnt(on,c),cnt(st,c)])};
+}
+async function adsPage(from){
+  const d=ADS.asc?'asc':'desc',col={pick:'editor_pick',name:'name->>ko',city:'region',kind:'kind',cur:'curators',star:'detail->content->rating->score'}[ADS.sort];
+  const q=ADS.q.trim().replace(/["\\*%,()]/g,' ').trim(),P=[`select=id,region,kind,name,curators,editor_pick,rating:detail->content->rating`,`order=${col}.${d}.nullslast,${ADS.sort==='cur'?'':'curators.desc.nullslast,'}id`,`limit=${ADS_N}`,`offset=${from}`];
+  if(ADS.city)P.push('region=eq.'+encodeURIComponent(ADS.city));
+  if(ADS.st)P.push('editor_pick=is.'+(ADS.st==='on'));
+  if(q)P.push('or='+encodeURIComponent(`(name->>ko.ilike."*${q}*",name->>ja.ilike."*${q}*")`));
+  const j=await adsGet(P.join('&'));
+  return {total:j.total,rows:j.rows.map(x=>({id:x.id,city:x.region,kind:x.kind,name:x.name?.ko||x.name?.ja||x.id,ja:x.name?.ja||'',cur:x.curators||0,pick:!!x.editor_pick,star:x.rating?.score??null,stars:x.rating?.count??0}))};
 }
 async function adsPick(){
-  const rows=await adsRows();
+  const me=ADS.n=(ADS.n||0)+1;
+  const [sum,pg]=await Promise.all([adsSum(),adsPage(0)]);
+  if(tab!=='ads'||me!==ADS.n)return;
+  let L=pg.rows,total=pg.total;
+  /* 조건을 바꾸면 서버에서 다시 찾아요. 늦게 온 옛 답은 버려요 */
+  const load=async more=>{
+    const no=ADS.n=(ADS.n||0)+1,box=$('main').querySelector('.adt');if(box)box.style.opacity=.5;
+    try{const j=await adsPage(more?L.length:0);if(tab!=='ads'||no!==ADS.n)return false;L=more?L.concat(j.rows):j.rows;total=j.total;draw();return true}
+    catch(e){if(tab==='ads'&&no===ADS.n){if(box)box.style.opacity='';toastAm(e.message)}return false}
+  };
   const draw=()=>{
-    const q=ADS.q.trim().toLowerCase();
-    let L=rows.filter(x=>(!ADS.city||x.city===ADS.city)&&(!ADS.st||(ADS.st==='on'?x.pick:!x.pick))&&(!q||x.name.toLowerCase().includes(q)||x.ja.toLowerCase().includes(q)));
-    const key={pick:x=>x.pick?1:0,name:x=>x.name,city:x=>CITY[x.city]||x.city,kind:x=>KIND[x.kind],cur:x=>x.cur,star:x=>x.star??-1}[ADS.sort];
-    L=[...L].sort((a,b)=>{const A=key(a),B=key(b);const c=A<B?-1:A>B?1:0;return (ADS.asc?c:-c)||b.cur-a.cur});
-    const on=rows.filter(x=>x.pick),cities=[...new Set(rows.map(x=>x.city))];
-    const byCity=cities.map(c=>{const r=rows.filter(x=>x.city===c);return [c,r.length,r.filter(x=>x.pick).length,r.filter(x=>x.star!=null).length]});
+    const cities=sum.by.map(x=>x[0]),byCity=sum.by;
     const th=(k,l,n)=>`<th data-sort="${k}" class="${n?'n':''}" aria-sort="${ADS.sort===k?(ADS.asc?'ascending':'descending'):'none'}">${l}${ADS.sort===k?(ADS.asc?' ▲':' ▼'):''}</th>`;
     const dash='<span class="mut">-</span>';
     put('ads','에디터가 고른 장소를 광고처럼 한눈에 봐요',`
     <div class="adbar"><div class="adseg" role="group" aria-label="기간">${[['1','오늘'],['7','최근 7일'],['30','최근 30일']].map(([k,l])=>`<button data-range="${k}" class="${ADS.range===k?'on':''}">${l}</button>`).join('')}</div></div>
-    <div class="band"><div class="kpi"><div class="n num">${on.length}</div><div class="l">노출 중인 에디터 픽</div><div class="d">전체 장소 ${rows.length}곳</div></div>
+    <div class="band"><div class="kpi"><div class="n num">${sum.on.toLocaleString()}</div><div class="l">노출 중인 에디터 픽</div><div class="d">전체 장소 ${sum.all.toLocaleString()}곳</div></div>
       <div class="kpi"><div class="n num">-</div><div class="l">노출</div><div class="d">기록 준비 중</div></div>
       <div class="kpi"><div class="n num">-</div><div class="l">클릭</div><div class="d">기록 준비 중</div></div>
       <div class="kpi"><div class="n num">-</div><div class="l">일정에 넣음</div><div class="d">전환율 -</div></div></div>
-    <div class="pan"><h2>도시별 현황</h2><div class="tw"><table><thead><tr><th>도시</th><th class="n">장소</th><th class="n">에디터 픽</th><th class="n">별점 있는 곳</th></tr></thead><tbody>${byCity.map(([c,n,p,r])=>`<tr><td><b>${CITY[c]||esc(c)}</b></td><td class="n">${n}</td><td class="n">${p||dash}</td><td class="n">${r||dash}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="pan"><h2>도시별 현황</h2><div class="tw"><table><thead><tr><th>도시</th><th class="n">장소</th><th class="n">에디터 픽</th><th class="n">별점 있는 곳</th></tr></thead><tbody>${byCity.map(([c,n,p,r])=>`<tr><td><b>${CITY[c]||esc(c)}</b></td><td class="n">${n.toLocaleString()}</td><td class="n">${p||dash}</td><td class="n">${r||dash}</td></tr>`).join('')}</tbody></table></div></div>
     <div class="pan"><h2>에디터 픽 목록</h2>
       <div class="adbar">
         <select id="adCity" aria-label="도시"><option value="">모든 도시</option>${cities.map(c=>`<option value="${c}" ${ADS.city===c?'selected':''}>${CITY[c]||esc(c)}</option>`).join('')}</select>
         <select id="adSt" aria-label="상태"><option value="">모든 상태</option><option value="on" ${ADS.st==='on'?'selected':''}>노출 중</option><option value="off" ${ADS.st==='off'?'selected':''}>후보</option></select>
         <input id="adQ" type="search" placeholder="장소 이름으로 찾기" value="${esc(ADS.q)}" aria-label="장소 이름으로 찾기">
-        <span class="sp"></span><span class="mut">${L.length}곳</span>
+        <span class="sp"></span><span class="mut" role="status">${total.toLocaleString()}곳${L.length<total?` 중 ${L.length.toLocaleString()}곳 표시`:''}</span>
       </div>
       ${L.length?`<div class="tw"><table class="adt"><thead><tr>${th('pick','상태')}${th('name','장소')}${th('city','도시')}${th('kind','종류')}${th('cur','현지인 추천',1)}${th('star','별점',1)}<th class="n">노출</th><th class="n">클릭</th><th class="n">일정 추가</th><th class="n">전환율</th></tr></thead><tbody>${L.map(x=>`<tr><td>${x.pick?'<span class="chip approved">노출 중</span>':'<span class="chip">후보</span>'}</td><td><b>${esc(x.name)}</b>${x.ja?`<br><small class="mut">${esc(x.ja)}</small>`:''}</td><td>${CITY[x.city]||esc(x.city)}</td><td>${KIND[x.kind]}</td><td class="n">${x.cur||dash}</td><td class="n">${x.star!=null?`★ ${x.star.toFixed(1)} <small class="mut">(${x.stars})</small>`:dash}</td><td class="n">${dash}</td><td class="n">${dash}</td><td class="n">${dash}</td><td class="n">${dash}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">조건에 맞는 장소가 없어요</div>'}
+      ${L.length<total?`<button class="btn g" id="adMore" style="margin:12px 0 0">다음 ${Math.min(ADS_N,total-L.length)}곳 더 보기</button>`:''}
       <p class="adnote">노출 · 클릭 · 일정 추가 숫자는 앱이 그 기록을 서버에 남기기 시작하면 채워져요. 에디터 픽 켜고 끄기도 그때 함께 붙여요.</p></div>`);
     const m=$('main');
-    m.querySelector('#adCity').onchange=e=>{ADS.city=e.target.value;draw()};
-    m.querySelector('#adSt').onchange=e=>{ADS.st=e.target.value;draw()};
-    const qi=m.querySelector('#adQ');qi.oninput=e=>{ADS.q=e.target.value;clearTimeout(ADS.t);ADS.t=setTimeout(()=>{draw();const n=$('adQ');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
-    m.querySelectorAll('[data-sort]').forEach(h=>h.onclick=()=>{const k=h.dataset.sort;if(ADS.sort===k)ADS.asc=!ADS.asc;else{ADS.sort=k;ADS.asc=k==='name'||k==='city'||k==='kind'}draw()});
+    m.querySelector('#adCity').onchange=e=>{ADS.city=e.target.value;load()};
+    m.querySelector('#adSt').onchange=e=>{ADS.st=e.target.value;load()};
+    const qi=m.querySelector('#adQ');qi.oninput=e=>{ADS.q=e.target.value;clearTimeout(ADS.t);ADS.t=setTimeout(async()=>{if(tab!=='ads'||!await load())return;const n=$('adQ');n.focus({preventScroll:true});n.setSelectionRange(n.value.length,n.value.length)},300)};
+    m.querySelectorAll('[data-sort]').forEach(h=>h.onclick=()=>{const k=h.dataset.sort;if(ADS.sort===k)ADS.asc=!ADS.asc;else{ADS.sort=k;ADS.asc=k==='name'||k==='city'||k==='kind'}load()});
+    const mb=m.querySelector('#adMore');if(mb)mb.onclick=async()=>{const y=scrollY,i=L.length;mb.disabled=true;mb.textContent='불러오는 중';if(await load(true)){scrollTo(0,y);const tr=$('main').querySelectorAll('.adt tbody tr')[i];if(tr){tr.tabIndex=-1;tr.focus({preventScroll:true})}}else if(mb.isConnected){mb.disabled=false;mb.textContent='다시 시도'}};
     m.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{ADS.range=b.dataset.range;draw()});
   };
   draw();
