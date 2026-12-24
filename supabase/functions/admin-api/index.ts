@@ -1204,6 +1204,59 @@ Deno.serve(async (req) => {
       if (error) return fail('올릴 주소를 만들지 못했어요', 500);
       return json({ signedUrl: data.signedUrl, path, url: db.storage.from('place-photos').getPublicUrl(path).data.publicUrl });
     }
+    if (a === 'data_editor_save') {
+      // 에디터가 쓴 글과 사진: places.detail.editor (앱의 EditorNote 와 같은 모양). editor 가 null 이면 글을 내려요
+      const pid = String(b.id ?? '');
+      if (!PID.test(pid)) return fail('bad id');
+      const { data: old } = await db.from('places').select('*').eq('id', pid).maybeSingle();
+      if (!old) return fail('그 장소를 찾지 못했어요');
+      if (b.base && String(old.updated_at) !== String(b.base)) return fail('그 사이에 다른 곳에서 이 장소를 고쳤어요. 창을 닫았다가 다시 열어 주세요. 쓰던 글은 남아 있어요', 409);
+      const was = old.detail?.editor ?? null;
+      // 관리자는 한국어만 써요. 한국어가 그대로인 글은 번역을 물려받고, 바뀐 글은 옛 번역을 버려요
+      const tr = new Map<string, Record<string, string>>();
+      for (const x of [was?.title, was?.body, ...(was?.photos ?? []).map((q: any) => q?.caption), ...(was?.tips ?? []).flatMap((q: any) => [q?.label, q?.text])]) if (x?.ko) tr.set(x.ko, x);
+      const txt = (v: unknown, max: number) => { const ko = String(v ?? '').replace(/\r/g, '').trim().slice(0, max); return ko ? (tr.get(ko) ?? { ko }) : null; };
+      let editor: Record<string, unknown> | null = null;
+      if (b.editor) {
+        const e = b.editor, title = txt(e.title, 80), body = txt(e.body, 6000), visited = String(e.visited ?? '');
+        if (!title) return fail('제목을 써 주세요');
+        if (!body) return fail('글을 써 주세요');
+        const thisMonth = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 7);
+        if (visited && (!/^20\d\d-(0[1-9]|1[0-2])$/.test(visited) || visited > thisMonth)) return fail('다녀온 달을 확인해 주세요');
+        const ph = Array.isArray(e.photos) ? e.photos : [], tp = Array.isArray(e.tips) ? e.tips : [];
+        if (ph.length > 12) return fail('사진은 12장까지예요');
+        if (tp.length > 6) return fail('팁은 6개까지예요');
+        const root = db.storage.from('place-photos').getPublicUrl(`${pid}/`).data.publicUrl;
+        const photos = [];
+        for (const q of ph) {
+          const url = String(q?.url ?? ''), caption = txt(q?.caption, 100);
+          if (!url.startsWith(root) || !/^[\w.-]+$/.test(url.slice(root.length))) return fail('사진 주소가 올바르지 않아요');
+          photos.push(caption ? { url, caption } : { url });
+        }
+        const tips = [];
+        for (const q of tp) {
+          const label = txt(q?.label, 12), text = txt(q?.text, 200);
+          if (!label && !text) continue;
+          if (!label || !text) return fail('팁은 이름과 내용을 모두 써 주세요');
+          tips.push({ label, text });
+        }
+        editor = { title, body, ...(visited ? { visited } : {}), photos, tips };
+      }
+      // jsonb 는 칸 순서를 바꿔 돌려주니 순서를 맞춰 비교하고, 그대로면 옛 값을 써요 (안 바뀐 글이 기록에 남지 않게)
+      const flat = (v: any): any => Array.isArray(v) ? v.map(flat) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, flat(v[k])])) : v;
+      if (editor && JSON.stringify(flat(editor)) === JSON.stringify(flat(was))) editor = was;
+      const detail = { ...(old.detail ?? {}) };
+      if (editor) detail.editor = editor; else delete detail.editor;
+      if (JSON.stringify(detail).length > 60000) return fail('내용이 너무 길어요');
+      const d = diff(old, { detail, editor_pick: !!editor });   // 앱은 글이 있으면 늘 에디터 픽으로 보여요
+      if (!d.n) return json({ ok: true, changed: 0, updated_at: old.updated_at });
+      const { data: upd, error } = await db.from('places').update({ ...d.af, updated_at: new Date().toISOString() }).eq('id', pid).eq('updated_at', old.updated_at).select('updated_at').maybeSingle();
+      if (error) return fail('저장하지 못했어요: ' + error.message);
+      if (!upd) return fail('방금 다른 곳에서 이 장소를 고쳤어요. 다시 저장해 주세요', 409);
+      // 뺀 사진 파일은 지우지 않아요: 수정 기록에서 되돌렸을 때 사진도 그대로 보여야 해요
+      await log('place', pid, 'update', d.bf, d.af, !was && editor ? '에디터 글 올림' : was && !editor ? '에디터 글 내림' : '에디터 글 고침');
+      return json({ ok: true, changed: d.n, updated_at: upd.updated_at });
+    }
     if (a === 'data_photos_set') {
       const pid = String(b.id ?? '');
       if (!PID.test(pid)) return fail('bad id');
