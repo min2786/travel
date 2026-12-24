@@ -709,6 +709,18 @@ textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
 .d2-api td.num,.d2-api th.num{text-align:right;font-variant-numeric:tabular-nums}
 .d2-more{margin-top:18px}.d2-more>summary{cursor:pointer;font-weight:700;padding:12px 2px;min-height:44px;box-sizing:border-box}.d2-more>summary:focus-visible,.d2-lk:focus-visible,.d2-todo button:focus-visible,.d2-bs button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .d2-more[open]>summary{margin-bottom:6px}
+/* 데이터 탭 맨 위 숫자 다섯 개: 한 줄에 나란히, 글은 줄을 바꾸지 않아요 (민 12-24). 칸 너비는 글 길이에 맞춰요 */
+.band.b5,#dtApp .band{grid-template-columns:repeat(5,auto)}
+.band.b5 .kpi,#dtApp .kpi{padding:18px clamp(12px,1.5vw,22px);white-space:nowrap;border-top:0;border-left:1px solid var(--line)}
+.band.b5 .kpi:first-child,#dtApp .kpi:first-child{border-left:0}
+@media (max-width:700px){
+  .band.b5,#dtApp .band{grid-template-columns:auto auto}
+  .band.b5 .kpi,#dtApp .kpi{padding:14px 13px}
+  .band.b5 .kpi:nth-child(odd),#dtApp .kpi:nth-child(odd){border-left:0}
+  .band.b5 .kpi:nth-child(n+3),#dtApp .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+  .band.b5 .kpi:last-child,#dtApp .kpi:last-child{grid-column:1/-1;display:flex;align-items:baseline;gap:8px}
+  .band.b5 .kpi:last-child>*,#dtApp .kpi:last-child>*{margin-top:0}
+}
 </style>
 </head>
 <body>
@@ -2430,10 +2442,10 @@ function dtDraw(){
   window.DTAB?.unmount();
   const seg=`<div class="adbar"><div class="adseg" role="tablist" aria-label="자료 종류">${[['place',`장소 ${N(C.total)}`],['review',`후기 ${R.length}`],['log','수정 기록']].map(([k,l])=>`<button role="tab" data-dv="${k}" class="${DT.v===k?'on':''}" aria-selected="${DT.v===k}">${l}</button>`).join('')}</div>
     <span class="sp"></span><span id="dtLive" class="mut">${dtLive()}</span><button class="btn g s" id="dtRe">새로 불러오기</button></div>`;
-  const band=`<div class="band"><div class="kpi"><div class="n num">${N(C.total)}</div><div class="l">장소</div><div class="d">${DT.city?`${esc(CITY[DT.city]||DT.city)} · 모든 도시 ${N(PL.regs.reduce((a,x)=>a+x.count,0))}곳`:`${PL.regs.length}개 도시`}</div></div>
-    <div class="kpi"><div class="n num">${N(C.photos)}</div><div class="l">사진 있는 곳</div><div class="d">우리가 올린 사진 ${N(C.photo_n)}장</div></div>
-    <div class="kpi"><div class="n num">${N(C.missing)}</div><div class="l">정보가 빠진 곳</div><div class="d">사진 · 번역 · 영업시간 · 설명 · 확인 필요</div></div>
-    <div class="kpi" data-nvf="1" role="button" tabindex="0" style="cursor:pointer" title="누르면 어긋난 곳만 보여줘요"><div class="n num">${N(C.moved+C.lost)}</div><div class="l">네이버 확인 필요</div><div class="d">확인한 ${N(C.verified)}곳 중 · 위치 어긋남 ${N(C.moved)} · 못 찾음 ${N(C.lost)}</div></div>
+  const band=`<div class="band b5"><div class="kpi"><div class="n num">${N(C.total)}</div><div class="l">장소</div><div class="d">${DT.city?`${esc(CITY[DT.city]||DT.city)} · 전체 ${N(PL.regs.reduce((a,x)=>a+x.count,0))}곳`:`${PL.regs.length}개 도시`}</div></div>
+    <div class="kpi"><div class="n num">${N(C.photos)}</div><div class="l">사진 있는 곳</div><div class="d">올린 사진 ${N(C.photo_n)}장</div></div>
+    <div class="kpi" title="사진 · 번역 · 영업시간 · 설명 · 확인 필요"><div class="n num">${N(C.missing)}</div><div class="l">정보가 빠진 곳</div><div class="d">사진 · 번역 · 설명 등</div></div>
+    <div class="kpi" data-nvf="1" role="button" tabindex="0" style="cursor:pointer" title="확인한 ${N(C.verified)}곳 중이에요. 누르면 어긋난 곳만 보여줘요"><div class="n num">${N(C.moved+C.lost)}</div><div class="l">네이버 확인 필요</div><div class="d">어긋남 ${N(C.moved)} · 못 찾음 ${N(C.lost)}</div></div>
     <div class="kpi"><div class="n num">${R.length}</div><div class="l">후기</div><div class="d">숨김 ${R.filter(x=>x.hidden).length}개</div></div></div>`;
   let body='';
   if(DT.v==='review')body=dtReviews();else body=dtLog();
