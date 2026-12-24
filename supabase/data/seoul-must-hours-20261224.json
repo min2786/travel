@@ -1,0 +1,618 @@
+{
+"sj-0436": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://seoulcitywall.seoul.go.kr/content/134.do",
+"basis": "official"
+},
+"sj-0464": {
+"h": {
+"ko": "교회역사관 10:00~17:00 / 월요일, 공휴일 휴관 (일요일과 겹치면 개관)",
+"ja": "教会歴史館 10:00~17:00 / 休み：月曜日、祝日（日曜日と重なる場合は開館）",
+"en": "Church history hall 10:00–17:00 / Closed: Mon, public holidays (open if on a Sunday)",
+"zh-Hans": "教会历史馆 10:00~17:00 / 休息：周一、法定节假日（逢周日则开放）",
+"zh-Hant": "教會歷史館 10:00~17:00 / 公休：週一、國定假日（逢週日則開放）"
+},
+"src": "http://archive.saemoonan.org/user/index.html",
+"basis": "official"
+},
+"sj-0562": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://mediahub.seoul.go.kr/archives/2016207",
+"basis": "official"
+},
+"st-002": {
+"h": {
+"ko": "10:00~18:00 / 토요일, 일요일, 공휴일 휴관",
+"ja": "10:00~18:00 / 休み：土曜日、日曜日、祝日",
+"en": "10:00–18:00 / Closed: Sat, Sun, public holidays",
+"zh-Hans": "10:00~18:00 / 休息：周六、周日、法定节假日",
+"zh-Hant": "10:00~18:00 / 公休：週六、週日、國定假日"
+},
+"src": "https://access.visitkorea.or.kr/ms/detail.do?cotId=f596a178-4518-4e8e-95da-a27f1e1d5b71",
+"basis": "official"
+},
+"st-003": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://access.visitkorea.or.kr/ms/detail.do?cotId=80bc2408-039d-43ed-9a4f-765a1335f654",
+"basis": "official"
+},
+"st-006": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": null,
+"basis": "public-way"
+},
+"st-009": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://gil.seoul.go.kr/trail/view.do?key=2405200007&sc_trailSn=162&sc_trailSeCd=SE001",
+"basis": "official"
+},
+"st-012": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://gil.seoul.go.kr/trail/view.do?key=2405200007&sc_trailSn=148&sc_trailSeCd=SE001",
+"basis": "official"
+},
+"st-013": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://gil.seoul.go.kr/trail/view.do?key=2405200007&sc_trailSn=115&sc_trailSeCd=SE001",
+"basis": "official"
+},
+"st-014": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://parks.seoul.go.kr/content.do?key=2604300023",
+"basis": "official"
+},
+"st-015": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://mediahub.seoul.go.kr/archives/2004401",
+"basis": "official"
+},
+"st-016": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://gil.seoul.go.kr/trail/view.do?key=2405200007&sc_trailSn=77&sc_trailSeCd=SE001",
+"basis": "official"
+},
+"st-017": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://gil.seoul.go.kr/trail/view.do?key=2405200007&sc_trailSn=90&sc_trailSeCd=SE001",
+"basis": "official"
+},
+"st-018": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://gil.seoul.go.kr/trail/view.do?key=2405200007&sc_trailSn=160&sc_trailSeCd=SE001",
+"basis": "official"
+},
+"st-020": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": null,
+"basis": "public-way"
+},
+"st-021": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": null,
+"basis": "public-way"
+},
+"st-022": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": null,
+"basis": "public-way"
+},
+"st-023": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": null,
+"basis": "public-way"
+},
+"st-024": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": null,
+"basis": "public-way"
+},
+"st-026": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": null,
+"basis": "public-way"
+},
+"st-027": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://www.junggu.seoul.kr/tour/content.do?cmsid=15027&contentId=3523",
+"basis": "public-way"
+},
+"st-028": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://gil.seoul.go.kr/trail/view.do?key=2405200007&sc_trailSn=73&sc_trailSeCd=SE001",
+"basis": "official"
+},
+"st-030": {
+"h": {
+"ko": "정문 24시간 개방",
+"ja": "正門 24時間開放",
+"en": "Main gate open 24 hours",
+"zh-Hans": "正门24小时开放",
+"zh-Hant": "正門24小時開放"
+},
+"src": "https://www.khu.ac.kr/kor/user/contents/view.do?menuNo=200085",
+"basis": "official"
+},
+"st-031": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://mediahub.seoul.go.kr/archives/2014059",
+"basis": "public-way"
+},
+"st-034": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://mediahub.seoul.go.kr/archives/1250747",
+"basis": "public-way"
+},
+"st-035": {
+"h": {
+"ko": "한식당 12:00~15:00, 18:00~21:00 / 카페 평일 11:00~21:00, 주말 10:00~22:00",
+"ja": "韓国料理店 12:00~15:00、18:00~21:00 / カフェ 平日 11:00~21:00、週末 10:00~22:00",
+"en": "Korean restaurant 12:00–15:00, 18:00–21:00 / Cafe weekdays 11:00–21:00, weekends 10:00–22:00",
+"zh-Hans": "韩餐厅 12:00~15:00、18:00~21:00 / 咖啡厅 平日 11:00~21:00、周末 10:00~22:00",
+"zh-Hant": "韓式餐廳 12:00~15:00、18:00~21:00 / 咖啡廳 平日 11:00~21:00、週末 10:00~22:00"
+},
+"src": "https://www.samcheonggak.or.kr/dining/dawon/",
+"basis": "official"
+},
+"sv-15765": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://culture.seoul.go.kr/night/sub/viewSpot/view.do?viewId=65",
+"basis": "official"
+},
+"sv-1826": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://royal.khs.go.kr/ROYAL/contents/R702000000.do",
+"basis": "official"
+},
+"sv-2587": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://korean.visitseoul.net/partners-kr/goSeoulNewsletter/13955/KOB013955",
+"basis": "official"
+},
+"sv-29798": {
+"h": {
+"ko": "일출 2시간 전~일몰 2시간 후 / 연중무휴",
+"ja": "日の出2時間前~日没2時間後 / 年中無休",
+"en": "2 hours before sunrise to 2 hours after sunset / Open year-round",
+"zh-Hans": "日出前2小时~日落后2小时 / 全年无休",
+"zh-Hant": "日出前2小時~日落後2小時 / 全年無休"
+},
+"src": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=75594&menuSn=351",
+"basis": "official"
+},
+"sv-3266": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://seoulcitywall.seoul.go.kr/wallcourse/1.do",
+"basis": "official"
+},
+"sv-36973": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=184368",
+"basis": "official"
+},
+"sv-37130": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://access.visitkorea.or.kr/ms/detail.do?cotId=a99919dd-5f13-438e-a695-0e34c8828d9a",
+"basis": "official"
+},
+"sv-3828": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://access.visitkorea.or.kr/ms/detail.do?cotId=14cc9250-9207-414a-81ee-ca23d9b6e3ac",
+"basis": "official"
+},
+"sv-39305": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://gil.seoul.go.kr/trail/view.do?key=2405200009&sc_trailSn=174&sc_trailSeCd=SE003",
+"basis": "official"
+},
+"sv-39706": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://gil.seoul.go.kr/trail/view.do?key=2405200007&sc_trailSn=125&sc_trailSeCd=SE001",
+"basis": "official"
+},
+"sv-4198": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://mediahub.seoul.go.kr/archives/2017487",
+"basis": "official"
+},
+"sv-44732": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://english.visitseoul.net/nature/IhwaMuralVillage/ENPz90c1l",
+"basis": "public-way"
+},
+"sv-45692": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://access.visitkorea.or.kr/ms/detail.do?cotId=888a3f4c-6b55-4c30-afa3-17af75990050",
+"basis": "official"
+},
+"sv-47238": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://access.visitkorea.or.kr/ms/detail.do?cotId=836b7302-fe25-4571-af16-8880424cb227",
+"basis": "official"
+},
+"sv-49043": {
+"h": {
+"ko": "입실 15:00~21:00, 퇴실 11:00까지 / 매주 화요일 휴무",
+"ja": "チェックイン 15:00~21:00、チェックアウト 11:00まで / 休み：毎週火曜日",
+"en": "Check-in 15:00–21:00, check-out by 11:00 / Closed: every Tue",
+"zh-Hans": "入住 15:00~21:00，退房 11:00前 / 休息：每周二",
+"zh-Hant": "入住 15:00~21:00，退房 11:00前 / 公休：每週二"
+},
+"src": "https://www.nowon.kr/surakhyu/web/main/contents/M020-01-02-02-05",
+"basis": "official"
+},
+"sv-5032": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://access.visitkorea.or.kr/ms/detail.do?cotId=c0ca214c-297a-4ceb-ac44-29e394add04c",
+"basis": "official"
+},
+"sv-54764": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://mediahub.seoul.go.kr/archives/2019761",
+"basis": "public-way"
+},
+"sv-55630": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://access.visitkorea.or.kr/ms/detail.do?cotId=84cad93d-f85c-4a0b-96b8-41cfc20bf562",
+"basis": "official"
+},
+"sv-6252": {
+"h": {
+"ko": "09:00~18:00 / 연중무휴",
+"ja": "09:00~18:00 / 年中無休",
+"en": "09:00–18:00 / Open year-round",
+"zh-Hans": "09:00~18:00 / 全年无休",
+"zh-Hant": "09:00~18:00 / 全年無休"
+},
+"src": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=89135",
+"basis": "official"
+},
+"sw-11": {
+"h": {
+"ko": "분수 5·6·9·10월 12:00, 17:00~20:00 매시 정각, 7~8월 12:00~21:00 매시 정각 (20분씩) / 매주 월요일, 11~4월 쉼",
+"ja": "噴水 5・6・9・10月 12:00、17:00~20:00の毎正時、7~8月 12:00~21:00の毎正時（各20分） / 休み：毎週月曜日、11~4月",
+"en": "Fountain: May, Jun, Sep, Oct at 12:00 and hourly 17:00–20:00; Jul–Aug hourly 12:00–21:00 (20 min each) / Closed: every Mon, Nov–Apr",
+"zh-Hans": "喷泉 5、6、9、10月 12:00及17:00~20:00每整点，7~8月 12:00~21:00每整点（各20分钟） / 休息：每周一，11~4月",
+"zh-Hant": "噴泉 5、6、9、10月 12:00及17:00~20:00每整點，7~8月 12:00~21:00每整點（各20分鐘） / 公休：每週一，11~4月"
+},
+"src": "https://hangang.seoul.go.kr/www/contents/857.do?mid=850",
+"basis": "official"
+},
+"sw-13": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://access.visitkorea.or.kr/ms/detail.do?cotId=b1be9fb8-d66a-49c5-8181-0d4f749aacdb",
+"basis": "official"
+},
+"sw-18": {
+"h": {
+"ko": "풋볼팬타지움 10:00~18:00 (입장 마감 17:00) / 월요일, 설날·추석 연휴 휴관",
+"ja": "フットボールファンタジウム 10:00~18:00（最終入場 17:00） / 休み：月曜日、旧正月・秋夕連休",
+"en": "Football Fantasium 10:00–18:00 (last entry 17:00) / Closed: Mon, Seollal and Chuseok holidays",
+"zh-Hans": "足球体验馆（Football Fantasium） 10:00~18:00（最晚入场 17:00） / 休息：周一、春节、中秋节连休",
+"zh-Hant": "足球體驗館（Football Fantasium） 10:00~18:00（最晚入場 17:00） / 公休：週一、春節、中秋節連假"
+},
+"src": "https://www.sisul.or.kr/open_content/worldcup/guidance/course.jsp",
+"basis": "official"
+},
+"sw-24": {
+"h": {
+"ko": "18:00~23:00 (2027년 2월 28일까지)",
+"ja": "18:00~23:00（2027年2月28日まで）",
+"en": "18:00–23:00 (until Feb 28, 2027)",
+"zh-Hans": "18:00~23:00（至2027年2月28日）",
+"zh-Hant": "18:00~23:00（至2027年2月28日）"
+},
+"src": "https://news.seoul.go.kr/culture/archives/535092",
+"basis": "official"
+},
+"sw-31": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://parks.seoul.go.kr/content.do?key=2604300011",
+"basis": "official"
+},
+"sw-32": {
+"h": {
+"ko": "18:00~23:00 (2027년 3월 19일까지)",
+"ja": "18:00~23:00（2027年3月19日まで）",
+"en": "18:00–23:00 (until Mar 19, 2027)",
+"zh-Hans": "18:00~23:00（至2027年3月19日）",
+"zh-Hant": "18:00~23:00（至2027年3月19日）"
+},
+"src": "https://news.seoul.go.kr/culture/archives/535498",
+"basis": "official"
+},
+"sw-44": {
+"h": {
+"ko": "17:30~22:30 (2027년 2월 28일까지)",
+"ja": "17:30~22:30（2027年2月28日まで）",
+"en": "17:30–22:30 (until Feb 28, 2027)",
+"zh-Hans": "17:30~22:30（至2027年2月28日）",
+"zh-Hant": "17:30~22:30（至2027年2月28日）"
+},
+"src": "https://mediahub.seoul.go.kr/archives/2019987",
+"basis": "official"
+},
+"sw-6": {
+"h": {
+"ko": "광장 상시 개방 / 분수 4~6·9~10월 12:00, 17:00~20:00 매시 정각, 7~8월 12:00~21:00 매시 정각 (30분씩, 금요일은 18:00부터) / 분수는 매주 월요일, 11~3월 쉼",
+"ja": "広場は常時開放 / 噴水 4~6・9~10月 12:00、17:00~20:00の毎正時、7~8月 12:00~21:00の毎正時（各30分、金曜日は18:00から） / 噴水の休み：毎週月曜日、11~3月",
+"en": "Plaza always open / Fountain: Apr–Jun, Sep–Oct at 12:00 and hourly 17:00–20:00; Jul–Aug hourly 12:00–21:00 (30 min each, from 18:00 on Fri) / Fountain closed: every Mon, Nov–Mar",
+"zh-Hans": "广场全天开放 / 喷泉 4~6、9~10月 12:00及17:00~20:00每整点，7~8月 12:00~21:00每整点（各30分钟，周五18:00起） / 喷泉休息：每周一，11~3月",
+"zh-Hant": "廣場全天開放 / 噴泉 4~6、9~10月 12:00及17:00~20:00每整點，7~8月 12:00~21:00每整點（各30分鐘，週五18:00起） / 噴泉公休：每週一，11~3月"
+},
+"src": "https://hangang.seoul.go.kr/www/contents/861.do?mid=854",
+"basis": "official"
+},
+"sw-7": {
+"h": {
+"ko": "평일 10:00~19:00, 주말·공휴일 10:00~20:00 / 매주 월요일, 1월 1일, 설날·추석 당일 휴관",
+"ja": "平日 10:00~19:00、週末・祝日 10:00~20:00 / 休み：毎週月曜日、1月1日、旧正月・秋夕当日",
+"en": "Weekdays 10:00–19:00, weekends and public holidays 10:00–20:00 / Closed: every Mon, Jan 1, Seollal and Chuseok days",
+"zh-Hans": "平日 10:00~19:00，周末及节假日 10:00~20:00 / 休息：每周一、1月1日、春节、中秋节当天",
+"zh-Hant": "平日 10:00~19:00，週末及國定假日 10:00~20:00 / 公休：每週一、1月1日、春節、中秋節當天"
+},
+"src": "https://hangang.seoul.go.kr/www/bbsPost/17/634/detail.do?mid=604",
+"basis": "official"
+},
+"sw-8": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"src": "https://culture.seoul.go.kr/night/sub/viewSpot/view.do?viewId=30",
+"basis": "official"
+},
+"sk-3060895": {
+"h": {
+"ko": "평일 10:00~19:00, 주말·공휴일 10:00~20:00 / 매주 월요일, 1월 1일, 설날·추석 당일 휴관",
+"ja": "平日 10:00~19:00、週末・祝日 10:00~20:00 / 休み：毎週月曜日、1月1日、旧正月・秋夕当日",
+"en": "Weekdays 10:00–19:00, weekends and public holidays 10:00–20:00 / Closed: every Mon, Jan 1, Seollal and Chuseok days",
+"zh-Hans": "平日 10:00~19:00，周末及节假日 10:00~20:00 / 休息：每周一、1月1日、春节、中秋节当天",
+"zh-Hant": "平日 10:00~19:00，週末及國定假日 10:00~20:00 / 公休：每週一、1月1日、春節、中秋節當天"
+},
+"src": "https://hangang.seoul.go.kr/www/bbsPost/17/634/detail.do?mid=604",
+"basis": "official"
+}
+}
