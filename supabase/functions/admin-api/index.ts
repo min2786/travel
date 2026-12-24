@@ -242,6 +242,17 @@ async function bkList() {
 }
 
 
+/* 같은 대상에 여러 번 남긴 기록 가운데 마지막 것만 (오류 확인·수정 기록, 빌드 상태) */
+async function lastLogs(target: string, id?: string): Promise<Record<string, any>> {
+  let q = db.from('admin_data_log').select('id,target_id,at,actor,after').eq('target', target).order('id', { ascending: false }).limit(id === undefined ? 1000 : 1);
+  if (id !== undefined) q = q.eq('target_id', id);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  const out: Record<string, any> = {};
+  for (const x of data ?? []) out[x.target_id] ??= x;
+  return out;
+}
+
 // ── 업데이트 기록: GitHub 에 반영된 기록을 가져와 dev_updates 에 저장 ──
 // travel(웹 체험판) 은 공개 저장소: PR 로 병합한 것 + PR 없이 main 에 바로 올린 커밋(from 이후).
 // trip-ios(Swift 앱) 는 비공개 저장소라 admin_secret 'github_token'(읽기 전용)이 있어야 읽혀요. PR 을 안 써서 main 커밋만 봐요.
@@ -283,6 +294,33 @@ function updTitle(message: string): string {
   return (m ? m[1] : t).slice(0, 300);
 }
 const buildOf = (title: string): number | null => { const m = /빌드\s*번호\s*(\d+)/.exec(title); return m ? Number(m[1]) : null; };
+
+/* 앱 저장소의 CHANGELOG.md 를 빌드별로 나눠요: "## 빌드 19 (2026-12-24)" 아래 "- 날짜 구분(…): 내용" 줄들. 빌드 제목보다 위에 있는 줄은 no: null(다음 빌드) */
+type AppBuild = { no: number | null; date: string; up: boolean; items: { k: string; t: string }[] };
+function parseChangelog(md: string): AppBuild[] {
+  const out: AppBuild[] = [];
+  let cur: AppBuild = { no: null, date: '', up: false, items: [] }, fence = false;
+  for (const l of md.split('\n')) {
+    if (l.startsWith('```')) { fence = !fence; continue; }
+    if (fence) continue;
+    const h = /^##\s*빌드\s*(\d+)\s*(?:\((.*)\))?/.exec(l);
+    if (h) {
+      if (cur.no !== null || cur.items.length) out.push(cur);
+      cur = { no: Number(h[1]), date: /\d{4}-\d\d-\d\d/.exec(h[2] ?? '')?.[0] ?? '', up: /TestFlight\s*업로드/.test(h[2] ?? ''), items: [] };
+      continue;
+    }
+    const i = /^-\s*(\d{4}-\d\d-\d\d)\s*(기획|디자인|개발)?[^:]*:\s*(.+)$/.exec(l);
+    if (i) { cur.items.push({ k: i[2] ?? '', t: i[3].replaceAll('`', '').slice(0, 400) }); if (!cur.date) cur.date = i[1]; }
+  }
+  if (cur.no !== null || cur.items.length) out.push(cur);
+  return out;
+}
+async function syncBuilds(repo: string) {
+  const f = await ghGet(repo, '/contents/CHANGELOG.md?ref=main');
+  const md = new TextDecoder().decode(Uint8Array.from(atob(String(f.content ?? '').replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+  const B = parseChangelog(md);
+  if (B.length) await secretSet('app_builds', JSON.stringify(B.slice(0, 40)));
+}
 
 async function syncPr(repo: string, app: string, first: boolean): Promise<number> {
   const prs: any[] = await ghGet(repo, `/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=${first ? 100 : 30}`);
@@ -359,6 +397,7 @@ async function syncUpdates(force = false): Promise<{ added: number }> {
     try {
       if (pr) added += await syncPr(repo, app, first);
       added += await syncCommits(repo, app, first, from);
+      if (app === 'Swift 앱') await syncBuilds(repo);
       state[repo] = { ok: true, at: Date.now() };
     } catch (e) {   // 한 저장소가 실패해도 나머지는 가져와요
       state[repo] = { ok: false, at: Date.now(), why: ghWhy(e instanceof GhErr ? e.status : 0, priv, hasToken) };
@@ -580,9 +619,72 @@ Deno.serve(async (req) => {
       try { st = JSON.parse(await secretGet('upd_sync_state') || '{}'); } catch { /* 깨졌으면 비워 둬요 */ }
       out.sources = GH_REPOS.map(({ repo, app, priv }) => ({ repo, app, priv, ...(st[repo] ?? {}) }));
       out.gh_token = !!(await secretGet('github_token'));
+      try { out.builds = JSON.parse(await secretGet('app_builds') || '[]'); } catch { out.builds = []; }
+      out.build_st = Object.fromEntries(Object.entries(await lastLogs('build')).map(([k, x]: [string, any]) => [k, x.after?.st ?? '']));
       out.synced_at = Number(await secretGet('upd_sync_at')) || null;
     }
     return json(out);
+  }
+  // 빌드를 어디까지 올렸는지 (올리기 전·TestFlight 베타·정식). admin_data_log 에 남기고 마지막 줄이 지금 상태예요
+  if (a === 'build_set') {
+    const no = Number(b.no), st = String(b.st ?? '');
+    if (!Number.isInteger(no) || no < 1 || no > 99999 || !['before', 'beta', 'prod'].includes(st)) return fail('빌드와 상태를 확인해 주세요');
+    const old = (await lastLogs('build', String(no)))[String(no)];
+    const { error } = await db.from('admin_data_log').insert({ actor: String(me.email), target: 'build', target_id: String(no), action: 'save', before: old?.after ?? null, after: { st }, note: null });
+    return error ? fail('저장하지 못했어요', 500) : json({ ok: true });
+  }
+  // ── 오류 발송건 탭: 오류 묶음(버전별)·날짜별 수·확인과 수정 기록 ──
+  if (a === 'errlog_list') {
+    const days = [1, 7, 30].includes(Number(b.days)) ? Number(b.days) : 7;
+    const kst = (t: string | number) => new Date(new Date(t).getTime() + 9 * 36e5).toISOString().slice(0, 10);
+    const span = Math.max(7, days), now = Date.now();
+    const dayList = Array.from({ length: span }, (_, i) => kst(now - (span - 1 - i) * 864e5));
+    const from = new Date(dayList[0] + 'T00:00:00+09:00').toISOString(), first = dayList[span - days];
+    const rows: any[] = [];
+    let cut = false;
+    for (let o = 0; ; o += 1000) {
+      if (o >= 10000) { cut = true; break; }
+      const { data, error } = await db.from('app_errors').select('at,kind,msg,screen,platform,ver').gte('at', from).order('at', { ascending: false }).range(o, o + 999);
+      if (error) return fail('불러오지 못했어요', 500);
+      rows.push(...(data ?? []));
+      if ((data ?? []).length < 1000) break;
+    }
+    const per: Record<string, number> = Object.fromEntries(dayList.map((d) => [d, 0]));
+    const G = new Map<string, any>(), R = new Map<string, any>();
+    for (const r of rows) {
+      const d = kst(r.at), key = `${r.kind}:${r.msg}`;
+      if (d in per) per[d]++;
+      const w = R.get(key) ?? R.set(key, { c24: 0, days: new Set<string>() }).get(key);
+      w.days.add(d); if (now - new Date(r.at).getTime() < 864e5) w.c24++;
+      if (d < first) continue;
+      const gk = JSON.stringify([key, r.platform, r.ver]);
+      const g = G.get(gk) ?? G.set(gk, { key, kind: r.kind, msg: r.msg, platform: r.platform, ver: r.ver, n: 0, last: r.at, scr: {} }).get(gk);
+      g.n++; if (r.screen) g.scr[r.screen] = (g.scr[r.screen] ?? 0) + 1;
+    }
+    const groups = [...G.values()].map(({ scr, ...g }) => {
+      const w = R.get(g.key);
+      return { ...g, screens: Object.keys(scr).sort((x, y) => scr[y] - scr[x]).slice(0, 4), rep: w.c24 >= 3 || w.days.size >= 2 };
+    }).sort((x, y) => y.n - x.n).slice(0, 200);
+    const L = await lastLogs('error');
+    const recs = Object.values(L).map((x: any) => ({ key: x.target_id, at: x.at, actor: x.actor, ...x.after }));
+    return json({ days, per: dayList.map((d) => ({ d, n: per[d] })), groups, recs, cut });
+  }
+  if (a === 'errlog_save') {
+    const key = String(b.key ?? '');
+    if (!key || key.length > 260 || !key.includes(':')) return fail('어떤 오류인지 확인해 주세요');
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+    const day = (v: unknown) => { const t = String(v ?? '').trim(); return !t ? null : /^\d{4}-\d\d-\d\d$/.test(t) && !isNaN(Date.parse(t)) && t <= today ? t : undefined; };
+    const checked = day(b.checked), fixed = day(b.fixed);
+    if (checked === undefined || fixed === undefined) return fail('날짜를 확인해 주세요. 오늘보다 뒤는 넣을 수 없어요');
+    if (!checked) return fail('확인한 날을 넣어 주세요');
+    if (fixed && fixed < checked) return fail('수정한 날이 확인한 날보다 빨라요');
+    const bs = String(b.build ?? '').trim();
+    if (bs && !/^\d{1,5}$/.test(bs)) return fail('빌드는 숫자만 넣어 주세요');
+    const s = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n);
+    const after = { name: s(b.name, 60), checked, fixed, build: bs ? Number(bs) : null, note: s(b.note, 500), platform: s(b.platform, 20), ver: s(b.ver, 20) };
+    const old = (await lastLogs('error', key))[key];
+    const { error } = await db.from('admin_data_log').insert({ actor: String(me.email), target: 'error', target_id: key, action: 'save', before: old?.after ?? null, after, note: null });
+    return error ? fail('저장하지 못했어요', 500) : json({ ok: true });
   }
   if (a === 'upd_seen') {
     const q = db.from('dev_updates').update({ seen_at: new Date().toISOString(), seen_by: String(me.email).split('@')[0] }).is('seen_at', null);
@@ -1148,6 +1250,7 @@ Deno.serve(async (req) => {
     if (a === 'data_log') {
       let q = db.from('admin_data_log').select('*').order('id', { ascending: false }).limit(300);
       if (b.target) q = q.eq('target', String(b.target));
+      else q = q.not('target', 'in', '(error,build)');   // 오류·빌드 기록은 각자의 탭에서 봐요
       if (b.target_id) q = q.eq('target_id', String(b.target_id));
       const { data, error } = await q;
       return error ? fail('불러오지 못했어요', 500) : json({ rows: data });

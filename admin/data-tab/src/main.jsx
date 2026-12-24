@@ -16,7 +16,7 @@ function Row({ p, h, vi, measure }) {
   return (
     <tr ref={measure} data-index={vi} className="rw" data-pid={p.id} tabIndex={0} aria-label={`${h.nm(p)} 고치기`}>
       <td>{ph ? <img className="dt-th" src={ph.url} alt="" loading="lazy" /> : <span className="dt-th no">없음</span>}{(p.photos || []).length > 1 && <small className="mut"> +{p.photos.length - 1}</small>}</td>
-      <td><b>{h.nm(p)}</b>{p.name?.ja && <><br /><small className="mut">{p.name.ja}</small></>}<br /><small className="mut dt-id">{p.id}</small></td>
+      <td><b>{h.nm(p)}</b><br /><small className="mut dt-id">{p.id}</small></td>
       <td>{h.city[p.region] || p.region}</td><td>{h.kind[p.kind] || p.kind}</td>
       <td className="n">{score != null ? `★ ${Number(score).toFixed(1)}` : <Dash />}</td>
       <td>{p.editor_pick ? <span className="chip approved">에디터 픽</span> : <Dash />}</td>
@@ -77,7 +77,7 @@ function App({ h, first }) {
       <div className="band">
         <Kpi v={x('total')} l="장소" d={f.city ? `${h.city[f.city] || f.city} · 모든 도시 ${n(regs.reduce((a, r) => a + r.count, 0))}곳` : `${regs.length}개 도시`} />
         <Kpi v={x('photos')} l="사진 있는 곳" d={`우리가 올린 사진 ${x('photo_n')}장`} />
-        <Kpi v={x('missing')} l="정보가 빠진 곳" d="사진 · 이름 · 영업시간 · 설명 · 확인 필요" />
+        <Kpi v={x('missing')} l="정보가 빠진 곳" d="사진 · 번역 · 영업시간 · 설명 · 확인 필요" />
         <Kpi v={C ? n(C.moved + C.lost) : '-'} l="네이버 확인 필요" d={`확인한 ${x('verified')}곳 중 · 위치 어긋남 ${x('moved')} · 못 찾음 ${x('lost')}`} role="button" tabIndex={0} style={{ cursor: 'pointer' }} title="누르면 어긋난 곳만 보여줘요" onClick={nv} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nv(); } }} />
         <Kpi v={n(rv.length)} l="후기" d={`숨김 ${rv.filter((r) => r.hidden).length}개`} />
       </div>
