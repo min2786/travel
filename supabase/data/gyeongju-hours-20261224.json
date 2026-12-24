@@ -1,1199 +1,1692 @@
 {
 "gj-century-1": {
+"h": {
 "ko": "07:00~20:30 / 휴무: 매월 1일·15일",
 "ja": "07:00~20:30 / 休み：毎月1日・15日",
 "en": "07:00–20:30 / Closed: the 1st and 15th of each month",
 "zh-Hans": "07:00~20:30 / 休息：每月1日、15日",
 "zh-Hant": "07:00~20:30 / 公休：每月1日、15日"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6674&cmd=2"
+},
 "gj-century-5": {
+"h": {
 "ko": "10:00~15:00 / 연중무휴",
 "ja": "10:00~15:00 / 年中無休",
 "en": "10:00–15:00 / Open year-round",
 "zh-Hans": "10:00~15:00 / 全年无休",
 "zh-Hant": "10:00~15:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=759&cmd=2"
+},
 "gj-model-028": {
+"h": {
 "ko": "평일 11:00~16:00, 주말 11:00~20:00 / 매주 화요일 휴무",
 "ja": "平日 11:00~16:00, 週末 11:00~20:00 / 休み：毎週火曜日",
 "en": "Weekdays 11:00–16:00, weekends 11:00–20:00 / Closed: every Tue",
 "zh-Hans": "平日 11:00~16:00, 周末 11:00~20:00 / 休息：每周二",
 "zh-Hant": "平日 11:00~16:00, 週末 11:00~20:00 / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6724&cmd=2"
+},
 "kto-135914": {
+"h": {
 "ko": "08:00~21:00 / 연중무휴",
 "ja": "08:00~21:00 / 年中無休",
 "en": "08:00–21:00 / Open year-round",
 "zh-Hans": "08:00~21:00 / 全年无休",
 "zh-Hant": "08:00~21:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=88&cmd=2"
+},
 "kto-1827807": {
+"h": {
 "ko": "10:00~16:00 (마지막 주문 15:30) / 매주 월요일 휴무",
 "ja": "10:00~16:00 (ラストオーダー 15:30) / 休み：毎週月曜日",
 "en": "10:00–16:00 (last order 15:30) / Closed: every Mon",
 "zh-Hans": "10:00~16:00 (最后点餐 15:30) / 休息：每周一",
 "zh-Hant": "10:00~16:00 (最後點餐 15:30) / 公休：每週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=99&cmd=2"
+},
 "kto-1878721": {
+"h": {
 "ko": "평일 12:00~15:00, 주말 12:00~20:00 / 매주 월요일 휴무",
 "ja": "平日 12:00~15:00, 週末 12:00~20:00 / 休み：毎週月曜日",
 "en": "Weekdays 12:00–15:00, weekends 12:00–20:00 / Closed: every Mon",
 "zh-Hans": "平日 12:00~15:00, 周末 12:00~20:00 / 休息：每周一",
 "zh-Hant": "平日 12:00~15:00, 週末 12:00~20:00 / 公休：每週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6723&cmd=2"
+},
 "kto-2563238": {
+"h": {
 "ko": "11:00~22:00",
 "ja": "11:00~22:00",
 "en": "11:00–22:00",
 "zh-Hans": "11:00~22:00",
 "zh-Hant": "11:00~22:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6673&cmd=2"
+},
 "kto-2736673": {
+"h": {
 "ko": "11:00~21:30 (준비시간 15:00~17:00)",
 "ja": "11:00~21:30 (休憩時間 15:00~17:00)",
 "en": "11:00–21:30 (break 15:00–17:00)",
 "zh-Hans": "11:00~21:30 (准备时间 15:00~17:00)",
 "zh-Hant": "11:00~21:30 (準備時間 15:00~17:00)"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7128&cmd=2"
+},
 "kto-2736677": {
+"h": {
 "ko": "09:00~21:00 / 매주 목요일 휴무",
 "ja": "09:00~21:00 / 休み：毎週木曜日",
 "en": "09:00–21:00 / Closed: every Thu",
 "zh-Hans": "09:00~21:00 / 休息：每周四",
 "zh-Hant": "09:00~21:00 / 公休：每週四"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=96&cmd=2"
+},
 "kto-2736691": {
+"h": {
 "ko": "10:30~21:00 (준비시간 15:00~17:00) / 연중무휴",
 "ja": "10:30~21:00 (休憩時間 15:00~17:00) / 年中無休",
 "en": "10:30–21:00 (break 15:00–17:00) / Open year-round",
 "zh-Hans": "10:30~21:00 (准备时间 15:00~17:00) / 全年无休",
 "zh-Hant": "10:30~21:00 (準備時間 15:00~17:00) / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7267&cmd=2"
+},
 "kto-2736715": {
+"h": {
 "ko": "11:00~21:00 / 매주 수요일 휴무",
 "ja": "11:00~21:00 / 休み：毎週水曜日",
 "en": "11:00–21:00 / Closed: every Wed",
 "zh-Hans": "11:00~21:00 / 休息：每周三",
 "zh-Hant": "11:00~21:00 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7563&cmd=2"
+},
 "kto-2773625": {
+"h": {
 "ko": "09:00~18:00",
 "ja": "09:00~18:00",
 "en": "09:00–18:00",
 "zh-Hans": "09:00~18:00",
 "zh-Hant": "09:00~18:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6859&cmd=2"
+},
 "kto-2805190": {
+"h": {
 "ko": "11:00~20:30 / 연중무휴",
 "ja": "11:00~20:30 / 年中無休",
 "en": "11:00–20:30 / Open year-round",
 "zh-Hans": "11:00~20:30 / 全年无休",
 "zh-Hant": "11:00~20:30 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=87&cmd=2"
+},
 "kto-2807805": {
+"h": {
 "ko": "11:00~19:00 / 매주 화요일 휴무",
 "ja": "11:00~19:00 / 休み：毎週火曜日",
 "en": "11:00–19:00 / Closed: every Tue",
 "zh-Hans": "11:00~19:00 / 休息：每周二",
 "zh-Hant": "11:00~19:00 / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7268&cmd=2"
+},
 "kto-2818721": {
+"h": {
 "ko": "11:40~22:00 (준비시간 15:00~17:00) / 연중무휴",
 "ja": "11:40~22:00 (休憩時間 15:00~17:00) / 年中無休",
 "en": "11:40–22:00 (break 15:00–17:00) / Open year-round",
 "zh-Hans": "11:40~22:00 (准备时间 15:00~17:00) / 全年无休",
 "zh-Hant": "11:40~22:00 (準備時間 15:00~17:00) / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=411&cmd=2"
+},
 "kto-2838676": {
+"h": {
 "ko": "평일 09:30~19:00, 주말 09:30~21:00 / 연중무휴",
 "ja": "平日 09:30~19:00, 週末 09:30~21:00 / 年中無休",
 "en": "Weekdays 09:30–19:00, weekends 09:30–21:00 / Open year-round",
 "zh-Hans": "平日 09:30~19:00, 周末 09:30~21:00 / 全年无休",
 "zh-Hant": "平日 09:30~19:00, 週末 09:30~21:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6899&cmd=2"
+},
 "kto-2838704": {
+"h": {
 "ko": "12:00~19:00 / 연중무휴",
 "ja": "12:00~19:00 / 年中無休",
 "en": "12:00–19:00 / Open year-round",
 "zh-Hans": "12:00~19:00 / 全年无休",
 "zh-Hant": "12:00~19:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=31&cmd=2"
+},
 "kto-2838742": {
+"h": {
 "ko": "10:00~22:00 (마지막 주문 21:30) / 연중무휴",
 "ja": "10:00~22:00 (ラストオーダー 21:30) / 年中無休",
 "en": "10:00–22:00 (last order 21:30) / Open year-round",
 "zh-Hans": "10:00~22:00 (最后点餐 21:30) / 全年无休",
 "zh-Hant": "10:00~22:00 (最後點餐 21:30) / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=48&cmd=2"
+},
 "kto-2838855": {
+"h": {
 "ko": "10:30~19:00 (재료 소진 시 조기 마감) / 매주 수요일 휴무",
 "ja": "10:30~19:00 (材料がなくなり次第終了) / 休み：毎週水曜日",
 "en": "10:30–19:00 (closes early if sold out) / Closed: every Wed",
 "zh-Hans": "10:30~19:00 (食材售完提前打烊) / 休息：每周三",
 "zh-Hant": "10:30~19:00 (食材售完提前打烊) / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7678&cmd=2"
+},
 "kto-2838924": {
+"h": {
 "ko": "08:00~20:00 / 매주 수요일 휴무",
 "ja": "08:00~20:00 / 休み：毎週水曜日",
 "en": "08:00–20:00 / Closed: every Wed",
 "zh-Hans": "08:00~20:00 / 休息：每周三",
 "zh-Hant": "08:00~20:00 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=395&cmd=2"
+},
 "kto-2838936": {
+"h": {
 "ko": "10:00~18:00 / 매주 수요일 휴무",
 "ja": "10:00~18:00 / 休み：毎週水曜日",
 "en": "10:00–18:00 / Closed: every Wed",
 "zh-Hans": "10:00~18:00 / 休息：每周三",
 "zh-Hant": "10:00~18:00 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=45&cmd=2"
+},
 "kto-2838953": {
+"h": {
 "ko": "09:30~19:30",
 "ja": "09:30~19:30",
 "en": "09:30–19:30",
 "zh-Hans": "09:30~19:30",
 "zh-Hant": "09:30~19:30"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7263&cmd=2"
+},
 "kto-2838967": {
+"h": {
 "ko": "09:00~21:00 / 매주 월요일 휴무",
 "ja": "09:00~21:00 / 休み：毎週月曜日",
 "en": "09:00–21:00 / Closed: every Mon",
 "zh-Hans": "09:00~21:00 / 休息：每周一",
 "zh-Hant": "09:00~21:00 / 公休：每週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6872&cmd=2"
+},
 "kto-2838992": {
+"h": {
 "ko": "10:00~22:00 / 연중무휴",
 "ja": "10:00~22:00 / 年中無休",
 "en": "10:00–22:00 / Open year-round",
 "zh-Hans": "10:00~22:00 / 全年无休",
 "zh-Hant": "10:00~22:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=59&cmd=2"
+},
 "kto-2839014": {
+"h": {
 "ko": "11:00~21:00 (준비시간 15:00~17:00, 마지막 주문 20:30)",
 "ja": "11:00~21:00 (休憩時間 15:00~17:00, ラストオーダー 20:30)",
 "en": "11:00–21:00 (break 15:00–17:00, last order 20:30)",
 "zh-Hans": "11:00~21:00 (准备时间 15:00~17:00, 最后点餐 20:30)",
 "zh-Hant": "11:00~21:00 (準備時間 15:00~17:00, 最後點餐 20:30)"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7278&cmd=2"
+},
 "kto-2840275": {
+"h": {
 "ko": "10:00~22:00",
 "ja": "10:00~22:00",
 "en": "10:00–22:00",
 "zh-Hans": "10:00~22:00",
 "zh-Hant": "10:00~22:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7453&cmd=2"
+},
 "kto-2840332": {
+"h": {
 "ko": "11:00~20:00 (마지막 주문 19:00) / 매주 월요일 휴무",
 "ja": "11:00~20:00 (ラストオーダー 19:00) / 休み：毎週月曜日",
 "en": "11:00–20:00 (last order 19:00) / Closed: every Mon",
 "zh-Hans": "11:00~20:00 (最后点餐 19:00) / 休息：每周一",
 "zh-Hant": "11:00~20:00 (最後點餐 19:00) / 公休：每週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7459&cmd=2"
+},
 "kto-2840403": {
+"h": {
 "ko": "11:00~21:00 / 매주 월요일 휴무",
 "ja": "11:00~21:00 / 休み：毎週月曜日",
 "en": "11:00–21:00 / Closed: every Mon",
 "zh-Hans": "11:00~21:00 / 休息：每周一",
 "zh-Hant": "11:00~21:00 / 公休：每週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=1703&cmd=2"
+},
 "kto-2840413": {
+"h": {
 "ko": "09:00~19:00 / 연중무휴",
 "ja": "09:00~19:00 / 年中無休",
 "en": "09:00–19:00 / Open year-round",
 "zh-Hans": "09:00~19:00 / 全年无休",
 "zh-Hant": "09:00~19:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=20&cmd=2"
+},
 "kto-2840414": {
+"h": {
 "ko": "11:30~21:50 (준비시간 15:30~16:40) / 매주 화요일 휴무",
 "ja": "11:30~21:50 (休憩時間 15:30~16:40) / 休み：毎週火曜日",
 "en": "11:30–21:50 (break 15:30–16:40) / Closed: every Tue",
 "zh-Hans": "11:30~21:50 (准备时间 15:30~16:40) / 休息：每周二",
 "zh-Hant": "11:30~21:50 (準備時間 15:30~16:40) / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6907&cmd=2"
+},
 "kto-2840421": {
+"h": {
 "ko": "10:30~21:00 (준비시간 15:30~17:00, 마지막 주문 20:30) / 매주 화요일 휴무",
 "ja": "10:30~21:00 (休憩時間 15:30~17:00, ラストオーダー 20:30) / 休み：毎週火曜日",
 "en": "10:30–21:00 (break 15:30–17:00, last order 20:30) / Closed: every Tue",
 "zh-Hans": "10:30~21:00 (准备时间 15:30~17:00, 最后点餐 20:30) / 休息：每周二",
 "zh-Hant": "10:30~21:00 (準備時間 15:30~17:00, 最後點餐 20:30) / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=111&cmd=2"
+},
 "kto-2840432": {
+"h": {
 "ko": "10:00~18:00",
 "ja": "10:00~18:00",
 "en": "10:00–18:00",
 "zh-Hans": "10:00~18:00",
 "zh-Hant": "10:00~18:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=374&cmd=2"
+},
 "kto-2840439": {
+"h": {
 "ko": "평일 17:00~24:00, 주말 11:30~24:00 / 연중무휴",
 "ja": "平日 17:00~24:00, 週末 11:30~24:00 / 年中無休",
 "en": "Weekdays 17:00–24:00, weekends 11:30–24:00 / Open year-round",
 "zh-Hans": "平日 17:00~24:00, 周末 11:30~24:00 / 全年无休",
 "zh-Hant": "平日 17:00~24:00, 週末 11:30~24:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=405&cmd=2"
+},
 "kto-2840446": {
+"h": {
 "ko": "10:00~18:00 / 매주 화요일 휴무",
 "ja": "10:00~18:00 / 休み：毎週火曜日",
 "en": "10:00–18:00 / Closed: every Tue",
 "zh-Hans": "10:00~18:00 / 休息：每周二",
 "zh-Hant": "10:00~18:00 / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6730&cmd=2"
+},
 "kto-2840471": {
+"h": {
 "ko": "11:00~21:00 (준비시간 15:00~17:00) / 매주 월요일 휴무 · 매주 화요일 휴무",
 "ja": "11:00~21:00 (休憩時間 15:00~17:00) / 休み：毎週月曜日・火曜日",
 "en": "11:00–21:00 (break 15:00–17:00) / Closed: every Mon, Tue",
 "zh-Hans": "11:00~21:00 (准备时间 15:00~17:00) / 休息：每周一、周二",
 "zh-Hant": "11:00~21:00 (準備時間 15:00~17:00) / 公休：每週一、週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=404&cmd=2"
+},
 "kto-2840488": {
+"h": {
 "ko": "11:00~22:00 (마지막 주문 21:00)",
 "ja": "11:00~22:00 (ラストオーダー 21:00)",
 "en": "11:00–22:00 (last order 21:00)",
 "zh-Hans": "11:00~22:00 (最后点餐 21:00)",
 "zh-Hant": "11:00~22:00 (最後點餐 21:00)"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6913&cmd=2"
+},
 "kto-2840506": {
+"h": {
 "ko": "11:00~20:00 / 매주 월요일 휴무",
 "ja": "11:00~20:00 / 休み：毎週月曜日",
 "en": "11:00–20:00 / Closed: every Mon",
 "zh-Hans": "11:00~20:00 / 休息：每周一",
 "zh-Hant": "11:00~20:00 / 公休：每週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6713&cmd=2"
+},
 "kto-2840527": {
+"h": {
 "ko": "11:00~21:30 / 연중무휴",
 "ja": "11:00~21:30 / 年中無休",
 "en": "11:00–21:30 / Open year-round",
 "zh-Hans": "11:00~21:30 / 全年无休",
 "zh-Hant": "11:00~21:30 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=114&cmd=2"
+},
 "kto-2840749": {
+"h": {
 "ko": "10:30~18:30 / 연중무휴",
 "ja": "10:30~18:30 / 年中無休",
 "en": "10:30–18:30 / Open year-round",
 "zh-Hans": "10:30~18:30 / 全年无休",
 "zh-Hant": "10:30~18:30 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6747&cmd=2"
+},
 "kto-2840767": {
+"h": {
 "ko": "[목요일] 10:00~18:00 [금요일~수요일] 10:00~22:30 / 연중무휴",
 "ja": "[木曜日] 10:00~18:00 [金曜日~水曜日] 10:00~22:30 / 年中無休",
 "en": "[Thu] 10:00–18:00 [Fri–Wed] 10:00–22:30 / Open year-round",
 "zh-Hans": "[周四] 10:00~18:00 [周五~周三] 10:00~22:30 / 全年无休",
 "zh-Hant": "[週四] 10:00~18:00 [週五~週三] 10:00~22:30 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=1706&cmd=2"
+},
 "kto-2840804": {
+"h": {
 "ko": "10:30~22:00",
 "ja": "10:30~22:00",
 "en": "10:30–22:00",
 "zh-Hans": "10:30~22:00",
 "zh-Hant": "10:30~22:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7129&cmd=2"
+},
 "kto-2840841": {
+"h": {
 "ko": "10:50~21:00 (마지막 주문 20:00)",
 "ja": "10:50~21:00 (ラストオーダー 20:00)",
 "en": "10:50–21:00 (last order 20:00)",
 "zh-Hans": "10:50~21:00 (最后点餐 20:00)",
 "zh-Hant": "10:50~21:00 (最後點餐 20:00)"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=15&cmd=2"
+},
 "kto-2840968": {
+"h": {
 "ko": "09:00~20:00",
 "ja": "09:00~20:00",
 "en": "09:00–20:00",
 "zh-Hans": "09:00~20:00",
 "zh-Hant": "09:00~20:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7264&cmd=2"
+},
 "kto-2876287": {
+"h": {
 "ko": "11:00~16:00 / 매주 일요일 휴무",
 "ja": "11:00~16:00 / 休み：毎週日曜日",
 "en": "11:00–16:00 / Closed: every Sun",
 "zh-Hans": "11:00~16:00 / 休息：每周日",
 "zh-Hant": "11:00~16:00 / 公休：每週日"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7673&cmd=2"
+},
 "kto-2876449": {
+"h": {
 "ko": "16:00~21:00",
 "ja": "16:00~21:00",
 "en": "16:00–21:00",
 "zh-Hans": "16:00~21:00",
 "zh-Hant": "16:00~21:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7495&cmd=2"
+},
 "kto-2876473": {
+"h": {
 "ko": "10:00~24:00 / 연중무휴",
 "ja": "10:00~24:00 / 年中無休",
 "en": "10:00–24:00 / Open year-round",
 "zh-Hans": "10:00~24:00 / 全年无休",
 "zh-Hant": "10:00~24:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=1671&cmd=2"
+},
 "kto-2876533": {
+"h": {
 "ko": "11:10~21:30 / 매주 화요일 휴무",
 "ja": "11:10~21:30 / 休み：毎週火曜日",
 "en": "11:10–21:30 / Closed: every Tue",
 "zh-Hans": "11:10~21:30 / 休息：每周二",
 "zh-Hant": "11:10~21:30 / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=1677&cmd=2"
+},
 "kto-2902488": {
+"h": {
 "ko": "11:00~20:00",
 "ja": "11:00~20:00",
 "en": "11:00–20:00",
 "zh-Hans": "11:00~20:00",
 "zh-Hant": "11:00~20:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=93&cmd=2"
+},
 "kto-2902527": {
+"h": {
 "ko": "평일 10:00~19:00, 주말 09:00~19:00 / 매주 월요일 휴무",
 "ja": "平日 10:00~19:00, 週末 09:00~19:00 / 休み：毎週月曜日",
 "en": "Weekdays 10:00–19:00, weekends 09:00–19:00 / Closed: every Mon",
 "zh-Hans": "平日 10:00~19:00, 周末 09:00~19:00 / 休息：每周一",
 "zh-Hant": "平日 10:00~19:00, 週末 09:00~19:00 / 公休：每週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7262&cmd=2"
+},
 "kto-2902567": {
+"h": {
 "ko": "11:00~20:00 / 연중무휴",
 "ja": "11:00~20:00 / 年中無休",
 "en": "11:00–20:00 / Open year-round",
 "zh-Hans": "11:00~20:00 / 全年无休",
 "zh-Hant": "11:00~20:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=24&cmd=2"
+},
 "kto-2902777": {
+"h": {
 "ko": "평일 17:00~22:00, 주말 12:00~22:00 / 연중무휴",
 "ja": "平日 17:00~22:00, 週末 12:00~22:00 / 年中無休",
 "en": "Weekdays 17:00–22:00, weekends 12:00–22:00 / Open year-round",
 "zh-Hans": "平日 17:00~22:00, 周末 12:00~22:00 / 全年无休",
 "zh-Hant": "平日 17:00~22:00, 週末 12:00~22:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=1681&cmd=2"
+},
 "kto-2902799": {
+"h": {
 "ko": "평일 11:00~22:00, 주말 10:00~22:00",
 "ja": "平日 11:00~22:00, 週末 10:00~22:00",
 "en": "Weekdays 11:00–22:00, weekends 10:00–22:00",
 "zh-Hans": "平日 11:00~22:00, 周末 10:00~22:00",
 "zh-Hant": "平日 11:00~22:00, 週末 10:00~22:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7296&cmd=2"
+},
 "kto-2903605": {
+"h": {
 "ko": "11:30~21:00 (준비시간 15:00~17:00) / 매주 화요일 휴무 · 설날·추석 당일 휴무",
 "ja": "11:30~21:00 (休憩時間 15:00~17:00) / 休み：毎週火曜日, 旧正月・秋夕当日",
 "en": "11:30–21:00 (break 15:00–17:00) / Closed: every Tue, Seollal and Chuseok days",
 "zh-Hans": "11:30~21:00 (准备时间 15:00~17:00) / 休息：每周二, 春节、中秋节当天",
 "zh-Hant": "11:30~21:00 (準備時間 15:00~17:00) / 公休：每週二, 春節、中秋節當天"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6903&cmd=2"
+},
 "kto-2903688": {
+"h": {
 "ko": "10:00~21:00",
 "ja": "10:00~21:00",
 "en": "10:00–21:00",
 "zh-Hans": "10:00~21:00",
 "zh-Hant": "10:00~21:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7472&cmd=2"
+},
 "kto-2903995": {
+"h": {
 "ko": "10:00~19:00 / 매주 수요일 휴무",
 "ja": "10:00~19:00 / 休み：毎週水曜日",
 "en": "10:00–19:00 / Closed: every Wed",
 "zh-Hans": "10:00~19:00 / 休息：每周三",
 "zh-Hant": "10:00~19:00 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=53&cmd=2"
+},
 "kto-2904076": {
+"h": {
 "ko": "11:00~20:30 (준비시간 15:30~17:00)",
 "ja": "11:00~20:30 (休憩時間 15:30~17:00)",
 "en": "11:00–20:30 (break 15:30–17:00)",
 "zh-Hans": "11:00~20:30 (准备时间 15:30~17:00)",
 "zh-Hant": "11:00~20:30 (準備時間 15:30~17:00)"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7471&cmd=2"
+},
 "kto-2904103": {
+"h": {
 "ko": "11:00~20:30 (준비시간 15:30~17:00) / 매주 월요일 휴무",
 "ja": "11:00~20:30 (休憩時間 15:30~17:00) / 休み：毎週月曜日",
 "en": "11:00–20:30 (break 15:30–17:00) / Closed: every Mon",
 "zh-Hans": "11:00~20:30 (准备时间 15:30~17:00) / 休息：每周一",
 "zh-Hant": "11:00~20:30 (準備時間 15:30~17:00) / 公休：每週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=732&cmd=2"
+},
 "kto-2904216": {
+"h": {
 "ko": "10:30~21:00 / 매주 화요일 휴무",
 "ja": "10:30~21:00 / 休み：毎週火曜日",
 "en": "10:30–21:00 / Closed: every Tue",
 "zh-Hans": "10:30~21:00 / 休息：每周二",
 "zh-Hant": "10:30~21:00 / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7463&cmd=2"
+},
 "kto-2904334": {
+"h": {
 "ko": "10:00~21:00",
 "ja": "10:00~21:00",
 "en": "10:00–21:00",
 "zh-Hans": "10:00~21:00",
 "zh-Hant": "10:00~21:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7295&cmd=2"
+},
 "kto-2904373": {
+"h": {
 "ko": "11:00~23:00 / 연중무휴",
 "ja": "11:00~23:00 / 年中無休",
 "en": "11:00–23:00 / Open year-round",
 "zh-Hans": "11:00~23:00 / 全年无休",
 "zh-Hant": "11:00~23:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=91&cmd=2"
+},
 "kto-2905411": {
+"h": {
 "ko": "동절기 10:00~20:30, 하절기 09:00~21:00",
 "ja": "冬季 10:00~20:30, 夏季 09:00~21:00",
 "en": "Winter 10:00–20:30, summer 09:00–21:00",
 "zh-Hans": "冬季 10:00~20:30, 夏季 09:00~21:00",
 "zh-Hant": "冬季 10:00~20:30, 夏季 09:00~21:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7283&cmd=2"
+},
 "kto-2906819": {
+"h": {
 "ko": "09:30~18:00 / 매주 수요일 휴무",
 "ja": "09:30~18:00 / 休み：毎週水曜日",
 "en": "09:30–18:00 / Closed: every Wed",
 "zh-Hans": "09:30~18:00 / 休息：每周三",
 "zh-Hant": "09:30~18:00 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7113&cmd=2"
+},
 "kto-2907183": {
+"h": {
 "ko": "10:00~20:30 (준비시간 14:20~16:00) / 매주 화요일 휴무",
 "ja": "10:00~20:30 (休憩時間 14:20~16:00) / 休み：毎週火曜日",
 "en": "10:00–20:30 (break 14:20–16:00) / Closed: every Tue",
 "zh-Hans": "10:00~20:30 (准备时间 14:20~16:00) / 休息：每周二",
 "zh-Hant": "10:00~20:30 (準備時間 14:20~16:00) / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7479&cmd=2"
+},
 "kto-2907360": {
+"h": {
 "ko": "11:00~21:00 (준비시간 15:00~17:00, 마지막 주문 20:30) / 연중무휴",
 "ja": "11:00~21:00 (休憩時間 15:00~17:00, ラストオーダー 20:30) / 年中無休",
 "en": "11:00–21:00 (break 15:00–17:00, last order 20:30) / Open year-round",
 "zh-Hans": "11:00~21:00 (准备时间 15:00~17:00, 最后点餐 20:30) / 全年无休",
 "zh-Hant": "11:00~21:00 (準備時間 15:00~17:00, 最後點餐 20:30) / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7482&cmd=2"
+},
 "kto-2932676": {
+"h": {
 "ko": "평일 11:30~21:00 (준비시간 15:30~17:00), 주말 11:30~21:00 (재료 소진 시 조기 마감)",
 "ja": "平日 11:30~21:00 (休憩時間 15:30~17:00), 週末 11:30~21:00 (材料がなくなり次第終了)",
 "en": "Weekdays 11:30–21:00 (break 15:30–17:00), weekends 11:30–21:00 (closes early if sold out)",
 "zh-Hans": "平日 11:30~21:00 (准备时间 15:30~17:00), 周末 11:30~21:00 (食材售完提前打烊)",
 "zh-Hant": "平日 11:30~21:00 (準備時間 15:30~17:00), 週末 11:30~21:00 (食材售完提前打烊)"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7498&cmd=2"
+},
 "kto-2932986": {
+"h": {
 "ko": "평일 08:30~17:30, 주말 08:30~18:30 / 매주 수요일 휴무",
 "ja": "平日 08:30~17:30, 週末 08:30~18:30 / 休み：毎週水曜日",
 "en": "Weekdays 08:30–17:30, weekends 08:30–18:30 / Closed: every Wed",
 "zh-Hans": "平日 08:30~17:30, 周末 08:30~18:30 / 休息：每周三",
 "zh-Hant": "平日 08:30~17:30, 週末 08:30~18:30 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=1717&cmd=2"
+},
 "kto-2938582": {
+"h": {
 "ko": "11:00~20:00 (준비시간 15:00~17:00) / 매주 월요일 휴무",
 "ja": "11:00~20:00 (休憩時間 15:00~17:00) / 休み：毎週月曜日",
 "en": "11:00–20:00 (break 15:00–17:00) / Closed: every Mon",
 "zh-Hans": "11:00~20:00 (准备时间 15:00~17:00) / 休息：每周一",
 "zh-Hant": "11:00~20:00 (準備時間 15:00~17:00) / 公休：每週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=1674&cmd=2"
+},
 "kto-3006833": {
+"h": {
 "ko": "10:00~22:00 / 연중무휴",
 "ja": "10:00~22:00 / 年中無休",
 "en": "10:00–22:00 / Open year-round",
 "zh-Hans": "10:00~22:00 / 全年无休",
 "zh-Hant": "10:00~22:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7119&cmd=2"
+},
 "kto-3458332": {
+"h": {
 "ko": "10:30~21:00",
 "ja": "10:30~21:00",
 "en": "10:30–21:00",
 "zh-Hans": "10:30~21:00",
 "zh-Hant": "10:30~21:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7118&cmd=2"
+},
 "kto-403845": {
+"h": {
 "ko": "09:00~22:00",
 "ja": "09:00~22:00",
 "en": "09:00–22:00",
 "zh-Hans": "09:00~22:00",
 "zh-Hant": "09:00~22:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6671&cmd=2"
+},
 "kto-4153232": {
+"h": {
 "ko": "10:00~19:00 / 매주 수요일 휴무",
 "ja": "10:00~19:00 / 休み：毎週水曜日",
 "en": "10:00–19:00 / Closed: every Wed",
 "zh-Hans": "10:00~19:00 / 休息：每周三",
 "zh-Hant": "10:00~19:00 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7681&cmd=2"
+},
 "kto-4158663": {
+"h": {
 "ko": "09:00~21:00 / 연중무휴",
 "ja": "09:00~21:00 / 年中無休",
 "en": "09:00–21:00 / Open year-round",
 "zh-Hans": "09:00~21:00 / 全年无休",
 "zh-Hant": "09:00~21:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7492&cmd=2"
+},
 "kto-4158757": {
+"h": {
 "ko": "[일요일] 10:00~18:00 [월요일~토요일] 10:00~20:30 / 연중무휴",
 "ja": "[日曜日] 10:00~18:00 [月曜日~土曜日] 10:00~20:30 / 年中無休",
 "en": "[Sun] 10:00–18:00 [Mon–Sat] 10:00–20:30 / Open year-round",
 "zh-Hans": "[周日] 10:00~18:00 [周一~周六] 10:00~20:30 / 全年无休",
 "zh-Hant": "[週日] 10:00~18:00 [週一~週六] 10:00~20:30 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=73&cmd=2"
+},
 "kto-4162028": {
+"h": {
 "ko": "12:00~17:30 / 매주 수요일 휴무",
 "ja": "12:00~17:30 / 休み：毎週水曜日",
 "en": "12:00–17:30 / Closed: every Wed",
 "zh-Hans": "12:00~17:30 / 休息：每周三",
 "zh-Hant": "12:00~17:30 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7491&cmd=2"
+},
 "kto-725787": {
+"h": {
 "ko": "11:00~19:30 (재료 소진 시 조기 마감) / 매주 목요일 휴무",
 "ja": "11:00~19:30 (材料がなくなり次第終了) / 休み：毎週木曜日",
 "en": "11:00–19:30 (closes early if sold out) / Closed: every Thu",
 "zh-Hans": "11:00~19:30 (食材售完提前打烊) / 休息：每周四",
 "zh-Hant": "11:00~19:30 (食材售完提前打烊) / 公休：每週四"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7458&cmd=2"
+},
 "kto-2831747": {
+"h": {
 "ko": "10:00~22:00 / 연중무휴",
 "ja": "10:00~22:00 / 年中無休",
 "en": "10:00–22:00 / Open year-round",
 "zh-Hans": "10:00~22:00 / 全年无休",
 "zh-Hant": "10:00~22:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4834&area_uid=349&cmd=2"
+},
 "kto-2838694": {
+"h": {
 "ko": "11:00~19:00 (마지막 주문 18:30)",
 "ja": "11:00~19:00 (ラストオーダー 18:30)",
 "en": "11:00–19:00 (last order 18:30)",
 "zh-Hans": "11:00~19:00 (最后点餐 18:30)",
 "zh-Hant": "11:00~19:00 (最後點餐 18:30)"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4834&area_uid=356&cmd=2"
+},
 "kto-4153284": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4718&area_uid=367&cmd=2"
 },
 "kto-128637": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4718&area_uid=151&cmd=2"
+},
 "kto-126203": {
+"h": {
 "ko": "동절기 09:00~17:00, 하절기 09:00~18:00",
 "ja": "冬季 09:00~17:00, 夏季 09:00~18:00",
 "en": "Winter 09:00–17:00, summer 09:00–18:00",
 "zh-Hans": "冬季 09:00~17:00, 夏季 09:00~18:00",
 "zh-Hant": "冬季 09:00~17:00, 夏季 09:00~18:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4720&area_uid=144&cmd=2"
+},
 "kto-128635": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4719&area_uid=98&cmd=2"
+},
 "kto-128704": {
+"h": {
 "ko": "09:00~18:00",
 "ja": "09:00~18:00",
 "en": "09:00–18:00",
 "zh-Hans": "09:00~18:00",
 "zh-Hant": "09:00~18:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4719&area_uid=377&cmd=2"
+},
 "kto-126210": {
+"h": {
 "ko": "동절기(11~2월) 09:00~17:00, 하절기(3~10월) 09:00~18:00",
 "ja": "冬季(11~2月) 09:00~17:00, 夏季(3~10月) 09:00~18:00",
 "en": "Nov–Feb 09:00–17:00, Mar–Oct 09:00–18:00",
 "zh-Hans": "冬季(11~2月) 09:00~17:00, 夏季(3~10月) 09:00~18:00",
 "zh-Hant": "冬季(11~2月) 09:00~17:00, 夏季(3~10月) 09:00~18:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4720&area_uid=131&cmd=2"
+},
 "kto-126218": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4718&area_uid=152&cmd=2"
 },
 "kto-128612": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4719&area_uid=91&cmd=2"
 },
 "kto-126211": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=64&cmd=2"
+},
 "kto-2603500": {
+"h": {
 "ko": "09:00~18:00 (입장 마감 17:00)",
 "ja": "09:00~18:00 (最終入場 17:00)",
 "en": "09:00–18:00 (last entry 17:00)",
 "zh-Hans": "09:00~18:00 (最后入场 17:00)",
 "zh-Hant": "09:00~18:00 (最後入場 17:00)"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4718&area_uid=159&cmd=2"
+},
 "kto-2614515": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4718&area_uid=368&cmd=2"
 },
 "kto-2756619": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4718&area_uid=368&cmd=2"
 },
 "kto-128638": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4717&area_uid=86&cmd=2"
 },
 "kto-128117": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=51&cmd=2"
 },
 "kto-231891": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4720&area_uid=382&cmd=2"
 },
 "kto-2756726": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4715&area_uid=170&cmd=2"
 },
 "kto-2614343": {
+"h": {
 "ko": "동절기 09:00~17:00, 하절기 09:00~18:00",
 "ja": "冬季 09:00~17:00, 夏季 09:00~18:00",
 "en": "Winter 09:00–17:00, summer 09:00–18:00",
 "zh-Hans": "冬季 09:00~17:00, 夏季 09:00~18:00",
 "zh-Hant": "冬季 09:00~17:00, 夏季 09:00~18:00"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=284&cmd=2"
 },
 "kto-129523": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=184&cmd=2"
 },
 "kto-126208": {
+"h": {
 "ko": "동절기 09:00~17:00, 하절기 09:00~18:00",
 "ja": "冬季 09:00~17:00, 夏季 09:00~18:00",
 "en": "Winter 09:00–17:00, summer 09:00–18:00",
 "zh-Hans": "冬季 09:00~17:00, 夏季 09:00~18:00",
 "zh-Hant": "冬季 09:00~17:00, 夏季 09:00~18:00"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4719&area_uid=96&cmd=2"
 },
 "kto-2708718": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4717&area_uid=374&cmd=2"
 },
 "kto-127985": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=68&cmd=2"
 },
 "kto-1621759": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4720&area_uid=141&cmd=2"
+},
 "kto-126229": {
+"h": {
 "ko": "동절기 09:00~17:00, 하절기 09:00~18:00",
 "ja": "冬季 09:00~17:00, 夏季 09:00~18:00",
 "en": "Winter 09:00–17:00, summer 09:00–18:00",
 "zh-Hans": "冬季 09:00~17:00, 夏季 09:00~18:00",
 "zh-Hant": "冬季 09:00~17:00, 夏季 09:00~18:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4717&area_uid=84&cmd=2"
+},
 "kto-2756611": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=57&cmd=2"
+},
 "kto-1621391": {
+"h": {
 "ko": "09:00~18:00",
 "ja": "09:00~18:00",
 "en": "09:00–18:00",
 "zh-Hans": "09:00~18:00",
 "zh-Hant": "09:00~18:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=56&cmd=2"
+},
 "kto-126209": {
+"h": {
 "ko": "09:00~18:00 / 1월 1일, 설날·추석 당일 휴무",
 "ja": "09:00~18:00 / 休み：1月1日, 旧正月・秋夕当日",
 "en": "09:00–18:00 / Closed: Jan 1, Seollal and Chuseok days",
 "zh-Hans": "09:00~18:00 / 休息：1月1日, 春节、中秋节当天",
 "zh-Hant": "09:00~18:00 / 公休：1月1日, 春節、中秋節當天"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=43570&cmd=2"
+},
 "kto-2015553": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4715&area_uid=27&cmd=2"
+},
 "kto-126095": {
+"h": {
 "ko": "연중무휴",
 "ja": "年中無休",
 "en": "Open year-round",
 "zh-Hans": "全年无休",
 "zh-Hant": "全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4718&area_uid=157&cmd=2"
+},
 "kto-3090456": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4717&area_uid=307&cmd=2"
+},
 "kto-126212": {
+"h": {
 "ko": "동절기(10~3월) 09:00~17:00, 하절기(4~9월) 09:00~18:00 / 연중무휴",
 "ja": "冬季(10~3月) 09:00~17:00, 夏季(4~9月) 09:00~18:00 / 年中無休",
 "en": "Oct–Mar 09:00–17:00, Apr–Sep 09:00–18:00 / Open year-round",
 "zh-Hans": "冬季(10~3月) 09:00~17:00, 夏季(4~9月) 09:00~18:00 / 全年无休",
 "zh-Hant": "冬季(10~3月) 09:00~17:00, 夏季(4~9月) 09:00~18:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4720&area_uid=129&cmd=2"
+},
 "kto-128636": {
+"h": {
 "ko": "동절기 09:00~17:00, 하절기 09:00~18:00 / 연중무휴",
 "ja": "冬季 09:00~17:00, 夏季 09:00~18:00 / 年中無休",
 "en": "Winter 09:00–17:00, summer 09:00–18:00 / Open year-round",
 "zh-Hans": "冬季 09:00~17:00, 夏季 09:00~18:00 / 全年无休",
 "zh-Hant": "冬季 09:00~17:00, 夏季 09:00~18:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4719&area_uid=92&cmd=2"
+},
 "kto-2760939": {
+"h": {
 "ko": "09:00~18:00 (입장 마감 17:30), 4~10월 토·일요일 19:00까지",
 "ja": "09:00~18:00 (最終入場 17:30), 4~10月の土・日曜日は19:00まで",
 "en": "09:00–18:00 (last entry 17:30), until 19:00 on Sat and Sun, Apr–Oct",
 "zh-Hans": "09:00~18:00 (最后入场 17:30), 4~10月周六、周日至19:00",
 "zh-Hant": "09:00~18:00 (最後入場 17:30), 4~10月週六、週日至19:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=55&cmd=2"
+},
 "kto-3427320": {
+"h": {
 "ko": "09:30~17:30 / 매주 월요일 휴무 · 1월 1일, 설날·추석 당일 휴무",
 "ja": "09:30~17:30 / 休み：毎週月曜日, 1月1日, 旧正月・秋夕当日",
 "en": "09:30–17:30 / Closed: every Mon, Jan 1, Seollal and Chuseok days",
 "zh-Hans": "09:30~17:30 / 休息：每周一, 1月1日, 春节、中秋节当天",
 "zh-Hant": "09:30~17:30 / 公休：每週一, 1月1日, 春節、中秋節當天"
 },
-"kto-125405": {
-"ko": "09:00~18:00 / 휴무: 매월 둘째 주 화요일",
-"ja": "09:00~18:00 / 休み：毎月第2火曜日",
-"en": "09:00–18:00 / Closed: 2nd Tue of each month",
-"zh-Hans": "09:00~18:00 / 休息：每月第二个周二",
-"zh-Hant": "09:00~18:00 / 公休：每月第二個週二"
+"u": "https://www.gyeongju.go.kr/webzine/GJstory/vol165/html/post/4854.html"
 },
 "gj-khs-1113700370000": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=65&cmd=2"
 },
 "gj-khs-1123701680000": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4715&area_uid=388&cmd=2"
 },
 "gj-khs-1123709100000": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=66&cmd=2"
 },
 "gj-khs-1123700650000": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4720&area_uid=147&cmd=2"
 },
 "gj-khs-2333700190000": {
+"h": {
 "ko": "09:00~18:00",
 "ja": "09:00~18:00",
 "en": "09:00–18:00",
 "zh-Hans": "09:00~18:00",
 "zh-Hant": "09:00~18:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4720&area_uid=136&cmd=2"
+},
 "gj-khs-2333701300000": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4715&area_uid=171&cmd=2"
+},
 "kto-129521": {
+"h": {
 "ko": "09:00~18:00",
 "ja": "09:00~18:00",
 "en": "09:00–18:00",
 "zh-Hans": "09:00~18:00",
 "zh-Hant": "09:00~18:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4719&area_uid=377&cmd=2"
+},
 "kto-130030": {
+"h": {
 "ko": "10:00~17:00 / 매주 일요일 휴무 · 공휴일 휴무",
 "ja": "10:00~17:00 / 休み：毎週日曜日, 祝日",
 "en": "10:00–17:00 / Closed: every Sun, public holidays",
 "zh-Hans": "10:00~17:00 / 休息：每周日, 节假日",
 "zh-Hant": "10:00~17:00 / 公休：每週日, 國定假日"
 },
-"kto-2554511": {
-"ko": "09:00~18:00 (입장 마감 17:00) / 1월 1일, 설날·추석 연휴 휴무",
-"ja": "09:00~18:00 (最終入場 17:00) / 休み：1月1日, 旧正月・秋夕連休",
-"en": "09:00–18:00 (last entry 17:00) / Closed: Jan 1, Seollal and Chuseok holidays",
-"zh-Hans": "09:00~18:00 (最后入场 17:00) / 休息：1月1日, 春节、中秋节连休",
-"zh-Hant": "09:00~18:00 (最後入場 17:00) / 公休：1月1日, 春節、中秋節連假"
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=76&cmd=2"
 },
 "kto-2633891": {
+"h": {
 "ko": "09:00~18:00 / 1월 1일, 설날·추석 당일 휴무",
 "ja": "09:00~18:00 / 休み：1月1日, 旧正月・秋夕当日",
 "en": "09:00–18:00 / Closed: Jan 1, Seollal and Chuseok days",
 "zh-Hans": "09:00~18:00 / 休息：1月1日, 春节、中秋节当天",
 "zh-Hant": "09:00~18:00 / 公休：1月1日, 春節、中秋節當天"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=75&cmd=2"
+},
 "kto-2778053": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4716&area_uid=71&cmd=2"
+},
 "kto-4152235": {
+"h": {
 "ko": "09:30~17:00 / 매주 월요일 휴무 · 1월 1일, 설날·추석 전날과 당일 휴무",
 "ja": "09:30~17:00 / 休み：毎週月曜日, 1月1日, 旧正月・秋夕の前日と当日",
 "en": "09:30–17:00 / Closed: every Mon, Jan 1, Seollal and Chuseok days and the day before each",
 "zh-Hans": "09:30~17:00 / 休息：每周一, 1月1日, 春节、中秋节前一天及当天",
 "zh-Hant": "09:30~17:00 / 公休：每週一, 1月1日, 春節、中秋節前一天及當天"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4718&area_uid=169&cmd=2"
+},
 "kto-4165992": {
+"h": {
 "ko": "동절기 09:00~17:00, 하절기 09:00~18:00 / 매주 월요일 휴무 · 매주 화요일 휴무 · 1월 1일, 설날·추석 당일 휴무",
 "ja": "冬季 09:00~17:00, 夏季 09:00~18:00 / 休み：毎週月曜日・火曜日, 1月1日, 旧正月・秋夕当日",
 "en": "Winter 09:00–17:00, summer 09:00–18:00 / Closed: every Mon, Tue, Jan 1, Seollal and Chuseok days",
 "zh-Hans": "冬季 09:00~17:00, 夏季 09:00~18:00 / 休息：每周一、周二, 1月1日, 春节、中秋节当天",
 "zh-Hant": "冬季 09:00~17:00, 夏季 09:00~18:00 / 公休：每週一、週二, 1月1日, 春節、中秋節當天"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4720&area_uid=128&cmd=2"
+},
 "kto-319726": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4719&area_uid=102&cmd=2"
 },
 "kto-319812": {
+"h": {
 "ko": "상시 개방",
 "ja": "常時開放",
 "en": "Always open",
 "zh-Hans": "全天开放",
 "zh-Hant": "全天開放"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4719&area_uid=102&cmd=2"
+},
 "gj-sb-032": {
+"h": {
 "ko": "11:00~18:00 / 매주 수요일 휴무",
 "ja": "11:00~18:00 / 休み：毎週水曜日",
 "en": "11:00–18:00 / Closed: every Wed",
 "zh-Hans": "11:00~18:00 / 休息：每周三",
 "zh-Hant": "11:00~18:00 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4720&area_uid=387&cmd=2"
+},
 "gj-cafe-009": {
+"h": {
 "ko": "10:00~22:00 / 매주 월요일 휴무",
 "ja": "10:00~22:00 / 休み：毎週月曜日",
 "en": "10:00–22:00 / Closed: every Mon",
 "zh-Hans": "10:00~22:00 / 休息：每周一",
 "zh-Hant": "10:00~22:00 / 公休：每週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6721&cmd=2"
+},
 "gj-cafe-010": {
+"h": {
 "ko": "평일 10:30~22:00, 주말 10:30~22:30 / 연중무휴",
 "ja": "平日 10:30~22:00, 週末 10:30~22:30 / 年中無休",
 "en": "Weekdays 10:30–22:00, weekends 10:30–22:30 / Open year-round",
 "zh-Hans": "平日 10:30~22:00, 周末 10:30~22:30 / 全年无休",
 "zh-Hant": "平日 10:30~22:00, 週末 10:30~22:30 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=18&cmd=2"
+},
 "gj-cafe-011": {
+"h": {
 "ko": "10:00~21:00 / 매주 화요일 휴무",
 "ja": "10:00~21:00 / 休み：毎週火曜日",
 "en": "10:00–21:00 / Closed: every Tue",
 "zh-Hans": "10:00~21:00 / 休息：每周二",
 "zh-Hant": "10:00~21:00 / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6726&cmd=2"
+},
 "gj-cafe-022": {
+"h": {
 "ko": "11:00~17:00 / 매주 월요일 휴무",
 "ja": "11:00~17:00 / 休み：毎週月曜日",
 "en": "11:00–17:00 / Closed: every Mon",
 "zh-Hans": "11:00~17:00 / 休息：每周一",
 "zh-Hant": "11:00~17:00 / 公休：每週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7454&cmd=2"
+},
 "gj-cafe-023": {
+"h": {
 "ko": "평일 10:30~20:00, 주말 10:30~21:00 / 매주 월요일 휴무",
 "ja": "平日 10:30~20:00, 週末 10:30~21:00 / 休み：毎週月曜日",
 "en": "Weekdays 10:30–20:00, weekends 10:30–21:00 / Closed: every Mon",
 "zh-Hans": "平日 10:30~20:00, 周末 10:30~21:00 / 休息：每周一",
 "zh-Hant": "平日 10:30~20:00, 週末 10:30~21:00 / 公休：每週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=60&cmd=2"
+},
 "gj-cafe-032": {
+"h": {
 "ko": "11:00~21:00 / 매주 화요일 휴무 · 매주 수요일 휴무",
 "ja": "11:00~21:00 / 休み：毎週火曜日・水曜日",
 "en": "11:00–21:00 / Closed: every Tue, Wed",
 "zh-Hans": "11:00~21:00 / 休息：每周二、周三",
 "zh-Hant": "11:00~21:00 / 公休：每週二、週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7455&cmd=2"
+},
 "gj-cafe-033": {
+"h": {
 "ko": "09:00~19:00 / 연중무휴",
 "ja": "09:00~19:00 / 年中無休",
 "en": "09:00–19:00 / Open year-round",
 "zh-Hans": "09:00~19:00 / 全年无休",
 "zh-Hant": "09:00~19:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=350&cmd=2"
+},
 "gj-cafe-041": {
+"h": {
 "ko": "동절기 11:00~19:00, 하절기 11:00~20:00 / 매주 수요일 휴무",
 "ja": "冬季 11:00~19:00, 夏季 11:00~20:00 / 休み：毎週水曜日",
 "en": "Winter 11:00–19:00, summer 11:00–20:00 / Closed: every Wed",
 "zh-Hans": "冬季 11:00~19:00, 夏季 11:00~20:00 / 休息：每周三",
 "zh-Hant": "冬季 11:00~19:00, 夏季 11:00~20:00 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=1675&cmd=2"
+},
 "gj-cafe-045": {
+"h": {
 "ko": "[월요일~목요일] 12:30~19:00 [금요일~일요일] 12:30~20:00 / 매주 화요일 휴무",
 "ja": "[月曜日~木曜日] 12:30~19:00 [金曜日~日曜日] 12:30~20:00 / 休み：毎週火曜日",
 "en": "[Mon–Thu] 12:30–19:00 [Fri–Sun] 12:30–20:00 / Closed: every Tue",
 "zh-Hans": "[周一~周四] 12:30~19:00 [周五~周日] 12:30~20:00 / 休息：每周二",
 "zh-Hant": "[週一~週四] 12:30~19:00 [週五~週日] 12:30~20:00 / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6866&cmd=2"
+},
 "gj-cafe-060": {
+"h": {
 "ko": "08:00~20:00 / 매주 화요일 휴무",
 "ja": "08:00~20:00 / 休み：毎週火曜日",
 "en": "08:00–20:00 / Closed: every Tue",
 "zh-Hans": "08:00~20:00 / 休息：每周二",
 "zh-Hant": "08:00~20:00 / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7265&cmd=2"
+},
 "gj-cafe8-068": {
+"h": {
 "ko": "12:00~22:00 / 연중무휴",
 "ja": "12:00~22:00 / 年中無休",
 "en": "12:00–22:00 / Open year-round",
 "zh-Hans": "12:00~22:00 / 全年无休",
 "zh-Hant": "12:00~22:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6727&cmd=2"
+},
 "gj-cafe8-136": {
+"h": {
 "ko": "[목요일] 10:00~18:00 [금요일~수요일] 10:00~22:30 / 연중무휴",
 "ja": "[木曜日] 10:00~18:00 [金曜日~水曜日] 10:00~22:30 / 年中無休",
 "en": "[Thu] 10:00–18:00 [Fri–Wed] 10:00–22:30 / Open year-round",
 "zh-Hans": "[周四] 10:00~18:00 [周五~周三] 10:00~22:30 / 全年无休",
 "zh-Hant": "[週四] 10:00~18:00 [週五~週三] 10:00~22:30 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=1706&cmd=2"
+},
 "gj-cafe8-165": {
+"h": {
 "ko": "09:00~22:00 / 연중무휴",
 "ja": "09:00~22:00 / 年中無休",
 "en": "09:00–22:00 / Open year-round",
 "zh-Hans": "09:00~22:00 / 全年无休",
 "zh-Hant": "09:00~22:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6748&cmd=2"
+},
 "gj-cafe8-199": {
+"h": {
 "ko": "09:00~21:00 / 연중무휴",
 "ja": "09:00~21:00 / 年中無休",
 "en": "09:00–21:00 / Open year-round",
 "zh-Hans": "09:00~21:00 / 全年无休",
 "zh-Hant": "09:00~21:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6753&cmd=2"
+},
 "gj-cafe8-232": {
+"h": {
 "ko": "10:00~21:00",
 "ja": "10:00~21:00",
 "en": "10:00–21:00",
 "zh-Hans": "10:00~21:00",
 "zh-Hant": "10:00~21:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7116&cmd=2"
+},
 "gj-cafe8-235": {
+"h": {
 "ko": "10:00~18:00 / 매주 수요일 휴무",
 "ja": "10:00~18:00 / 休み：毎週水曜日",
 "en": "10:00–18:00 / Closed: every Wed",
 "zh-Hans": "10:00~18:00 / 休息：每周三",
 "zh-Hant": "10:00~18:00 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7457&cmd=2"
+},
 "gj-cafe8-238": {
+"h": {
 "ko": "10:00~19:00 / 매주 수요일 휴무",
 "ja": "10:00~19:00 / 休み：毎週水曜日",
 "en": "10:00–19:00 / Closed: every Wed",
 "zh-Hans": "10:00~19:00 / 休息：每周三",
 "zh-Hant": "10:00~19:00 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7115&cmd=2"
+},
 "gj-film-02": {
+"h": {
 "ko": "09:00~22:00 (재료 소진 시 조기 마감) / 연중무휴",
 "ja": "09:00~22:00 (材料がなくなり次第終了) / 年中無休",
 "en": "09:00–22:00 (closes early if sold out) / Open year-round",
 "zh-Hans": "09:00~22:00 (食材售完提前打烊) / 全年无休",
 "zh-Hant": "09:00~22:00 (食材售完提前打烊) / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=402&cmd=2"
+},
 "gj-list-002": {
+"h": {
 "ko": "10:00~20:00",
 "ja": "10:00~20:00",
 "en": "10:00–20:00",
 "zh-Hans": "10:00~20:00",
 "zh-Hant": "10:00~20:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7499&cmd=2"
+},
 "gj-list-003": {
+"h": {
 "ko": "11:00~19:00 / 매주 수요일 휴무",
 "ja": "11:00~19:00 / 休み：毎週水曜日",
 "en": "11:00–19:00 / Closed: every Wed",
 "zh-Hans": "11:00~19:00 / 休息：每周三",
 "zh-Hant": "11:00~19:00 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7494&cmd=2"
+},
 "gj-list-004": {
+"h": {
 "ko": "평일 11:00~21:00 (준비시간 15:00~17:00, 마지막 주문 20:30), 주말 11:00~21:00 (마지막 주문 20:30) / 매주 수요일 휴무",
 "ja": "平日 11:00~21:00 (休憩時間 15:00~17:00, ラストオーダー 20:30), 週末 11:00~21:00 (ラストオーダー 20:30) / 休み：毎週水曜日",
 "en": "Weekdays 11:00–21:00 (break 15:00–17:00, last order 20:30), weekends 11:00–21:00 (last order 20:30) / Closed: every Wed",
 "zh-Hans": "平日 11:00~21:00 (准备时间 15:00~17:00, 最后点餐 20:30), 周末 11:00~21:00 (最后点餐 20:30) / 休息：每周三",
 "zh-Hant": "平日 11:00~21:00 (準備時間 15:00~17:00, 最後點餐 20:30), 週末 11:00~21:00 (最後點餐 20:30) / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7282&cmd=2"
+},
 "gj-list-005": {
+"h": {
 "ko": "10:30~20:30 / 매주 목요일 휴무",
 "ja": "10:30~20:30 / 休み：毎週木曜日",
 "en": "10:30–20:30 / Closed: every Thu",
 "zh-Hans": "10:30~20:30 / 休息：每周四",
 "zh-Hant": "10:30~20:30 / 公休：每週四"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7281&cmd=2"
+},
 "gj-list-006": {
+"h": {
 "ko": "10:00~20:00",
 "ja": "10:00~20:00",
 "en": "10:00–20:00",
 "zh-Hans": "10:00~20:00",
 "zh-Hant": "10:00~20:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7486&cmd=2"
+},
 "gj-list-013": {
+"h": {
 "ko": "14:00~18:00",
 "ja": "14:00~18:00",
 "en": "14:00–18:00",
 "zh-Hans": "14:00~18:00",
 "zh-Hant": "14:00~18:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7501&cmd=2"
+},
 "gj-list-014": {
+"h": {
 "ko": "10:00~20:00 / 매주 화요일 휴무",
 "ja": "10:00~20:00 / 休み：毎週火曜日",
 "en": "10:00–20:00 / Closed: every Tue",
 "zh-Hans": "10:00~20:00 / 休息：每周二",
 "zh-Hant": "10:00~20:00 / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7502&cmd=2"
+},
 "gj-list-021": {
+"h": {
 "ko": "11:00~19:00",
 "ja": "11:00~19:00",
 "en": "11:00–19:00",
 "zh-Hans": "11:00~19:00",
 "zh-Hant": "11:00~19:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7500&cmd=2"
+},
 "gj-list-028": {
+"h": {
 "ko": "11:00~20:30 / 매주 수요일 휴무",
 "ja": "11:00~20:30 / 休み：毎週水曜日",
 "en": "11:00–20:30 / Closed: every Wed",
 "zh-Hans": "11:00~20:30 / 休息：每周三",
 "zh-Hant": "11:00~20:30 / 公休：每週三"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=76&cmd=2"
+},
 "gj-list-031": {
+"h": {
 "ko": "12:30~20:00 (준비시간 15:00~17:00) / 매주 월요일 휴무 · 매주 화요일 휴무",
 "ja": "12:30~20:00 (休憩時間 15:00~17:00) / 休み：毎週月曜日・火曜日",
 "en": "12:30–20:00 (break 15:00–17:00) / Closed: every Mon, Tue",
 "zh-Hans": "12:30~20:00 (准备时间 15:00~17:00) / 休息：每周一、周二",
 "zh-Hant": "12:30~20:00 (準備時間 15:00~17:00) / 公休：每週一、週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6741&cmd=2"
+},
 "gj-list-047": {
+"h": {
 "ko": "11:30~20:00",
 "ja": "11:30~20:00",
 "en": "11:30–20:00",
 "zh-Hans": "11:30~20:00",
 "zh-Hant": "11:30~20:00"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7462&cmd=2"
+},
 "gj-list-052": {
+"h": {
 "ko": "평일 11:00~20:00 (준비시간 15:30~17:00, 마지막 주문 19:30), 주말 11:00~20:00 (마지막 주문 19:30)",
 "ja": "平日 11:00~20:00 (休憩時間 15:30~17:00, ラストオーダー 19:30), 週末 11:00~20:00 (ラストオーダー 19:30)",
 "en": "Weekdays 11:00–20:00 (break 15:30–17:00, last order 19:30), weekends 11:00–20:00 (last order 19:30)",
 "zh-Hans": "平日 11:00~20:00 (准备时间 15:30~17:00, 最后点餐 19:30), 周末 11:00~20:00 (最后点餐 19:30)",
 "zh-Hant": "平日 11:00~20:00 (準備時間 15:30~17:00, 最後點餐 19:30), 週末 11:00~20:00 (最後點餐 19:30)"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7124&cmd=2"
+},
 "gj-list-053": {
+"h": {
 "ko": "평일 12:00~24:00 (준비시간 15:30~17:00), 주말 12:00~24:00 / 연중무휴",
 "ja": "平日 12:00~24:00 (休憩時間 15:30~17:00), 週末 12:00~24:00 / 年中無休",
 "en": "Weekdays 12:00–24:00 (break 15:30–17:00), weekends 12:00–24:00 / Open year-round",
 "zh-Hans": "平日 12:00~24:00 (准备时间 15:30~17:00), 周末 12:00~24:00 / 全年无休",
 "zh-Hant": "平日 12:00~24:00 (準備時間 15:30~17:00), 週末 12:00~24:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7704&cmd=2"
+},
 "gj-list-061": {
+"h": {
 "ko": "10:30~20:30 (준비시간 14:30~17:00) / 휴무: 매월 둘째·넷째 주 일요일",
 "ja": "10:30~20:30 (休憩時間 14:30~17:00) / 休み：毎月第2・第4日曜日",
 "en": "10:30–20:30 (break 14:30–17:00) / Closed: 2nd and 4th Sun of each month",
 "zh-Hans": "10:30~20:30 (准备时间 14:30~17:00) / 休息：每月第二、第四个周日",
 "zh-Hant": "10:30~20:30 (準備時間 14:30~17:00) / 公休：每月第二、第四個週日"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7686&cmd=2"
+},
 "gj-list-063": {
+"h": {
 "ko": "10:30~20:00 / 매주 일요일 휴무",
 "ja": "10:30~20:00 / 休み：毎週日曜日",
 "en": "10:30–20:00 / Closed: every Sun",
 "zh-Hans": "10:30~20:00 / 休息：每周日",
 "zh-Hant": "10:30~20:00 / 公休：每週日"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7691&cmd=2"
+},
 "gj-list-065": {
+"h": {
 "ko": "11:00~14:30 / 매주 일요일 휴무",
 "ja": "11:00~14:30 / 休み：毎週日曜日",
 "en": "11:00–14:30 / Closed: every Sun",
 "zh-Hans": "11:00~14:30 / 休息：每周日",
 "zh-Hant": "11:00~14:30 / 公休：每週日"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7475&cmd=2"
+},
 "gj-list-066": {
+"h": {
 "ko": "10:30~14:30",
 "ja": "10:30~14:30",
 "en": "10:30–14:30",
 "zh-Hans": "10:30~14:30",
 "zh-Hant": "10:30~14:30"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7689&cmd=2"
+},
 "gj-list-067": {
+"h": {
 "ko": "08:00~20:00 (준비시간 15:00~17:00) / 매주 일요일 휴무",
 "ja": "08:00~20:00 (休憩時間 15:00~17:00) / 休み：毎週日曜日",
 "en": "08:00–20:00 (break 15:00–17:00) / Closed: every Sun",
 "zh-Hans": "08:00~20:00 (准备时间 15:00~17:00) / 休息：每周日",
 "zh-Hant": "08:00~20:00 (準備時間 15:00~17:00) / 公休：每週日"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7685&cmd=2"
+},
 "gj-sb-033": {
+"h": {
 "ko": "[화요일~금요일] 10:30~19:00 [토요일] 12:00~17:00 / 매주 일요일 휴무 · 매주 월요일 휴무",
 "ja": "[火曜日~金曜日] 10:30~19:00 [土曜日] 12:00~17:00 / 休み：毎週日曜日・月曜日",
 "en": "[Tue–Fri] 10:30–19:00 [Sat] 12:00–17:00 / Closed: every Sun, Mon",
 "zh-Hans": "[周二~周五] 10:30~19:00 [周六] 12:00~17:00 / 休息：每周日、周一",
 "zh-Hant": "[週二~週五] 10:30~19:00 [週六] 12:00~17:00 / 公休：每週日、週一"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7503&cmd=2"
+},
 "gj-sb-067": {
+"h": {
 "ko": "11:20~19:30 / 매주 화요일 휴무",
 "ja": "11:20~19:30 / 休み：毎週火曜日",
 "en": "11:20–19:30 / Closed: every Tue",
 "zh-Hans": "11:20~19:30 / 休息：每周二",
 "zh-Hant": "11:20~19:30 / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=760&cmd=2"
+},
 "gj-sb-077": {
+"h": {
 "ko": "10:00~18:00 (마지막 주문 17:45) / 매주 일요일 휴무",
 "ja": "10:00~18:00 (ラストオーダー 17:45) / 休み：毎週日曜日",
 "en": "10:00–18:00 (last order 17:45) / Closed: every Sun",
 "zh-Hans": "10:00~18:00 (最后点餐 17:45) / 休息：每周日",
 "zh-Hant": "10:00~18:00 (最後點餐 17:45) / 公休：每週日"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=1669&cmd=2"
+},
 "gj-sb-079": {
+"h": {
 "ko": "11:00~20:00 / 매주 화요일 휴무",
 "ja": "11:00~20:00 / 休み：毎週火曜日",
 "en": "11:00–20:00 / Closed: every Tue",
 "zh-Hans": "11:00~20:00 / 休息：每周二",
 "zh-Hant": "11:00~20:00 / 公休：每週二"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=372&cmd=2"
+},
 "gj-sb-080": {
+"h": {
 "ko": "10:00~22:00 / 연중무휴",
 "ja": "10:00~22:00 / 年中無休",
 "en": "10:00–22:00 / Open year-round",
 "zh-Hans": "10:00~22:00 / 全年无休",
 "zh-Hant": "10:00~22:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=27&cmd=2"
+},
 "kto-2730210": {
+"h": {
 "ko": "10:00~21:30 (준비시간 16:00~17:00)",
 "ja": "10:00~21:30 (休憩時間 16:00~17:00)",
 "en": "10:00–21:30 (break 16:00–17:00)",
 "zh-Hans": "10:00~21:30 (准备时间 16:00~17:00)",
 "zh-Hant": "10:00~21:30 (準備時間 16:00~17:00)"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6865&cmd=2"
+},
 "kto-2840458": {
+"h": {
 "ko": "평일 09:00~19:00, 주말 09:00~20:00 / 연중무휴",
 "ja": "平日 09:00~19:00, 週末 09:00~20:00 / 年中無休",
 "en": "Weekdays 09:00–19:00, weekends 09:00–20:00 / Open year-round",
 "zh-Hans": "平日 09:00~19:00, 周末 09:00~20:00 / 全年无休",
 "zh-Hant": "平日 09:00~19:00, 週末 09:00~20:00 / 全年無休"
 },
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=6905&cmd=2"
+},
 "kto-3456352": {
+"h": {
 "ko": "10:00~23:00",
 "ja": "10:00~23:00",
 "en": "10:00–23:00",
 "zh-Hans": "10:00~23:00",
 "zh-Hant": "10:00~23:00"
+},
+"u": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4829&con_uid=7473&cmd=2"
 }
 }
