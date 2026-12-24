@@ -753,6 +753,11 @@ Deno.serve(async (req) => {
     if (a === 'kto_status') {
       const { data, error } = await db.rpc('admin_kto_status');
       if (error) return fail('불러오지 못했어요', 500);
+      // 저장해 둔 숫자를 바로 돌려주고, 자료가 바뀌었으면 답을 보낸 뒤에 다시 세요 (10분에 한 번까지)
+      if ((data as any)?.counting) {
+        const p = (async () => { const { error: e } = await db.rpc('admin_counts_run'); if (e) console.error('admin_counts_run', e.message); })();
+        (globalThis as any).EdgeRuntime?.waitUntil?.(p);
+      }
       return json({ ...(data as Record<string, unknown>), key: !!(await secretGet('kto_key')), owner });
     }
     if (a === 'kto_save') {
@@ -784,7 +789,7 @@ Deno.serve(async (req) => {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-region': 'ap-northeast-2', 'x-kto-token': tok },
         body: JSON.stringify(city ? { city } : {}),
       }).then((r) => r.json()).catch(() => null)
-        // 수집이 끝나면 탭에서 읽는 현황 집계를 바로 새로 계산해요 (평소엔 pg_cron 10분마다)
+        // 수집이 끝나면 탭에서 읽는 현황 집계를 바로 새로 계산해요 (평소엔 탭을 열었을 때 바뀐 게 있으면)
         .then(async (x) => { await db.rpc('admin_kto_stats_refresh'); return x; });
       // 한 번에 최대 2분쯤 걸려요. 화면은 기다리지 않고 현황을 다시 불러요
       // deno-lint-ignore no-explicit-any
