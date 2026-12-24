@@ -13,14 +13,15 @@ import { computeTimeline, fmt, hm } from '../engine';
 import type { DayPlan, Leg, Minutes, PlanStop, StopKind } from '../engine/types';
 import type { Localized } from '../i18n';
 import { areaTier } from '../lib/districts';
-import { buildCityPlans, cityLabel, hasSubway, interMin, weekdayOf, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
+import { buildCityPlans, cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
+import { parseHoursFor, tripDay } from './hours';
 import type { RelatedRank } from './related';
 import { legBetween, makeCands, makeLegMemo, planDay, kmBetween, type DayRequest, type LegMemo, type Pick } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
 export type { MasterConfig } from './config';
-export { parseHoursFor } from './hours';
+export { parseHoursFor, tripDay } from './hours';
 export type { RelatedRank } from './related';
 
 const L = (ja: string, ko: string): Localized => ({ ja, ko });
@@ -82,7 +83,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   const n = days.length;
   const single = days.every((d) => d.length <= 1);
   if (!single || n < 2) {
-    return { ...buildCityPlans(inp), trace: [], fallback: !single ? '도시를 옮기는 날이 있어요' : '하루짜리 여행' };
+    return { ...buildCityPlans({ ...inp, hoursOn: (text, d) => parseHoursFor(text, tripDay(inp.dates?.[d])) }), trace: [], fallback: !single ? '도시를 옮기는 날이 있어요' : '하루짜리 여행' };
   }
   const move = taste.move ?? 'transit';
   const cn = (c: string) => inp.cityName?.(c) ?? cityLabel(c);
@@ -137,7 +138,8 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   for (let d = 0; d < n; d++) {
     const last = d === n - 1;
     const city = cityOf(d);
-    const weekday = inp.dates?.[d] ? weekdayOf(inp.dates[d]) : 3;
+    const day = tripDay(inp.dates?.[d]);
+    const weekday = day.wd;
     const stops: PlanStop[] = [];
     const sc = (s: PlanStop) => stops.push(s);
     let startAt: Minutes;
@@ -224,7 +226,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const apOut = apOf(outAp);
     const arriveBy = last ? (inp.fout ? inp.fout.at - cfg.day.airportBuffer : hm('16:30')) : undefined;
     const cands = () =>
-      makeCands(inp.places(city), used, taste, cfg, weekday, (g) => {
+      makeCands(inp.places(city), used, taste, cfg, day, (g) => {
         const t = areaTier(city, inp.areas?.[city], g);
         return t === 'in' ? cfg.weights.area : t === 'near' ? cfg.weights.areaNear : 0;
       }, excluded, inp.stayOver);

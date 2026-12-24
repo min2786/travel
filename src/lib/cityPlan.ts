@@ -50,6 +50,8 @@ export interface CityPlanInput {
   areas?: Record<string, string[]>;
   /** 도시 id → 이름 (없으면 아래 표) */
   cityName?: (city: string) => Localized;
+  /** d번째 날의 영업시간 (요일·쉬는 날을 봐요). 없으면 글의 첫 시간만 읽어요 */
+  hoursOn?: (text: string | undefined, d: number) => { hours?: OpeningHours; closed?: boolean };
 }
 export interface CityPlanOut {
   plans: DayPlan[];
@@ -66,10 +68,16 @@ export function shiftMD(md: string, k: number) {
   const t = new Date(Date.UTC(m === 1 ? 2027 : 2026, m - 1, d + k));
   return `${t.getUTCMonth() + 1}.${t.getUTCDate()}`;
 }
-/** 'MM.DD' 날짜의 요일 (0 = 일요일) */
-export function weekdayOf(md: string) {
+/** 연도 없는 'MM.DD' 의 연도: 60일 넘게 지난 날짜면 다음 해로 봐요 */
+export function yearOf(md: string, today = new Date()) {
   const [m, d] = md.split('.').map(Number);
-  return new Date(Date.UTC(m === 1 ? 2027 : 2026, m - 1, d)).getUTCDay();
+  const y = today.getUTCFullYear();
+  return Date.UTC(y, m - 1, d) < today.getTime() - 60 * 86400000 ? y + 1 : y;
+}
+/** 'MM.DD' 날짜의 요일 (0 = 일요일) */
+export function weekdayOf(md: string, today = new Date()) {
+  const [m, d] = md.split('.').map(Number);
+  return new Date(Date.UTC(yearOf(md, today), m - 1, d)).getUTCDay();
 }
 
 const CITY_NAME: Record<string, Localized> = {
@@ -209,6 +217,7 @@ export function buildCityPlans(inp: CityPlanInput): CityPlanOut {
   const used = new Set<string>();
   const move = taste.move ?? 'transit';
   const perDay = PACE[Math.max(0, Math.min(2, taste.pace))];
+  const hoursOn = inp.hoursOn ?? ((text?: string) => ({ hours: parseHours(text), closed: false }));
   const cn = (c: string) => inp.cityName?.(c) ?? CITY_NAME[c] ?? { ja: c, ko: c };
 
   const inAp = inp.fin?.airport ?? CITY_AIRPORT[days[0]?.[0] ?? ''] ?? 'TAE';
@@ -355,12 +364,14 @@ export function buildCityPlans(inp: CityPlanInput): CityPlanOut {
       const pool = inp
         .places(city)
         .filter((p) => CAT[p.kind] && !used.has(p.id))
-        .map((p) => ({
+        .map((p) => ({ p, dh: hoursOn(p.info?.hours?.ko ?? p.info?.hours?.ja, d) }))
+        .filter((x) => !x.dh.closed)
+        .map(({ p, dh }) => ({
           p,
           s:
             score(p, taste, p.content?.evidence?.curators ?? 0, !!p.content?.evidence?.editorPick) +
             areaBonus(city, inp.areas?.[city], p.geo),
-          h: parseHours(p.info?.hours?.ko ?? p.info?.hours?.ja),
+          h: dh.hours,
         }));
       let cafeToday = stops.filter((x) => x.kind === 'cafe').length;
       // 남은 도시 이동을 빼고 이 도시에서 쓸 수 있는 끝 시각

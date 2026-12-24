@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { computeTimeline, fmt, hm } from '../../engine';
 import type { CityPlace } from '../../lib/cityCore';
-import { buildMasterPlans, mergeConfig, parseHoursFor, type MasterInput } from '../index';
+import { buildMasterPlans, mergeConfig, parseHoursFor, tripDay, type MasterInput } from '../index';
 
 /** 종로 숙소 · 송파/잠실 · 광진 건대 근처를 흉내 낸 작은 자료 (서버 없이 돌아요) */
 const P = (id: string, kind: string, ko: string, lng: number, lat: number, hours?: string, curators = 0): CityPlace => ({
@@ -140,6 +140,45 @@ describe('영업시간 읽기 (요일)', () => {
     assert.equal(parseHoursFor('10:00~18:00 매주 월요일 휴무', 1).closed, true);
     assert.equal(parseHoursFor('10:00~18:00 매주 월요일 휴무', 2).closed, undefined);
     assert.equal(parseHoursFor('상시 개방', 3).hours, undefined);
+  });
+  const now = new Date(Date.UTC(2026, 11, 24));
+  const on = (t: string, md: string) => parseHoursFor(t, tripDay(md, now));
+  const shut = (t: string, md: string) => !!on(t, md).closed;
+  it('여러 요일을 함께 적은 쉬는 날', () => {
+    const t = '10:00~17:00 (입장 마감 16:30) / 매주 일요일, 월요일, 1월1일, 설·추석 연휴, 법정공휴일, 근로자의 날 휴무';
+    assert.deepEqual(['12.24', '12.25', '12.26', '12.27', '12.28', '12.29', '1.1', '2.8'].map((d) => shut(t, d)), [false, true, false, true, true, false, true, true]);
+    assert.equal(shut('11:00~21:00 / 매주 토요일~일요일 휴무', '12.27'), true);
+    assert.equal(shut('월-토 10:00–21:00 라스트오더 20:00 일 휴무', '12.27'), true);
+    assert.equal(shut('운영시간 10:00–21:00 라스트오더 20:00 휴무 일-월', '12.28'), true);
+  });
+  it('몇째 주만 쉬는 곳은 그 날만', () => {
+    const t = '10:00~22:00 / 매월 둘째, 넷째 일요일 휴무';
+    assert.deepEqual(['12.27', '1.3', '1.10', '1.24'].map((d) => shut(t, d)), [true, false, true, true]);
+    assert.equal(shut('10:00~22:00 / 매월 마지막 월요일 (공휴일인 경우 다음날 휴관), 1월 1일 휴무', '12.28'), true);
+    assert.equal(shut('10:00~22:00 / 격주 일요일 휴무', '12.27'), false);
+    assert.equal(shut('10:00~22:00 / 매주 일요일, 1월~2월, 7월~8월 토요일 휴무', '1.2'), true);
+    assert.equal(shut('10:00~22:00 / 매주 일요일, 1월~2월, 7월~8월 토요일 휴무', '12.26'), false);
+  });
+  it('쉬는 요일이 공휴일이면', () => {
+    assert.deepEqual(['3.1', '3.2', '3.8'].map((d) => shut('09:00~18:00 / 매주 월요일 (공휴일인 경우 다음날 휴관) 휴무', d)), [false, true, true]);
+    assert.deepEqual(['3.1', '3.2'].map((d) => shut('09:00~18:00 / 매주 월요일 (공휴일인 경우 정상 개관), 1월 1일 휴무', d)), [false, false]);
+  });
+  it('일부만 쉬거나 쉬는 날이 없는 곳은 열어 둬요', () => {
+    assert.equal(shut('10:00~18:00 / 연중무휴 (전시관 월요일 휴무)', '12.28'), false);
+    assert.equal(shut('10:00~18:00 / 연중무휴', '12.28'), false);
+  });
+  it('요일마다 다른 시간 · 쉬는 시간의 요일은 영업시간이 아니에요', () => {
+    const t = '일요일~목요일 17:00~익일 01:00 / 금요일~토요일 17:00~22:00 / 연중무휴';
+    assert.equal(on(t, '12.26').hours?.close, hm('22:00'));
+    assert.equal(on('10:00~18:00 / 수요일, 토요일 10:00~21:00', '12.24').hours?.close, hm('18:00'));
+    assert.equal(on('10:00~18:00 / 수요일, 토요일 10:00~21:00', '12.26').hours?.close, hm('21:00'));
+    assert.equal(on('12:00~22:00 (마지막 주문 20:00) / 준비시간 평일 16:00~17:00, 주말 16:00~17:30', '12.24').hours?.close, hm('22:00'));
+    assert.equal(on('11:30~22:00 / 마지막 주문 14:00, 21:00', '12.24').hours?.lastEntry, hm('21:00'));
+    assert.equal(on('[하절기(3월~10월)] 09:30~18:00 / [동절기(11월~2월)] 09:30~17:00', '12.24').hours?.close, hm('17:00'));
+  });
+  it('연도 없는 날짜는 다가오는 해로', () => {
+    assert.equal(tripDay('2.10', now).date?.getUTCFullYear(), 2027);
+    assert.equal(tripDay('12.1', now).date?.getUTCFullYear(), 2026);
   });
 });
 

@@ -1,65 +1,247 @@
 /**
- * 영업시간 글 읽기 (요일을 봐요).
+ * 영업시간 글 읽기 (요일·날짜를 봐요).
  * 예) "[월요일~목요일/일요일]- 10:00~21:00 (입장 마감 20:00)[금요일~토요일]- 10:00~22:00 (입장 마감 21:00)"
  *     "- 평일 10:00~18:00 - 주말/공휴일/성수기 10:00~19:30"
- *     "매주 월요일 휴무"
+ *     "10:00~17:00 / 매주 일요일, 월요일, 1월 1일, 설·추석 연휴, 법정공휴일 휴무"
+ *     "매월 둘째, 넷째 일요일 휴무" · "매주 월요일 (공휴일인 경우 다음날 휴관) 휴무"
  */
-import { parseHours } from '../lib/cityPlan';
+import { parseHours, yearOf } from '../lib/cityPlan';
 import type { OpeningHours } from '../engine/types';
 
 const D = '일월화수목금토';
 export interface DayHours {
   hours?: OpeningHours;
-  /** 이 요일은 쉬는 날 */
+  /** 이 날은 쉬는 날 */
   closed?: boolean;
 }
+/** 여행 하루: 요일(0 = 일요일)과, 날짜를 알면 그 날짜 (UTC 자정) */
+export interface PlanDay {
+  wd: number;
+  date?: Date;
+}
+const DAY = 86400000;
+/** 'MM.DD' → 여행 하루. 날짜가 없으면 수요일로 봐요 */
+export function tripDay(md?: string, today = new Date()): PlanDay {
+  if (!md) return { wd: 3 };
+  const [m, d] = md.split('.').map(Number);
+  const date = new Date(Date.UTC(yearOf(md, today), m - 1, d));
+  return { wd: date.getUTCDay(), date };
+}
 
+/* ---------- 공휴일 (대체공휴일 포함). 해마다 다음 해를 더해 주세요 ---------- */
+const HOLIDAYS = new Set(
+  ('2026-12-25 2027-01-01 2027-02-06 2027-02-07 2027-02-08 2027-02-09 2027-03-01 2027-05-05 2027-05-13 2027-06-06 2027-08-15 2027-08-16 ' +
+    '2027-09-14 2027-09-15 2027-09-16 2027-10-03 2027-10-04 2027-10-09 2027-10-11 2027-12-25 2027-12-27').split(' '),
+);
+/** 설날 · 추석 당일 */
+const SEOL = ['2027-02-07'];
+const CHUSEOK = ['2027-09-15'];
+const iso = (t: Date) => t.toISOString().slice(0, 10);
+const add = (t: Date, k: number) => new Date(t.getTime() + k * DAY);
+const isHoliday = (t: Date) => HOLIDAYS.has(iso(t));
+
+/* ---------- 쉬는 날 ---------- */
+const NTH: [RegExp, number][] = [
+  [/첫\s*번?째|1\s*째|첫(?=\s*주)/, 1],
+  [/둘째|두\s*번째|2\s*째/, 2],
+  [/셋째|세\s*번째|3\s*째/, 3],
+  [/넷째|네\s*번째|4\s*째/, 4],
+  [/다섯\s*번?째|5\s*째/, 5],
+  [/마지막/, -1],
+];
+const WD = '(?<![가-힣\\d])[일월화수목금토](?:요일)?(?![가-힣]|\\s*\\d+\\s*회)';
+const RANGE = new RegExp(`(${WD})(?:\\s*[~\\-–]\\s*(${WD}))?`, 'g');
+/** 쉬는 날 글에 나오는 말. 이것 말고 다른 말이 있으면(예: "전시관 월요일") 일부만 쉬는 것이라 건너뛰어요 */
+const KNOWN =
+  /매주|매월|매달|정기|휴일|및|당일|전날|다음날|연휴|기간|법정|국경일|대체|임시|관공서의?|첫\s*번?째|[두세네]\s*번째|다섯\s*번?째|둘째|셋째|넷째|째|마지막|첫|격주|주말|평일|주|설날|설|추석|명절|신정|구정|새해|날|공|근로자의|노동절|성탄절|크리스마스|모든|음력|월|일|회|[과와은는에등]/g;
+
+const span = (a: number, b: number) => {
+  const s = new Set<number>();
+  for (let i = a; ; i = (i + 1) % 7) {
+    s.add(i);
+    if (i === b) return s;
+  }
+};
+const near = (days: string[], t: Date, from: number, to: number) =>
+  days.some((x) => {
+    const k = Math.round((t.getTime() - Date.parse(x)) / DAY);
+    return k >= from && k <= to;
+  });
+
+/** 쉬는 날 글 한 덩어리("매주 월요일, 1월 1일, 설·추석 당일")가 이 날에 맞는지 */
+function clauseHits(clause: string, day: PlanDay): { any: boolean; weekly: boolean; fixed: boolean } {
+  const out = { any: false, weekly: false, fixed: false };
+  const t = day.date;
+  const long = /연휴/.test(clause);
+  const eve = /전날/.test(clause);
+  let nth: number[] = [];
+  let months: [number, number][] = [];
+  let unsure = false;
+  for (const piece of clause.replace(/(\d)\s*,\s*(?=\d\s*째)/g, '$1째 ').split(/[,、/]|(?:^|\s)-\s*|\s및\s/)) {
+    const rest = piece.replace(RANGE, ' ').replace(KNOWN, ' ');
+    if (/[가-힣A-Za-z]/.test(rest)) continue;
+    if (t) {
+      const m = t.getUTCMonth() + 1;
+      const d = t.getUTCDate();
+      if (/공휴일|국경일/.test(piece) && isHoliday(t)) out.fixed = true;
+      if (/1월\s*1일|신정|새해/.test(piece) && m === 1 && d === 1) out.fixed = true;
+      if (/성탄절|크리스마스/.test(piece) && m === 12 && d === 25) out.fixed = true;
+      if (/근로자의|노동절/.test(piece) && m === 5 && d === 1) out.fixed = true;
+      const [a, b] = long ? [-1, 1] : eve ? [-1, 0] : [0, 0];
+      if (/설|명절|구정/.test(piece) && near(SEOL, t, a, b)) out.fixed = true;
+      if (/추석|명절/.test(piece) && near(CHUSEOK, t, a, b)) out.fixed = true;
+    }
+    if (/공휴일|국경일|1월\s*1일|신정|새해|성탄절|크리스마스|근로자의|노동절|설|추석|명절|구정/.test(piece)) out.any = true;
+    for (const x of piece.matchAll(/(\d{1,2})월\s*~\s*(\d{1,2})월(?!\s*\d)/g)) months.push([+x[1], +x[2]]);
+    if (/매주/.test(piece)) nth = [];
+    for (const [re, n] of NTH) if (re.test(piece)) nth.push(n);
+    if (/격주|\d\s*회/.test(piece)) unsure = true;
+    const wds = new Set<number>();
+    for (const x of piece.matchAll(RANGE)) for (const w of span(D.indexOf(x[1][0]), D.indexOf((x[2] ?? x[1])[0]))) wds.add(w);
+    if (/주말/.test(piece)) [0, 6].forEach((w) => wds.add(w));
+    if (/평일/.test(piece)) [1, 2, 3, 4, 5].forEach((w) => wds.add(w));
+    if (!wds.size) continue;
+    out.any = true;
+    if (wds.has(day.wd) && !unsure) {
+      let ok = true;
+      if (nth.length) {
+        const d = t?.getUTCDate();
+        ok = !!t && nth.some((n) => (n > 0 ? Math.ceil(d! / 7) === n : add(t, 7).getUTCMonth() !== t.getUTCMonth()));
+      }
+      if (months.length) ok = ok && !!t && inMonths(months, t.getUTCMonth() + 1);
+      if (ok) out.weekly = true;
+    }
+    nth = [];
+    months = [];
+    unsure = false;
+  }
+  // "11월~3월 휴무": 요일 없이 달만 적은 곳
+  if (months.length) {
+    out.any = true;
+    if (t && inMonths(months, t.getUTCMonth() + 1)) out.fixed = true;
+  }
+  return out;
+}
+const inMonths = (ms: [number, number][], m: number) => ms.some(([a, b]) => (a <= b ? m >= a && m <= b : m >= a || m <= b));
+
+/** "월요일이 공휴일인 경우 …" 안내 */
+const COND =
+  /[(（※*]?\s*(?:단,?\s*)?(?:[일월화수목금토]요일이?\s*)?(?:법정\s*)?(?:공휴일|휴일)이?\s*(?:[일월화수목금토]요일)?\s*(?:(?:인|일)\s*(?:경우|때)|이면)[^)/\d]*\)?/g;
+
+function closedOn(text: string, day: PlanDay): boolean {
+  const off = day.date && text.match(/(\d{4})\.(\d{1,2})\.(\d{1,2})\s*~\s*(\d{4})\.(\d{1,2})\.(\d{1,2})\s*(?:임시\s*)?휴[관무]/);
+  if (off) {
+    const [y, m, d, y2, m2, d2] = off.slice(1).map(Number);
+    if (day.date!.getTime() >= Date.UTC(y, m - 1, d) && day.date!.getTime() <= Date.UTC(y2, m2 - 1, d2)) return true;
+  }
+  let openOnHoliday = false;
+  let nextDay = false;
+  const t = text
+    .replace(/[\r\n]+/g, ' / ')
+    .replace(COND, (m) => {
+      openOnHoliday = true;
+      if (/다음|익일|[일월화수목금토]요일\s*휴/.test(m)) nextDay = true;
+      return ' ';
+    })
+    .replace(/공휴일[을은]?\s*제외(?:한|하고)/g, () => {
+      openOnHoliday = true;
+      return ' ';
+    })
+    .replace(/[일월화수목금토]요일을?\s*제외한/g, ' ')
+    .replace(/\((?![^)]*휴[무관궁점업])[^)]*\)/g, ' ');
+  const clauses: string[] = [];
+  let from = 0;
+  for (const m of t.matchAll(/휴(?:무|관|궁|점|업)일?/g)) {
+    const end = m.index! + m[0].length;
+    const before = t.slice(from, m.index).split(/\d{1,2}:\d{2}|[()[\]]|연중\s*무휴|\s\/\s|[:：]/).pop()!;
+    from = end;
+    const after = t.slice(end);
+    if (/^\s*없/.test(after)) continue;
+    if (clauseHits(before, day).any) clauses.push(before);
+    // "휴관일: 월요일" · "휴무 일-월" 처럼 뒤에 적은 곳
+    else clauses.push(after.replace(/^\s*[:：]?/, '').split(/\d{1,2}:\d{2}|[()[\]]|휴[무관궁점업]|연중\s*무휴/)[0]);
+  }
+  const weekly = (x: PlanDay) => clauses.some((c) => clauseHits(c, x).weekly);
+  if (clauses.some((c) => clauseHits(c, day).fixed)) return true;
+  if (weekly(day) && !(openOnHoliday && day.date && isHoliday(day.date))) return true;
+  if (nextDay && day.date && !isHoliday(day.date)) {
+    // 쉬는 요일이 공휴일이라 열었으면 그 다음 (공휴일이 아닌) 날에 쉬어요
+    for (let p = add(day.date, -1), k = 0; k < 5 && isHoliday(p); p = add(p, -1), k++)
+      if (weekly({ wd: p.getUTCDay(), date: p })) return true;
+  }
+  return false;
+}
+
+/* ---------- 요일별 시간 ---------- */
 /** 라벨 글에서 요일 집합 (0 = 일요일). 요일 말이 없으면 undefined */
 function daysOf(label: string): Set<number> | undefined {
   const s = new Set<number>();
-  let any = false;
-  for (const m of label.matchAll(/([일월화수목금토])요일(?:\s*~\s*([일월화수목금토])요일)?/g)) {
-    any = true;
-    const a = D.indexOf(m[1]);
-    if (m[2]) {
-      const b = D.indexOf(m[2]);
-      for (let i = a; ; i = (i + 1) % 7) {
-        s.add(i);
-        if (i === b) break;
-      }
-    } else s.add(a);
-  }
-  if (/평일/.test(label)) {
-    any = true;
-    [1, 2, 3, 4, 5].forEach((d) => s.add(d));
-  }
-  if (/주말|공휴일/.test(label)) {
-    any = true;
-    [0, 6].forEach((d) => s.add(d));
-  }
-  return any ? s : undefined;
+  if (/매일/.test(label)) return span(0, 6);
+  for (const m of label.replace(/(?<=[일월화수목금토])\s*[~\-–]\s*(?=[일월화수목금토](?:요일)?(?![가-힣]))/g, '~').matchAll(RANGE))
+    for (const w of span(D.indexOf(m[1][0]), D.indexOf((m[2] ?? m[1])[0]))) s.add(w);
+  if (/평일|주중/.test(label)) [1, 2, 3, 4, 5].forEach((d) => s.add(d));
+  if (/주말|공휴일/.test(label)) [0, 6].forEach((d) => s.add(d));
+  return s.size ? s : undefined;
+}
+const W1 = '(?:(?<![가-힣\\d])[일월화수목금토](?:요일)?(?![가-힣])|평일|주중|주말|(?:법정)?공휴일|매일)';
+/** 시간 바로 앞의 요일 말: "월요일~목요일 17:00", "평일 10:00", "토, 일 11:00" */
+const LABEL = new RegExp(`${W1}(?:\\s*(?:[~\\-–,·/]|및)\\s*${W1})*\\s*[:：)]?\\s*(?=\\d{1,2}:\\d{2}\\s*[~〜\\-–])`, 'g');
+/** 쉬는 시간·마지막 주문 앞에 붙은 요일은 영업시간이 아니에요 */
+const NOT_OPEN = /(?:준비\s*시간|브레이크\s*타임|휴게\s*시간|break\s*time|주문|오더|입장|매표)[^\d]{0,4}$/i;
+
+function readHours(text: string): OpeningHours | undefined {
+  return parseHours(
+    text
+      // 점심·저녁 마지막 주문이 따로 있으면 늦은 쪽을 봐요
+      .replace(/(?:점심|런치)\s*(?:마지막\s*주문|라스트\s*오더)\s*\d{1,2}:\d{2}/g, ' ')
+      .replace(/((?:주문|오더)\s*)\d{1,2}:\d{2}\s*[,·/]\s*(?=\d{1,2}:\d{2}(?!\s*[~\-–]))/g, '$1'),
+  );
 }
 
-export function parseHoursFor(text: string | undefined, weekday: number): DayHours {
-  if (!text) return {};
-  // 쉬는 날: "매주 월요일 휴무" · "월요일 정기휴무" · "휴관일: 월요일"
-  for (const m of text.matchAll(/([일월화수목금토])요일[^\d\[\]]{0,6}(?:정기\s*)?휴(?:무|관)|휴(?:무|관)일?\s*[:：]?\s*(?:매주\s*)?([일월화수목금토])요일/g)) {
-    const d = D.indexOf(m[1] ?? m[2]);
-    if (d === weekday) return { closed: true };
-  }
+function hoursOn(text: string, day: PlanDay): OpeningHours | undefined {
   // [라벨]본문 덩어리
-  const segs: { label: string; body: string }[] = [];
+  let segs: { label: string; body: string }[] = [];
   for (const m of text.matchAll(/\[([^\]]*)\]([^\[]*)/g)) segs.push({ label: m[1], body: m[2] });
-  if (!segs.length) {
-    // "평일 ... 주말 ..." 꼴
-    const parts = text.split(/(?=평일|주말)/).filter((x) => /\d{1,2}:\d{2}/.test(x));
-    if (parts.length > 1) for (const p of parts) segs.push({ label: p.slice(0, 12), body: p });
-  }
   if (segs.length) {
-    const hit = segs.find((s) => daysOf(s.label)?.has(weekday));
-    if (hit) return { hours: parseHours(hit.body) };
-    const first = segs.find((s) => !daysOf(s.label)) ?? segs[0];
-    return { hours: parseHours(first.body) };
+    // "[하절기(3월~10월)]" 는 그 달만
+    if (day.date) {
+      const mon = day.date.getUTCMonth() + 1;
+      const fit = segs.filter((s) => {
+        const m = s.label.match(/(\d{1,2})월\s*~\s*(\d{1,2})월/);
+        return !m || inMonths([[+m[1], +m[2]]], mon);
+      });
+      if (fit.length) segs = fit;
+    }
+    const hit = segs.find((s) => daysOf(s.label)?.has(day.wd)) ?? segs.find((s) => !daysOf(s.label)) ?? segs[0];
+    return hoursOn(hit.body, day);
   }
-  return { hours: parseHours(text) };
+  // "평일 ... 주말 ..." 꼴
+  const at = [...text.matchAll(LABEL)].filter((m) => !NOT_OPEN.test(text.slice(0, m.index)));
+  if (at.length) {
+    const head = text.slice(0, at[0].index);
+    const list = at.map((m, i) => ({ label: m[0], body: text.slice(m.index! + m[0].length, at[i + 1]?.index) }));
+    const hit = list.find((s) => daysOf(s.label)?.has(day.wd));
+    if (hit) return readHours(hit.body);
+    return readHours(/\d{1,2}:\d{2}\s*[~〜\-–]/.test(head) ? head : list[0].body);
+  }
+  return readHours(text);
 }
+
+/** 그 날의 영업시간. 요일만 알 때는 숫자(0 = 일요일)로 넣어도 돼요 */
+export function parseHoursFor(text: string | undefined, day: number | PlanDay): DayHours {
+  if (!text) return {};
+  const x = typeof day === 'number' ? { wd: day } : day;
+  // 같은 글을 같은 날로 여러 번 읽어요 (여러 날 × 장소 수천 곳). 읽은 것을 기억해 서버 계산을 줄여요
+  let r = READ.get(text);
+  if (!r) {
+    if (READ.size > 20000) READ.clear();
+    READ.set(text, (r = { shuts: /휴[무관궁점업]/.test(text), byDay: DAYISH.test(text), days: new Map() }));
+  }
+  if (!r.shuts && !r.byDay) return (r.plain ??= { hours: readHours(text) });
+  const key = x.date ? x.date.getTime() : x.wd;
+  let h = r.days.get(key);
+  if (!h) r.days.set(key, (h = r.shuts && closedOn(text, x) ? { closed: true } : { hours: r.byDay ? hoursOn(text, x) : readHours(text) }));
+  return h;
+}
+const DAYISH = /\[|요일|평일|주중|주말|공휴일|매일|(?<![가-힣\d])[일월화수목금토](?![가-힣])/;
+const READ = new Map<string, { shuts: boolean; byDay: boolean; plain?: DayHours; days: Map<number, DayHours> }>();

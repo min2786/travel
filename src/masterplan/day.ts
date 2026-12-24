@@ -5,7 +5,7 @@
  */
 import type { Leg, Minutes, OpeningHours } from '../engine/types';
 import type { CityPlace } from '../lib/cityCore';
-import { parseHoursFor } from './hours';
+import { parseHoursFor, type PlanDay } from './hours';
 import type { MasterConfig } from './config';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { TAG_DEFS, PLACE_MTAGS } from './tags';
@@ -86,7 +86,7 @@ export function makeCands(
   used: Set<string>,
   taste: DayTaste,
   cfg: MasterConfig,
-  weekday: number,
+  day: number | PlanDay,
   areaBonus: (geo?: [number, number]) => number,
   excluded: Set<string> = new Set(),
   stayOver: Record<string, number> = {},
@@ -184,7 +184,7 @@ export function makeCands(
       stay = stayOver[p.id];
       stayNote = '직접 정한 시간';
     }
-    const dh = parseHoursFor(p.info?.hours?.ko ?? p.info?.hours?.ja, weekday);
+    const dh = parseHoursFor(p.info?.hours?.ko ?? p.info?.hours?.ja, day);
     out.push({ p, cat, base: s, parts, stay, stayNote, hours: dh.hours, closed: !!dh.closed });
   }
   return out;
