@@ -745,9 +745,9 @@ const IC={
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
 /* 현황은 뺐어요 (민 2026-12-17). 로고를 누르면 첫 메뉴(앱 관리)로 가요 */
-const TABS=[['dash','메인'],['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['paidapi','유료 API 설정'],['upd','업데이트 기록'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','메인'],['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['strategy','전략수립'],['paidapi','유료 API 설정'],['upd','업데이트 기록'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 데이터·수정요청·오류 발송건은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
-const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',masterplan:'apps',paidapi:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
+const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',masterplan:'apps',strategy:'apps',paidapi:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert'};
 let updNew=0,verNew=false;
 async function updCount(){try{updSet(await api('upd_count'))}catch{}}
@@ -755,7 +755,7 @@ function updSet(j){if(j.unseen!==updNew||j.ver_new!==verNew){updNew=j.unseen;ver
 const NAV=()=>TABS.filter(([k])=>!PARENT[k]&&k!=='req');
 const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
-const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['paidapi','유료 API 설정'],['apps:ver','앱 버전'],['upd','업데이트 기록'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
+const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['strategy','전략수립'],['paidapi','유료 API 설정'],['apps:ver','앱 버전'],['upd','업데이트 기록'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
 const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
 const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}${v==='upd'&&updNew?` <i class="bd" aria-label="새 업데이트 ${updNew}건">${updNew}</i>`:''}${v==='apps:ver'&&verNew?' <i class="nw">NEW</i>':''}</button>`).join('')}</div>`};
 function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
@@ -975,7 +975,7 @@ function labelTables(){
 const mob=()=>`<div class="mobtop"><div class="brand home" role="button" tabindex="0" title="첫 메뉴로" onclick="goHome()"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
 /* 제목: 하위 메뉴가 있는 묶음이면 위에 묶음 이름을 작게, 제목은 지금 보는 메뉴 이름 */
 const head=(t,s,k,r)=>{const g=k&&SUBS[top_(k)],c=g&&g.find(x=>x[0]===subKey(k));return `${mob()}${k?gbar(k):''}<div class="top"><div><h1>${c?c[1]:t}</h1>${s?`<p>${s}</p>`:''}</div>${r||''}</div>`};
-const TABF=()=>({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct});
+const TABF=()=>({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,strategy:strategyTab,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct});
 async function show(k){
   lvStop();
   if(k==='req'||window._lastTab==='req')rqCount();window._lastTab=k;
@@ -3412,6 +3412,14 @@ async function acct(){
   const ST={pending:'승인 대기',approved:'승인됨',rejected:'거절됨'};
   put('acct','가입을 신청한 사람은 여기서 승인해야 쓸 수 있어요',`<div class="pan"><div class="tw"><table><thead><tr><th>이메일</th><th>이름</th><th>역할</th><th>상태</th><th>가입</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.email)}</td><td>${esc(x.name)}</td><td>${x.role==='owner'?'대표':'관리자'}</td><td><span class="chip ${x.status}">${ST[x.status]}</span></td><td>${fmtD(x.created_at)}</td><td style="white-space:nowrap">${x.role==='owner'?'':x.status==='approved'?`<button class="btn d s" data-s="rejected" data-i="${x.id}">접근 막기</button>`:`<button class="btn p s" data-s="approved" data-i="${x.id}">승인</button> ${x.status==='pending'?`<button class="btn d s" data-s="rejected" data-i="${x.id}">거절</button>`:''}`}</td></tr>`).join('')}</tbody></table></div></div>`);
   $('main').onclick=async e=>{const i=e.target.dataset.i;if(i){try{await api('account_set',{id:i,status:e.target.dataset.s});acct()}catch(x){alert(x.message)}}};
+}
+
+/* ── 전략수립 (민 2026-12-24): 방문객 두 집단 비교와 맞는 일정. 숫자와 화면은 strategy.js 에 있어요 ── */
+async function strategyTab(){
+  if(!window.STRAT)await ldRun('통계 자료',()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src='/strategy.js';e.onload=ok;e.onerror=()=>{e.remove();no(new Error('통계 파일을 못 불러왔어요. 새로고침해 주세요'))};document.head.appendChild(e)}));
+  if(tab!=='strategy')return;
+  put('strategy','누가 와서 무엇을 하는지 그림과 계산식으로 보고, 맞는 일정을 찾아요. 2025년 통계이고, "약"이 붙은 값은 계산으로 어림한 거예요','<div id="strat"></div>');
+  STRAT.mount($('strat'));
 }
 
 /* ── 유료 API 설정 (서비스별 카드). 고친 값은 PAS.ed 에 모아 두고 [바뀐 설정 저장]에서 바뀐 것만 보내요 ── */
