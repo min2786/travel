@@ -367,7 +367,7 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 /* 수정요청 */
 .sel{border:1.5px solid var(--line-2);border-radius:8px;padding:10px 12px;background:#fff}
 .reps{border:1.5px solid #e5392b;background:#fff8f7}
-.repcard{border-left:5px solid #e5392b;background:#fff;border-radius:10px;padding:10px 14px;margin-top:10px;box-shadow:0 1px 0 var(--line)}
+.repcard{background:#fff;border-radius:10px;padding:10px 14px;margin-top:10px;box-shadow:0 1px 0 var(--line)}
 .repcard b{margin-left:8px;word-break:break-word}
 .focus{border:1.5px solid #f0b4ac;background:linear-gradient(#fff7f5,#fff)}
 .fc3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 14px}
@@ -2004,8 +2004,8 @@ function mpCheckHtml(){
 const MP_DS={card:[['grid','2열 버튼'],['row','한 줄 버튼'],['chip','알약 칩'],['tile','그림 타일']],button:[['raised','입체'],['flat','평면'],['outline','테두리만']],line:[['thin','가는 선'],['thick','굵은 선'],['none','없음'],['title','제목 밑줄']],icon:[['left','왼쪽 작게'],['top','위에 크게'],['none','없음']]};
 const MP_ACC=['#FC573F','#257de0','#00b894','#8b5cf6','#102F5A'];
 function mpPhone(g,ds,sel){
-  const a=ds.accent||'#FC573F',lang='ko';const ttl=g.title.ja||g.title.ko||g.id;const ch=g.choices.filter(c=>!c.hidden);
-  const lb=c=>esc(c.label.ja||c.label.ko||c.id),dc=c=>esc((c.desc&&(c.desc.ja||c.desc.ko))||''),ic=c=>c.icon||'•';
+  const a=ds.accent||'#FC573F';const ttl=g.title.ko||g.title.ja||g.id;const ch=g.choices.filter(c=>!c.hidden);
+  const lb=c=>esc(c.label.ko||c.label.ja||c.id),dc=c=>esc((c.desc&&(c.desc.ko||c.desc.ja))||''),ic=c=>c.icon||'•';
   const on=c=>sel.has(c.id);
   const sty=(o)=>{const st=`border-radius:${ds.radius}px;`;return o?st+`border-color:${a};background:${a}14;box-shadow:inset 0 0 0 1px ${a};`:st};
   const bsh=ds.button==='raised'?'box-shadow:0 4px 0 '+a+'99':'';
@@ -2014,7 +2014,7 @@ function mpPhone(g,ds,sel){
   else if(ds.card==='tile')inner=`<div class="ph-tile" style="grid-template-columns:repeat(${Math.max(1,Math.min(3,ds.cols))},1fr)">${ch.map(c=>`<div class="ph-k" data-pv="${esc(c.id)}" style="${sty(on(c))}min-height:${ds.height}px">${ds.icon!=='none'?`<em style="background:${a}22">${ic(c)}</em>`:''}${lb(c)}${ds.desc&&dc(c)?`<small>${dc(c)}</small>`:''}</div>`).join('')}</div>`;
   else{const cols=ds.card==='row'?1:Math.max(1,Math.min(3,ds.cols));inner=`<div class="ph-g" style="grid-template-columns:repeat(${cols},1fr)">${ch.map((c,i)=>`<div class="ph-t" data-pv="${esc(c.id)}" style="${sty(on(c))}height:${ds.height}px">${ds.icon==='left'?`<em>${ic(c)}</em>`:ds.icon==='top'?`<b style="font-size:20px">${ic(c)}</b>`:''}<span>${g.select==='multi'&&ds.numbers&&on(c)?`<i class="ph-n" style="background:${a}">${[...sel].indexOf(c.id)+1}</i>`:''}${lb(c)}${ds.desc&&dc(c)?`<small>${dc(c)}</small>`:''}</span></div>`).join('')}</div>`}
   const line=ds.line==='none'?'':ds.line==='thick'?'<div class="ph-ln" style="height:3px;opacity:.3;background:#102F5A"></div>':ds.line==='title'?'':'<div class="ph-ln"></div>';
-  return `<div class="ph-dev"><div class="ph-nt"></div><div class="ph-bar"><span>9:41</span><span>●●●</span></div><div class="ph-scr"><div class="ph-q">${esc(ttl)}</div><div class="ph-hint">${g.select==='multi'?(g.max?g.max+'つまで選べます':'いくつでも選べます'):'1つ選んでください'}</div><div class="ph-fc"><div class="ph-fh" style="${ds.line==='title'?`border-bottom:2px solid ${a};`:''}"><b>${esc(g.title.ja||g.title.ko||'')}</b></div>${inner}${line}</div><div class="ph-cta" style="background:${a};${bsh};${ds.button==='outline'?`background:#fff;color:${a};border:2px solid ${a};box-shadow:none`:''}${ds.button==='flat'?'box-shadow:none':''}">次へ</div></div></div>`;
+  return `<div class="ph-dev"><div class="ph-nt"></div><div class="ph-bar"><span>9:41</span><span>●●●</span></div><div class="ph-scr"><div class="ph-q">${esc(ttl)}</div><div class="ph-hint">${g.select==='multi'?(g.max?g.max+'개까지 고를 수 있어요':'여러 개 고를 수 있어요'):'하나를 골라 주세요'}</div><div class="ph-fc"><div class="ph-fh" style="${ds.line==='title'?`border-bottom:2px solid ${a};`:''}"><b>${esc(g.title.ko||g.title.ja||'')}</b></div>${inner}${line}</div><div class="ph-cta" style="background:${a};${bsh};${ds.button==='outline'?`background:#fff;color:${a};border:2px solid ${a};box-shadow:none`:''}${ds.button==='flat'?'box-shadow:none':''}">다음</div></div></div>`;
 }
 function mpGroupPanel(){
   // 서버에 묶음이 아직 없으면 앱에 들어 있는 기본 질문을 바로 펼쳐 보여줘요 (고치기 전까지는 임시본에 저장하지 않아요)
@@ -2093,7 +2093,7 @@ function tgEdHtml(){
   return `<div class="tg-crumb">${TG_NUM[gi]||gi+1} ${esc(g.title.ko||g.id)} ›</div><h2>${esc(c.label.ko||c.id)}</h2>
    <div class="tg-ed"><div><p class="tsub" style="margin:4px 0 12px">앱에 보이는 이름 (비우면 일본어로 보여요)</p>
     <div class="tg-f"><label>한국어</label>${I(P+'.label.ko',c.label.ko)}${I(P+'.desc.ko',c.desc?.ko,'설명 한 줄')}
-     <label>일본어</label>${I(P+'.label.ja',c.label.ja)}${I(P+'.desc.ja',c.desc?.ja,'説明')}
+     <label>일본어</label>${I(P+'.label.ja',c.label.ja)}${I(P+'.desc.ja',c.desc?.ja,'일본어 설명 한 줄')}
      <label>영어</label>${I(P+'.label.en',c.label.en,'비우면 일본어로 보여요')}${I(P+'.desc.en',c.desc?.en,'비우면 일본어로 보여요')}
      <label>중국어</label>${I(P+'.label.zh',c.label.zh,'비우면 일본어로 보여요')}${I(P+'.desc.zh',c.desc?.zh,'비우면 일본어로 보여요')}
      <label>아이콘</label><div class="tg-ico">${I(P+'.icon',c.icon)}<button class="btn g s" data-ch-hide="${gi}|${ci}">${c.hidden?'앱에 보이기':'앱에서 숨기기'}</button>${g.builtin&&MP_PFX[g.id]?'':`<button class="btn d s" data-ch-del="${gi}|${ci}">지우기</button>`}</div><span></span></div>
