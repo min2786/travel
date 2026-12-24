@@ -1,7 +1,7 @@
 /* 전략수립 탭 (민 2026-12-24): 여행자(나라·나이·성별)를 고르면 하루 동선을 짜고, 왜 그렇게 짰는지 자료로 보여줘요.
    서버를 부르지 않아요. 숫자는 모두 아래 X 에 들어 있어요.
    이 파일은 로그인 없이도 주소로 열려요. 그래서 밖에 보여도 되는 자료만 넣어요.
-   기사·논문에서 온 내부용 숫자(많이 자는 동네, 음식, 이동 순서)는 X.int 자리인데, 로그인 뒤에서 받아 오기 전까지 비워 둬요.
+   기사·논문에서 온 내부용 숫자(많이 자는 동네, 음식, 이동 순서)는 X.int 자리인데, admin-strategy 함수가 로그인한 관리자에게만 보내요.
    자료: 부산 방문 관광객 실태조사 2024(부산관광공사), 외래관광객조사 2025·서울 방문지 2016(KOSIS), 법무부 체류기간별 출국자 2025,
    서울 생활인구 2025.12~2026.11·외국인 생활이동 2026.11(서울특별시·KT), 이어서 가는 곳(한국관광공사·티맵), 앱 장소의 이름·위치·영업시간.
    화면은 shadow DOM 안에 그려서 다른 탭 스타일과 섞이지 않아요. */
@@ -234,5 +234,5 @@ const onClick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.data
  else if(d.del!==undefined){PL=PL.map(l=>l.filter(s=>s.i!==+d.del));S.open=-1;draw()}
  else if(d.add!==undefined){const u=UN[+d.add];PL=u.z.Q;S.day=u.dy;S.open=u.s.i;draw()}
  else if(b.id==='back')busy(()=>fresh(1))};
-return {mount(el){R=el.attachShadow({mode:'open'});R.innerHTML=`<style>${CSS}</style>${BODY}`;R.addEventListener('click',onClick);R.addEventListener('change',onChange);if(!PL)fresh();draw()},S,FL:{fresh,draw,rate:()=>rate(PL),pl:()=>PL}};
+return {mount(el){R=el.attachShadow({mode:'open'});R.innerHTML=`<style>${CSS}</style>${BODY}`;R.addEventListener('click',onClick);R.addEventListener('change',onChange);if(!PL)fresh();draw()},int(d){const t=JSON.stringify(d||null);if(t!==JSON.stringify(X.int||null)){X.int=d||undefined;PL=null}},S,FL:{fresh,draw,rate:()=>rate(PL),pl:()=>PL}};
 })();

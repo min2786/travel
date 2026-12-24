@@ -727,7 +727,7 @@ textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
 <div id="app"></div>
 <div class="tip" id="tip" role="status"></div>
 <script>
-const API='https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/admin-api',APIP=API.replace('admin-api','admin-places');
+const API='https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/admin-api',APIP=API.replace('admin-api','admin-places'),APIS=API.replace('admin-api','admin-strategy');
 const PUB='https://pmxvusgfgrkopwblrrpo.supabase.co/storage/v1/object/public/review-photos/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -859,7 +859,7 @@ async function apiRaw(action,extra={},url=API,quiet){
   if(!quiet&&url===API&&LV_READ.has(action))LV.seen[lvKey(action,extra)]=JSON.stringify(j);
   return j;
 }
-function logout(expired){RCM.clear();INF.clear();lvStop();LV.seen={};if(!expired){PL.last={};PL.log=0;PL.regs=null;DT.X={};DT.C=DT.R=DT.L=null;window.DTAB?.clear()}token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
+function logout(expired){RCM.clear();INF.clear();lvStop();LV.seen={};if(!expired){PL.last={};PL.log=0;PL.regs=null;DT.X={};DT.C=DT.R=DT.L=null;window.DTAB?.clear()}window.STRAT?.int(null);token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
 async function boot(){
   if(!token)return gate();
   try{me=await api('me');start()}catch{gate()}
@@ -3434,8 +3434,9 @@ async function acct(){
 /* ── 전략수립 (민 2026-12-24): 여행자를 고르면 일정과 근거를 보여줘요. 숫자와 화면은 strategy.js 에 있어요 ── */
 async function strategyTab(){
   if(!window.STRAT)await ldRun('통계 자료',()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src='/strategy.js';e.onload=ok;e.onerror=()=>{e.remove();no(new Error('통계 파일을 못 불러왔어요. 새로고침해 주세요'))};document.head.appendChild(e)}));
+  let miss=false;const d=await apiRaw('int',{},APIS,true).catch(()=>null);if(d?.int)STRAT.int(d.int);else miss=true;
   if(tab!=='strategy')return;
-  put('strategy','여행자를 고르면 모아 둔 자료로 하루 동선을 짜고, 왜 그렇게 짰는지 보여 줘요','<div id="strat"></div>');
+  put('strategy','여행자를 고르면 모아 둔 자료로 하루 동선을 짜고, 왜 그렇게 짰는지 보여 줘요',(miss?'<p class="hint">내부용 숫자(많이 자는 동네, 음식, 이동 순서)를 못 불러와서 그 자료 없이 짰어요. 새로고침하면 다시 불러와요.</p>':'')+'<div id="strat"></div>');
   STRAT.mount($('strat'));
 }
 
