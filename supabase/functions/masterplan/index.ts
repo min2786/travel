@@ -7,11 +7,11 @@
  * 장소는 places 표, 규칙 값은 관리자 사이트에서 공개한 engine_config_live() 를 써요. DB 에 아무것도 쓰지 않아요.
  * 공개 함수 (verify_jwt = false): 로그인 없이 둘러보기에서도 일정을 만들 수 있어야 해요. 외부 유료 API 는 안 불러요.
  * 엔진은 engine.js (scripts/build-masterplan.sh 로 src/masterplan/server.ts 를 묶은 것, 약 700KB).
- * 대시보드에 붙여 넣어 배포할 수 있게 엔진은 공개 저장소 main 의 파일을 주소로 불러와요 (배포할 때 한 번 받아서 묶여요).
- * 엔진을 고치면: 다시 묶어 main 에 올린 뒤 이 함수를 다시 배포해야 반영돼요.
+ * 대시보드에 붙여 넣어 배포할 수 있게 엔진은 공개 저장소의 파일을 주소로 불러와요 (배포할 때 한 번 받아서 묶여요). 옛 파일이 섞이지 않게 커밋을 적어요.
+ * 엔진을 고치면: 다시 묶어 main 에 올린 뒤 아래 커밋을 바꿔 이 함수를 다시 배포해야 반영돼요.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/main/supabase/functions/masterplan/engine.js';
+import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/cd08b6d9bdb6cc952096d8345b04fbc955ef287a/supabase/functions/masterplan/engine.js';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -30,8 +30,61 @@ const PLAN_ROWS = 'detail->>hidden.is.null,detail->>hidden.neq.true';
 
 // 장소·규칙 값은 5분 동안 기억해요 (같은 도시 요청이 이어질 때 DB 를 덜 읽어요)
 const TTL = 5 * 60 * 1000;
-const rowCache = new Map<string, { t: number; rows: unknown[] }>();
-let liveCache: { t: number; cfg: unknown } | null = null;
+// 다시 읽기에 실패해 지난 값을 쓸 때는 30초 뒤에 다시 읽어 봐요
+const RETRY_TTL = 30 * 1000;
+const memo = new Map<string, { until: number; value: unknown }>();
+const reading = new Map<string, Promise<unknown>>();
+
+/**
+ * 기억한 값을 주고, 없거나 오래됐으면 읽어요. 읽는 중에 온 요청은 새로 읽지 않고 같은 읽기를 함께 기다려요
+ * (쉬던 함수에 요청이 한꺼번에 오면 저마다 수천 줄을 읽다가 DB 시간 제한에 걸렸어요).
+ * 읽지 못하면 지난 값을 쓰고, 지난 값도 없으면 오류를 그대로 내요.
+ */
+function remember<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const hit = memo.get(key);
+  if (hit && Date.now() < hit.until) return Promise.resolve(hit.value as T);
+  const going = reading.get(key);
+  if (going) return going as Promise<T>;
+  const p = load()
+    .then(
+      (value) => {
+        memo.set(key, { until: Date.now() + TTL, value });
+        return value;
+      },
+      (e) => {
+        if (!hit) throw e;
+        console.error(`${key}: 다시 읽지 못해 지난 값을 써요`, e);
+        hit.until = Date.now() + RETRY_TTL;
+        return hit.value as T;
+      },
+    )
+    .finally(() => reading.delete(key));
+  reading.set(key, p);
+  return p;
+}
+
+/** DB 시간 제한(57014)에 걸리면 잠깐 쉬고 한 번만 더 읽어요 */
+async function again<R extends { error: { code?: string } | null }>(ask: () => PromiseLike<R>): Promise<R> {
+  const r = await ask();
+  if (r.error?.code !== '57014') return r;
+  await new Promise((ok) => setTimeout(ok, 500));
+  return await ask();
+}
+
+// deno-lint-ignore no-explicit-any
+async function readPlaces(sb: any, city: string): Promise<unknown[]> {
+  // 서버는 한 번에 1,000줄까지만 줘요. 마지막 id 다음부터 이어서 끝까지 읽어요 (앞에서 읽은 줄을 다시 훑지 않게)
+  const all: { id: string }[] = [];
+  for (;;) {
+    const { data, error } = await again<{ data: { id: string }[] | null; error: { code?: string; message: string } | null }>(() => {
+      const q = sb.from('places').select(COLS).eq('region', city).or(PLAN_ROWS).is('detail->plan', null);
+      return (all.length ? q.gt('id', all[all.length - 1].id) : q).order('id').limit(PAGE);
+    });
+    if (error) throw new Error(`places ${city}: ${error.message}`);
+    all.push(...(data ?? []));
+    if ((data?.length ?? 0) < PAGE) return all;
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -53,36 +106,27 @@ Deno.serve(async (req) => {
     if (!cities.length || cities.length > MAX_CITIES) return json({ error: 'bad cities' }, 400);
 
     const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!);
-    const now = Date.now();
     const rows: Record<string, unknown[]> = {};
     await Promise.all(
       cities.map(async (city) => {
-        const hit = rowCache.get(city);
-        if (hit && now - hit.t < TTL) {
-          rows[city] = hit.rows;
-          return;
-        }
-        // 서버는 한 번에 1,000줄까지만 줘요. 나눠서 끝까지 읽어요
-        const all: unknown[] = [];
-        for (;;) {
-          const { data, error } = await sb.from('places').select(COLS).eq('region', city).or(PLAN_ROWS).is('detail->plan', null).order('id').range(all.length, all.length + PAGE - 1);
-          if (error) throw new Error(`places ${city}: ${error.message}`);
-          all.push(...(data ?? []));
-          if ((data?.length ?? 0) < PAGE) break;
-        }
-        rows[city] = all;
-        rowCache.set(city, { t: now, rows: rows[city] });
+        rows[city] = await remember(`places ${city}`, () => readPlaces(sb, city));
       }),
     );
-    if (!liveCache || now - liveCache.t > TTL) {
-      const { data, error } = await sb.rpc('engine_config_live');
-      liveCache = { t: now, cfg: error ? null : data };
-    }
+    // 규칙 값을 못 읽으면 지난 값, 그것도 없으면 이번만 기본값으로 짜요
+    const live = await remember('engine_config_live', async () => {
+      // deno-lint-ignore no-explicit-any
+      const { data, error } = await again<any>(() => sb.rpc('engine_config_live'));
+      if (error) throw new Error(error.message);
+      return data as unknown;
+    }).catch((e) => {
+      console.error('engine_config_live: 기본값을 써요', e);
+      return null;
+    });
 
     // 요청에 실려 온 config 는 버려요 (규칙 값은 관리자 사이트에서 공개한 것만)
     const { config: _drop, ...input } = body;
     // deno-lint-ignore no-explicit-any
-    return json(runMasterplan(input as any, rows, liveCache.cfg));
+    return json(runMasterplan(input as any, rows, live));
   } catch (e) {
     console.error(e);
     return json({ error: String((e as Error)?.message ?? e) }, 500);
