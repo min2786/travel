@@ -242,19 +242,45 @@ async function bkList() {
 }
 
 
-// ── 업데이트 기록: GitHub 에 반영된 기록을 가져와 dev_updates 에 저장 (공개 저장소 읽기. 한도가 걸리면 admin_secret 'github_token' 에 읽기 토큰을 넣을 수 있어요) ──
-// travel(웹 체험판) 은 PR 로 병합하니 PR 기준, trip-ios(Swift 앱) 는 가지에서 작업하다 민이 직접 main 에 병합·push 하니(PR 안 씀) 커밋 기준으로 모아요.
-const GH_REPOS: { repo: string; app: string; mode: 'pr' | 'commit' }[] = [
-  { repo: 'min2786/travel', app: '웹 체험판', mode: 'pr' },
-  { repo: 'min2786/trip-ios', app: 'Swift 앱', mode: 'commit' },
+// ── 업데이트 기록: GitHub 에 반영된 기록을 가져와 dev_updates 에 저장 ──
+// travel(웹 체험판) 은 공개 저장소: PR 로 병합한 것 + PR 없이 main 에 바로 올린 커밋(from 이후).
+// trip-ios(Swift 앱) 는 비공개 저장소라 admin_secret 'github_token'(읽기 전용)이 있어야 읽혀요. PR 을 안 써서 main 커밋만 봐요.
+const GH_REPOS: { repo: string; app: string; pr: boolean; priv: boolean; from: string }[] = [
+  { repo: 'min2786/trip-ios', app: 'Swift 앱', pr: false, priv: true, from: '2026-12-01T00:00:00Z' },
+  { repo: 'min2786/travel', app: '웹 체험판', pr: true, priv: false, from: '2026-12-22T00:46:00Z' },   // 이 앞은 PR 기록에 모두 있어요
 ];
-async function ghGet(repo: string, path: string): Promise<any> {
-  const token = await secretGet('github_token');
-  const r = await fetch('https://api.github.com/repos/' + repo + path, {
-    headers: { accept: 'application/vnd.github+json', 'user-agent': 'travel-admin', ...(token ? { authorization: 'Bearer ' + token } : {}) },
+class GhErr extends Error { constructor(public status: number) { super('GitHub ' + status); } }
+async function ghGet(repo: string, path: string, useToken?: string): Promise<any> {
+  const token = useToken ?? await secretGet('github_token');
+  const call = (t: string) => fetch('https://api.github.com/repos/' + repo + path, {
+    headers: { accept: 'application/vnd.github+json', 'user-agent': 'travel-admin', ...(t ? { authorization: 'Bearer ' + t } : {}) },
   });
-  if (!r.ok) throw new Error('GitHub ' + r.status);
+  let r = await call(token);
+  // 토큰이 만료돼도 공개 저장소는 계속 읽어요
+  if (r.status === 401 && useToken === undefined && !GH_REPOS.find((x) => x.repo === repo)?.priv) r = await call('');
+  if (!r.ok) throw new GhErr(r.status);
   return r.json();
+}
+/* 실패한 까닭을 관리자가 알아볼 말로 */
+function ghWhy(status: number, priv: boolean, hasToken: boolean): string {
+  if (status === 401) return 'GitHub 토큰이 만료됐거나 맞지 않아요. 새 토큰을 넣어 주세요';
+  if (status === 404 && priv) return hasToken ? '토큰에 이 저장소를 읽을 권한이 없어요' : '비공개 저장소라 GitHub 토큰을 넣어야 가져올 수 있어요';
+  if (status === 403 || status === 429) return hasToken ? 'GitHub 이 요청을 막았어요. 토큰 권한이나 시간당 한도를 확인해 주세요' : 'GitHub 의 시간당 한도를 넘었어요. 한 시간 뒤에 다시 해 주세요';
+  return status ? `GitHub 이 응답하지 않았어요 (${status})` : '가져오다가 멈췄어요. 잠시 뒤 다시 해 주세요';
+}
+/* main 의 큰 줄기만: 커밋에서 첫 번째 부모를 따라가요. 가지 안의 작은 커밋은 병합 한 줄로 묶여요 */
+function mainLine(commits: any[]): any[] {
+  const by = new Map(commits.map((c) => [c.sha, c]));
+  const out: any[] = [];
+  for (let c = commits[0]; c; c = by.get(c.parents?.[0]?.sha)) { out.push(c); by.delete(c.sha); }
+  return out;
+}
+/* 목록에 남길 제목. 빈 글자면 건너뛰어요 (기록만 고친 커밋, 이미 PR 로 남는 병합) */
+function updTitle(message: string): string {
+  const t = message.split('\n')[0].trim();
+  if (/^업데이트 기록/.test(t) || /^Merge pull request #\d+/.test(t) || /\(#\d+\)$/.test(t)) return '';
+  const m = /^병합:\s*\S+\s*\((.+)\)$/.exec(t);
+  return (m ? m[1] : t).slice(0, 300);
 }
 const buildOf = (title: string): number | null => { const m = /빌드\s*번호\s*(\d+)/.exec(title); return m ? Number(m[1]) : null; };
 
@@ -282,35 +308,63 @@ async function syncPr(repo: string, app: string, first: boolean): Promise<number
   return added;
 }
 
-async function syncCommits(repo: string, app: string, first: boolean): Promise<number> {
-  const commits: any[] = await ghGet(repo, `/commits?sha=main&per_page=${first ? 100 : 30}`);
-  const have = new Set((await db.from('dev_updates').select('sha').eq('repo', repo).in('sha', commits.map((c) => String(c.sha).slice(0, 7)))).data?.map((x: any) => x.sha) ?? []);
-  let added = 0;
-  for (const c of commits) {
+async function syncCommits(repo: string, app: string, first: boolean, from: string): Promise<number> {
+  const { data: old } = await db.from('dev_updates').select('sha,pr').eq('repo', repo).order('merged_at', { ascending: false }).limit(1000);
+  const have = new Set((old ?? []).map((x: any) => x.sha));
+  const done = new Set((old ?? []).filter((x: any) => x.pr === null).map((x: any) => x.sha));   // 여기까지는 지난번에 봤어요 (PR 줄은 기준이 못 돼요: 그 아래에 아직 못 본 커밋이 있을 수 있어요)
+  const all: any[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const p: any[] = await ghGet(repo, `/commits?sha=main&since=${from}&per_page=100&page=${page}`);
+    all.push(...p);
+    if (p.length < 100 || p.some((c) => done.has(String(c.sha).slice(0, 7)))) break;
+  }
+  const fresh: { c: any; sha: string; title: string }[] = [];
+  for (const c of mainLine(all)) {
     const sha = String(c.sha).slice(0, 7);
+    if (done.has(sha)) break;
     if (have.has(sha)) continue;
-    const title = String(c.commit?.message ?? '').split('\n')[0];
+    const title = updTitle(String(c.commit?.message ?? ''));
+    if (title) fresh.push({ c, sha, title });
+  }
+  let added = 0;
+  // 오래된 것부터 넣어요. 중간에 멈춰도 다음에 그 뒤부터 이어져요
+  for (const { c, sha, title } of fresh.reverse()) {
+    let names: string[] = [];
+    if (app !== 'Swift 앱') names = ((await ghGet(repo, `/commits/${c.sha}`)).files ?? []).map((f: any) => String(f.filename));
+    const has = (re: RegExp) => names.some((n) => re.test(n));
+    const areas = app === 'Swift 앱' ? ['앱'] : [has(/^src\//) && '앱', has(/^admin\//) && '관리자', has(/^supabase\//) && '서버'].filter(Boolean) as string[];
+    const todo = [has(/^supabase\/migrations\//) && 'SQL 실행', has(/^supabase\/functions\//) && '함수 배포'].filter(Boolean) as string[];
     const { error } = await db.from('dev_updates').insert({
-      repo, app, pr: null, title: title.slice(0, 300), merged_at: c.commit?.author?.date ?? c.commit?.committer?.date ?? new Date().toISOString(),
+      repo, app, pr: null, title, merged_at: c.commit?.committer?.date ?? c.commit?.author?.date ?? new Date().toISOString(),
       author: c.author?.login ?? c.commit?.author?.name ?? null, sha, url: c.html_url,
-      areas: ['Swift 앱'], server_todo: [], files: 0, build: buildOf(title),
+      areas: areas.length ? areas : ['기타'], server_todo: todo, files: names.length, build: buildOf(title),
       ...(first ? { seen_at: new Date().toISOString(), seen_by: '처음 가져올 때 자동 확인' } : {}),
     });
-    if (!error) added++;
+    if (error) throw new Error(error.message);
+    added++;
   }
   return added;
 }
 
+/* 저장소마다 따로 가져오고, 결과(성공·실패한 까닭)를 'upd_sync_state' 에 남겨 화면에 보여줘요 */
 async function syncUpdates(force = false): Promise<{ added: number }> {
   const last = Number(await secretGet('upd_sync_at')) || 0;
   if (!force && Date.now() - last < 5 * 60 * 1000) return { added: 0 };
+  const hasToken = !!(await secretGet('github_token'));
+  const state: Record<string, { ok: boolean; at: number; why?: string }> = {};
   let added = 0;
-  for (const { repo, app, mode } of GH_REPOS) {
+  for (const { repo, app, pr, priv, from } of GH_REPOS) {
     const { count } = await db.from('dev_updates').select('*', { count: 'exact', head: true }).eq('repo', repo);
     const first = (count ?? 0) === 0;   // 저장소별로 처음 가져올 땐 모두 '확인함' 으로 시작해요 (옛 기록이 새 알림처럼 쌓이지 않게)
-    try { added += mode === 'pr' ? await syncPr(repo, app, first) : await syncCommits(repo, app, first); }
-    catch { /* 한 저장소가 실패해도 나머지는 가져와요 */ }
+    try {
+      if (pr) added += await syncPr(repo, app, first);
+      added += await syncCommits(repo, app, first, from);
+      state[repo] = { ok: true, at: Date.now() };
+    } catch (e) {   // 한 저장소가 실패해도 나머지는 가져와요
+      state[repo] = { ok: false, at: Date.now(), why: ghWhy(e instanceof GhErr ? e.status : 0, priv, hasToken) };
+    }
   }
+  await secretSet('upd_sync_state', JSON.stringify(state));
   await secretSet('upd_sync_at', String(Date.now()));
   return { added };
 }
@@ -519,14 +573,20 @@ Deno.serve(async (req) => {
     if (seenV === '') { await secretSet('ver_seen', String(latest)); seenV = String(latest); }   // 처음엔 NEW 없이 시작
     const out: Record<string, unknown> = { unseen: count ?? 0, ver_new: latest > Number(seenV) };
     if (a === 'upd_list') {
-      out.rows = (await db.from('dev_updates').select('repo,app,pr,title,merged_at,author,sha,url,areas,server_todo,files,build,seen_at,seen_by').order('merged_at', { ascending: false }).limit(150)).data ?? [];
+      // 한쪽이 많아도 다른 쪽이 밀려나지 않게 저장소마다 따로 읽어요
+      const parts = await Promise.all(GH_REPOS.map(({ repo }) => db.from('dev_updates').select('repo,app,pr,title,merged_at,author,sha,url,areas,server_todo,files,build,seen_at,seen_by').eq('repo', repo).order('merged_at', { ascending: false }).limit(150)));
+      out.rows = parts.flatMap((p) => p.data ?? []).sort((x: any, y: any) => String(y.merged_at).localeCompare(String(x.merged_at)));
+      let st: any = {};
+      try { st = JSON.parse(await secretGet('upd_sync_state') || '{}'); } catch { /* 깨졌으면 비워 둬요 */ }
+      out.sources = GH_REPOS.map(({ repo, app, priv }) => ({ repo, app, priv, ...(st[repo] ?? {}) }));
+      out.gh_token = !!(await secretGet('github_token'));
       out.synced_at = Number(await secretGet('upd_sync_at')) || null;
     }
     return json(out);
   }
   if (a === 'upd_seen') {
     const q = db.from('dev_updates').update({ seen_at: new Date().toISOString(), seen_by: String(me.email).split('@')[0] }).is('seen_at', null);
-    const { error } = b.all ? await q
+    const { error } = b.all ? await (b.repo ? q.eq('repo', String(b.repo)) : q)
       : await (b.pr != null ? q.eq('repo', String(b.repo ?? 'min2786/travel')).eq('pr', Number(b.pr)) : q.eq('repo', String(b.repo)).eq('sha', String(b.sha)));
     return error ? fail(error.message, 500) : json({ ok: true });
   }
@@ -537,6 +597,19 @@ Deno.serve(async (req) => {
   }
   if (a === 'api_usage') { const { data, error } = await db.rpc('admin_api_usage'); return error ? fail('불러오지 못했어요', 500) : json({ rows: data }); }
   if (a === 'cf_usage') return json(await cfUsage());
+  if (a === 'gh_save') {
+    if (me.role !== 'owner') return fail('대표만 바꿀 수 있어요', 403);
+    const t = String(b.token ?? '').trim();
+    if (!t) { await secretSet('github_token', ''); return json({ ok: true }); }
+    for (const { repo, priv } of GH_REPOS) {
+      if (!priv) continue;
+      try { await ghGet(repo, '/commits?sha=main&per_page=1', t); }
+      catch (e) { return fail(e instanceof GhErr && e.status === 401 ? '토큰이 맞지 않아요. 다시 확인해 주세요' : `이 토큰으로는 ${repo} 를 읽을 수 없어요. 저장소와 Contents 읽기 권한을 확인해 주세요`); }
+    }
+    await secretSet('github_token', t);
+    try { await syncUpdates(true); } catch { /* 저장은 됐어요. 목록은 다음에 가져와요 */ }
+    return json({ ok: true });
+  }
   if (a === 'cf_save') {
     if (me.role !== 'owner') return fail('대표만 바꿀 수 있어요', 403);
     const t = String(b.token ?? '').trim();

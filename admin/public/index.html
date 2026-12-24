@@ -296,7 +296,7 @@ tr:last-child td{border-bottom:0}
 .kapp b{font-size:24px;font-variant-numeric:tabular-nums}.kapp small{color:var(--mut)}.krow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .kzh{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 10px}.kzh div{background:#faf9f6;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12.5px;line-height:1.6}.kzh b{display:block;margin-bottom:2px}
 @media(max-width:760px){.kcity{grid-template-columns:1fr}.kzh{grid-template-columns:1fr}}
-.nw{font-weight:700;font-size:9.5px;line-height:1;font-style:normal;background:var(--coral);color:#fff;padding:2px 5px;border-radius:5px;margin-left:4px;vertical-align:middle}.up-row{cursor:pointer}.up-row.un{background:#f3f8ff}.up-row.un .up-pr::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#2a7bff;margin-right:6px}.chip.srv{background:#fde8e5;color:var(--bad)}
+.nw{font-weight:700;font-size:9.5px;line-height:1;font-style:normal;background:var(--coral);color:#fff;padding:2px 5px;border-radius:5px;margin-left:4px;vertical-align:middle}.up-row{cursor:pointer}.up-row.un{background:#f3f8ff}.up-row.un .up-pr::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#2a7bff;margin-right:6px}.chip.srv{background:#fde8e5;color:var(--bad)}.upd-tabs{margin:0 0 16px;background:var(--line);max-width:360px}.upd-tabs em{font-style:normal;font-size:12px;background:var(--coral);color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px}.upd-bad{background:#fde8e5;color:var(--bad);border-radius:14px;padding:12px 16px;margin-bottom:16px;font-size:14px}.upd-t .up-ti{min-width:220px;white-space:normal}.upd-t .up-pr,.upd-t .chip{white-space:nowrap}.upd-t a{color:var(--ink-2)}
 .chip.pending{background:#fff3df;color:var(--warn)}.chip.approved{background:#e6f5ef;color:var(--good)}.chip.rejected{background:#fde8e5;color:var(--bad)}
 .search{max-width:300px;margin-bottom:12px}
 .search input{width:100%;border:1.5px solid var(--line-2);border-radius:99px;padding:9px 16px}
@@ -3225,26 +3225,36 @@ async function cost(){
 
 /* ── 백업 ── */
 /* ── 업데이트 기록: main 에 반영된 PR (GitHub 에서 자동으로). 확인은 관리자 누구나 하면 모두에게 확인 처리 ── */
+const UPD_AREA={'앱':'화면'};
 async function updTab(){
   const j=await api('upd_list');updNew=j.unseen;verNew=j.ver_new;drawNav();
-  const R=j.rows||[],F=window._upf||'전체',A=window._upapp||'전체';
-  const rows=R.filter(r=>(A==='전체'||r.app===A)&&(F==='전체'||(F==='서버 반영 필요'?r.server_todo.length:r.areas.includes(F))));
-  const wk=R.filter(r=>Date.now()-new Date(r.merged_at)<7*864e5).length;
-  const apps=['전체',...new Set(R.map(r=>r.app))];
-  const aflt=apps.map(x=>`<button class="btn ${x===A?'p':'g'} s" data-a="${x}">${x}</button>`).join(' ');
-  const flt=['전체','앱','관리자','서버','서버 반영 필요'].map(x=>`<button class="btn ${x===F?'p':'g'} s" data-f="${x}">${x}</button>`).join(' ');
-  put('upd','main 에 반영된 수정을 날짜순으로 모아 봐요(웹 체험판은 PR, Swift 앱은 커밋 기준). GitHub 에서 하루 한 번 가져와요. 바로 보려면 지금 가져오기를 눌러요',
-   `<div class="pan"><div class="stat"><span class="chip approved">이번 주 업데이트 ${wk}건</span><span class="chip ${j.unseen?'pending':'approved'}">${j.unseen?`확인 안 한 것 ${j.unseen}건`:'모두 확인했어요'}</span><span class="chip">마지막 가져옴 ${j.synced_at?fmtD(j.synced_at):'-'}</span></div>
-    <div class="links" style="margin-top:10px">${aflt}</div>
-    <div class="links" style="margin-top:6px">${flt} <button class="btn g s" id="upn">지금 가져오기</button>${j.unseen?' <button class="btn g s" id="upa">모두 확인</button>':''}</div><div id="upm" class="msg"></div>
-    <p class="mut" style="margin:10px 0 0;font-size:13px">파란 점이 있는 줄을 누르면 확인 처리돼요(관리자 누구나, 모두에게 같이 적용). <b>서버 반영 필요</b>는 SQL 실행이나 함수 배포를 따로 해야 서버에 반영되는 업데이트예요.</p></div>
-    <div class="pan">${rows.length?`<div class="tw"><table><thead><tr><th>구분</th><th>날짜</th><th>내용</th><th>빌드</th><th>구분</th><th>서버</th><th>확인</th></tr></thead><tbody>${rows.map(r=>`<tr class="up-row ${r.seen_at?'':'un'}" data-pr="${r.pr??''}" data-sha="${esc(r.sha||'')}" data-repo="${esc(r.repo)}"><td class="up-pr"><span class="chip">${esc(r.app)}</span> <b>${r.pr?`#${r.pr}`:(r.sha||'')}</b></td><td>${fmtD(r.merged_at)}</td><td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></td><td>${r.build?`<span class="chip">빌드 ${r.build}</span>`:'<span class="mut">-</span>'}</td><td>${r.areas.map(x=>`<span class="chip">${esc(x)}</span>`).join(' ')}</td><td>${r.server_todo.length?`<span class="chip srv" title="${esc(r.server_todo.join(' · '))}">서버 반영 필요 · ${esc(r.server_todo.join(' · '))}</span>`:'<span class="mut">-</span>'}</td><td>${r.seen_at?`<span class="mut">${esc(r.seen_by||'')}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">표시할 업데이트가 없어요</div>'}</div>`);
+  const R=j.rows||[],SRC=j.sources||[],F=window._upf||'전체',owner=me.role==='owner';
+  const A=window._upapp||'Swift 앱',web=A==='웹 체험판',nm=a=>a==='Swift 앱'?'앱':a;
+  const S=SRC.find(x=>x.app===A)||{},mine=R.filter(r=>r.app===A),un=a=>R.filter(r=>r.app===a&&!r.seen_at).length;
+  const rows=mine.filter(r=>!web||F==='전체'||(F==='서버 반영 필요'?r.server_todo.length:r.areas.includes(F)));
+  const wk=mine.filter(r=>Date.now()-new Date(r.merged_at)<7*864e5).length;
+  const aflt=['Swift 앱','웹 체험판'].map(x=>`<button role="tab" aria-selected="${x===A}" class="${x===A?'on':''}" data-a="${x}">${nm(x)}${un(x)?` <em>${un(x)}</em>`:''}</button>`).join('');
+  const flt=web?`<div class="links" style="margin-top:12px">${['전체','앱','관리자','서버','서버 반영 필요'].map(x=>`<button class="btn ${x===F?'p':'g'} s" aria-pressed="${x===F}" data-f="${x}">${UPD_AREA[x]||x}</button>`).join(' ')}</div>`:'';
+  const bad=S.ok===false?`<div class="upd-bad" role="status"><b>${nm(A)} 기록을 가져오지 못했어요.</b> ${esc(S.why||'')}</div>`:'';
+  const tok=!web&&(S.ok===false||!j.gh_token||window._uptok)?(owner?`<div class="pan"><h2>GitHub 토큰 ${j.gh_token?'바꾸기':'넣기'}</h2><p class="sub">앱 코드는 비공개라, 읽기만 되는 토큰이 있어야 기록을 가져와요. 토큰은 서버에만 저장되고 다시 보이지 않아요.</p>
+    <ol class="how"><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기</a>를 열어요</li><li>Repository access 에서 Only select repositories 를 고르고 <b>trip-ios</b> 하나만 골라요</li><li>Permissions 에서 <b>Contents</b> 를 Read-only 로 추가해요</li><li>만든 토큰을 아래에 붙여 넣고 저장해요</li></ol>
+    <label class="fld" style="max-width:420px"><span>GitHub 토큰</span><input id="ght" type="password" autocomplete="off"></label>
+    <div class="links"><button class="btn p s" id="ghs">저장하고 가져오기</button></div><div id="ghm" class="msg" role="status"></div></div>`:'<div class="pan"><p class="mut" style="margin:0">GitHub 토큰은 대표 계정만 넣을 수 있어요.</p></div>'):'';
+  const empty=mine.length?'고른 구분에 맞는 업데이트가 없어요':S.ok===false||(!web&&!j.gh_token)?'아직 가져온 기록이 없어요':'표시할 업데이트가 없어요';
+  put('upd','실제로 반영된 수정을 앱과 웹 체험판으로 나눠 봐요. 하루 한 번 자동으로 가져와요',
+   `<div class="tabs2 upd-tabs" role="tablist" aria-label="앱과 웹 체험판">${aflt}</div>${bad}
+    <div class="pan"><div class="stat">${mine.length?`<span class="chip approved">이번 주 ${wk}건</span><span class="chip ${un(A)?'pending':'approved'}">${un(A)?`확인 안 한 것 ${un(A)}건`:'모두 확인했어요'}</span>`:''}<span class="chip">${S.at?`${S.ok?'가져옴':'시도함'} ${fmtD(S.at)}`:'아직 가져오지 않았어요'}</span></div>
+    ${flt}<div class="links" style="margin-top:12px"><button class="btn g s" id="upn">지금 가져오기</button>${un(A)?` <button class="btn g s" id="upa">${nm(A)} 모두 확인</button>`:''}${!web&&owner&&j.gh_token&&S.ok!==false?' <button class="btn g s" id="upt">토큰 바꾸기</button>':''}</div><div id="upm" class="msg" role="status"></div>
+    <p class="mut" style="margin:10px 0 0;font-size:13px">파란 점이 있는 줄을 누르면 모든 관리자에게 확인 처리돼요.${web?' <b>서버 반영 필요</b>는 SQL 실행이나 함수 배포를 따로 해야 하는 업데이트예요.':''}</p></div>${tok}
+    <div class="pan">${rows.length?`<div class="tw"><table class="upd-t"><thead><tr><th>날짜</th><th>내용</th>${web?'<th>구분</th><th>서버</th>':'<th>빌드</th>'}<th>번호</th><th>확인</th></tr></thead><tbody>${rows.map(r=>`<tr class="up-row ${r.seen_at?'':'un'}" data-pr="${r.pr??''}" data-sha="${esc(r.sha||'')}" data-repo="${esc(r.repo)}"><td class="up-pr">${fmtD(r.merged_at)}</td><td class="up-ti">${esc(r.title)}</td>${web?`<td>${r.areas.map(x=>`<span class="chip">${esc(UPD_AREA[x]||x)}</span>`).join(' ')}</td><td>${r.server_todo.length?`<span class="chip srv">${esc(r.server_todo.join(' · '))}</span>`:'<span class="mut">-</span>'}</td>`:`<td>${r.build?`<span class="chip">빌드 ${r.build}</span>`:'<span class="mut">-</span>'}</td>`}<td><a href="${esc(r.url)}" target="_blank" rel="noopener">${r.pr?`#${r.pr}`:esc(r.sha||'')}</a></td><td>${r.seen_at?`<span class="mut">${esc(r.seen_by||'')}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${empty}</div>`}</div>`);
   const m=$('main');
   m.onclick=async e=>{
     const f=e.target.closest('[data-f]');if(f){window._upf=f.dataset.f;return updTab()}
     const a=e.target.closest('[data-a]');if(a){window._upapp=a.dataset.a;return updTab()}
     if(e.target.closest('#upn')){const x=$('upm');x.className='msg';x.textContent='가져오는 중이에요…';try{await api('upd_list',{force:true});updTab()}catch(er){x.className='msg err';x.textContent=er.message}return}
-    if(e.target.closest('#upa')){await api('upd_seen',{all:true});return updTab()}
+    if(e.target.closest('#upa')){await api('upd_seen',{all:true,repo:(j.sources||[]).find(x=>x.app===(window._upapp||'Swift 앱'))?.repo});return updTab()}
+    if(e.target.closest('#upt')){window._uptok=true;return updTab()}
+    if(e.target.closest('#ghs')){const x=$('ghm'),b=$('ghs');if(!$('ght').value.trim()){x.className='msg err';x.textContent='토큰을 넣어 주세요';return}x.className='msg';x.textContent='확인하고 가져오는 중이에요…';b.disabled=true;try{await api('gh_save',{token:$('ght').value});window._uptok=false;updTab()}catch(er){b.disabled=false;x.className='msg err';x.textContent=er.message}return}
     if(e.target.closest('a'))return;
     const r=e.target.closest('.up-row.un');if(r){await api('upd_seen',r.dataset.pr?{repo:r.dataset.repo,pr:+r.dataset.pr}:{repo:r.dataset.repo,sha:r.dataset.sha});updTab()}
   };
