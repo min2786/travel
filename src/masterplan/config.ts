@@ -191,12 +191,13 @@ export const DEFAULT_CONFIG: MasterConfig = {
     relatedMaxRank: 10,
   },
   stay: { must: 70, eat: 60, cafe: 40, shop: 50 },
+  // 이름은 "한국어 일본어"로 이어 붙여 봐요. 그래서 한국어 이름의 끝은 ( |$) 로 찾아요
   stayRules: [
-    { pattern: '어드벤처|놀이공원|놀이동산|테마파크|랜드$', minutes: 180, note: '테마파크는 반나절' },
-    { pattern: '백화점|스타시티|아울렛|몰$', minutes: 90, note: '큰 쇼핑몰' },
+    { pattern: '어드벤처|놀이공원|놀이동산|테마파크|(^|[^자파])랜드( |$)', minutes: 180, note: '테마파크는 반나절' },
+    { pattern: '백화점|스타시티|아울렛|몰( |$)', minutes: 90, note: '큰 쇼핑몰' },
     { pattern: '공원|호수|한강|숲길|산책', minutes: 60, note: '산책 코스' },
-    { pattern: '박물관|미술관|전시|아쿠아리움', minutes: 90, note: '전시·관람' },
-    { pattern: '궁|사찰|사원', minutes: 80, note: '고궁·사찰' },
+    { pattern: '박물관|미술관|(^|[^부])전시|아쿠아리움', minutes: 90, note: '전시·관람' },
+    { pattern: '(^|[^아])궁(?!구름|동|산)|사찰|사원', minutes: 80, note: '고궁·사찰' },
   ],
   whoRules: [
     { who: ['couple', 'friends', 'solo'], pattern: '어린이|키즈|상상나라|키자니아|동물원', score: -12, note: '아이 대상 장소' },

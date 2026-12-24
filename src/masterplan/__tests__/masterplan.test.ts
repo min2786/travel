@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { computeTimeline, fmt, hm } from '../../engine';
 import type { CityPlace } from '../../lib/cityCore';
-import { buildMasterPlans, mergeConfig, parseHoursFor, tripDay, type MasterInput } from '../index';
+import { buildMasterPlans, DEFAULT_CONFIG, mergeConfig, parseHoursFor, tripDay, type MasterInput } from '../index';
 
 /** 종로 숙소 · 송파/잠실 · 광진 건대 근처를 흉내 낸 작은 자료 (서버 없이 돌아요) */
 const P = (id: string, kind: string, ko: string, lng: number, lat: number, hours?: string, curators = 0): CityPlace => ({
@@ -232,5 +232,27 @@ describe('마스터플랜 연관 관광지 점수', () => {
     assert.equal(f('북촌 한옥마을', '경복궁'), 1);
     assert.equal(f('광장시장', '경복궁'), 2);
     assert.equal(f('광장시장', '북촌한옥마을'), undefined);
+  });
+});
+
+describe('머무는 시간 규칙 (이름)', () => {
+  const stay = (ko: string, ja: string) => {
+    const r = DEFAULT_CONFIG.stayRules.find((x) => new RegExp(x.pattern).test(`${ko} ${ja}`));
+    return r?.minutes;
+  };
+  it('이름에 우연히 든 글자는 안 걸려요', () => {
+    assert.equal(stay('부전시장', '釜田市場'), undefined);
+    assert.equal(stay('송도용궁구름다리', '松島龍宮クルム橋'), undefined);
+    assert.equal(stay('용산전자랜드', '龍山電子ランド'), undefined);
+    assert.equal(stay('베이커리 아궁', 'ベーカリーアグン'), undefined);
+  });
+  it('진짜 고궁 · 전시 · 쇼핑몰 · 놀이공원은 그대로 걸려요', () => {
+    assert.equal(stay('경복궁', '景福宮'), 80);
+    assert.equal(stay('해동용궁사', '海東龍宮寺'), 80);
+    assert.equal(stay('동궁과 월지', '東宮と月池'), 80);
+    assert.equal(stay('국립경주박물관', '国立慶州博物館'), 90);
+    assert.equal(stay('시흥행궁전시관', '始興行宮展示館'), 90);
+    assert.equal(stay('두타몰', 'ドゥータモール'), 90);
+    assert.equal(stay('에버랜드', 'エバーランド'), 180);
   });
 });
