@@ -3431,11 +3431,11 @@ async function acct(){
   $('main').onclick=async e=>{const i=e.target.dataset.i;if(i){try{await api('account_set',{id:i,status:e.target.dataset.s});acct()}catch(x){alert(x.message)}}};
 }
 
-/* ── 전략수립 (민 2026-12-24): 방문객 두 집단 비교와 맞는 일정. 숫자와 화면은 strategy.js 에 있어요 ── */
+/* ── 전략수립 (민 2026-12-24): 여행자를 고르면 일정과 근거를 보여줘요. 숫자와 화면은 strategy.js 에 있어요 ── */
 async function strategyTab(){
   if(!window.STRAT)await ldRun('통계 자료',()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src='/strategy.js';e.onload=ok;e.onerror=()=>{e.remove();no(new Error('통계 파일을 못 불러왔어요. 새로고침해 주세요'))};document.head.appendChild(e)}));
   if(tab!=='strategy')return;
-  put('strategy','누가 와서 무엇을 하는지 그림과 계산식으로 보고, 맞는 일정을 찾아요. 2025년 통계이고, "약"이 붙은 값은 계산으로 어림한 거예요','<div id="strat"></div>');
+  put('strategy','여행자를 고르면 모아 둔 자료로 하루 동선을 짜고, 왜 그렇게 짰는지 보여 줘요','<div id="strat"></div>');
   STRAT.mount($('strat'));
 }
 
