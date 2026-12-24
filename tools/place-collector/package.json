@@ -1,0 +1,8 @@
+{
+  "name": "place-collector",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": { "start": "node collect.mjs" },
+  "dependencies": { "playwright-core": "^1.50.0" }
+}
