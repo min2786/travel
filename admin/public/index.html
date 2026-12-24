@@ -232,7 +232,7 @@ table.mx-m tr.tot td{background:#f7f8fb;font-weight:800;border-bottom:0}table.mx
 .me button{align-self:flex-start;background:none;border:0;color:#aab3cb;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
 .main{padding:28px clamp(16px,3vw,40px) 56px;max-width:1180px;width:100%}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
-.top h1{font-size:clamp(22px,2.4vw,28px)}
+.top h1{font-size:26px;line-height:1.3;letter-spacing:-.02em}.top>div:first-child{margin-right:auto}
 .top p{margin:2px 0 0;color:var(--ink-3)}
 
 /* ── 면 ── */
@@ -366,9 +366,6 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 
 /* 수정요청 */
 .sel{border:1.5px solid var(--line-2);border-radius:8px;padding:10px 12px;background:#fff}
-.reps{border:1.5px solid #e5392b;background:#fff8f7}
-.repcard{background:#fff;border-radius:10px;padding:10px 14px;margin-top:10px;box-shadow:0 1px 0 var(--line)}
-.repcard b{margin-left:8px;word-break:break-word}
 .focus{border:1.5px solid #f0b4ac;background:linear-gradient(#fff7f5,#fff)}
 .fc3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 14px}
 .fc3 div{border-radius:12px;padding:10px 12px;background:#fff;border:1.5px solid #f2c7c2;text-align:center}
@@ -514,14 +511,56 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 }
 /* 앱 관리 편집 */
 .am-vt{max-width:300px;margin:0 0 14px}
-.top .crumb{font-size:13px;font-weight:600;color:var(--ink-3);margin-bottom:2px}
 /* 하위 메뉴: 밑줄 탭 (페이지 이동) */
-.gbar{display:flex;gap:26px;border-bottom:1px solid var(--line-2);margin:-10px 0 18px;overflow-x:auto;scrollbar-width:none}
+.gbar{display:flex;gap:20px;border-bottom:1px solid var(--line-2);margin:-12px 0 22px;overflow-x:auto;scrollbar-width:none}
 .gbar::-webkit-scrollbar{display:none}
-.gbar button{position:relative;flex:none;border:0;background:none;padding:12px 0 13px;font-size:15px;font-weight:600;color:var(--ink-3);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;transition:color .15s}
+.gbar button{position:relative;flex:none;border:0;background:none;min-height:44px;padding:0 2px;font-size:15px;font-weight:500;color:var(--ink-2);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;transition:color .15s}
 .gbar button:hover{color:var(--ink)}
 .gbar button.on{color:var(--ink);font-weight:700}
-.gbar button.on:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--coral)}
+.gbar button.on:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--coral)}
+/* ── 오류 발송건·업데이트 기록·유료 API 설정 (시안 2026-12-24) ── */
+.nx{word-break:keep-all;overflow-wrap:anywhere}
+.nx-c{background:var(--paper);border-radius:16px;padding:20px 22px;min-width:0;margin-bottom:16px}
+.nx-c.dk{background:var(--ink);color:#fff}.nx-c.dk p,.nx-c.dk .s{color:#d5dbea}
+.nx-c h2{font-size:18px}.nx-c.dk h2{font-size:22px;line-height:1.35}
+.nx p{margin:2px 0 0}.nx .s{color:var(--ink-2);font-size:14px}
+.nx-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 16px;margin-bottom:14px}
+.nx-2{display:grid;gap:16px;align-items:start}.nx-2>.nx-c{margin-bottom:0}.nx-2{margin-bottom:16px}
+.nx-2.eq{align-items:stretch}
+.nx-seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:12px;background:var(--line)}
+.nx-seg button{min-height:40px;padding:0 14px;border:0;border-radius:9px;background:none;color:var(--ink-2);font-size:14px;font-weight:600;cursor:pointer}
+.nx-seg button.on{background:var(--paper);color:var(--ink)}
+.nx-seg em{font-style:normal;color:var(--coral-d)}
+.nx-b{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer;white-space:nowrap;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+.nx-b.p{background:var(--ink);border-color:var(--ink);color:#fff}.nx-b:active{transform:scale(.97)}.nx-b:disabled{opacity:.55;cursor:default;transform:none}
+.nx-t{display:inline-block;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600;white-space:nowrap;background:#e4e9f3;color:var(--ink)}
+.nx-t.y{background:#fff0cf;color:#6b4700}.nx-t.g{background:#dff3ea;color:#0b5c41}.nx-t.w{background:#e3efff;color:#174f94}.nx-t.r{background:#fde4df;color:#a32a17}.nx-t.n{background:#cdd6e8}
+.nx-v{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px}
+.nx code{display:block;margin-top:2px;font:13px/1.5 ui-monospace,Menlo,monospace;color:var(--ink-2);overflow-wrap:anywhere;word-break:normal}
+.nx-l{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;min-width:0}
+.nx-l input,.nx-l select,.nx-l textarea{box-sizing:border-box;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #b9c1d3;background:#fff;color:var(--ink);font:inherit;font-size:16px;font-weight:400;resize:vertical}
+.nx-l>span{display:flex;align-items:center;gap:8px;font-weight:400}
+.nx-f{margin:0 0 18px;padding:18px;border-radius:12px;background:var(--sea);display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.nx-f>.a{grid-column:1/-1}
+.nx-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.nx-rep{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nx-rep article{border-radius:12px;background:#fff3f0;padding:16px 18px;display:flex;flex-direction:column;gap:10px}.nx-rep h3{font-size:16px}
+.nx-d{display:grid;gap:12px;align-items:end;overflow-x:auto}.nx-d>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:118px;font-size:13px;color:var(--ink-2);white-space:nowrap}
+.nx-d b{font-size:14px;color:var(--ink)}.nx-d i{width:100%;max-width:44px;border-radius:4px 4px 0 0;background:#c5cdda}.nx-d i.h{background:var(--bad)}
+.nx .tw{margin:0}.nx table{border-collapse:separate;border-spacing:0}.nx th{font-size:13px;color:var(--ink-2);padding:0 12px 8px;border-bottom:1px solid var(--line-2)}.nx td{padding:14px 12px}.nx td .nx-b{padding:0 12px}
+.nx-n{font-size:28px;line-height:1.2;font-weight:700}
+.nx-bl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:620px;overflow:auto}
+.nx-bl button{width:100%;min-height:52px;padding:6px 12px;border:0;border-radius:10px;background:none;text-align:left;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px;cursor:pointer}.nx-bl button.on{background:#e4e9f3}.nx-bl small{display:block;font-size:13px;color:var(--ink-2)}
+.nx-it{list-style:none;margin:0;padding:0}.nx-it li{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.nx-it li>b{flex:none;width:52px;font-size:14px;font-weight:600;color:var(--ink-2)}.nx-it li>span{max-width:68ch}
+.nx-s{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,9fr);gap:12px 28px;padding:20px 0;border-top:1px solid var(--line)}.nx-s h3{font-size:16px}.nx-s>div:last-child{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.nx-sw{display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:0 8px 0 16px;border-radius:12px;border:1px solid var(--line-2);background:#fff;font-weight:700;cursor:pointer}
+.nx-sw i{position:relative;width:52px;height:32px;border-radius:16px;background:#7c869f}.nx-sw i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+.nx-sw[aria-checked=true] i{background:var(--good)}.nx-sw[aria-checked=true] i::after{transform:translateX(20px)}
+.nx-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;padding:14px 16px;border-radius:12px;background:var(--sea);font-weight:600}.nx-bar.ch{background:#fff0cf}
+.nx-g{margin-top:16px;height:12px;border-radius:6px;background:#3b4875;overflow:hidden}.nx-g i{display:block;height:12px;background:#ff7a66}
+.nx details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.nx .mid{background:#fff7e8;border-radius:12px;padding:14px 16px;margin-bottom:16px}
+@media (max-width:1000px){.nx-2{grid-template-columns:minmax(0,1fr)!important}.nx-rep,.nx-s{grid-template-columns:minmax(0,1fr)}.nx-bl{max-height:300px}}
+@media (max-width:720px){.nx-c{padding:18px 16px}.nx .tw td{padding:8px 0}.nx .tw td>div{max-width:72%}.nx-top .nx-seg{width:100%}.nx-top .nx-seg button{flex:1}}
 /* 보는 방식(진한 토글) + 기간(작은 칩): 한 줄 도구 막대 */
 .tbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:4px 0 14px;margin-bottom:4px;background:linear-gradient(var(--sea) 80%,rgba(238,241,246,0))}
 .tb-seg{display:inline-flex;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;box-shadow:0 1px 2px rgba(23,32,58,.04)}
@@ -533,7 +572,7 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 .tb-chips button{border:1px solid transparent;background:none;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600;color:var(--ink-3);cursor:pointer}
 .tb-chips button:hover{color:var(--ink)}
 .tb-chips button.on{background:var(--coral-wash);border-color:#ffc9bf;color:var(--coral-d)}
-@media (max-width:720px){.gbar{gap:20px}.tbar{position:static;flex-direction:column;align-items:stretch}.tb-seg{display:flex}.tb-seg button{flex:1;justify-content:center}.tb-per{justify-content:space-between}}
+@media (max-width:720px){.gbar{margin-top:0}.tbar{position:static;flex-direction:column;align-items:stretch}.tb-seg{display:flex}.tb-seg button{flex:1;justify-content:center}.tb-per{justify-content:space-between}}
 .am-jumpw{display:flex;align-items:flex-start;gap:12px}.am-jumpw .am-jump{flex:1;min-width:0}
 .am-lang{flex:none;margin:0;width:auto}.am-lang button{flex:none;padding:7px 14px;white-space:nowrap;min-width:72px}
 .am-ljs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
@@ -764,7 +803,7 @@ const plSync=()=>plBusy??=(async()=>{
 /* 읽기 요청은 서버가 잠깐 바빠도 바로 오류를 띄우지 않고 쉬었다가 세 번까지 다시 해 봐요.
    저장·삭제는 두 번 들어갈 수 있어서 다시 하지 않아요. 401·403 은 서버가 바쁠 때도 나와서 한 번만 다시 확인해요 */
 /* 탭을 여는 동안 지금 하는 일을 한 줄씩 적어요. 전체 양을 아는 일만 숫자와 채워지는 막대로, 모르면 움직이는 막대로 보여줘요 */
-const LDN={regions:'도시별 장소 수',count:'장소 수 세기',page:'장소 목록',rows:'장소 내용',areas:'구별 장소 수',data_reviews:'후기',data_log:'수정 기록',kto_status:'공공데이터 받은 현황',api_usage:'오늘 쓴 요청 수',stats:'이용 현황',visits:'방문 기록',errors:'오류 기록',users:'회원 목록',reviews:'후기 목록',screens:'화면별 기록',paths:'이동 경로',screen_issues:'화면 문제',sup_list:'고객문의',tpl_list:'답변 서식',pi_list:'제휴문의',upd_list:'업데이트 기록',backup_list:'백업 목록',tg_status:'알림 상태',accounts:'관리자 계정',paid_api_get:'유료 API 설정',app_cfg_get:'앱 설정 값',app_cfg_history:'앱 설정 기록',app_cfg_fetch_stats:'앱이 받아 간 기록',app_cfg_deploys:'배포 시각',mp_cfg_get:'마스터플랜 설정',forecast:'용량 예상',cf_usage:'서버 사용량',retention:'다시 온 사람'};
+const LDN={regions:'도시별 장소 수',count:'장소 수 세기',page:'장소 목록',rows:'장소 내용',areas:'구별 장소 수',data_reviews:'후기',data_log:'수정 기록',kto_status:'공공데이터 받은 현황',api_usage:'오늘 쓴 요청 수',stats:'이용 현황',visits:'방문 기록',errors:'오류 기록',errlog_list:'오류 기록',users:'회원 목록',reviews:'후기 목록',screens:'화면별 기록',paths:'이동 경로',screen_issues:'화면 문제',sup_list:'고객문의',tpl_list:'답변 서식',pi_list:'제휴문의',upd_list:'업데이트 기록',backup_list:'백업 목록',tg_status:'알림 상태',accounts:'관리자 계정',paid_api_get:'유료 API 설정',app_cfg_get:'앱 설정 값',app_cfg_history:'앱 설정 기록',app_cfg_fetch_stats:'앱이 받아 간 기록',app_cfg_deploys:'배포 시각',mp_cfg_get:'마스터플랜 설정',forecast:'용량 예상',cf_usage:'서버 사용량',retention:'다시 온 사람'};
 let LD=null;
 function ldOpen(k){
   clearInterval(LD?.tm);
@@ -935,14 +974,14 @@ function labelTables(){
 }
 const mob=()=>`<div class="mobtop"><div class="brand home" role="button" tabindex="0" title="첫 메뉴로" onclick="goHome()"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
 /* 제목: 하위 메뉴가 있는 묶음이면 위에 묶음 이름을 작게, 제목은 지금 보는 메뉴 이름 */
-const head=(t,s,k)=>{const g=k&&SUBS[top_(k)],c=g&&g.find(x=>x[0]===subKey(k));return `${mob()}<div class="top"><div>${c?`<div class="crumb">${t}</div>`:''}<h1>${c?c[1]:t}</h1>${s?`<p>${s}</p>`:''}</div></div>`};
+const head=(t,s,k,r)=>{const g=k&&SUBS[top_(k)],c=g&&g.find(x=>x[0]===subKey(k));return `${mob()}${k?gbar(k):''}<div class="top"><div><h1>${c?c[1]:t}</h1>${s?`<p>${s}</p>`:''}</div>${r||''}</div>`};
 const TABF=()=>({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct});
 async function show(k){
   lvStop();
   if(k==='req'||window._lastTab==='req')rqCount();window._lastTab=k;
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();dtClose();$('dtmodal')?.remove();
-  $('main').classList.toggle('wide',k==='apps'||k==='data'||k==='kto');$('main').innerHTML=head(LBL(top_(k)),'',k)+gbar(k)+ldOpen(k);const ld=LD;$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;
+  $('main').classList.toggle('wide',top_(k)==='apps');$('main').innerHTML=head(LBL(top_(k)),'',k)+ldOpen(k);gbarOn();const ld=LD;$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;$('main').oninput=null;
   try{await TABF()[k]();ldClose(ld)}catch(e){ldClose(ld,true);if(tab===k)$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 /* ── 모든 탭 자동 동기화 ──
@@ -958,14 +997,14 @@ const LVT={
   support:{r:()=>[['sup_list'],['tpl_list']]},
   tpl:{r:()=>[['tpl_list']]},
   partner:{r:()=>[['pi_list']]},
-  errors:{r:()=>[['errors',{days:+(window._ed||7)}]]},
+  errors:{r:()=>[['errlog_list',{days:+(window._ed||7)}]]},
   req:{r:()=>[['list',{table:'admin_requests'}],['list',{table:'admin_request_comments'}]]},
   cost:{s:60,r:()=>[['list',{table:'admin_costs'}],['stats']]},
   upd:{r:()=>[['upd_list']]},
   backup:{s:60,r:()=>[['backup_list']]},
   alert:{r:()=>[['tg_status']]},
   acct:{r:()=>[['accounts']]},
-  paidapi:{r:()=>[['paid_api_get']]},
+  paidapi:{r:()=>[['paid_api_get']],busy:()=>paDirty(),drop:()=>{PAS.ed={}}},
   kto:{s:60,r:()=>[['kto_status'],['api_usage']]},
   apps:{r:()=>window._amv==='ver'?[['app_cfg_get'],['app_cfg_history'],['app_cfg_fetch_stats']]:[['app_cfg_get']],
     what:g=>window._amv==='ver'?null:lvApps(g[0]),
@@ -974,7 +1013,7 @@ const LVT={
   masterplan:{r:()=>MPS.srvOk?[['mp_cfg_get']]:[],what:g=>lvMp(g[0]),busy:()=>MPS.wait,
     use:g=>{clearTimeout(mpTm);MPS.wait=false;MPS.srv=g[0];const b=lvMpCfg(g[0]);MPS.cfg=b?MP.mergeConfig(b):JSON.parse(JSON.stringify(MPS.def))}},
 };
-const LV_READ=new Set(['badge','users','reviews','screens','paths','screen_issues','visits','stats','sup_list','tpl_list','pi_list','errors','list','upd_list','upd_count','backup_list','tg_status','accounts','paid_api_get','kto_status','api_usage','app_cfg_get','app_cfg_history','app_cfg_fetch_stats','app_cfg_deploys','mp_cfg_get','me','forecast','cf_usage','retention']);
+const LV_READ=new Set(['badge','errlog_list','users','reviews','screens','paths','screen_issues','visits','stats','sup_list','tpl_list','pi_list','errors','list','upd_list','upd_count','backup_list','tg_status','accounts','paid_api_get','kto_status','api_usage','app_cfg_get','app_cfg_history','app_cfg_fetch_stats','app_cfg_deploys','mp_cfg_get','me','forecast','cf_usage','retention']);
 /* 화면 편집: 다른 곳에서 바뀐 항목 이름들. 내가 방금 저장한 값은 같으니 걸리지 않아요 */
 function lvApps(j){
   const m=a=>Object.fromEntries((a||[]).map(r=>[r.screen+'.'+r.item,r.value])),p=m(j.published),d=m(j.drafts),out=[];
@@ -1049,7 +1088,9 @@ function lvWarn(){
   }}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LV.k&&token&&!LV.dead&&Date.now()-LV.at>5e3)lvTick()});
-const put=(k,sub,html)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k)+gbar(k)+html;lvDrawn(k)};
+const put=(k,sub,html,right)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k,right)+html;gbarOn();lvDrawn(k)};
+/* 폰에서 고른 메뉴가 화면 밖에 있으면 보이는 곳으로 */
+const gbarOn=()=>{const g=$('main').querySelector('.gbar'),b=g?.querySelector('.on');if(b)g.scrollLeft=b.offsetLeft-g.offsetLeft-(g.clientWidth-b.offsetWidth)/2};
 
 /* ── 앱 관리: 앱 화면별 미리보기 + 고칠 수 있는 항목 ──
    고친 값은 1.5초 뒤 임시본으로 자동 저장 → [저장하기] → [업데이트 게시]로 게시본이 돼요.
@@ -2291,13 +2332,15 @@ const dtFind=id=>DT.X[id]||null;
 const DT_SYNC=10e3;
 const KIND2={...KIND,stay:'숙소',fixed:'고정 일정',end:'마무리'};
 const LN3=[['ko','한국어'],['ja','일본어'],['en','영어'],['zh-Hans','중국어 간체'],['zh-Hant','중국어 번체']];
-const DT_MISS=[['photo','사진 없음',p=>!(p.photos||[]).length],['ja','일본어 이름 없음',p=>!p.name?.ja],['en','영어 이름 없음',p=>!p.name?.en],['zh','중국어 이름 없음',p=>!p.name?.['zh-Hans']||!p.name?.['zh-Hant']],
-  ['hours','영업시간 없음',p=>!p.hours&&!p.detail?.info?.hours],['desc','설명 없음',p=>!p.detail?.info?.desc],['descen','설명 영어 없음',p=>!!p.detail?.info?.desc&&!p.detail.info.desc.en],['desczh','설명 중국어 없음',p=>!!p.detail?.info?.desc&&(!p.detail.info.desc['zh-Hans']||!p.detail.info.desc['zh-Hant'])],['noteen','한 줄 소개 영어 없음',p=>!!p.detail?.content?.note&&!p.detail.content.note.en],['unv','확인 필요',p=>(p.detail?.src?.unverified||[]).length>0],['nv','네이버 확인: 어긋남·못 찾음',p=>['위치어긋남','못찾음'].includes(p.detail?.verify?.verdict)]];
+const DT_MISS=[['photo','사진 없음',p=>!(p.photos||[]).length],
+  ['hours','영업시간 없음',p=>!p.hours&&!p.detail?.info?.hours],['desc','설명 없음',p=>!p.detail?.info?.desc],['unv','확인 필요',p=>(p.detail?.src?.unverified||[]).length>0],['nv','네이버 확인: 어긋남·못 찾음',p=>['위치어긋남','못찾음'].includes(p.detail?.verify?.verdict)]];
 const DT_ACT={create:'추가',update:'고침',delete:'지움',restore:'되살림',photo_add:'사진 추가',photo_remove:'사진 뺌',photo_order:'사진 순서',hide:'숨김',unhide:'다시 보임'};
 const DT_COL={region:'도시',kind:'종류',name:'이름',lat:'위도',lng:'경도',hours:'영업시간',curators:'현지인 추천',editor_pick:'에디터 픽',detail:'소개·상세',photos:'사진'};
 const DT_TXT=[['desc','설명',['info','desc'],1],['note','한 줄 소개',['content','note']],['where','어디쯤',['info','where']],['price','가격',['info','price']],['htxt','영업시간 (글)',['info','hours']],['stamp','도장 글',['content','stamp']]];
 const DT_WHY=['악플','광고·스팸','무관한 내용','잘못된 정보','기타'];
 const dtNv=p=>{const v=p.detail?.verify;if(!v)return '<span class="mut">-</span>';const bad=v.verdict!=='일치';return `<span class="chip ${bad?'':'approved'}" title="네이버 지역검색과 대조한 결과예요 (${esc(v.at||'')}). 네이버가 더 정확하다고 보고 판정만 남겨요">${esc(v.verdict==='못찾음'?'못 찾음':v.verdict)}${v.dist_m!=null?` ${v.dist_m}m`:''}</span>`};
+/* 데이터 탭은 한국어만 보여줘요. 다른 언어 글은 보이지 않는 칸에 그대로 담아 두어 저장해도 지워지지 않아요 */
+const dtHid=(a,key,lg,v)=>`<textarea hidden aria-hidden="true" data-${a}="${key}" data-lg="${lg}">\n${esc(v||'')}</textarea>`;
 const dtNm=p=>p.name?.ko||p.name?.ja||p.id;
 const dtMiss=p=>DT_MISS.filter(m=>m[2](p)).map(m=>m[1].replace(/ 없음$/,''));
 const dtCp=o=>JSON.parse(JSON.stringify(o??null));
@@ -2389,7 +2432,7 @@ function dtDraw(){
     <span class="sp"></span><span id="dtLive" class="mut">${dtLive()}</span><button class="btn g s" id="dtRe">새로 불러오기</button></div>`;
   const band=`<div class="band"><div class="kpi"><div class="n num">${N(C.total)}</div><div class="l">장소</div><div class="d">${DT.city?`${esc(CITY[DT.city]||DT.city)} · 모든 도시 ${N(PL.regs.reduce((a,x)=>a+x.count,0))}곳`:`${PL.regs.length}개 도시`}</div></div>
     <div class="kpi"><div class="n num">${N(C.photos)}</div><div class="l">사진 있는 곳</div><div class="d">우리가 올린 사진 ${N(C.photo_n)}장</div></div>
-    <div class="kpi"><div class="n num">${N(C.missing)}</div><div class="l">정보가 빠진 곳</div><div class="d">사진 · 이름 · 영업시간 · 설명 · 확인 필요</div></div>
+    <div class="kpi"><div class="n num">${N(C.missing)}</div><div class="l">정보가 빠진 곳</div><div class="d">사진 · 번역 · 영업시간 · 설명 · 확인 필요</div></div>
     <div class="kpi" data-nvf="1" role="button" tabindex="0" style="cursor:pointer" title="누르면 어긋난 곳만 보여줘요"><div class="n num">${N(C.moved+C.lost)}</div><div class="l">네이버 확인 필요</div><div class="d">확인한 ${N(C.verified)}곳 중 · 위치 어긋남 ${N(C.moved)} · 못 찾음 ${N(C.lost)}</div></div>
     <div class="kpi"><div class="n num">${R.length}</div><div class="l">후기</div><div class="d">숨김 ${R.filter(x=>x.hidden).length}개</div></div></div>`;
   let body='';
@@ -2490,7 +2533,7 @@ function dtEdit(id,draft,sc){
   const cities=[...new Set([...Object.keys(CITY),...PL.regs.map(x=>x.region)])],kinds=[...new Set([...Object.keys(KIND2).filter(k=>k!=='sight'),...(DT.C?.kinds||[])])];
   const g=(o,a)=>a.reduce((x,k)=>x?.[k],o);
   const H=p.hours||{};
-  const tri=(key,l,path,big)=>{const v=g(p.detail,path)||{};const val=typeof v==='string'?{ko:v}:v;return `<div class="dt-tri"><span class="dt-lb">${l}</span>${LN3.map(([lg,ln])=>`<label class="dt-ln"><i>${ln}</i>${big?`<textarea data-t="${key}" data-lg="${lg}" rows="3">${esc(val[lg]||'')}</textarea>`:`<input data-t="${key}" data-lg="${lg}" value="${esc(val[lg]||'')}">`}</label>`).join('')}</div>`};
+  const tri=(key,l,path,big)=>{const v=g(p.detail,path)||{};const val=typeof v==='string'?{ko:v}:v;return `<div class="dt-tri"><span class="dt-lb">${l}</span>${LN3.map(([lg,ln])=>lg!=='ko'?dtHid('t',key,lg,val[lg]):`<label class="dt-ln"><i>${ln}</i>${big?`<textarea data-t="${key}" data-lg="${lg}" rows="3">${esc(val[lg]||'')}</textarea>`:`<input data-t="${key}" data-lg="${lg}" value="${esc(val[lg]||'')}">`}</label>`).join('')}</div>`};
   const unv=g(p.detail,['src','unverified'])||[],srcs=g(p.detail,['src','sources'])||[],chk=g(p.detail,['src','checked']);
   const photos=()=>id?`<div class="dt-ph">${(p.photos||[]).map((ph,i)=>`<figure><button class="th" data-big="${esc(ph.url)}" aria-label="사진 크게 보기"><img src="${esc(ph.url)}" alt="${esc(ph.cap||'장소 사진')}" loading="lazy"></button>${i===0?'<em>대표</em>':''}
       <div class="dt-pb">${i?`<button data-pm="${i}" data-d="-1" aria-label="앞으로">◀</button>`:''}${i<p.photos.length-1?`<button data-pm="${i}" data-d="1" aria-label="뒤로">▶</button>`:''}${i?`<button data-pc="${i}" aria-label="대표로">대표</button>`:''}<button data-px="${i}" aria-label="빼기">✕</button></div></figure>`).join('')}
@@ -2508,7 +2551,8 @@ function dtEdit(id,draft,sc){
     </div>
     <label class="dt-ck"><input type="checkbox" id="dtPick" ${p.editor_pick?'checked':''}> 에디터 픽으로 보여 주기</label>
     <h3>이름</h3>
-    <div class="dt-g3">${LN3.map(([lg,ln])=>`<label class="fld"><span>${ln}${lg==='ko'?' (꼭 필요)':''}</span><input data-nm="${lg}" value="${esc(p.name?.[lg]||'')}"></label>`).join('')}</div>
+    <div>${LN3.map(([lg])=>lg!=='ko'?dtHid('nm',lg,lg,p.name?.[lg]):`<label class="fld"><span>한국어 (꼭 필요)</span><input data-nm="ko" value="${esc(p.name?.ko||'')}"></label>`).join('')}</div>
+    <p class="adnote">관리자에서는 한국어만 보여요. 일본어·영어·중국어 글은 저장해도 그대로 남아요.</p>
     <h3>사진</h3>${photos()}
     <h3>앱에 보이는 글</h3>
     ${DT_TXT.map(([k,l,path,big])=>tri(k,l,path,big)).join('')}
@@ -2861,7 +2905,7 @@ function subtabs(opts,days){
   const a=window._at==='screen'?'screen':'visit';
   const I={visit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',screen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18h4"/></svg>'};
   const per=opts?`<div class="tb-per"><small>기간</small><div class="tb-chips" role="radiogroup" aria-label="기간">${opts.map(d=>`<button role="radio" aria-checked="${d===days}" data-d="${d}" class="${d===days?'on':''}">${d===1?'오늘':d+'일'}</button>`).join('')}</div></div>`:'';
-  ($('main').querySelector('.gbar')||$('main').querySelector('.top')).insertAdjacentHTML('afterend',`<div class="tbar"><div class="tb-seg" role="tablist" aria-label="보는 방식">${[['visit','방문 분석'],['screen','화면 분석']].map(([k,l])=>`<button role="tab" aria-selected="${a===k}" data-st="${k}" class="${a===k?'on':''}">${I[k]}${l}</button>`).join('')}</div>${per}</div>`);
+  $('main').querySelector('.top').insertAdjacentHTML('afterend',`<div class="tbar"><div class="tb-seg" role="tablist" aria-label="보는 방식">${[['visit','방문 분석'],['screen','화면 분석']].map(([k,l])=>`<button role="tab" aria-selected="${a===k}" data-st="${k}" class="${a===k?'on':''}">${I[k]}${l}</button>`).join('')}</div>${per}</div>`);
 }
 function stClick(e){const st=e.target.closest('[data-st]')?.dataset.st;if(st){window._at=st;screens();return true}return false}
 async function screens(){return window._at==='screen'?screenView():visitView()}
@@ -3057,19 +3101,81 @@ async function ktoTab(){
   };
   m.onchange=e=>{const t=e.target.closest('[data-capin]');if(t){localStorage.setItem('ktoCap_'+t.dataset.capin,String(Math.max(0,+t.value||0)));ktoTab()}};
 }
-/* ── 오류 발송건 (반복 오류를 따로 크게 보여줘요) ── */
+const SCRN={trip:'일정',login:'로그인',onboarding:'첫 설정',settings:'설정',map:'지도',near:'내 주변',search:'검색',leg:'이동 상세',share:'공유',place:'장소 상세',nearPlace:'주변 장소 상세',d3:'일정 칸',join:'참가',pv:'나만 일정',food:'맛 도감',loc:'위치 공유',passport:'여권'};
+/* ── 오류·업데이트·유료 API 공용 조각 ── */
+const nxSeg=(name,xs,cur,label)=>`<div class="nx-seg" role="group" aria-label="${label}">${xs.map(x=>{const [v,l]=Array.isArray(x)?x:[x,x];return `<button type="button" data-${name}="${esc(v)}" aria-pressed="${String(v)===String(cur)}" class="${String(v)===String(cur)?'on':''}">${l}</button>`}).join('')}</div>`;
+const nxH=(t,s,r)=>`<div class="nx-h"><div><h2>${t}</h2>${s?`<p class="s">${s}</p>`:''}</div>${r||''}</div>`;
+const nxToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
+const nxMd=d=>d?d.slice(5).replace('-','.'):'';
+const nxAt=s=>{if(!s)return '-';const p=new Date(new Date(s).getTime()+9*36e5).toISOString();return nxMd(p.slice(0,10))+' '+p.slice(11,16)};
+/* 앱 버전: "1.0 (20) beta" = TestFlight, "1.0 (21)" = 정식, 옛 앱은 빌드 번호를 안 보냈어요 */
+function nxVer(pf,v){
+  v=String(v||'');if(pf==='web')return {k:'web',t:'웹 체험판',c:'w',v,b:null};
+  const m=/^(\S+) \((\d+)\)( beta)?$/.exec(v);
+  if(!m)return {k:'app',t:'앱',c:'',v:`${v||'버전 모름'} (빌드 모름)`,b:null};
+  return m[3]?{k:'beta',t:'TestFlight 베타',c:'y',v:`${m[1]} (빌드 ${m[2]})`,b:+m[2]}:{k:'prod',t:'정식',c:'g',v:`${m[1]} (빌드 ${m[2]})`,b:+m[2]};
+}
+const nxV=(pf,v)=>{const x=nxVer(pf,v);return `<span class="nx-v"><span class="nx-t ${x.c}">${x.t}</span><span class="num">${esc(x.v)}</span></span>`};
+
+/* ── 오류 발송건: 반복 오류, 확인한 날·수정한 날 기록, 버전별 목록 ── */
+const ERN=[[/^PostgrestError/,'서버가 요청을 거절함'],[/URLError -1001/,'서버 응답이 늦음'],[/URLError -(1005|1009)/,'인터넷이 끊김'],[/^URLError/,'인터넷 연결 문제'],[/'M_ID'/,'지도 값이 비어 있음'],[/font family .*timed out/,'아이콘 글꼴을 늦게 받음']];
+const ERK={crash:'앱이 꺼짐',error:'화면 오류',promise:'처리하지 못한 오류',sync:'서버와 맞추지 못함'};
+const erName=(kind,msg)=>(ERN.find(x=>x[0].test(msg))||[])[1]||ERK[kind]||'오류';
+const erMsg=k=>k.slice(k.indexOf(':')+1),erKind=k=>k.slice(0,k.indexOf(':'));
+/* 고친 뒤에 또 났는지: 앱은 고친 빌드부터, 웹은 고친 다음 날부터 봐요 */
+function erState(r,G){
+  if(!r)return ['아직 확인 전','r'];
+  if(!r.fixed)return ['지켜보는 중','y'];
+  const web=r.platform==='web',day=t=>new Date(new Date(t).getTime()+9*36e5).toISOString().slice(0,10);
+  const again=G.some(g=>g.key===r.key&&(g.platform==='web'?web&&day(g.last)>r.fixed:!!r.build&&(nxVer(g.platform,g.ver).b||0)>=r.build));
+  if(again)return ['고친 뒤 또 남','r'];
+  return [web?'고침':r.build?`빌드 ${r.build}에서 고침`:'고침, 앱에 넣기 전','g'];
+}
 async function errors(){
-  const days=+(window._ed||7);const E=await api('errors',{days});
-  const KN={crash:'앱 종료',error:'오류',promise:'처리 안 된 요청'};
-  const rep=E.rows.filter(x=>x.c>=3&&(x.c24>=3||x.days_seen>=2)),oth=E.rows.filter(x=>!rep.includes(x));
-  const row=x=>`<tr><td style="max-width:360px;word-break:break-word">${esc(x.msg)}</td><td><span class="chip">${esc(KN[x.kind]||x.kind)}</span></td><td class="num"><b>${x.c}</b></td><td class="num">${x.sessions}</td><td>${esc(x.screen||'-')}</td><td>${esc(x.platform||'')} ${esc(x.ver||'')}</td><td>${fmtD(x.last_at)}</td></tr>`;
-  const head='<thead><tr><th>내용</th><th>종류</th><th>횟수</th><th>이용</th><th>화면</th><th>기기</th><th>마지막</th></tr></thead>';
-  put('errors','앱이 서버로 보낸 오류 발송건이에요. 같은 오류는 묶어서 보여요',`<div class="pan"><div class="tabs2" style="max-width:300px;margin-top:0">${[1,7,30].map(d=>`<button data-d="${d}" class="${d===days?'on':''}">최근 ${d}일</button>`).join('')}</div>
-  <div class="stat"><span class="chip ${E.total?'rejected':'approved'}">오류 발송 ${E.total}건</span><span class="chip">${E.sessions}번 이용에서</span>${rep.length?`<span class="chip rejected">반복 ${rep.length}종</span>`:''}</div></div>
-  ${rep.length?`<div class="pan reps"><h2>반복되는 오류</h2><p class="sub">24시간에 3번 이상 났거나 이틀 넘게 이어진 같은 오류예요. 텔레그램으로도 알려요</p>${rep.map(x=>`<div class="repcard"><span class="chip rejected">반복</span><b>${esc(x.msg)}</b><div class="mut" style="font-size:13px;margin-top:4px">${x.c}번 · ${x.sessions}번의 이용 · ${x.days_seen}일째 · ${esc(x.screen||'화면 모름')} · ${esc(x.platform||'')} ${esc(x.ver||'')} · 마지막 ${fmtD(x.last_at)}</div></div>`).join('')}</div>`:''}
-  <div class="pan"><h2>전체 오류</h2>${E.rows.length?`<div class="tw"><table>${head}<tbody>${[...rep,...oth].map(row).join('')}</tbody></table></div>`:'<div class="empty">받은 오류 발송건이 없어요. 앱의 새 버전이 나가면 여기에 쌓여요.</div>'}
-  <p class="mut" style="margin:16px 0 0;font-size:13px">오류 메시지만 모아요. 이메일이나 긴 숫자는 가려요. 이름·위치는 보내지 않아요.</p></div>`);
-  $('main').onclick=e=>{const d=e.target.dataset.d;if(d){window._ed=d;errors()}};
+  const days=+(window._ed||7),E=await api('errlog_list',{days}),G=E.groups||[],by=Object.fromEntries((E.recs||[]).map(r=>[r.key,r]));
+  const M={};for(const g of G){const m=M[g.key]=M[g.key]||{key:g.key,kind:g.kind,msg:g.msg,n:0,last:'',screens:new Set(),rep:g.rep,vs:[]};m.n+=g.n;if(g.last>m.last)m.last=g.last;g.screens.forEach(s=>m.screens.add(s));m.vs.push(g)}
+  const K=Object.values(M).sort((a,b)=>b.n-a.n),tot=K.reduce((s,x)=>s+x.n,0),rep=K.filter(x=>x.rep);
+  const nm=k=>by[k]?.name||erName(erKind(k),erMsg(k)),scr=s=>[...s].map(x=>SCRN[x]||x).map(esc).join(', ')||'화면 모름';
+  const chk=K.filter(x=>by[x.key]).length,fix=K.filter(x=>by[x.key]?.fixed).length;
+  const per=E.per||[],max=Math.max(1,...per.map(x=>x.n)),top=per.slice(-days).reduce((a,b)=>b.n>(a?.n||0)?b:a,null);
+  const w={1:'오늘',7:'일주일 동안',30:'한 달 동안'}[days];
+  const rf=window._erf||'all',vf=window._evf||'all',ed=window._ek||null;
+  const recs=(E.recs||[]).slice().sort((a,b)=>(b.checked||'').localeCompare(a.checked||'')||(b.at||'').localeCompare(a.at||'')),shown=recs.filter(r=>rf==='all'||(rf==='done')===!!r.fixed);
+  const all=G.filter(g=>vf==='all'||nxVer(g.platform,g.ver).k===vf);
+  const e0=ed?by[ed]||{}:{};
+  const form=ed?`<form id="erF" class="nx-f"><h3 class="a" style="font-size:16px">${esc(nm(ed))}</h3><code class="a" style="margin:-8px 0 0" translate="no">${esc(erMsg(ed))}</code>
+    <label class="nx-l a">알아보기 쉬운 이름<input name="name" maxlength="60" value="${esc(nm(ed))}"></label>
+    <label class="nx-l">확인한 날<input name="checked" type="date" required max="${nxToday()}" value="${esc(e0.checked||nxToday())}"></label>
+    <label class="nx-l">수정한 날<input name="fixed" type="date" max="${nxToday()}" value="${esc(e0.fixed||'')}"></label>
+    <label class="nx-l">고친 앱 빌드<input name="build" inputmode="numeric" pattern="[0-9]{1,5}" value="${esc(e0.build??'')}"></label>
+    <label class="nx-l a">원인과 고친 내용<textarea name="note" rows="2" maxlength="500">${esc(e0.note||'')}</textarea></label>
+    <div class="nx-r a"><button class="nx-b p">기록 저장</button><button type="button" class="nx-b" data-ecl>닫기</button><span id="erM" class="msg" role="status" style="margin:0"></span></div></form>`:'';
+  const btn=(k,t)=>`<button type="button" class="nx-b" data-ek="${esc(k)}">${t}</button>`;
+  const vers=x=>[...new Map(x.vs.map(g=>[nxVer(g.platform,g.ver).k+g.ver,g])).values()].slice(0,3).map(g=>nxV(g.platform,g.ver)).join(' ');
+  put('errors','앱과 웹 체험판이 보낸 오류를 모아 보고, 확인한 날과 고친 날을 남겨요.',`<div class="nx">
+  <div class="nx-2 eq" style="grid-template-columns:minmax(0,5fr) minmax(0,7fr)">
+    <section class="nx-c dk" aria-label="요약" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px"><div><h2>${tot?`${w} ${K.length}가지 오류가 ${tot}번 났어요`:`${w} 받은 오류가 없어요`}</h2>${tot&&days>1&&top?`<p style="margin-top:6px">가장 많았던 날은 ${+top.d.slice(5,7)}월 ${+top.d.slice(8)}일, ${top.n}번이에요.</p>`:''}</div>
+    <div class="nx-r" style="gap:8px 28px">${[[chk,'확인함'],[fix,'고침'],[K.length-fix,'고치기 전']].map(([n,l])=>`<span><b class="nx-n num">${n}</b> ${l}</span>`).join('')}</div></section>
+    <section class="nx-c" aria-label="날짜별 오류 수">${nxH('날짜별 오류','같은 오류도 난 횟수만큼 세요')}<div class="nx-d" style="grid-template-columns:repeat(${per.length},minmax(${per.length>7?'14px':'0'},1fr));gap:${per.length>7?4:12}px">${per.map((x,i)=>`<div role="img" aria-label="${x.d} 오류 ${x.n}번" data-tip="${nxMd(x.d)} · ${x.n}번"><b class="num">${per.length>7&&!x.n?'':x.n}</b><i class="${x.n?'h':''}" style="height:${x.n?Math.max(5,Math.round(x.n/max*69)):2}px"></i><span>${i===per.length-1?'오늘':per.length>7&&(per.length-1-i)%7?'&nbsp;':nxMd(x.d)}</span></div>`).join('')}</div></section></div>
+  ${E.cut?'<div class="mid" role="status">오류가 아주 많아서 최근 10,000건만 셌어요.</div>':''}
+  ${rep.length?`<section class="nx-c" aria-label="반복되는 오류">${nxH('반복되는 오류','24시간에 3번 이상 났거나 이틀 넘게 이어진 오류예요. 텔레그램으로도 알려요.')}<div class="nx-rep">${rep.map(x=>{const s=erState(by[x.key],G);return `<article><div><h3>${esc(nm(x.key))}</h3><code translate="no">${esc(x.msg)}</code></div><div class="nx-r" style="gap:4px 16px;font-size:14px"><b style="color:#a32a17">${x.n}번</b><span>${scr(x.screens)}</span>${vers(x)}<span class="num">마지막 ${nxAt(x.last)}</span></div><div class="nx-r" style="justify-content:space-between"><b style="font-size:14px;font-weight:600">${s[0]}</b>${btn(x.key,by[x.key]?'기록 고치기':'기록하기')}</div></article>`}).join('')}</div></section>`:''}
+  <section class="nx-c" id="erRec" aria-label="오류 확인·수정 기록">${nxH('오류 확인·수정 기록','언제 확인했고 언제 고쳤는지 남겨요. 기간과 상관없이 모두 보여요.',nxSeg('erf',[['all','전체'],['open','고치기 전'],['done','고침']],rf,'기록 고르기'))}${form}
+    ${shown.length?`<div class="tw"><table><thead><tr><th style="width:24%">오류</th><th style="width:10%">확인한 날</th><th style="width:10%">수정한 날</th><th style="width:31%">원인과 고친 내용</th><th style="width:15%">상태</th><th style="width:10%"></th></tr></thead><tbody>${shown.map(r=>{const s=erState(r,G);return `<tr><td><div><b style="font-weight:600">${esc(nm(r.key))}</b><div style="margin-top:4px">${nxV(r.platform,r.ver)}</div></div></td><td class="num">${nxMd(r.checked)||'-'}</td><td class="num">${nxMd(r.fixed)||'<span class="mut">아직</span>'}</td><td><div>${esc(r.note||'-')}</div></td><td><span class="nx-t ${s[1]}">${s[0]}</span></td><td>${btn(r.key,'고치기')}</td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">${recs.length?'여기에 해당하는 기록이 없어요':'아직 남긴 기록이 없어요. 오류 옆의 ‘기록하기’를 눌러 남겨요'}</div>`}</section>
+  <section class="nx-c" aria-label="전체 오류">${nxH('전체 오류','오류 이름과 번호만 모아요. 이메일이나 긴 숫자는 가려요.',nxSeg('evf',[['all','전체'],['prod','정식'],['beta','TestFlight 베타'],['web','웹 체험판']],vf,'앱 버전 고르기'))}
+    ${all.length?`<div class="tw"><table><thead><tr><th style="width:36%">내용</th><th style="width:8%">횟수</th><th style="width:15%">화면</th><th style="width:20%">앱 버전</th><th style="width:11%">마지막</th><th style="width:10%"></th></tr></thead><tbody>${all.map(g=>`<tr><td><div><b style="font-weight:600">${esc(nm(g.key))}</b><code translate="no">${esc(g.msg)}</code></div></td><td class="num"><b>${g.n}</b></td><td>${scr(g.screens)}</td><td>${nxV(g.platform,g.ver)}</td><td class="num">${nxAt(g.last)}</td><td>${btn(g.key,by[g.key]?'고치기':'기록하기')}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${G.length?'이 버전에서 온 오류가 없어요':'이 기간에 받은 오류가 없어요'}</div>`}
+    <p class="s" style="margin-top:14px">빌드 번호를 보내지 않는 옛 앱에서 온 오류는 ‘빌드 모름’으로 나와요. 이름이나 위치는 모으지 않아요.</p></section></div>`,
+  nxSeg('d',[[1,'오늘'],[7,'최근 7일'],[30,'최근 30일']],days,'기간'));
+  const f=$('erF');
+  if(f)f.onsubmit=async e=>{e.preventDefault();const m=$('erM'),b=f.querySelector('.nx-b.p'),v=Object.fromEntries(new FormData(f)),g=G.find(x=>x.key===ed)||by[ed]||{};
+    m.className='msg';m.textContent='저장하는 중이에요…';b.disabled=true;
+    try{await api('errlog_save',{key:ed,...v,platform:g.platform||'',ver:g.ver||''});window._ek=null;toastAm('기록을 저장했어요');errors()}catch(er){b.disabled=false;m.className='msg err';m.textContent=er.message}};
+  $('main').onclick=e=>{
+    const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+    const lose=()=>f&&LV.typed&&!confirm('저장하지 않은 기록이 있어요. 그만둘까요?');
+    if(d.ek){if(lose())return;window._ek=d.ek;return errors().then(()=>{$('erRec')?.scrollIntoView({block:'start'});$('erF')?.querySelector('input')?.focus({preventScroll:true})})}
+    if('ecl' in d){window._ek=null;return errors()}
+    if(d.d||d.erf||d.evf){if(lose())return;window._ek=null;if(d.d)window._ed=d.d;if(d.erf)window._erf=d.erf;if(d.evf)window._evf=d.evf;errors()}
+  };
 }
 
 /* ── 수정요청·건의 (관리자끼리): 접수 → 진행중 → 완료, 대기·반려, 긴급, 댓글·답글 ── */
@@ -3224,37 +3330,45 @@ async function cost(){
 }
 
 /* ── 백업 ── */
-/* ── 업데이트 기록: main 에 반영된 PR (GitHub 에서 자동으로). 확인은 관리자 누구나 하면 모두에게 확인 처리 ── */
-const UPD_AREA={'앱':'화면'};
+/* ── 업데이트 기록: 앱은 빌드별(앱 저장소의 CHANGELOG), 웹은 반영된 것마다. 확인은 관리자 누구나 하면 모두에게 확인 처리 ── */
+const BST={before:['올리기 전','n','아직 올리지 않은 버전'],beta:['TestFlight 베타','y','시험하는 사람이 받는 버전'],prod:['정식','g','앱스토어에 나간 버전']};
 async function updTab(){
   const j=await api('upd_list');updNew=j.unseen;verNew=j.ver_new;drawNav();
-  const R=j.rows||[],SRC=j.sources||[],F=window._upf||'전체',owner=me.role==='owner';
-  const A=window._upapp||'Swift 앱',web=A==='웹 체험판',nm=a=>a==='Swift 앱'?'앱':a;
-  const S=SRC.find(x=>x.app===A)||{},mine=R.filter(r=>r.app===A),un=a=>R.filter(r=>r.app===a&&!r.seen_at).length;
-  const rows=mine.filter(r=>!web||F==='전체'||(F==='서버 반영 필요'?r.server_todo.length:r.areas.includes(F)));
-  const wk=mine.filter(r=>Date.now()-new Date(r.merged_at)<7*864e5).length;
-  const aflt=['Swift 앱','웹 체험판'].map(x=>`<button role="tab" aria-selected="${x===A}" class="${x===A?'on':''}" data-a="${x}">${nm(x)}${un(x)?` <em>${un(x)}</em>`:''}</button>`).join('');
-  const flt=web?`<div class="links" style="margin-top:12px">${['전체','앱','관리자','서버','서버 반영 필요'].map(x=>`<button class="btn ${x===F?'p':'g'} s" aria-pressed="${x===F}" data-f="${x}">${UPD_AREA[x]||x}</button>`).join(' ')}</div>`:'';
-  const bad=S.ok===false?`<div class="upd-bad" role="status"><b>${nm(A)} 기록을 가져오지 못했어요.</b> ${esc(S.why||'')}</div>`:'';
-  const tok=!web&&(S.ok===false||!j.gh_token||window._uptok)?(owner?`<div class="pan"><h2>GitHub 토큰 ${j.gh_token?'바꾸기':'넣기'}</h2><p class="sub">앱 코드는 비공개라, 읽기만 되는 토큰이 있어야 기록을 가져와요. 토큰은 서버에만 저장되고 다시 보이지 않아요.</p>
+  const R=j.rows||[],SRC=j.sources||[],owner=me.role==='owner',A=window._upapp||'Swift 앱',web=A==='웹 체험판',nm=a=>a==='Swift 앱'?'앱':a;
+  const S=SRC.find(x=>x.app===A)||{},mine=R.filter(r=>r.app===A),un=a=>R.filter(r=>r.app===a&&!r.seen_at).length,F=window._upf||'전체';
+  const B=j.builds||[],st=b=>(j.build_st||{})[b.no]||(b.up?'beta':''),ttl=b=>b.no===null?'다음 빌드':`1.0 (빌드 ${b.no})`;
+  const cur=B.find(b=>String(b.no)===String(window._upb))||B[0];
+  const bad=S.ok===false?`<div class="mid" role="status"><b>${nm(A)} 기록을 가져오지 못했어요.</b> ${esc(S.why||'')}</div>`:'';
+  const tok=!web&&(S.ok===false||!j.gh_token||window._uptok)?(owner?`<section class="nx-c"><h2>GitHub 토큰 ${j.gh_token?'바꾸기':'넣기'}</h2><p class="s">앱 코드는 비공개라, 읽기만 되는 토큰이 있어야 기록을 가져와요. 토큰은 서버에만 저장되고 다시 보이지 않아요.</p>
     <ol class="how"><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기</a>를 열어요</li><li>Repository access 에서 Only select repositories 를 고르고 <b>trip-ios</b> 하나만 골라요</li><li>Permissions 에서 <b>Contents</b> 를 Read-only 로 추가해요</li><li>만든 토큰을 아래에 붙여 넣고 저장해요</li></ol>
-    <label class="fld" style="max-width:420px"><span>GitHub 토큰</span><input id="ght" type="password" autocomplete="off"></label>
-    <div class="links"><button class="btn p s" id="ghs">저장하고 가져오기</button></div><div id="ghm" class="msg" role="status"></div></div>`:'<div class="pan"><p class="mut" style="margin:0">GitHub 토큰은 대표 계정만 넣을 수 있어요.</p></div>'):'';
-  const empty=mine.length?'고른 구분에 맞는 업데이트가 없어요':S.ok===false||(!web&&!j.gh_token)?'아직 가져온 기록이 없어요':'표시할 업데이트가 없어요';
-  put('upd','실제로 반영된 수정을 앱과 웹 체험판으로 나눠 봐요. 하루 한 번 자동으로 가져와요',
-   `<div class="tabs2 upd-tabs" role="tablist" aria-label="앱과 웹 체험판">${aflt}</div>${bad}
-    <div class="pan"><div class="stat">${mine.length?`<span class="chip approved">이번 주 ${wk}건</span><span class="chip ${un(A)?'pending':'approved'}">${un(A)?`확인 안 한 것 ${un(A)}건`:'모두 확인했어요'}</span>`:''}<span class="chip">${S.at?`${S.ok?'가져옴':'시도함'} ${fmtD(S.at)}`:'아직 가져오지 않았어요'}</span></div>
-    ${flt}<div class="links" style="margin-top:12px"><button class="btn g s" id="upn">지금 가져오기</button>${un(A)?` <button class="btn g s" id="upa">${nm(A)} 모두 확인</button>`:''}${!web&&owner&&j.gh_token&&S.ok!==false?' <button class="btn g s" id="upt">토큰 바꾸기</button>':''}</div><div id="upm" class="msg" role="status"></div>
-    <p class="mut" style="margin:10px 0 0;font-size:13px">파란 점이 있는 줄을 누르면 모든 관리자에게 확인 처리돼요.${web?' <b>서버 반영 필요</b>는 SQL 실행이나 함수 배포를 따로 해야 하는 업데이트예요.':''}</p></div>${tok}
-    <div class="pan">${rows.length?`<div class="tw"><table class="upd-t"><thead><tr><th>날짜</th><th>내용</th>${web?'<th>구분</th><th>서버</th>':'<th>빌드</th>'}<th>번호</th><th>확인</th></tr></thead><tbody>${rows.map(r=>`<tr class="up-row ${r.seen_at?'':'un'}" data-pr="${r.pr??''}" data-sha="${esc(r.sha||'')}" data-repo="${esc(r.repo)}"><td class="up-pr">${fmtD(r.merged_at)}</td><td class="up-ti">${esc(r.title)}</td>${web?`<td>${r.areas.map(x=>`<span class="chip">${esc(UPD_AREA[x]||x)}</span>`).join(' ')}</td><td>${r.server_todo.length?`<span class="chip srv">${esc(r.server_todo.join(' · '))}</span>`:'<span class="mut">-</span>'}</td>`:`<td>${r.build?`<span class="chip">빌드 ${r.build}</span>`:'<span class="mut">-</span>'}</td>`}<td><a href="${esc(r.url)}" target="_blank" rel="noopener">${r.pr?`#${r.pr}`:esc(r.sha||'')}</a></td><td>${r.seen_at?`<span class="mut">${esc(r.seen_by||'')}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${empty}</div>`}</div>`);
-  const m=$('main');
-  m.onclick=async e=>{
-    const f=e.target.closest('[data-f]');if(f){window._upf=f.dataset.f;return updTab()}
-    const a=e.target.closest('[data-a]');if(a){window._upapp=a.dataset.a;return updTab()}
-    if(e.target.closest('#upn')){const x=$('upm');x.className='msg';x.textContent='가져오는 중이에요…';try{await api('upd_list',{force:true});updTab()}catch(er){x.className='msg err';x.textContent=er.message}return}
-    if(e.target.closest('#upa')){await api('upd_seen',{all:true,repo:(j.sources||[]).find(x=>x.app===(window._upapp||'Swift 앱'))?.repo});return updTab()}
-    if(e.target.closest('#upt')){window._uptok=true;return updTab()}
-    if(e.target.closest('#ghs')){const x=$('ghm'),b=$('ghs');if(!$('ght').value.trim()){x.className='msg err';x.textContent='토큰을 넣어 주세요';return}x.className='msg';x.textContent='확인하고 가져오는 중이에요…';b.disabled=true;try{await api('gh_save',{token:$('ght').value});window._uptok=false;updTab()}catch(er){b.disabled=false;x.className='msg err';x.textContent=er.message}return}
+    <label class="nx-l" style="max-width:420px">GitHub 토큰<input id="ght" type="password" autocomplete="off"></label><div class="nx-r" style="margin-top:12px"><button class="nx-b p" id="ghs">저장하고 가져오기</button></div><div id="ghm" class="msg" role="status"></div></section>`:'<section class="nx-c"><p class="s" style="margin:0">GitHub 토큰은 대표 계정만 넣을 수 있어요.</p></section>'):'';
+  const rowsOf=rows=>`<div class="tw"><table class="upd-t"><thead><tr><th style="width:13%">날짜</th><th style="width:${web?46:65}%">바뀐 점</th>${web?'<th style="width:16%">구분</th><th style="width:25%">서버에 따로 할 일</th>':'<th style="width:22%">확인</th>'}</tr></thead><tbody>${rows.map(r=>`<tr class="up-row ${r.seen_at?'':'un'}" data-pr="${r.pr??''}" data-sha="${esc(r.sha||'')}" data-repo="${esc(r.repo)}"><td class="num up-pr">${nxAt(r.merged_at).slice(0,5)}</td><td><div><a href="${esc(r.url)}" target="_blank" rel="noopener" style="font-weight:600;text-underline-offset:4px;text-decoration-color:#b9c1d3">${esc(r.title)}</a></div></td>${web?`<td>${esc(r.areas.join(', '))}</td><td>${r.server_todo.length?`<span class="nx-t y">${esc(r.server_todo.join(', '))}</span>`:'<span class="mut">없음</span>'}</td>`:`<td>${r.seen_at?`<span class="mut">${esc(r.seen_by||'')}</span>`:'<span class="nx-t y">새 기록</span>'}</td>`}</tr>`).join('')}</tbody></table></div>`;
+  const tools=`<div class="nx-r"><span class="s">${S.at?`${S.ok?'가져옴':'시도함'} ${nxAt(S.at)}`:'아직 가져오지 않았어요'}</span><button class="nx-b" id="upn">지금 가져오기</button>${un(A)?`<button class="nx-b" id="upa">새 기록 ${un(A)}건 모두 확인</button>`:''}${!web&&owner&&j.gh_token&&S.ok!==false?'<button class="nx-b" id="upt">토큰 바꾸기</button>':''}</div>`;
+  let body;
+  if(web){
+    const rows=mine.filter(r=>F==='전체'||(F==='할 일 있음'?r.server_todo.length:r.areas.includes(F)));
+    body=`<section class="nx-c">${nxH('웹 체험판과 관리자 사이트','서버에 따로 해야 할 일이 있는 것은 노란색으로 알려요. 파란 점은 아직 확인하지 않은 기록이에요.',nxSeg('f',['전체','앱','관리자','서버','할 일 있음'].map(x=>[x,x==='앱'?'화면':x]),F,'구분 고르기'))}${rows.length?rowsOf(rows):`<div class="empty">${mine.length?'고른 구분에 맞는 업데이트가 없어요':'표시할 업데이트가 없어요'}</div>`}</section>`;
+  }else body=B.length?`<section class="nx-c dk" aria-label="지금 나가 있는 버전"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px 28px">${['prod','beta','before'].map(k=>{const b=B.find(x=>x.no!==null&&st(x)===k);return `<div><span class="nx-t ${BST[k][1]}">${BST[k][0]}</span><b class="num" style="display:block;margin-top:6px;font-size:24px;line-height:1.3">${b?ttl(b):'표시한 빌드 없음'}</b><span class="s">${BST[k][2]}</span></div>`}).join('')}</div></section>
+    <div class="nx-2" style="grid-template-columns:minmax(0,4fr) minmax(0,9fr)"><section class="nx-c" style="padding:12px" aria-label="빌드 고르기"><ul class="nx-bl">${B.map(b=>`<li><button type="button" data-bn="${b.no}" class="${b===cur?'on':''}" aria-pressed="${b===cur}"><span><b class="num">${ttl(b)}</b><small>${nxMd(b.date)}, ${b.items.length}가지</small></span>${st(b)?`<span class="nx-t ${BST[st(b)][1]}">${BST[st(b)][0]}</span>`:''}</button></li>`).join('')}</ul></section>
+    <section class="nx-c" aria-label="고른 빌드의 바뀐 점"><div class="nx-h" style="padding-bottom:16px;margin:0;border-bottom:1px solid var(--line)"><div><h2 class="num" style="font-size:22px">${ttl(cur)}</h2><p class="s">${esc(cur.date.replaceAll('-','.'))}</p></div>${cur.no===null?'<p class="s">아직 빌드 번호를 올리지 않은 변경이에요.</p>':`<div class="nx-l" style="align-items:flex-start">어디까지 올렸나요?${nxSeg('bst',Object.entries(BST).map(([k,v])=>[k,v[0]]),st(cur),'배포 상태')}</div>`}</div>
+    <ul class="nx-it">${cur.items.map(i=>`<li><b>${esc(i.k||'기타')}</b><span>${esc(i.t)}</span></li>`).join('')||'<li>적어 둔 내용이 없어요</li>'}</ul></section></div>
+    ${mine.length?`<section class="nx-c"><details id="updD" ${window._updo?'open':''}><summary>앱 코드에 반영된 기록 ${mine.length}건</summary>${rowsOf(mine)}</details></section>`:''}`
+    :`${mine.length?`<section class="nx-c">${nxH('앱 코드에 반영된 기록','빌드별 기록은 다음에 가져올 때 나와요.')}${rowsOf(mine)}</section>`:tok?'':'<section class="nx-c"><div class="empty">아직 가져온 기록이 없어요. ‘지금 가져오기’를 눌러요</div></section>'}`;
+  put('upd','무엇이 바뀌었고, 그 버전이 어디까지 나갔는지 봐요.',`<div class="nx">${bad}${tok}${body}${tools}<div id="upm" class="msg" role="status"></div></div>`,
+    nxSeg('a',['Swift 앱','웹 체험판'].map(x=>[x,`${nm(x)}${un(x)?` <em aria-label="새 기록 ${un(x)}건">${un(x)}</em>`:''}`]),A,'앱과 웹 체험판'));
+  const D=$('updD');if(D)D.ontoggle=()=>{window._updo=D.open};
+  $('main').onclick=async e=>{
+    const t=e.target.closest('button');
+    if(t){const d=t.dataset;
+      if(d.f){window._upf=d.f;return updTab()}
+      if(d.a){window._upapp=d.a;return updTab()}
+      if(d.bn){window._upb=d.bn;return updTab()}
+      if(d.bst){if(d.bst===st(cur))return;t.disabled=true;try{await api('build_set',{no:cur.no,st:d.bst});toastAm(`빌드 ${cur.no}: ${BST[d.bst][0]}`);updTab()}catch(er){t.disabled=false;toastAm(er.message)}return}
+      if(t.id==='upn'){const x=$('upm');x.className='msg';x.textContent='가져오는 중이에요…';t.disabled=true;try{await api('upd_list',{force:true});updTab()}catch(er){t.disabled=false;x.className='msg err';x.textContent=er.message}return}
+      if(t.id==='upa'){await api('upd_seen',{all:true,repo:S.repo});return updTab()}
+      if(t.id==='upt'){window._uptok=true;return updTab()}
+      if(t.id==='ghs'){const x=$('ghm');if(!$('ght').value.trim()){x.className='msg err';x.textContent='토큰을 넣어 주세요';return}x.className='msg';x.textContent='확인하고 가져오는 중이에요…';t.disabled=true;try{await api('gh_save',{token:$('ght').value});window._uptok=false;updTab()}catch(er){t.disabled=false;x.className='msg err';x.textContent=er.message}return}
+      return}
     if(e.target.closest('a'))return;
     const r=e.target.closest('.up-row.un');if(r){await api('upd_seen',r.dataset.pr?{repo:r.dataset.repo,pr:+r.dataset.pr}:{repo:r.dataset.repo,sha:r.dataset.sha});updTab()}
   };
@@ -3300,68 +3414,61 @@ async function acct(){
   $('main').onclick=async e=>{const i=e.target.dataset.i;if(i){try{await api('account_set',{id:i,status:e.target.dataset.s});acct()}catch(x){alert(x.message)}}};
 }
 
-/* ── 유료 API 설정 (AI 등. 서비스별 카드. 나중에 번역·푸시도 같은 카드 형식으로 추가 가능) ── */
-const PA_LABEL={ai_fill:'AI 빈 시간 채우기'};
-const PA_MODEL=[['claude-haiku-5-5','Haiku 5.5 (최신 · 가장 저렴)'],['claude-sonnet-5-6','Sonnet 5.6 (최신 · 더 똑똑함)']];
-const paModels=(cur,none)=>[...(none?[['','재시도 안 함']]:[]),...PA_MODEL,...(cur&&!PA_MODEL.some(x=>x[0]===cur)?[[cur,cur+' (이전 버전)']]:[])].map(([v,l])=>`<option value="${esc(v)}" ${v===(cur||'')?'selected':''}>${esc(l)}</option>`).join('');
+/* ── 유료 API 설정 (서비스별 카드). 고친 값은 PAS.ed 에 모아 두고 [바뀐 설정 저장]에서 바뀐 것만 보내요 ── */
+const PA_LABEL={ai_fill:'AI 빈 시간 채우기'},PA_SUB={ai_fill:'일정의 빈 시간에 갈 곳을 AI가 추천해요.'};
+const PA_MODEL=[['claude-haiku-5-5','Haiku 5.5 (저렴)'],['claude-sonnet-5-6','Sonnet 5.6 (더 똑똑함)']];
+const paModels=(cur,none)=>[...(none?[['','다시 하지 않음']]:[]),...PA_MODEL,...(cur&&!PA_MODEL.some(x=>x[0]===cur)?[[cur,cur+' (이전 버전)']]:[])].map(([v,l])=>`<option value="${esc(v)}" ${v===(cur||'')?'selected':''}>${esc(l)}</option>`).join('');
 const PA_LANG=[['ko','한국어'],['ja','日本語'],['en','English'],['zh-Hans','简体中文'],['zh-Hant','繁體中文']];
+const PA_NAME={enabled:'켜고 끄기',model:'기본 모델',escalate_model:'다시 할 때 모델',escalate_rule:'다시 하는 조건',daily_limit_per_user:'한 사람 하루 한도',daily_limit_total:'전체 하루 한도',max_output_tokens:'답 길이',monthly_budget_krw:'한 달 예산',monthly_auto_stop:'자동으로 끄기',limit_message:'안내 문구'};
+const PA_NUM=['daily_limit_per_user','daily_limit_total','max_output_tokens','monthly_budget_krw'];
+const PAS={ed:{},lang:'ko'};
+const paDirty=()=>Object.values(PAS.ed).some(x=>Object.keys(x).length);
+const paEq=(a,b)=>{const n=v=>v&&typeof v==='object'?JSON.stringify(Object.entries(v).filter(x=>x[1]).sort()):String(v??'');return n(a)===n(b)};
+const krw=n=>Math.round(n||0).toLocaleString()+'원';
+const paVal=(k,v)=>k==='monthly_budget_krw'?(v==null?'제한 없음':krw(v)):typeof v==='boolean'?(v?'켜짐':'꺼짐'):v==null||v===''?'없음':k.endsWith('model')?((PA_MODEL.find(x=>x[0]===v)||[])[1]||v).replace(/ \(.*/,''):String(v);
+/* 바뀐 것을 한 줄로: 하나면 값까지, 여러 개면 이름만 */
+function paWhat(o,n){
+  if(!o)return '처음 설정';
+  const ch=Object.keys(PA_NAME).filter(k=>!paEq(o[k],n?.[k]));
+  if(!ch.length)return '바뀐 값 없음';
+  return ch.length===1&&ch[0]!=='limit_message'&&ch[0]!=='escalate_rule'?`${PA_NAME[ch[0]]}: ${paVal(ch[0],o[ch[0]])} → ${paVal(ch[0],n[ch[0]])}`:ch.map(k=>PA_NAME[k]).join(', ')+' 바꿈';
+}
 async function paidApiTab(){
-  const j=await api('paid_api_get');const C=j.cards||[],L=j.logs||[];
-  const krw=n=>Math.round(n||0).toLocaleString()+'원';
-  const card=c=>`<div class="pan" data-pacard="${c.service}">
-    <h2>${esc(PA_LABEL[c.service]||c.service)} <span class="chip ${c.enabled?'approved':'rejected'}">${c.enabled?'켜짐':'꺼짐'}</span> <span class="chip ${c.key_registered?'approved':'pending'}">키 ${c.key_registered?'등록됨':'미등록'}</span></h2>
-    <div class="stat" style="margin:8px 0"><span class="chip">오늘 호출 ${c.today.calls}회 · 추정 ${krw(c.today.est_krw)}</span><span class="chip">이번 달 호출 ${c.month.calls}회 · 추정 ${krw(c.month.est_krw)}</span></div>
-    <label style="display:block;margin:8px 0"><input type="checkbox" data-pa="enabled" ${c.enabled?'checked':''}> 켜짐 (끄면 바로 막혀요 — 긴급 차단용)</label>
-    <div class="row">
-      <label class="fld"><span>기본 모델</span><select data-pa="model">${paModels(c.model)}</select></label>
-      <label class="fld"><span>재시도 모델</span><select data-pa="escalate_model">${paModels(c.escalate_model,true)}</select></label>
-    </div>
-    <label class="fld"><span>재시도 조건(메모)</span><input data-pa="escalate_rule" value="${esc(c.escalate_rule||'')}"></label>
-    <div class="row">
-      <label class="fld"><span>사용자당 하루 한도</span><input type="number" min="0" data-pa="daily_limit_per_user" value="${c.daily_limit_per_user??''}"></label>
-      <label class="fld"><span>전체 하루 한도(비우면 무제한)</span><input type="number" min="0" data-pa="daily_limit_total" value="${c.daily_limit_total??''}"></label>
-      <label class="fld"><span>최대 응답 토큰</span><input type="number" min="0" data-pa="max_output_tokens" value="${c.max_output_tokens??''}"></label>
-    </div>
-    <div class="row">
-      <label class="fld"><span>월 예산(원, 비우면 없음)</span><input type="number" min="0" data-pa="monthly_budget_krw" value="${c.monthly_budget_krw??''}"></label>
-      <label style="align-self:center"><input type="checkbox" style="width:auto" data-pa="monthly_auto_stop" ${c.monthly_auto_stop?'checked':''}> 예산 도달 시 자동 중지</label>
-    </div>
-    <p class="sub" style="margin-top:12px">한도 초과·꺼짐일 때 앱에 보일 안내 문구</p>
-    <div class="row">${PA_LANG.map(([k,n])=>`<label class="fld"><span>${n}</span><textarea data-pa="msg_${k}" rows="2">${esc(c.limit_message?.[k]||'')}</textarea></label>`).join('')}</div>
-    <button class="btn p s" data-pasave="${c.service}">저장</button><span class="msg" data-pamsg="${c.service}"></span>
-    <p class="sub" style="margin-top:14px">오늘 사용자별 상위 사용량</p>
-    ${c.top_users?.length?`<div class="tw"><table><tbody>${c.top_users.map(u=>`<tr><td>${esc(String(u.user_id).slice(0,8))}…</td><td class="num">${u.calls}회</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">아직 없어요</p>'}
-  </div>`;
-  const logHtml=`<div class="pan"><h2>변경 이력</h2>${L.length?`<div class="tw"><table><thead><tr><th>때</th><th>누가</th><th>서비스</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${fmtD(x.changed_at)}</td><td>${esc(x.changed_by||'')}</td><td>${esc(PA_LABEL[x.service]||x.service)}</td><td><button class="btn g s" data-parollback="${x.id}">이 값으로 되돌리기</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">아직 바뀐 적 없어요</p>'}</div>`;
-  put('paidapi','켜기·끄기, 모델, 하루 한도, 예산을 여기서 바로 조정해요. 키 자체는 보이지 않아요',`${C.map(card).join('')}${logHtml}`);
-  $('main').onclick=async e=>{
-    const sv=e.target.closest('[data-pasave]');
-    if(sv){
-      const service=sv.dataset.pasave;const panel=sv.closest('[data-pacard]');const m=panel.querySelector(`[data-pamsg="${service}"]`);
-      const g=sel=>panel.querySelector(sel);
-      const num=v=>{const s=(v??'').trim?.()??v;return s===''||s==null?null:Number(s)};
-      const config={
-        enabled:g('[data-pa="enabled"]').checked,
-        model:g('[data-pa="model"]').value.trim(),
-        escalate_model:g('[data-pa="escalate_model"]').value.trim()||null,
-        escalate_rule:g('[data-pa="escalate_rule"]').value.trim()||null,
-        daily_limit_per_user:num(g('[data-pa="daily_limit_per_user"]').value),
-        daily_limit_total:num(g('[data-pa="daily_limit_total"]').value),
-        max_output_tokens:num(g('[data-pa="max_output_tokens"]').value),
-        monthly_budget_krw:num(g('[data-pa="monthly_budget_krw"]').value),
-        monthly_auto_stop:g('[data-pa="monthly_auto_stop"]').checked,
-        limit_message:Object.fromEntries(PA_LANG.map(([k])=>[k,g(`[data-pa="msg_${k}"]`).value])),
-      };
-      m.className='msg';m.textContent='저장 중…';
-      try{await api('paid_api_set',{service,config});m.className='msg ok';m.textContent='저장했어요';toastAm('저장했어요');paidApiTab()}
-      catch(er){m.className='msg err';m.textContent=er.message}
-      return;
-    }
-    const rb=e.target.closest('[data-parollback]');
-    if(rb){
-      if(!confirm('이 기록의 이전 값으로 되돌릴까요?'))return;
-      try{await api('paid_api_rollback',{log_id:+rb.dataset.parollback});toastAm('되돌렸어요');paidApiTab()}catch(er){alert(er.message)}
-    }
+  const j=await api('paid_api_get'),C=j.cards||[],L=j.logs||[],many=C.length>1;
+  const val=(c,k)=>k in (PAS.ed[c.service]||{})?PAS.ed[c.service][k]:c[k];
+  const num=(c,k,l,u)=>`<label class="nx-l">${l}<span><input type="number" min="0" step="1" inputmode="numeric" data-pa="${k}" value="${val(c,k)??''}"><i style="flex:none;font-style:normal">${u}</i></span></label>`;
+  const row=(t,s,h)=>`<div class="nx-s"><div><h3>${t}</h3><p class="s">${s}</p></div><div>${h}</div></div>`;
+  const use=c=>{const bg=c.monthly_budget_krw,p=bg?Math.min(100,c.month.est_krw/bg*100):0;return `<section class="nx-c dk" aria-label="이번 달 사용"><div class="nx-h" style="margin:0"><div>${many?`<p class="s">${esc(PA_LABEL[c.service]||c.service)}</p>`:''}<h2>${bg?`이번 달 예산 ${krw(bg)} 가운데 약 ${krw(c.month.est_krw)}을 썼어요`:`이번 달에 약 ${krw(c.month.est_krw)}을 썼어요`}</h2><p>요금은 쓴 글자 수로 어림한 값이에요.${c.today.errors?` 오늘 실패한 것이 ${c.today.errors}번 있어요.`:''}</p></div><div class="nx-r" style="gap:6px 28px"><span><b class="nx-n num">${c.today.calls.toLocaleString()}</b>번 오늘</span><span><b class="nx-n num">${c.month.calls.toLocaleString()}</b>번 이번 달</span></div></div>
+    ${bg?`<div class="nx-g" role="img" aria-label="예산의 ${p<1?'1% 미만':Math.round(p)+'%'}를 썼어요"><i style="width:${c.month.est_krw?Math.max(.4,p):0}%"></i></div><div class="s" style="display:flex;justify-content:space-between;margin-top:6px"><span>0원</span><span>${krw(bg)}</span></div>`:''}</section>`};
+  const card=c=>{const on=!!val(c,'enabled'),msg=val(c,'limit_message')||{};return `<section class="nx-c" data-pacard="${esc(c.service)}"><div class="nx-h" style="align-items:center;margin:0;padding-bottom:20px"><div><h2 style="font-size:20px">${esc(PA_LABEL[c.service]||c.service)}</h2><p class="s">${esc(PA_SUB[c.service]||'')} <span data-paon>${on?'끄고 저장하면 앱에서 바로 막혀요.':'꺼진 채로 저장하면 앱에서 막혀요.'}</span></p></div><button type="button" class="nx-sw" role="switch" aria-checked="${on}" aria-label="${esc(PA_LABEL[c.service]||c.service)} 켜고 끄기"><span>${on?'켜짐':'꺼짐'}</span><i aria-hidden="true"></i></button></div>
+    ${c.key_registered?'':'<div class="mid" role="status">서버에 이 서비스의 키가 없어요. 켜 두어도 동작하지 않아요.</div>'}
+    ${row('쓰는 모델','답이 비었거나 거절되면 다른 모델로 한 번만 다시 해요',`<label class="nx-l">기본 모델<select data-pa="model">${paModels(val(c,'model'))}</select></label><label class="nx-l">다시 할 때 모델<select data-pa="escalate_model">${paModels(val(c,'escalate_model'),true)}</select></label>`)}
+    ${row('하루 한도','비워 두면 제한이 없어요',num(c,'daily_limit_per_user','한 사람','번')+num(c,'daily_limit_total','모두 합쳐','번')+num(c,'max_output_tokens','답 하나의 길이','토큰'))}
+    ${row('한 달 예산','예산을 넘기 전에 막을 수 있어요',num(c,'monthly_budget_krw','예산','원')+`<label style="display:flex;align-items:center;gap:10px;min-height:44px;align-self:end;font-weight:600"><input type="checkbox" data-pa="monthly_auto_stop" ${val(c,'monthly_auto_stop')?'checked':''} style="width:22px;height:22px;accent-color:var(--ink)">예산에 닿으면 자동으로 끄기</label>`)}
+    ${row('막혔을 때 안내 문구','한도를 넘었거나 꺼져 있을 때 앱에 보여요',`<div style="grid-column:1/-1;display:flex;flex-direction:column;gap:10px;align-items:flex-start">${nxSeg('pal',PA_LANG,PAS.lang,'언어')}<label class="nx-l" style="width:100%"><b style="font-weight:600" data-paln>${PA_LANG.find(x=>x[0]===PAS.lang)[1]} 문구</b><textarea rows="2" data-pamsg>${esc(msg[PAS.lang]||'')}</textarea></label></div>`)}
+    <div class="nx-bar" role="status"><span data-pabt></span><span class="nx-r"><button type="button" class="nx-b" data-pare>되돌리기</button><button type="button" class="nx-b p" data-pasave>바뀐 설정 저장</button></span></div></section>`};
+  const top=C.flatMap(c=>(c.top_users||[]).map(u=>({...u,s:c.service})));
+  put('paidapi','돈이 드는 기능을 켜고 끄고, 한도와 예산을 정해요.',`<div class="nx">${C.map(c=>use(c)+card(c)).join('')||'<section class="nx-c"><div class="empty">아직 연결한 유료 API가 없어요</div></section>'}
+    <div class="nx-2" style="grid-template-columns:minmax(0,8fr) minmax(0,5fr)"><section class="nx-c" aria-label="바꾼 기록">${nxH('바꾼 기록','무엇이 어떻게 바뀌었는지 보고 되돌릴 수 있어요')}${L.length?`<div class="tw"><table><thead><tr><th style="width:18%">때</th><th style="width:42%">바뀐 것</th><th style="width:22%">누가</th><th style="width:18%"></th></tr></thead><tbody>${L.map(x=>`<tr><td class="num">${nxAt(x.changed_at)}</td><td><div>${many?esc(PA_LABEL[x.service]||x.service)+' · ':''}${esc(paWhat(x.old_value,x.new_value))}</div></td><td><div>${esc(String(x.changed_by||'').split('@')[0])}</div></td><td>${x.old_value?`<button type="button" class="nx-b" data-parb="${x.id}">되돌리기</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 바뀐 적 없어요</div>'}</section>
+    <section class="nx-c" aria-label="많이 쓴 사람">${nxH('오늘 많이 쓴 사람')}${top.length?`<div class="tw"><table><thead><tr><th>번호 앞자리</th><th>쓴 횟수</th></tr></thead><tbody>${top.map(u=>`<tr><td>${esc(String(u.user_id).slice(0,8))}</td><td class="num">${u.calls}번</td></tr>`).join('')}</tbody></table></div>`:'<p class="s">오늘은 아직 쓴 사람이 없어요. 쓰기 시작하면 이름 대신 번호 앞자리와 횟수가 나와요.</p>'}</section></div></div>`);
+  const M=$('main'),of=el=>{const p=el.closest('[data-pacard]');return p&&[p,C.find(c=>c.service===p.dataset.pacard)]};
+  const bar=(p,c)=>{const ks=Object.keys(PAS.ed[c.service]||{});p.querySelector('.nx-bar').classList.toggle('ch',!!ks.length);p.querySelector('[data-pabt]').textContent=ks.length?`저장하지 않은 것 ${ks.length}개: ${ks.map(k=>PA_NAME[k]).join(', ')}`:'모두 저장되어 있어요';p.querySelectorAll('.nx-bar button').forEach(b=>b.disabled=!ks.length)};
+  const set=(p,c,k,v)=>{const E=PAS.ed[c.service]=PAS.ed[c.service]||{};if(paEq(v,c[k]))delete E[k];else E[k]=v;bar(p,c)};
+  M.querySelectorAll('[data-pacard]').forEach(p=>bar(...of(p)));
+  M.oninput=M.onchange=e=>{const x=of(e.target);if(!x)return;const [p,c]=x,t=e.target,k=t.dataset.pa;
+    if(k)set(p,c,k,t.type==='checkbox'?t.checked:PA_NUM.includes(k)?(t.value===''?null:+t.value):t.value||null);
+    else if('pamsg' in t.dataset)set(p,c,'limit_message',{...(val(c,'limit_message')||{}),[PAS.lang]:t.value})};
+  M.onclick=async e=>{
+    const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+    if(d.parb){if(!confirm((paDirty()?'저장하지 않은 것은 사라져요. ':'')+'이 기록 바로 전의 설정으로 모두 되돌릴까요?'))return;t.disabled=true;try{await api('paid_api_rollback',{log_id:+d.parb});PAS.ed={};toastAm('되돌렸어요');paidApiTab()}catch(er){t.disabled=false;toastAm(er.message)}return}
+    const x=of(t);if(!x)return;const [p,c]=x;
+    if(t.classList.contains('nx-sw')){const on=t.getAttribute('aria-checked')!=='true';t.setAttribute('aria-checked',on);t.firstElementChild.textContent=on?'켜짐':'꺼짐';p.querySelector('[data-paon]').textContent=on?'끄고 저장하면 앱에서 바로 막혀요.':'꺼진 채로 저장하면 앱에서 막혀요.';return set(p,c,'enabled',on)}
+    if(d.pal){PAS.lang=d.pal;p.querySelectorAll('[data-pal]').forEach(b=>{b.classList.toggle('on',b===t);b.setAttribute('aria-pressed',b===t)});p.querySelector('[data-paln]').textContent=t.textContent+' 문구';p.querySelector('[data-pamsg]').value=(val(c,'limit_message')||{})[d.pal]||'';return}
+    if('pare' in d){delete PAS.ed[c.service];return paidApiTab()}
+    if('pasave' in d){
+      const bad=[...p.querySelectorAll('input[type=number]')].find(i=>!i.checkValidity());if(bad){bad.reportValidity();return}
+      p.querySelectorAll('.nx-bar button').forEach(b=>b.disabled=true);
+      try{await api('paid_api_set',{service:c.service,config:PAS.ed[c.service]});delete PAS.ed[c.service];toastAm('저장했어요');paidApiTab()}catch(er){bar(p,c);toastAm(er.message)}}
   };
 }
 boot();
