@@ -835,7 +835,7 @@ function ldDraw(o){
   o.L.forEach((x,i)=>{const li=u.children[i],w=x.st==='on'&&!x.note&&now-x.t>5000?'평소보다 오래 걸리고 있어요':x.st==='on'?x.note:'';
     li.className=x.st;li.children[0].textContent=x.st==='ok'?'✓':x.st==='no'?'!':'•';
     li.children[1].textContent=x.name+(x.total?` ${Math.min(x.n||0,x.total).toLocaleString()} / ${x.total.toLocaleString()}곳`:'')+(w?` · ${w}`:'');
-    li.children[2].textContent=sec(x.ms??now-x.t)});
+    li.children[2].textContent=x.ms==null?'':sec(x.ms)});
   const g=o.L.find(x=>x.st==='on'&&x.total),b=$('ldB');b.classList.toggle('mv',!g);
   if(g){const v=Math.min(1,(g.n||0)/g.total);b.firstChild.style.transform=`scaleX(${v})`;b.setAttribute('aria-valuenow',Math.round(v*100))}else{b.firstChild.style.transform='';b.removeAttribute('aria-valuenow')}
 }
@@ -2972,6 +2972,8 @@ const KTO_SV=[['JpnService2','일문'],['EngService2','영문'],['KorService2','
 const KTO_CAP=900;
 const KTO_PH={list:'목록 받는 중',pick:'고르는 중',detail:'상세 받는 중',build:'묶는 중',done:'완료'};
 const ktoDay=s=>s?new Date(s).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}):'-';
+/* 앱에 보이는 곳 숫자는 서버가 미리 세어 둬요. 자료가 바뀌었으면 뒤에서 다시 세고, 끝나면 화면이 저절로 바뀌어요 */
+const ktoCnt=K=>`${K.counted_at?hhmm(new Date(K.counted_at))+' 기준':'아직 세기 전'}${K.counting?', 다시 세는 중':''}`;
 async function ktoTab(){
   let AR=window._ktoAR||null,arWait=true;
   const arGot=apiP('areas').then(j=>window._ktoAR=AR=j.areas||{}).catch(()=>{AR=null}).finally(()=>{arWait=false});
@@ -2986,7 +2988,7 @@ async function ktoTab(){
     <div class="kpi"><div class="n">${K.key?'<span class="chip approved">넣음</span>':'<span class="chip rejected">없음</span>'}</div><div class="l">공공데이터 키</div><div class="d">${K.key?'서버가 10분마다 이어 받아요':'키를 넣으면 받기 시작해요'}</div></div>
     <div class="kpi"><div class="n num">${tot.toLocaleString()}</div><div class="l">오늘 부른 수</div><div class="d">${KTO_SV.map(([k,l])=>`${l} ${today[k]||0}/${KTO_CAP}`).join(' · ')}</div></div>
     <div class="kpi"><div class="n num">${doneN}/${C.length}</div><div class="l">묶은 도시</div><div class="d">${C.filter(c=>c.phase!=='done').map(c=>CITY[c.city]||c.city).join(' · ')||'모두 받았어요'}${C.some(c=>c.phase!=='done')?' 받는 중':''}</div></div>
-    <div class="kpi"><div class="n num">${last?ktoDay(last):'-'}</div><div class="l">마지막으로 묶은 날</div><div class="d">${K.locked?'지금 받는 중이에요':'7일마다 목록을 새로 받아요'} · 받은 현황 숫자는 10분마다 갱신</div></div></div>`;
+    <div class="kpi"><div class="n num">${last?ktoDay(last):'-'}</div><div class="l">마지막으로 묶은 날</div><div class="d">${K.locked?'지금 받는 중이에요':'7일마다 목록을 새로 받아요'} · 숫자는 ${ktoCnt(K)}</div></div></div>`;
   const keyPan=K.owner?`<div class="pan"><h2>공공데이터 키</h2><p class="sub">공공데이터포털 마이페이지 → 데이터 활용 → 활용신청 현황에서 <b>일반 인증키</b>를 그대로 붙여 넣어요. 국문·일문·영문 관광정보 세 가지가 모두 승인된 키여야 해요. 저장한 키는 다시 보이지 않아요.</p>
     <div class="row"><input id="ktoKey" type="password" autocomplete="off" placeholder="${K.key?'새 키로 바꾸려면 붙여 넣기':'일반 인증키 붙여 넣기'}" aria-label="공공데이터 일반 인증키"><button class="btn p" id="ktoKS">저장하고 확인</button>${K.key?'<button class="btn g" id="ktoKX">키 지우기</button>':''}</div><div id="ktoKM" class="msg" role="status"></div></div>`
     :`<div class="pan"><p class="mut" style="margin:0">키는 대표 계정만 넣을 수 있어요. 지금 키는 ${K.key?'들어가 있어요':'없어요'}.</p></div>`;
@@ -3065,6 +3067,7 @@ async function ktoTab(){
     if(run)run.onclick=async()=>{run.disabled=true;try{await api('kto_run');toastAm('받기 시작했어요. 2분쯤 걸려요');setTimeout(()=>{if(window._lastTab==='kto')ktoTab()},4000)}catch(er){toastAm(er.message);run.disabled=false}};
     root.addEventListener('click',e=>{const t=e.target.closest('[data-kptab]');if(t){root.querySelectorAll('[data-kptab]').forEach(x=>x.classList.toggle('on',x===t));root.querySelectorAll('[data-kpbody]').forEach(x=>x.hidden=x.dataset.kpbody!==t.dataset.kptab);KP.tab=+t.dataset.kptab;return}});};
   window._ktoAt=new Date();
+  clearTimeout(window._ktoCt);if(K.counting)window._ktoCt=setTimeout(()=>{if(tab==='kto')lvTick()},6000);
   const U=Uj.rows||[];
   const SRC={data_go_kr:['관광공사 TourAPI','장소 이름·설명·사진·영업시간',KTO_CAP*5,'공공누리 출처 표시'],seoul_subway:['서울 열린데이터 지하철','미니 내비 지하철 정보',1000,'서울특별시 공공데이터 표시'],kakao_local:['카카오 로컬','장소 검색·좌표',3000,'무료'],osm_nominatim:['OSM 주소 검색','주소 찾기',0,'OSM 출처 표시'],osm_photon:['OSM Photon 검색','장소 이름 검색',0,'OSM 출처 표시'],claude_ai_fill:['Claude AI(빈 시간 채우기)','AI 추천',0,'유료(토큰)'],claude_parse_hotel:['Claude AI(숙소 읽기)','숙소 정보 읽기',0,'유료(토큰)']};
   const U2=U.concat(['kakao_local','naver_local'].filter(k=>!U.some(r=>r.service===k)).map(k=>({service:k,today:0,d7:0,d30:0,errors30:0,last_day:null})));
