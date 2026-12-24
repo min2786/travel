@@ -83,6 +83,18 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .lnk{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;cursor:pointer;text-align:left}.lnk:hover{text-decoration-color:var(--coral)}
 .dt-dim{position:fixed;inset:0;z-index:74;border:0;background:rgba(23,32,58,.35);cursor:default}
 .dt-dr{position:fixed;top:0;right:0;bottom:0;z-index:75;width:min(620px,100%);background:var(--paper);display:flex;flex-direction:column;box-shadow:-24px 0 60px -20px rgba(23,32,58,.45)}
+.ed-dr{width:min(1080px,100%)}.ed-2{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}.ed-2>.dt-bd{overflow:auto}
+.ed-pv{overflow:auto;background:var(--sea);border-left:1px solid var(--line);padding:16px 0 28px}.ed-pv .adseg{display:flex;width:max-content;margin:0 auto 14px;background:#dfe4ec}
+.ed-n{float:right;font-weight:500;color:var(--ink-3)}.ed-dr textarea{line-height:1.65}
+.ed-ph{display:grid;gap:10px;margin-bottom:10px}.ed-pi{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}.ed-pi .th img{width:96px;height:72px;object-fit:cover}.ed-pi input,.ed-tp input{width:100%;border:1.5px solid var(--line-2);border-radius:10px;padding:9px 11px;font:inherit;background:#fff}
+.ed-pi input:focus,.ed-tp input:focus{outline:none;border-color:var(--coral);box-shadow:0 0 0 3px var(--coral-wash)}.ed-pi .dt-pb{justify-content:flex-start;margin-top:6px}.ed-pi .dt-pb button{padding:4px 10px;font-size:12px}
+.ed-tp{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;margin-bottom:8px}.ed-dr .dt-up{width:100%;height:64px}
+.ed-s{width:300px;margin:0 auto;border:8px solid #111827;border-radius:36px;background:#fff;overflow:hidden;color:#1f2d3d;font-size:12.5px;line-height:1.6}.ed-s img{display:block;object-fit:cover;background:#e9e2cf;border-radius:12px;width:100%}
+.ed-s .hero{border-radius:0;height:auto}.ed-s .in{padding:16px}.ed-s .bdg{display:inline-block;background:#ffe9a8;color:#6b4b00;font-weight:800;font-size:11px;border-radius:8px;padding:3px 9px}.ed-s h4{font-size:19px;line-height:1.3;margin:8px 0 2px;letter-spacing:-.02em;font-weight:900;word-break:keep-all}.ed-s .m{color:#5b6876;font-size:11px}
+.ed-s .who{display:flex;gap:8px;align-items:center;margin:12px 0;line-height:1.35}.ed-s .who i{width:30px;height:30px;border-radius:50%;background:#cc3a1f;color:#fff;font-style:normal;font-weight:900;display:grid;place-items:center}.ed-s p{margin:12px 0 0;white-space:pre-line}.ed-s .g2{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:12px}
+.ed-s .g3{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:73px 73px;gap:5px;margin-top:12px}.ed-s .g3 img{height:100%}.ed-s .g3 img:first-child{grid-row:1/3}.ed-s .tip{background:#fff6dc;border-radius:14px;padding:12px 13px 4px;margin-top:18px}.ed-s .tip div{display:grid;grid-template-columns:48px 1fr;gap:8px;border-top:1px solid #f0dfa9;padding:8px 0}.ed-s .tip b{color:#6b4b00}
+.ed-s .band{display:block;background:#fff6dc;padding:18px 16px;border:0;border-radius:0;margin:0}.ed-s .go{background:#fff;border-radius:11px;text-align:center;font-weight:800;padding:9px;margin-top:12px}.ed-s .ph0{color:#9aa3ad}
+@media(max-width:900px){.ed-2{display:block;overflow:auto}.ed-2>.dt-bd,.ed-pv{overflow:visible}.ed-pv{border-left:0;border-top:1px solid var(--line)}}
 .dt-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 22px 12px;border-bottom:1px solid var(--line)}.dt-hd h2{margin:2px 0 0;font-size:20px}
 .dt-bd{flex:1;overflow:auto;padding:4px 22px 24px}.dt-bd h3{font-size:14px;margin:22px 0 10px;color:var(--ink-2);letter-spacing:.02em}
 .dt-g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.dt-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}
@@ -992,7 +1004,7 @@ async function show(k){
   lvStop();
   if(k==='req'||window._lastTab==='req')rqCount();window._lastTab=k;
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
-  $('amdock')?.remove();closeAmModal?.();dtClose();$('dtmodal')?.remove();
+  $('amdock')?.remove();closeAmModal?.();dtClose();edClose();$('dtmodal')?.remove();
   $('main').classList.toggle('wide',top_(k)==='apps');$('main').innerHTML=head(LBL(top_(k)),'',k)+ldOpen(k);gbarOn();const ld=LD;$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;$('main').oninput=null;
   try{await TABF()[k]();ldClose(ld)}catch(e){ldClose(ld,true);if(tab===k)$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
@@ -1639,12 +1651,12 @@ async function adsSum(){
 }
 async function adsPage(from){
   const d=ADS.asc?'asc':'desc',col={pick:'editor_pick',name:'name->>ko',city:'region',kind:'kind',cur:'curators',star:'detail->content->rating->score'}[ADS.sort];
-  const q=ADS.q.trim().replace(/["\\*%,()]/g,' ').trim(),P=[`select=id,region,kind,name,curators,editor_pick,rating:detail->content->rating`,`order=${col}.${d}.nullslast,${ADS.sort==='cur'?'':'curators.desc.nullslast,'}id`,`limit=${ADS_N}`,`offset=${from}`];
+  const q=ADS.q.trim().replace(/["\\*%,()]/g,' ').trim(),P=[`select=id,region,kind,name,curators,editor_pick,rating:detail->content->rating,ed:detail->editor->title->>ko`,`order=${col}.${d}.nullslast,${ADS.sort==='cur'?'':'curators.desc.nullslast,'}id`,`limit=${ADS_N}`,`offset=${from}`];
   if(ADS.city)P.push('region=eq.'+encodeURIComponent(ADS.city));
   if(ADS.st)P.push('editor_pick=is.'+(ADS.st==='on'));
   if(q)P.push('or='+encodeURIComponent(`(name->>ko.ilike."*${q}*",name->>ja.ilike."*${q}*")`));
   const j=await adsGet(P.join('&'));
-  return {total:j.total,rows:j.rows.map(x=>({id:x.id,city:x.region,kind:x.kind,name:x.name?.ko||x.name?.ja||x.id,ja:x.name?.ja||'',cur:x.curators||0,pick:!!x.editor_pick,star:x.rating?.score??null,stars:x.rating?.count??0}))};
+  return {total:j.total,rows:j.rows.map(x=>({id:x.id,city:x.region,kind:x.kind,name:x.name?.ko||x.name?.ja||x.id,ja:x.name?.ja||'',cur:x.curators||0,pick:!!x.editor_pick,ed:x.ed||'',star:x.rating?.score??null,stars:x.rating?.count??0}))};
 }
 async function adsPick(){
   const me=ADS.n=(ADS.n||0)+1;
@@ -1675,18 +1687,96 @@ async function adsPick(){
         <input id="adQ" type="search" placeholder="장소 이름으로 찾기" value="${esc(ADS.q)}" aria-label="장소 이름으로 찾기">
         <span class="sp"></span><span class="mut" role="status">${total.toLocaleString()}곳${L.length<total?` 중 ${L.length.toLocaleString()}곳 표시`:''}</span>
       </div>
-      ${L.length?`<div class="tw"><table class="adt"><thead><tr>${th('pick','상태')}${th('name','장소')}${th('city','도시')}${th('kind','종류')}${th('cur','현지인 추천',1)}${th('star','별점',1)}<th class="n">노출</th><th class="n">클릭</th><th class="n">일정 추가</th><th class="n">전환율</th></tr></thead><tbody>${L.map(x=>`<tr><td>${x.pick?'<span class="chip approved">노출 중</span>':'<span class="chip">후보</span>'}</td><td><b>${esc(x.name)}</b>${x.ja?`<br><small class="mut">${esc(x.ja)}</small>`:''}</td><td>${CITY[x.city]||esc(x.city)}</td><td>${KIND[x.kind]}</td><td class="n">${x.cur||dash}</td><td class="n">${x.star!=null?`★ ${x.star.toFixed(1)} <small class="mut">(${x.stars})</small>`:dash}</td><td class="n">${dash}</td><td class="n">${dash}</td><td class="n">${dash}</td><td class="n">${dash}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">조건에 맞는 장소가 없어요</div>'}
+      ${L.length?`<div class="tw"><table class="adt"><thead><tr>${th('pick','상태')}${th('name','장소')}<th>에디터 글</th>${th('city','도시')}${th('kind','종류')}${th('cur','현지인 추천',1)}${th('star','별점',1)}<th class="n">노출</th><th class="n">클릭</th><th class="n">일정 추가</th><th class="n">전환율</th></tr></thead><tbody>${L.map(x=>`<tr><td>${x.pick?'<span class="chip approved">노출 중</span>':'<span class="chip">후보</span>'}</td><td><b>${esc(x.name)}</b>${x.ja?`<br><small class="mut">${esc(x.ja)}</small>`:''}</td><td><button class="btn g s" data-ed="${esc(x.id)}" ${x.ed?`title="${esc(x.ed)}"`:''}>${x.ed?'글 고치기':'글 쓰기'}</button></td><td>${CITY[x.city]||esc(x.city)}</td><td>${KIND[x.kind]}</td><td class="n">${x.cur||dash}</td><td class="n">${x.star!=null?`★ ${x.star.toFixed(1)} <small class="mut">(${x.stars})</small>`:dash}</td><td class="n">${dash}</td><td class="n">${dash}</td><td class="n">${dash}</td><td class="n">${dash}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">조건에 맞는 장소가 없어요</div>'}
       ${L.length<total?`<button class="btn g" id="adMore" style="margin:12px 0 0">다음 ${Math.min(ADS_N,total-L.length)}곳 더 보기</button>`:''}
-      <p class="adnote">노출 · 클릭 · 일정 추가 숫자는 앱이 그 기록을 서버에 남기기 시작하면 채워져요. 에디터 픽 켜고 끄기도 그때 함께 붙여요.</p></div>`);
+      <p class="adnote">노출 · 클릭 · 일정 추가 숫자는 앱이 그 기록을 서버에 남기기 시작하면 채워져요. 글을 올리면 에디터 픽이 켜지고, 내리면 꺼져요.</p></div>`);
     const m=$('main');
     m.querySelector('#adCity').onchange=e=>{ADS.city=e.target.value;load()};
     m.querySelector('#adSt').onchange=e=>{ADS.st=e.target.value;load()};
     const qi=m.querySelector('#adQ');qi.oninput=e=>{ADS.q=e.target.value;clearTimeout(ADS.t);ADS.t=setTimeout(async()=>{if(tab!=='ads'||!await load())return;const n=$('adQ');n.focus({preventScroll:true});n.setSelectionRange(n.value.length,n.value.length)},300)};
     m.querySelectorAll('[data-sort]').forEach(h=>h.onclick=()=>{const k=h.dataset.sort;if(ADS.sort===k)ADS.asc=!ADS.asc;else{ADS.sort=k;ADS.asc=k==='name'||k==='city'||k==='kind'}load()});
     const mb=m.querySelector('#adMore');if(mb)mb.onclick=async()=>{const y=scrollY,i=L.length;mb.disabled=true;mb.textContent='불러오는 중';if(await load(true)){scrollTo(0,y);const tr=$('main').querySelectorAll('.adt tbody tr')[i];if(tr){tr.tabIndex=-1;tr.focus({preventScroll:true})}}else if(mb.isConnected){mb.disabled=false;mb.textContent='다시 시도'}};
+    m.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>edOpen(b.dataset.ed,()=>load()));
     m.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{ADS.range=b.dataset.range;draw()});
   };
   draw();
+}
+/* 에디터 글 쓰기 (민 2026-12-24): 앱 세부창의 노란 칸과 글 전체 화면에 보여요. 장소 자료 detail.editor 에 저장해요.
+   쓰는 동안 이 브라우저에 임시로 남고, [앱에 올리기]를 눌러야 앱에 나와요 */
+function edClose(){$('eddr')?.remove();$('eddim')?.remove();document.removeEventListener('keydown',edEsc)}
+function edEsc(e){if(e.key==='Escape')edClose()}
+async function edOpen(id,done){
+  let P;try{P=(await adsGet('select=id,region,name,editor_pick,updated_at,editor:detail->editor&id=eq.'+encodeURIComponent(id))).rows[0]}catch(e){return toastAm(e.message)}
+  if(!P)return toastAm('그 장소를 찾지 못했어요');
+  const K='edDraft:'+id,T=x=>x?.ko||'',E=P.editor,live=!!E,name=P.name?.ko||id;
+  const from=()=>({title:T(E?.title),body:T(E?.body),visited:live?E.visited||'':new Date(Date.now()+9*36e5).toISOString().slice(0,7),photos:(E?.photos||[]).map(x=>({url:x.url,caption:T(x.caption)})),tips:(E?.tips||[]).map(x=>({label:T(x.label),text:T(x.text)}))});
+  const org=JSON.stringify(from());let S=from(),kept=false,view='story';
+  try{const d=JSON.parse(localStorage.getItem(K));if(d&&JSON.stringify(d)!==org){S={...S,...d};kept=true}}catch{}
+  edClose();
+  const dim=document.createElement('button');dim.id='eddim';dim.className='dt-dim';dim.setAttribute('aria-label','닫기');dim.onclick=edClose;
+  const d=document.createElement('aside');d.id='eddr';d.className='dt-dr ed-dr';d.setAttribute('role','dialog');d.setAttribute('aria-label',name+' 에디터 글');
+  document.body.append(dim,d);document.addEventListener('keydown',edEsc);
+  const q=s=>d.querySelector(s);
+  const keep=()=>{try{const j=JSON.stringify(S);j===org?localStorage.removeItem(K):localStorage.setItem(K,j)}catch{}};
+  const img=(x,c='')=>`<img src="${esc(x.url)}" alt="" class="${c}">`;
+  const pv=()=>{
+    const ps=S.body.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean),f=S.photos,mon=+S.visited.slice(5),h=v=>v?esc(v):'<span class="ph0">제목이 여기에 보여요</span>';
+    const who=`<div class="who"><i>ミ</i><div><b>미치쿠사 에디터</b>${mon?`<br><span class="m">${mon}월에 다녀왔어요</span>`:''}</div></div>`;
+    const cap=x=>`<div style="margin-top:12px">${img(x)}${x.caption?`<span class="m">${esc(x.caption)}</span>`:''}</div>`;
+    let b='';
+    if(view==='band')b=`<div class="band">${who}<h4>${h(S.title)}</h4>${f.length>2?`<div class="g3">${f.slice(0,3).map(x=>img(x)).join('')}</div>`:f.length?`<div class="${f.length>1?'g2':''}" style="margin-top:12px">${f.map(x=>img(x)).join('')}</div>`:''}<p>${esc(ps[0]||'')}</p><div class="go">에디터 글 이어서 읽기</div></div>`;
+    else{const r=f.slice(1);b=`${f[0]?img(f[0],'hero'):''}<div class="in"><span class="bdg">에디터 픽</span><h4>${h(S.title)}</h4><span class="m">${esc(name)}</span>${who}${ps.map((t,i)=>{const last=i===ps.length-1,z=r.slice(i);return `<p>${esc(t)}</p>`+(!last?(r[i]?cap(r[i]):''):z.length===1?cap(z[0]):z.length?`<div class="g2">${z.map(x=>img(x)).join('')}</div>`:'')}).join('')}${S.tips.some(t=>t.label||t.text)?`<div class="tip"><b style="color:inherit">에디터가 알려 주는 팁</b>${S.tips.filter(t=>t.label||t.text).map(t=>`<div><b>${esc(t.label)}</b><span>${esc(t.text)}</span></div>`).join('')}</div>`:''}</div>`}
+    q('#edPv').innerHTML=`<div class="adseg" role="group" aria-label="미리 보기">${[['story','글 전체'],['band','세부창 안']].map(([k,l])=>`<button data-v="${k}" class="${view===k?'on':''}" aria-pressed="${view===k}">${l}</button>`).join('')}</div><div class="ed-s">${b}</div>`;
+    q('#edTn').textContent=S.title.length+'/80';q('#edBn').textContent=S.body.length.toLocaleString()+'자';
+  };
+  const sync=()=>{keep();pv()};
+  const lists=()=>{
+    q('#edPh').innerHTML=S.photos.map((x,i)=>`<div class="ed-pi"><button class="th" data-big="${esc(x.url)}" aria-label="사진 크게 보기"><img src="${esc(x.url)}" alt=""></button><div><input data-cap="${i}" maxlength="100" value="${esc(x.caption)}" placeholder="${i?'사진 설명 (선택)':'맨 위 큰 사진'}" aria-label="${i+1}번째 사진 설명"><div class="dt-pb">${i?`<button data-mv="${i}" data-d="-1">위로</button>`:''}${i<S.photos.length-1?`<button data-mv="${i}" data-d="1">아래로</button>`:''}<button data-rm="${i}">빼기</button></div></div></div>`).join('');
+    q('#edTp').innerHTML=S.tips.map((x,i)=>`<div class="ed-tp"><input data-tl="${i}" maxlength="12" value="${esc(x.label)}" placeholder="시간" aria-label="팁 이름"><input data-tt="${i}" maxlength="200" value="${esc(x.text)}" placeholder="불이 켜지는 저녁 5시쯤이 좋아요" aria-label="팁 내용"><button class="btn g s" data-tr="${i}">빼기</button></div>`).join('');
+    q('#edTa').hidden=S.tips.length>=6;
+  };
+  d.innerHTML=`<div class="dt-hd"><div><small class="mut">에디터 글 · ${live?'앱에 보이는 중':'아직 안 올림'}</small><h2>${esc(name)}</h2></div><button class="btn g s" id="edX">닫기</button></div>
+  ${kept?'<div class="dt-warn">올리지 않고 남아 있던 글을 이어서 쓰고 있어요 <button class="btn g s" id="edDrop">버리고 새로 열기</button></div>':''}
+  <div class="ed-2"><div class="dt-bd">
+    <h3>글</h3>
+    <label class="fld"><span>제목 <i class="ed-n" id="edTn" style="font-style:normal"></i></span><input id="edT" maxlength="80" value="${esc(S.title)}" placeholder="공항 가기 전에 들르기 좋은 마당 카페"></label>
+    <label class="fld"><span>내용 <i class="ed-n" id="edBn" style="font-style:normal"></i></span><textarea id="edB" rows="13" maxlength="6000" placeholder="빈 줄을 넣으면 문단이 나뉘고, 문단 사이에 사진이 한 장씩 들어가요">${esc(S.body)}</textarea></label>
+    <label class="fld" style="max-width:220px"><span>다녀온 달</span><input id="edM" type="month" value="${esc(S.visited)}"></label>
+    <h3>사진</h3><div class="ed-ph" id="edPh"></div>
+    <label class="dt-up" tabindex="0"><input type="file" id="edF" accept="image/jpeg,image/png,image/webp" multiple hidden><span>+ 사진 올리기</span></label>
+    <p class="adnote">직접 찍은 사진만 올려 주세요. 앱에 "사진: 미치쿠사 에디터"라고 적혀요. 12장까지 넣을 수 있어요.</p>
+    <h3>팁</h3><div id="edTp"></div><button class="btn g s" id="edTa">+ 팁 넣기</button>
+    <p class="adnote" style="margin-top:18px">글을 올리면 에디터 픽으로 보여요. 한국어로 쓰면 돼요. 번역을 넣기 전에는 다른 언어를 쓰는 사람에게도 한국어로 보여요.</p>
+  </div><div class="ed-pv" id="edPv"></div></div>
+  <div class="dt-ft"><div class="dt-fb">${live?'<button class="btn d s" id="edOff">글 내리기</button>':''}<span class="sp"></span><button class="btn g" id="edX2">닫기</button><button class="btn p" id="edGo">${live?'고친 글 올리기':'앱에 올리기'}</button></div></div>`;
+  lists();pv();
+  q('#edX').onclick=q('#edX2').onclick=edClose;
+  if(kept)q('#edDrop').onclick=()=>{if(!confirm('쓰던 글을 버릴까요?'))return;localStorage.removeItem(K);edOpen(id,done)};
+  q('#edT').oninput=e=>{S.title=e.target.value;sync()};q('#edB').oninput=e=>{S.body=e.target.value;sync()};q('#edM').onchange=e=>{S.visited=e.target.value;sync()};
+  q('#edTa').onclick=()=>{S.tips.push({label:'',text:''});lists();sync();q(`[data-tl="${S.tips.length-1}"]`).focus()};
+  d.addEventListener('input',e=>{const t=e.target.dataset;if(t.cap)S.photos[t.cap].caption=e.target.value;else if(t.tl)S.tips[t.tl].label=e.target.value;else if(t.tt)S.tips[t.tt].text=e.target.value;else return;sync()});
+  d.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;const t=b.dataset;
+    if(t.v){view=t.v;pv()}else if(t.big)lightbox(t.big);
+    else if(t.mv){const i=+t.mv,j=i+ +t.d;[S.photos[i],S.photos[j]]=[S.photos[j],S.photos[i]];lists();sync()}
+    else if(t.rm){S.photos.splice(+t.rm,1);lists();sync()}else if(t.tr){S.tips.splice(+t.tr,1);lists();sync()}
+  });
+  const up=q('.dt-up');up.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();q('#edF').click()}};
+  q('#edF').onchange=async e=>{
+    const files=[...e.target.files],sp=up.querySelector('span');e.target.value='';if(!files.length)return;
+    if(S.photos.length+files.length>12)return toastAm('사진은 12장까지예요');
+    up.classList.add('busy');q('#edGo').disabled=true;
+    for(const [i,f] of files.entries()){sp.textContent=`올리는 중 ${i+1}/${files.length}`;try{S.photos.push({url:(await dtUp(id,f)).url,caption:''});lists();sync()}catch(er){toastAm(`${f.name}: ${er.message}`)}}
+    up.classList.remove('busy');sp.textContent='+ 사진 올리기';q('#edGo').disabled=false;
+  };
+  const save=async(ed,msg)=>{
+    const bs=[...d.querySelectorAll('.dt-ft button')];bs.forEach(b=>b.disabled=true);
+    try{const j=await api('data_editor_save',{id,base:P.updated_at,editor:ed});localStorage.removeItem(K);edClose();toastAm(j.changed?msg:'바뀐 게 없어요');done?.()}
+    catch(er){bs.forEach(b=>b.disabled=false);toastAm(er.message)}
+  };
+  q('#edGo').onclick=()=>{if(!S.title.trim())return toastAm('제목을 써 주세요'),q('#edT').focus();if(!S.body.trim())return toastAm('글을 써 주세요'),q('#edB').focus();save(S,'앱에 올렸어요')};
+  if(live)q('#edOff').onclick=()=>{if(confirm('이 글을 앱에서 내리고 에디터 픽도 끌까요? 데이터 탭의 수정 기록에서 되돌릴 수 있어요.'))save(null,'글을 내렸어요')};
+  if(matchMedia('(min-width:901px)').matches)q('#edT').focus();
 }
 function adsSoon(k){
   const T={adsai:['AI 자동노출광고','AI가 일정을 채우거나 다음 장소를 추천할 때 광고 장소를 먼저 보여줘요.','광고 이름 · 장소 · 노출 도시 · 기간 · 노출 · 클릭 · 일정 추가 · 전환율'],
@@ -2658,12 +2748,7 @@ function dtEdit(id,draft,sc){
       for(const [i,f] of files.entries()){
         up.querySelector('span').textContent=`올리는 중 ${i+1}/${files.length}`;
         try{
-          const b=await dtShrink(f);
-          const u=await api('data_photo_url',{id,type:b.type});
-          const fd=new FormData();fd.append('cacheControl','3600');fd.append('',b);
-          const r=await fetch(u.signedUrl,{method:'PUT',headers:{'x-upsert':'false'},body:fd});
-          if(!r.ok)throw new Error('사진을 올리지 못했어요');
-          add.push({path:u.path});
+          add.push({path:(await dtUp(id,f)).path});
         }catch(er){toastAm(`${f.name}: ${er.message}`)}
       }
       up.classList.remove('busy');
@@ -2675,7 +2760,14 @@ function dtEdit(id,draft,sc){
   if(sc)q('.dt-bd').scrollTop=sc;else setTimeout(()=>(id?q('[data-nm="ko"]'):q('#dtId'))?.focus(),0);
   return d;
 }
-/* 사진은 긴 변 1600px JPEG 로 줄여요 (못 읽는 형식이면 그대로 올려요) */
+/* 사진은 긴 변 1600px JPEG 로 줄여서 저장소에 올려요 (못 읽는 형식이면 그대로 올려요) */
+async function dtUp(id,f){
+  const b=await dtShrink(f),u=await api('data_photo_url',{id,type:b.type});
+  const fd=new FormData();fd.append('cacheControl','3600');fd.append('',b);
+  const r=await fetch(u.signedUrl,{method:'PUT',headers:{'x-upsert':'false'},body:fd});
+  if(!r.ok)throw new Error('사진을 올리지 못했어요');
+  return u;
+}
 async function dtShrink(f){
   if(!/^image\/(jpeg|png|webp)$/.test(f.type))throw new Error('jpg · png · webp 사진만 올릴 수 있어요');
   if(typeof createImageBitmap!=='function')return f;
