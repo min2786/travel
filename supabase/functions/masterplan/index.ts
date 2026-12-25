@@ -12,6 +12,7 @@
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/2db2928f550df7cf1c1c6dbd5723eecd9741247f/supabase/functions/masterplan/engine.js';
+import { makeTurns } from './turn.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -86,6 +87,13 @@ async function readPlaces(sb: any, city: string): Promise<unknown[]> {
   }
 }
 
+/** 한 대가 계산에 쓸 밀리초 (끊기는 한도 2초에서 켜지고 장소를 읽는 몫을 뺀 것) · 하루를 짜는 데 드는 밀리초 */
+const turns = makeTurns(900);
+const DAY_COST = 45;
+/** 몇 번 넘어온 요청인지 적는 칸. 끝없이 돌지 않게 세 번까지만 넘겨요 */
+const HOP = 'x-masterplan-hop';
+const MAX_HOP = 3;
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
@@ -137,8 +145,22 @@ Deno.serve(async (req) => {
 
     // 요청에 실려 온 config 는 버려요 (규칙 값은 관리자 사이트에서 공개한 것만)
     const { config: _drop, ...input } = body;
-    // deno-lint-ignore no-explicit-any
-    return json(runMasterplan(input as any, rows, live, modules as any));
+    const hop = Number(req.headers.get(HOP)) || 0;
+    const pass = async () => {
+      const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/masterplan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: req.headers.get('apikey') ?? '', [HOP]: String(hop + 1) },
+        body: text,
+      });
+      if (r.status >= 500) throw new Error(`넘긴 곳 ${r.status}`);
+      return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });
+    };
+    return await turns.run(
+      body.days.flat().length * DAY_COST,
+      // deno-lint-ignore no-explicit-any
+      () => json(runMasterplan(input as any, rows, live, modules as any)),
+      hop < MAX_HOP ? pass : undefined,
+    );
   } catch (e) {
     console.error(e);
     return json({ error: String((e as Error)?.message ?? e) }, 500);
