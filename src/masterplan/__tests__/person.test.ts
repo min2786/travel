@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { CityPlace } from '../../lib/cityCore';
 import { mergeConfig } from '../config';
 import { makeCands, planDay, type DayTaste } from '../day';
-import { sunset, tripDay } from '../hours';
+import { parseHoursFor, sunset, tripDay } from '../hours';
 
 const P = (id: string, kind: string, mtags: string[] = [], i = 0) =>
   ({ id, kind, name: { ko: id, ja: id }, geo: [126.98 + i / 300, 37.56], mtags }) as unknown as CityPlace;
@@ -20,7 +20,10 @@ test('야경 · 자연 · K-POP · 시장은 서로 다른 곳을 먼저 골라�
 
 test('해 지는 시각은 철마다 달라요', () => {
   const at = (md: string) => sunset(tripDay(md, new Date('2026-12-25')));
-  assert.ok(Math.abs(at('01.15') - 1057) <= 1 && Math.abs(at('07.01') - 1191) <= 1 && Math.abs(at('12.31') - 1047) <= 2);
+  assert.ok(Math.abs(at('01.15') - 1056) <= 1 && Math.abs(at('07.01') - 1194) <= 1 && Math.abs(at('12.31') - 1047) <= 2);
+  const jul = tripDay('07.01', new Date('2026-12-25'));
+  assert.ok(sunset(jul) - sunset(jul, [129.06, 35.16]) >= 12, '부산은 여름에 더 빨리 져요');
+  assert.ok(sunset(jul, [129.22, 35.84]) < sunset(jul, [128.6, 35.87]) + 1);
   assert.equal(sunset(3), 1110);
 });
 
@@ -42,4 +45,9 @@ test("'꼭 있어야' 태그가 있는 곳이 모자라면 거르지 않고 먼�
   assert.equal(run(few).sort((a, b) => b.base - a.base)[0].p.id, '분위기');
   const many = [...few, ...Array.from({ length: 12 }, (_, i) => P(`멋${i}`, 'eat', ['mood']))];
   assert.equal(run(many).length, 13);
+});
+
+test('2027년 노동절·제헌절과 대체공휴일도 쉬는 날로 봐요', () => {
+  for (const md of ['05.01', '05.03', '07.17', '07.19']) assert.ok(parseHoursFor('10:00~18:00 / 공휴일 휴무', tripDay(md, new Date('2026-12-25'))).closed, md);
+  assert.ok(!parseHoursFor('10:00~18:00 / 공휴일 휴무', tripDay('05.04', new Date('2026-12-25'))).closed);
 });

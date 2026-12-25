@@ -132,7 +132,7 @@ export function makeCands(
   const out: Cand[] = [];
   const lay = layer(cfg, taste);
   const tr = tagRule(cfg, taste);
-  const sun = sunset(day);
+  const sun = sunset(day, places.find((p) => p.geo)?.geo);
   const tname = (id: string) => (cfg.tags?.length ? cfg.tags : TAG_DEFS).find((t) => t.id === id)?.ko ?? id;
   const hasMust: Record<string, number> = {};
   if (tr.must.length)
