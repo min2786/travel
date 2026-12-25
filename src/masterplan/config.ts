@@ -74,6 +74,9 @@ export interface MasterConfig {
     editorPick: number;
     /** 덜 알려진 곳(detail.minor) 감점. 공개한 규칙 값에 없으면 기본값을 써요 */
     minor?: number;
+    /** 여행마다 다르게 고르기: 여행 번호가 있을 때 식당·카페·쇼핑에 장소마다 0~이 점수를 더해요 (번호가 같으면 늘 같은 점수). 볼거리는 varySee */
+    vary?: number;
+    varySee?: number;
     /** 고른 지역구 안 */
     area: number;
     /** 고른 지역구와 맞닿은 구 (고른 구에 모자라면 옆 구부터) */
@@ -176,6 +179,8 @@ export const DEFAULT_CONFIG: MasterConfig = {
     curatorsMax: 3,
     editorPick: 1.5,
     minor: 6,
+    vary: 4,
+    varySee: 2,
     area: 8,
     areaNear: 4,
     likeTag: 3,

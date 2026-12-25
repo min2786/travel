@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { computeTimeline, fmt, hm } from '../../engine';
 import type { CityPlace } from '../../lib/cityCore';
-import { makeCands } from '../day';
+import { chance, makeCands } from '../day';
 import { buildMasterPlans, DEFAULT_CONFIG, mergeConfig, parseHoursFor, tripDay, type MasterInput } from '../index';
 
 /** 종로 숙소 · 송파/잠실 · 광진 건대 근처를 흉내 낸 작은 자료 (서버 없이 돌아요) */
@@ -294,5 +294,33 @@ describe('못 먹는 것: 이름 · 메뉴 · 설명까지 봐요', () => {
     assert.equal(score([], '굿모닝홍콩'), score([], '온마을'));
     assert.ok(score(['sea'], '굿모닝홍콩') < score(['sea'], '온마을'));
   });
+  it('하루짜리 · 도시를 옮기는 여행에서도 빼요', () => {
+    for (const days of [[['busan']], [['busan', 'seoul'], ['seoul']]]) {
+      const out = buildMasterPlans({ days, places: (c) => (c === 'busan' ? all.slice(0, 5) : []), taste: { likes: ['food'], pace: 1, move: 'transit', avoid: ['sea'] } } as unknown as MasterInput);
+      const ids = out.plans.flatMap((p) => p.stops.map((x) => x.id));
+      assert.ok(out.fallback && ids.includes('마당'), ids.join());
+      for (const x of ['부산 자갈치시장', '찬양집', '회국수할매집', '달타이']) assert.ok(!ids.includes(x), x);
+    }
+  });
   it('안 고르면 하나도 안 빼요', () => assert.equal(ids([]).length, all.length));
+});
+
+describe('여행마다 다르게', () => {
+  const some = Array.from({ length: 40 }, (_, i) => P(`e${i}`, i % 4 ? 'eat' : 'must', `곳${i}`, 126.98 + i / 1000, 37.56));
+  const order = (seed?: string) =>
+    makeCands(some, new Set(), { who: null, expect: null, likes: [], pace: 1 }, mergeConfig(), 3, () => 0, new Set(), {}, undefined, seed);
+  const by = (seed?: string) => order(seed).sort((a, b) => b.base - a.base).map((c) => c.p.id).join();
+  it('번호가 같으면 그대로, 다르면 달라요', () => {
+    assert.equal(by('가'), by('가'));
+    assert.notEqual(by('가'), by('나'));
+    assert.equal(chance('가', 'x'), chance('가', 'x'));
+  });
+  it('더하는 점수는 정한 만큼을 넘지 않고, 번호가 없으면 0 이에요', () => {
+    const w = DEFAULT_CONFIG.weights;
+    const base = order();
+    order('가').forEach((c, i) => {
+      const d = c.base - base[i].base;
+      assert.ok(d >= 0 && d < (c.cat === 'see' ? w.varySee! : w.vary!), `${d}`);
+    });
+  });
 });
