@@ -120,9 +120,54 @@ describe('마스터플랜 규칙 값', () => {
     assert.equal(c.stay.eat, 90);
     assert.equal(c.stay.must, 70);
   });
-  it('도시를 옮기는 날이 있으면 기존 방식으로 넘겨요', () => {
-    const o = buildMasterPlans(input({ days: [['seoul'], ['seoul', 'busan']] }));
-    assert.ok(o.fallback);
+});
+
+describe('하루짜리 · 하루에 도시가 여러 곳인 여행', () => {
+  /** 서울 자료를 부산 자리로 옮긴 것 */
+  const move = (list: CityPlace[], x: number, y: number) => list.map((p): CityPlace => ({ ...p, id: `b_${p.id}`, geo: [p.geo![0] + x, p.geo![1] + y] }));
+  const BUSAN = move(PLACES, 1.98, -2.36);
+  const places = (c: string) => (c === 'seoul' ? PLACES : c === 'busan' ? BUSAN : []);
+  const stay = { name: '부산 숙소', lat: 35.158, lng: 129.06, checkIn: hm('15:00'), checkOut: hm('11:00') };
+  const ids = (p: { stops: { id: string; kind: string }[] }) => p.stops.filter((s) => ['must', 'eat', 'cafe', 'shop'].includes(s.kind)).map((s) => s.id);
+  const ok = (o: ReturnType<typeof buildMasterPlans>) => {
+    assert.equal(o.fallback, undefined);
+    for (const p of o.plans) for (const r of computeTimeline(p).stops) assert.notEqual(r.feasibility, 'impossible', `${p.day}일차 ${r.stop.id}`);
+    const all = o.plans.flatMap(ids);
+    assert.equal(new Set(all).size, all.length, '같은 곳이 두 번');
+  };
+  it('하루짜리: 공항에서 시작해 공항에서 끝나고 점심이 있어요', () => {
+    const o = buildMasterPlans(input({ days: [['seoul']], hotels: [], dates: ['12.20'], fin: { airport: 'ICN', at: hm('08:00') }, fout: { airport: 'ICN', at: hm('21:00') } }));
+    ok(o);
+    const s = o.plans[0].stops;
+    assert.equal(s[0].id, 'ap');
+    assert.equal(s[s.length - 1].id, 'fly');
+    assert.ok(!s.some((x) => x.id === 'bag' || x.id === 'lug'));
+    assert.ok(s.some((x) => x.kind === 'eat') && ids(o.plans[0]).length >= 3, ids(o.plans[0]).join());
+  });
+  it('하루짜리: 시간이 모자라면 장소 없이 공항으로만', () => {
+    const o = buildMasterPlans(input({ days: [['seoul']], hotels: [], dates: ['12.20'], fin: { airport: 'ICN', at: hm('10:00') }, fout: { airport: 'ICN', at: hm('14:00') } }));
+    assert.deepEqual(o.plans[0].stops.map((s) => s.id), ['ap', 'fly']);
+  });
+  it('하루에 두 도시: 고른 순서대로 들르고, 사이에 기차가 한 번 있어요', () => {
+    const o = buildMasterPlans(input({ days: [['seoul'], ['seoul', 'busan'], ['busan']], dates: ['12.20', '12.22', '12.23'], hotels: [hotel, stay], fout: { airport: 'PUS', at: hm('19:00') }, places }));
+    ok(o);
+    const got = ids(o.plans[1]);
+    const first = got.findIndex((x) => x.startsWith('b_'));
+    assert.ok(first > 0 && got.slice(first).every((x) => x.startsWith('b_')), got.join());
+    const trains = o.plans[1].stops.filter((s) => s.legToNext?.mode === 'train');
+    assert.equal(trains.length, 1);
+    assert.ok(trains[0].legToNext!.minutes >= 200);
+    // 앞 도시에서 먹은 점심을 다음 도시에서 또 먹지 않아요 (점심 · 저녁 한 번씩까지)
+    assert.ok(o.plans[1].stops.filter((s) => s.kind === 'eat').length <= 2);
+    assert.ok(o.plans[1].stops.filter((s) => s.kind === 'cafe').length <= 1);
+  });
+  it('하루에 도시가 하나인 날은 다른 날에 도시를 옮겨도 그대로예요', () => {
+    const one = buildMasterPlans(input({ days: [['seoul'], ['busan']], hotels: [hotel], places, fout: { airport: 'PUS', at: hm('19:00') } }));
+    const two = buildMasterPlans(input({ days: [['seoul'], ['seoul', 'busan']], hotels: [hotel], places, fout: { airport: 'PUS', at: hm('19:00') } }));
+    assert.deepEqual(one.plans[0], two.plans[0]);
+  });
+  it('갔다가 돌아오는 날에도 같은 곳을 두 번 넣지 않아요', () => {
+    ok(buildMasterPlans(input({ days: [['busan'], ['busan', 'seoul', 'busan'], ['busan']], dates: ['12.20', '12.22', '12.23'], hotels: [stay, stay], fin: { airport: 'PUS', at: hm('11:05') }, fout: { airport: 'PUS', at: hm('19:00') }, places })));
   });
 });
 
@@ -303,7 +348,7 @@ describe('못 먹는 것: 이름 · 메뉴 · 설명까지 봐요', () => {
     for (const days of [[['busan']], [['busan', 'seoul'], ['seoul']]]) {
       const out = buildMasterPlans({ days, places: (c) => (c === 'busan' ? all.slice(0, 5) : []), taste: { likes: ['food'], pace: 1, move: 'transit', avoid: ['sea'] } } as unknown as MasterInput);
       const ids = out.plans.flatMap((p) => p.stops.map((x) => x.id));
-      assert.ok(out.fallback && ids.includes('마당'), ids.join());
+      assert.ok(!out.fallback && ids.includes('마당'), ids.join());
       for (const x of ['부산 자갈치시장', '찬양집', '회국수할매집', '달타이']) assert.ok(!ids.includes(x), x);
     }
   });

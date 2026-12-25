@@ -294,7 +294,25 @@ export interface DayRequest {
   memo?: LegMemo;
   /** 앞선 날에 이미 먹은 메뉴 묶음 (Cand.menu 를 합친 값) */
   menus?: number;
+  /**
+   * 하루에 도시가 여러 곳일 때 그중 한 도시만 짜는 경우: 오늘 앞선 도시에서 이미 한 것.
+   * 못 넣은 식사·종류의 감점은 여기서 안 빼고, 하루를 다 짠 뒤에 dayMiss 로 한 번만 빼요
+   */
+  had?: DayHad;
+  /** 이 도시에서 넣을 수 있는 가장 많은 곳 수 (had 가 있을 때) */
+  maxStops?: number;
 }
+
+/** 오늘 지금까지 한 것 (다음 도시로 이어 줘요) */
+export interface DayHad {
+  lunch: boolean;
+  dinner: boolean;
+  cafes: number;
+  /** 넣은 종류 (CAT_BIT 를 더한 값) */
+  cats: number;
+  stops: number;
+}
+export const NOTHING_YET: DayHad = { lunch: false, dinner: false, cafes: 0, cats: 0, stops: 0 };
 
 export interface DayResult {
   picks: Pick[];
@@ -303,6 +321,8 @@ export interface DayResult {
   slack: number;
   usedMin: number;
   notes: string[];
+  /** 오늘 지금까지 한 것 (앞선 도시에서 한 것까지) */
+  had: DayHad;
 }
 
 interface State {
@@ -486,11 +506,42 @@ function sweep(k: Sweep, list: Int32Array, mins: Float64Array, cutoff: number, c
   return count;
 }
 
+/** 하루에 넣을 수 있는 가장 많은 곳 수 (여행 속도와 선택에 따라) */
+export const maxStopsOf = (cfg: MasterConfig, taste: DayTaste) =>
+  Math.max(2, cfg.pace.maxStops[Math.max(0, Math.min(2, taste.pace))] + layer(cfg, taste).stopsDelta);
+/** 좋아한다고 고른 종류 (식당은 식사로 따로 봐요) */
+const likedCatsOf = (taste: DayTaste) =>
+  (['shop', 'see', 'cafe'] as Cat[]).filter(
+    (c) => CAT_LIKES[c].some((l) => taste.likes.includes(l)) || (!!taste.expect && EXPECT_CATS[taste.expect]?.includes(c)),
+  );
+/** 하루(from ~ to)에 식사 시간대를 90분 이상 쓸 수 있으면 그 식사는 꼭 넣어요 */
+const needMeal = (win: [number, number], from: Minutes, to: Minutes) => Math.min(win[1], to) - Math.max(win[0], from) >= 90;
+const NO_LUNCH = '점심 시간대에 맞는 식당을 찾지 못했어요';
+const NO_DINNER = '저녁 시간대에 맞는 식당을 찾지 못했어요';
+
+/** 여러 도시를 도는 하루를 다 짠 뒤: 못 넣은 식사 · 좋아하는 종류의 감점과 알림 */
+export function dayMiss(had: DayHad, taste: DayTaste, cfg: MasterConfig, from: Minutes, to: Minutes): { minus: number; notes: string[] } {
+  const w = cfg.weights;
+  const notes: string[] = [];
+  let minus = 0;
+  if (needMeal(cfg.meals.lunch, from, to) && !had.lunch) {
+    minus += w.missingMeal;
+    notes.push(NO_LUNCH);
+  }
+  if (needMeal(cfg.meals.dinner, from, to) && !had.dinner) {
+    minus += w.missingMeal;
+    notes.push(NO_DINNER);
+  }
+  for (const c of likedCatsOf(taste)) if (!(had.cats & CAT_BIT[c])) minus += w.missingCat;
+  return { minus, notes };
+}
+
 /** 하루 후보를 키워서 가장 좋은 일정을 내요 */
 export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayResult {
   const w = cfg.weights;
   const move = req.taste.move ?? 'transit';
-  const maxStops = Math.max(2, cfg.pace.maxStops[Math.max(0, Math.min(2, req.taste.pace))] + layer(cfg, req.taste).stopsDelta);
+  const had = req.had;
+  const maxStops = had ? Math.max(0, req.maxStops ?? maxStopsOf(cfg, req.taste) - had.stops) : maxStopsOf(cfg, req.taste);
   const ratio = cfg.pace.fillRatio[Math.max(0, Math.min(2, req.taste.pace))];
   // 같은 자리에서 마무리까지 걸리는 시간은 하루 안에서 변하지 않아 한 번만 계산해요
   const tails = new Map<Geo, number | undefined>();
@@ -500,18 +551,11 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   };
   const free0 = req.deadline - req.start - (tail(req.startPos) ?? 0);
   const target = Math.max(0, free0 * ratio);
-  // 식사가 들어갈 시간대인지 (그 시간대를 90분 이상 쓸 수 있으면 꼭 넣어요)
+  // 식사가 들어갈 시간대인지. 하루의 일부만 짤 때(had)는 여기서 안 보고 dayMiss 가 하루를 통째로 봐요
   const lastFree = req.deadline - (tail(req.startPos) ?? 0);
-  const need = (win: [number, number]) =>
-    Math.min(win[1], lastFree) - Math.max(win[0], req.start) >= 90;
-  const needLunch = need(cfg.meals.lunch);
-  const needDinner = need(cfg.meals.dinner);
-
-  // 좋아한다고 고른 종류 (식당은 식사로 따로 봐요)
-  const likedCats = (['shop', 'see', 'cafe'] as Cat[]).filter(
-    (c) =>
-      CAT_LIKES[c].some((l) => req.taste.likes.includes(l)) || (!!req.taste.expect && EXPECT_CATS[req.taste.expect]?.includes(c)),
-  );
+  const needLunch = !had && needMeal(cfg.meals.lunch, req.start, lastFree);
+  const needDinner = !had && needMeal(cfg.meals.dinner, req.start, lastFree);
+  const likedCats = had ? [] : likedCatsOf(req.taste);
   const finalScore = (s: State) => {
     let x = s.score + w.fillPerMin * Math.min(s.stayTotal, target);
     if (needLunch && !s.lunch) x -= w.missingMeal;
@@ -557,7 +601,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     };
   };
 
-  let beam: State[] = [{ t: req.start, pos: req.startPos, picks: [], score: 0, lunch: false, dinner: false, cafes: 0, cats: 0, menus: req.menus ?? 0, cols: [], stayTotal: 0 }];
+  let beam: State[] = [{ t: req.start, pos: req.startPos, picks: [], score: 0, lunch: had?.lunch ?? false, dinner: had?.dinner ?? false, cafes: had?.cafes ?? 0, cats: had?.cats ?? 0, menus: req.menus ?? 0, cols: [], stayTotal: 0 }];
   const finals: State[] = [...beam];
   // 장소가 많아도 가볍게 (결과는 그대로). 후보마다 변하지 않는 값은 숫자 배열에 미리 담아 두고 점수 · 시간을 그 배열로만 계산해요.
   // 다음 한 곳은 "가장 좋은 beam 개"만 들고 있어서 순위에 못 드는 후보는 만들지도 않아요
@@ -895,7 +939,14 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   }
   const rest = tail(best.pos) ?? 0;
   const notes: string[] = [];
-  if (needLunch && !best.lunch) notes.push('점심 시간대에 맞는 식당을 찾지 못했어요');
-  if (needDinner && !best.dinner) notes.push('저녁 시간대에 맞는 식당을 찾지 못했어요');
-  return { picks: best.picks, score: bestX, slack: req.deadline - (best.t + rest), usedMin: best.stayTotal, notes };
+  if (needLunch && !best.lunch) notes.push(NO_LUNCH);
+  if (needDinner && !best.dinner) notes.push(NO_DINNER);
+  return {
+    picks: best.picks,
+    score: bestX,
+    slack: req.deadline - (best.t + rest),
+    usedMin: best.stayTotal,
+    notes,
+    had: { lunch: best.lunch, dinner: best.dinner, cafes: best.cafes, cats: best.cats, stops: (had?.stops ?? 0) + best.picks.length },
+  };
 }

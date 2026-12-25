@@ -6,19 +6,19 @@
  *  - 만든 일정을 시간 계산기(src/engine computeTimeline)로 한 번 더 검증해요.
  * 규칙 숫자는 모두 MasterConfig (config.ts) 에서 읽어요. React Native 를 안 불러서 서버·웹·테스트에서 그대로 돌아요.
  *
- * 지금은 "날마다 도시 하나"인 여행만 짜요. 도시를 옮기는 날이 있으면 기존 buildCityPlans 로 넘겨요.
+ * 하루에 도시가 여러 곳이면 고른 순서대로 도시마다 따로 짜서 이어요. 어느 도시에 시간을 더 쓸지는 몇 가지로 나눠 짜 보고 점수가 높은 것을 골라요.
  */
 import type { StopContent } from '../data/daegu';
 import { computeTimeline, fmt, hm } from '../engine';
 import type { DayPlan, Leg, Minutes, PlanStop, StopKind } from '../engine/types';
 import type { Localized } from '../i18n';
 import { areaTier } from '../lib/districts';
-import { buildCityPlans, cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
+import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { parseHoursFor, tripDay } from './hours';
+import { tripDay } from './hours';
 import type { RelatedRank } from './related';
-import { cannotEat, legBetween, makeCands, makeLegMemo, planDay, kmBetween, type DayRequest, type LegMemo, type Pick } from './day';
+import { dayMiss, legBetween, makeCands, makeLegMemo, maxStopsOf, NOTHING_YET, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
 export type { MasterConfig } from './config';
@@ -35,6 +35,16 @@ const AIRPORT: Record<string, { city: string; name: Localized; geo: [number, num
 const CITY_AIRPORT: Record<string, string> = { daegu: 'TAE', busan: 'PUS', gyeongju: 'PUS', seoul: 'ICN', daejeon: 'ICN' };
 /** 다른 도시에서 올 때 내리는 곳 (역 · 터미널) */
 const HUB: Record<string, [number, number]> = { gyeongju: [129.2057, 35.8396], daejeon: [127.4343, 36.3323], daegu: [128.6286, 35.8794], busan: [129.0415, 35.1151], seoul: [126.9707, 37.5547] };
+/** 하루에 도시가 여러 곳일 때 도시를 떠나는 때 (쓸 수 있는 시간 가운데 몇 할이 지났을 때). 다 짜 보고 가장 좋은 것을 써요 */
+const SPLITS: Record<number, number[][]> = {
+  2: [[0.5], [0.4], [0.6], [0.3], [0.7]],
+  3: [[0.34, 0.67], [0.25, 0.6], [0.4, 0.75]],
+};
+const splitsOf = (k: number) => SPLITS[k] ?? [Array.from({ length: k - 1 }, (_, i) => (i + 1) / k)];
+/** 떠나는 때를 고를 때는 후보를 이만큼만 키워 가볍게 짜 봐요. 고른 것만 제대로 다시 짜요 (서버 계산 시간을 아껴요) */
+const TRY_BEAM = 30;
+/** 고른 도시인데 한 곳도 못 들렀을 때 감점 */
+const EMPTY_CITY = 40;
 const ll = (h?: PlanHotel | null): [number, number] | undefined =>
   h?.lat != null && h?.lng != null ? [h.lng, h.lat] : undefined;
 
@@ -78,9 +88,16 @@ export interface DayTrace {
   /** 시간 계산기가 찾은 문제 */
   issues: string[];
 }
+/** 하루 가운데 한 도시에서 고른 것 */
+interface Part {
+  city: string;
+  r: DayResult;
+  ads: string[];
+  bags?: 'hotel' | 'carry';
+}
 export interface MasterOut extends CityPlanOut {
   trace: DayTrace[];
-  /** 마스터플랜이 못 짜서 기존 방식으로 넘겼는지 */
+  /** 예전에 기존 방식으로 넘긴 까닭이 들어가던 칸 (지금은 모든 여행을 여기서 짜서 늘 비어 있어요) */
   fallback?: string;
   /** 광고 점수를 받아 일정에 든 장소 id. 앱은 여기에 꼭 "광고"라고 보여 줘야 해요 */
   ads?: string[];
@@ -90,12 +107,6 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   const cfg = mergeConfig(inp.config);
   const { days, taste } = inp;
   const n = days.length;
-  const single = days.every((d) => d.length <= 1);
-  if (!single || n < 2) {
-    // 여기서도 못 먹는 것은 빼요
-    const places = (city: string) => inp.places(city).filter((p) => !cannotEat(p, taste.avoid, cfg));
-    return { ...buildCityPlans({ ...inp, places, hoursOn: (text, d) => parseHoursFor(text, tripDay(inp.dates?.[d])) }), trace: [], fallback: !single ? '도시를 옮기는 날이 있어요' : '하루짜리 여행' };
-  }
   const move = taste.move ?? 'transit';
   const cn = (c: string) => inp.cityName?.(c) ?? cityLabel(c);
   const content: Record<string, StopContent> = {};
@@ -115,14 +126,21 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     return m;
   };
 
-  const cityOf = (d: number) => days[d][0] ?? days[Math.max(0, d - 1)]?.[0] ?? 'seoul';
-  const inAp = inp.fin?.airport ?? CITY_AIRPORT[cityOf(0)] ?? 'ICN';
-  const outAp = inp.fout?.airport ?? CITY_AIRPORT[cityOf(n - 1)] ?? inAp;
-  const apOf = (code: string) => AIRPORT[code] ?? { city: cityOf(0), name: L(`${code}空港`, `${code} 공항`), geo: undefined };
+  /** 날마다 도는 도시 (고른 순서). 안 고른 날은 어제 마지막 도시 */
+  const routes: string[][] = [];
+  days.forEach((list, d) => {
+    const r = list.filter((c, i) => c !== list[i - 1]);
+    const before = routes[d - 1];
+    routes.push(r.length ? r : [before?.[before.length - 1] ?? AIRPORT[inp.fin?.airport ?? '']?.city ?? 'seoul']);
+  });
+  const lastOf = (d: number) => routes[d][routes[d].length - 1];
+  const inAp = inp.fin?.airport ?? CITY_AIRPORT[routes[0][0]] ?? 'ICN';
+  const outAp = inp.fout?.airport ?? CITY_AIRPORT[lastOf(n - 1)] ?? inAp;
+  const apOf = (code: string) => AIRPORT[code] ?? { city: routes[0][0], name: L(`${code}空港`, `${code} 공항`), geo: undefined };
   const hotelOf = (k: number) => inp.hotels?.[k] ?? null;
   /** 밤 k 숙소가 있는 도시: 좌표를 알면 가장 가까운 도시, 모르면 그날 도시 */
   const nightCity = (k: number): string => {
-    const own = cityOf(k);
+    const own = lastOf(k);
     const g = ll(hotelOf(k));
     if (!g || !HUB[own]) return own;
     return Object.keys(HUB).reduce((a, b) => (kmBetween(g, HUB[b])! < kmBetween(g, HUB[a])! ? b : a), own);
@@ -133,7 +151,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   const hotelName = (k: number): Localized => {
     const h = hotelOf(k);
     if (h?.name) return { ja: h.name, ko: h.name };
-    const c = cn(cityOf(k));
+    const c = cn(lastOf(k));
     return L(`${c.ja}の宿`, `${c.ko} 숙소`);
   };
   const airportIn = (code: string, city: string, from?: [number, number]): Leg => {
@@ -149,9 +167,15 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     return { mode: move === 'taxi' ? 'taxi' : 'subway', minutes: m };
   };
 
+  /** 지하철이 없는 도시 안에서는 버스로 안내해요 */
+  const local = (leg: Leg, c: string): Leg => (leg.mode === 'subway' && !hasSubway(c) ? { ...leg, mode: 'bus' } : leg);
+
   for (let d = 0; d < n; d++) {
     const last = d === n - 1;
-    const city = cityOf(d);
+    const route = routes[d];
+    /** 오늘 처음 가는 도시 · 마지막 도시 */
+    const city = route[0];
+    const endCity = lastOf(d);
     const day = tripDay(inp.dates?.[d]);
     const weekday = day.wd;
     const stops: PlanStop[] = [];
@@ -176,8 +200,8 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       if (a.geo) geo.ap = a.geo;
       startT = at + cfg.day.arrivalBuffer;
       const h = hotelOf(0);
-      if (h?.name && nightCity(0) === city) {
-        stops[0].legToNext = airportIn(inAp, city, ll(h));
+      if (n > 1 && h?.name && nightCity(0) === city) {
+        stops[0].legToNext = local(airportIn(inAp, city, ll(h)), city);
         startT += stops[0].legToNext.minutes;
         sc({ id: 'lug', kind: 'stay', stayMin: cfg.day.bagDrop });
         const nm = hotelName(0);
@@ -195,7 +219,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         startPos = ll(h) ?? a.geo;
       } else if (a.geo && a.city !== city) {
         // 숙소를 몰라도 공항에서 그 도시까지 가는 시간은 빼 둬요
-        stops[0].legToNext = airportIn(inAp, city);
+        stops[0].legToNext = local(airportIn(inAp, city), city);
         startT += stops[0].legToNext.minutes;
         startPos = HUB[city];
       } else startPos = a.geo;
@@ -233,13 +257,21 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     }
 
     // ---- 하루 끝 설정
-    const hotelHere = hotelOf(last ? d - 1 : d);
-    const hg = ll(hotelHere);
-    const hotelCity = nightCity(last ? d - 1 : d);
-    const toHotel = (pos?: [number, number]): Leg => (hotelCity !== city ? between(city, hotelCity) : legBetween(cfg, pos, hg, move));
+    const night = last ? d - 1 : d;
+    const hg = ll(hotelOf(night));
+    /** 하루짜리 여행은 숙소가 없어요 */
+    const hotelCity = night < 0 ? undefined : nightCity(night);
+    const toHotel = (pos?: [number, number]): Leg => (hotelCity && hotelCity !== endCity ? between(endCity, hotelCity) : local(legBetween(cfg, pos, hg, move), endCity));
     const apOut = apOf(outAp);
     const arriveBy = last ? (inp.fout ? inp.fout.at - cfg.day.airportBuffer : hm('16:30')) : undefined;
-    const cands = (adOff: Set<string>) => {
+    const candMemo = new Map<string, Cand[]>();
+    const cands = (city: string, adOff: Set<string>) => {
+      const key = [city, ...adOff].join();
+      let v = candMemo.get(key);
+      if (!v) candMemo.set(key, (v = candsOf(city, adOff)));
+      return v;
+    };
+    const candsOf = (city: string, adOff: Set<string>) => {
       const adDay = inp.ads?.days[d];
       const boost: BoostMap = { ...inp.boost };
       for (const [id, score] of Object.entries(adDay ?? {})) if (!adOff.has(id)) boost[id] = [...(boost[id] ?? []), { score, note: '광고' }];
@@ -249,51 +281,95 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       }, excluded, inp.stayOver, boost, typeof inp.seed === 'string' ? inp.seed.slice(0, 80) : undefined);
     };
     /** 광고가 상한보다 많이 들면, 넘친 광고의 점수를 빼고 다시 짜요 */
-    const capped = (req: DayRequest) => {
+    const capped = (req: DayRequest, city: string, before: Part[] = [], use = cfg) => {
       const adOff = new Set<string>();
-      const room = inp.ads ? Math.max(0, Math.min(inp.ads.perDay, inp.ads.perTrip - adsUsed.length)) : 0;
+      const adsBefore = before.reduce((a, p) => a + p.ads.length, 0);
+      const room = inp.ads ? Math.max(0, Math.min(inp.ads.perDay, inp.ads.perTrip - adsUsed.length) - adsBefore) : 0;
       if (!room) for (const id of Object.keys(inp.ads?.days[d] ?? {})) adOff.add(id);
+      // 오늘 앞에서 들른 곳 (같은 도시로 돌아오는 날)
+      const seen = new Set(before.flatMap((p) => (p.city === city ? p.r.picks.map((x) => x.c.p.id) : [])));
       for (;;) {
-        const r = planDay(cands(adOff), req, cfg);
+        const all = cands(city, adOff);
+        const r = planDay(seen.size ? all.filter((c) => !seen.has(c.p.id)) : all, req, use);
         const ads = r.picks.map((p) => p.c.p.id).filter((id) => inp.ads?.days[d]?.[id] != null && !adOff.has(id));
         const over = [...ads].sort((a, b) => inp.ads!.days[d][b] - inp.ads!.days[d][a]).slice(room);
         if (!over.length) return { r, ads };
         for (const id of over) adOff.add(id);
       }
     };
-    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(city), menus };
-    let bagsUsed: 'hotel' | 'carry' | undefined;
-    let res;
-    let adsHere: string[];
-    if (!last) {
-      const req: DayRequest = {
-        ...baseReq,
-        deadline: cfg.day.end,
-        finish: (pos) => ({ minutes: toHotel(pos).minutes }),
-      };
-      ({ r: res, ads: adsHere } = capped(req));
-    } else {
+    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(endCity), menus };
+    const deadline = last ? arriveBy! : cfg.day.end;
+    /** 마지막 도시를 짜고 하루를 끝내요 (밤 숙소로, 마지막 날은 공항으로) */
+    const finishDay = (more: Partial<DayRequest> = {}, before: Part[] = [], use = cfg): Part => {
+      if (!last) return { city: endCity, ...capped({ ...baseReq, ...more, deadline, finish: (pos) => ({ minutes: toHotel(pos).minutes }) }, endCity, before, use) };
       const viaHotel: DayRequest = {
         ...baseReq,
-        deadline: arriveBy!,
+        ...more,
+        deadline,
         finish: (pos) => ({
-          minutes: legBetween(cfg, pos, hg, move).minutes + cfg.day.bagPick + airportIn(outAp, city, hg).minutes,
+          minutes: legBetween(cfg, pos, hg, move).minutes + cfg.day.bagPick + airportIn(outAp, endCity, hg).minutes,
         }),
       };
       const carry: DayRequest = {
         ...baseReq,
-        deadline: arriveBy!,
+        ...more,
+        deadline,
         carry: true,
-        finish: (pos) => ({ minutes: airportIn(outAp, city, pos).minutes }),
+        finish: (pos) => ({ minutes: airportIn(outAp, endCity, pos).minutes }),
       };
-      // 숙소가 다른 도시면 짐 찾으러 되돌아가지 않고 아침에 들고 나와요
-      const modes = hotelCity !== city ? (['carry'] as const) : cfg.bags === 'auto' ? (['hotel', 'carry'] as const) : ([cfg.bags] as const);
-      const tries = modes.map((m) => ({ m, ...capped(m === 'hotel' ? viaHotel : carry) }));
-      const best = tries.sort((a, b) => b.r.score - a.r.score)[0];
-      bagsUsed = best.m;
-      res = best.r;
-      adsHere = best.ads;
+      // 숙소가 다른 도시면(하루짜리는 숙소가 없으면) 짐 찾으러 되돌아가지 않고 아침에 들고 나와요
+      const modes = hotelCity !== endCity ? (['carry'] as const) : cfg.bags === 'auto' ? (['hotel', 'carry'] as const) : ([cfg.bags] as const);
+      const tries = modes.map((bags): Part => ({ city: endCity, bags, ...capped(bags === 'hotel' ? viaHotel : carry, endCity, before, use) }));
+      return tries.sort((a, b) => b.r.score - a.r.score)[0];
+    };
+    let parts: Part[];
+    let score: number;
+    let notes: string[];
+    /** 도시 사이 이동 (hops[i] = route[i] → route[i + 1]) */
+    const hops = route.slice(1).map((c, i) => between(route[i], c));
+    if (!hops.length) {
+      parts = [finishDay()];
+      score = parts[0].r.score;
+      notes = parts[0].r.notes;
+    } else {
+      // 도시를 옮기는 날: 떠나는 때를 몇 가지로 바꿔 도시마다 차례로 짜 보고, 하루 점수가 가장 높은 것을 써요
+      const tail = last ? airportIn(outAp, endCity, HUB[endCity]).minutes : toHotel(HUB[endCity]).minutes;
+      const free = Math.max(0, deadline - tail - startT - hops.reduce((a, h) => a + h.minutes, 0));
+      const most = maxStopsOf(cfg, taste);
+      const quick: MasterConfig = { ...cfg, search: { ...cfg.search, beam: Math.min(TRY_BEAM, cfg.search.beam) } };
+      const run = (cuts: number[], use: MasterConfig) => {
+        const got: Part[] = [];
+        let had = NOTHING_YET;
+        let t = startT;
+        let pos = startPos;
+        let ate = menus;
+        let hopped = 0;
+        route.forEach((c, i) => {
+          const more = { start: t, startPos: pos, menus: ate, had, maxStops: Math.max(1, most - had.stops - (hops.length - i)) };
+          const part: Part =
+            i === hops.length
+              ? finishDay(more, got, use)
+              : { city: c, ...capped({ ...baseReq, ...more, memo: memoOf(c), deadline: Math.round(startT + free * cuts[i]) + hopped, finish: () => ({ minutes: 0 }) }, c, got, use) };
+          got.push(part);
+          had = part.r.had;
+          for (const p of part.r.picks) ate |= p.c.menu ?? 0;
+          if (i === hops.length) return;
+          if (part.r.picks.length) t = part.r.picks[part.r.picks.length - 1].end;
+          t += hops[i].minutes;
+          hopped += hops[i].minutes;
+          pos = HUB[route[i + 1]];
+        });
+        const miss = dayMiss(had, taste, cfg, startT, deadline - tail);
+        const x = got.reduce((a, p) => a + p.r.score - (p.r.picks.length ? 0 : EMPTY_CITY), 0) - miss.minus;
+        return { parts: got, score: x, notes: miss.notes, cuts };
+      };
+      const tries = splitsOf(route.length).map((cuts) => run(cuts, quick));
+      ({ parts, score, notes } = run(tries.reduce((a, b) => (b.score > a.score ? b : a)).cuts, cfg));
     }
+    const end = parts[parts.length - 1];
+    const bagsUsed = n > 1 ? end.bags : undefined;
+    /** seg = 오늘 몇 번째 도시인지 */
+    const picks = parts.flatMap((p, seg) => p.r.picks.map((x) => ({ ...x, leg: x.leg && local(x.leg, p.city), seg })));
 
     // ---- 고른 장소를 일정에 놓기
     let prevStop = stops[stops.length - 1];
@@ -304,8 +380,13 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         : leg;
     };
     // lug 에서 첫 장소까지 · 앞 정류장의 이동은 이미 airport→hotel 이 있어요 (ap 에서 lug 로)
-    adsUsed.push(...adsHere);
-    for (const p of res.picks as Pick[]) {
+    for (const p of parts) adsUsed.push(...p.ads);
+    let hop = 0;
+    const hopTo = (i: number) => {
+      for (; hop < i; hop++) setLeg(hops[hop]);
+    };
+    for (const p of picks) {
+      hopTo(p.seg);
       setLeg(p.leg);
       const pl = p.c.p;
       stops.push({ id: pl.id, kind: pl.kind as StopKind, stayMin: p.c.stay, ...(p.c.hours ? { hours: p.c.hours } : {}) });
@@ -316,7 +397,8 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         content[pl.id] = { name: pl.name, note: pl.info?.desc ?? L('', ''), stamp: L('行った！', '다녀옴!'), stampColor: '#d0461e' };
       }
     }
-    const endPos = res.picks.length ? res.picks[res.picks.length - 1].c.p.geo : startPos;
+    hopTo(hops.length);
+    const endPos = end.r.picks.length ? end.r.picks[end.r.picks.length - 1].c.p.geo : hops.length ? HUB[endCity] : startPos;
     if (!last) {
       const id = `h${d + 1}`;
       setLeg(toHotel(endPos));
@@ -331,7 +413,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       if (hg) geo[id] = hg;
     } else {
       if (bagsUsed === 'hotel') {
-        setLeg(legBetween(cfg, endPos, hg, move));
+        setLeg(local(legBetween(cfg, endPos, hg, move), endCity));
         sc({ id: 'bag', kind: 'stay', stayMin: cfg.day.bagPick });
         const nm = hotelName(d - 1);
         content.bag = {
@@ -342,9 +424,9 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         };
         if (hg) geo.bag = hg;
         prevStop = stops[stops.length - 1];
-        setLeg(airportIn(outAp, city, hg));
+        setLeg(local(airportIn(outAp, endCity, hg), endCity));
       } else {
-        setLeg(airportIn(outAp, city, endPos));
+        setLeg(local(airportIn(outAp, endCity, endPos), endCity));
       }
       sc({ id: 'fly', kind: 'end', stayMin: 0, arriveBy });
       const no = inp.fout?.no ? `${inp.fout.no} ` : '';
@@ -361,7 +443,6 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       };
       if (apOut.geo) geo.fly = apOut.geo;
     }
-    if (!hasSubway(city)) for (const s of stops) if (s.legToNext?.mode === 'subway') s.legToNext.mode = 'bus';
     const plan: DayPlan = { day: d + 1, startAt, stops };
     plans.push(plan);
 
@@ -371,7 +452,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     for (const r of tl.stops) {
       for (const i of r.issues) issues.push(`${content[r.stop.id]?.name.ko ?? r.stop.id}: ${i.code} ${i.minutes}분`);
     }
-    const rows: TraceRow[] = res.picks.map((p) => {
+    const rows: TraceRow[] = picks.map((p) => {
       const row = tl.stops.find((x) => x.stop.id === p.c.p.id);
       return {
         id: p.c.p.id,
@@ -383,7 +464,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         why: p.why,
       };
     });
-    trace.push({ day: d + 1, bags: bagsUsed, rows, score: res.score, slack: res.slack, notes: res.notes, issues });
+    trace.push({ day: d + 1, bags: bagsUsed, rows, score, slack: end.r.slack, notes, issues });
   }
   return { plans, content, geo, trace, ...(adsUsed.length ? { ads: adsUsed } : {}) };
 }
