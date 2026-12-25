@@ -3,6 +3,7 @@
  * 하루의 틀(시작 · 끝 · 점심 · 저녁 · 공항 마감)을 먼저 잡고, 장소를 하나씩 붙여 가며 후보 여러 개를 동시에 키워요(빔 서치).
  * 장소를 붙일 때마다 이동 · 영업시간 · 끝 시각(공항이면 짐 찾기까지)을 계산해 안 맞는 것은 버리고, 끝에서 점수가 가장 높은 것을 내요.
  */
+import type { BoostMap } from './modules';
 import type { Leg, Minutes, OpeningHours } from '../engine/types';
 import type { CityPlace } from '../lib/cityCore';
 import { parseHoursFor, type PlanDay } from './hours';
@@ -90,6 +91,8 @@ export function makeCands(
   areaBonus: (geo?: [number, number]) => number,
   excluded: Set<string> = new Set(),
   stayOver: Record<string, number> = {},
+  /** 취향·개인화·우리가 고른 곳을 합친 장소별 점수 (./modules) */
+  boost?: BoostMap,
 ): Cand[] {
   const w = cfg.weights;
   const out: Cand[] = [];
@@ -160,6 +163,10 @@ export function makeCands(
     if (fx.score) {
       s += fx.score;
       parts.push(...fx.parts);
+    }
+    for (const b of boost?.[p.id] ?? []) {
+      s += b.score;
+      parts.push(`${b.note} ${b.score > 0 ? '+' : ''}${b.score.toFixed(1)}`);
     }
     const ab = areaBonus(p.geo);
     if (ab) {

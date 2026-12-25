@@ -14,6 +14,7 @@ import type { DayPlan, Leg, Minutes, PlanStop, StopKind } from '../engine/types'
 import type { Localized } from '../i18n';
 import { areaTier } from '../lib/districts';
 import { buildCityPlans, cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
+import type { BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
 import { parseHoursFor, tripDay } from './hours';
 import type { RelatedRank } from './related';
@@ -49,6 +50,8 @@ export interface MasterInput extends CityPlanInput {
   stayOver?: Record<string, number>;
   /** 연관 관광지 순위 (한국인이 이어서 가는 순서). 앱은 relatedRank (./related) 를 넘겨요. 없으면 점수에 안 써요 */
   related?: RelatedRank;
+  /** 취향·개인화·우리가 고른 곳을 합친 장소별 점수 (./modules 의 combineModules). 없으면 지금과 같아요 */
+  boost?: BoostMap;
 }
 
 export interface TraceRow {
@@ -229,7 +232,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       makeCands(inp.places(city), used, taste, cfg, day, (g) => {
         const t = areaTier(city, inp.areas?.[city], g);
         return t === 'in' ? cfg.weights.area : t === 'near' ? cfg.weights.areaNear : 0;
-      }, excluded, inp.stayOver);
+      }, excluded, inp.stayOver, inp.boost);
     const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(city) };
     let bagsUsed: 'hotel' | 'carry' | undefined;
     let res;
