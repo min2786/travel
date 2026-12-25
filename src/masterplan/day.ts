@@ -81,6 +81,13 @@ export interface Pick {
   why: string[];
 }
 
+/** 못 먹는 것을 볼 때 읽는 글: 이름 · 메뉴 · 설명 (한국어) */
+const foodText = (p: CityPlace) => [p.name.ko, p.info?.price?.ko, p.info?.desc.ko].filter(Boolean).join(' ');
+/** 무슨 음식인지 알 수 있는 말 ('한식당이에요' 만으로는 몰라요) */
+const KNOWN_FOOD =
+  /국수|소바|우동|막국|냉면|쫄면|라면|제면|쌀국|수제비|옹심이|두부|비지|콩국|콩나물|떡볶|파스타|스파게|피자|카레|커리|보리밥|쌈밥|비빔밥|돌솥|찌개|된장|청국장|메밀|묵[밥집]|나물|버섯|파전|감자전|빈대떡|부침|빵|베이글|와플|브런치|샐러드|샌드|토스트|팥|떡|죽[ ,집/]|도넛|케이크|커피|디저트|타코|고랭|락사/;
+const UNKNOWN_FOOD = 8;
+
 /** 이 장소가 몇 점이고 왜 그런지 */
 export function makeCands(
   places: CityPlace[],
@@ -144,8 +151,16 @@ export function makeCands(
     const nm = `${p.name.ko} ${p.name.ja}`;
     if (lay.exclude.some((re) => re.test(nm))) continue;
     if (cat === 'eat') {
-      const bad = (taste.avoid ?? []).find((a) => cfg.avoidRules[a] && rx(cfg.avoidRules[a]).test(nm));
-      if (bad) continue;
+      const no = (taste.avoid ?? []).filter((a) => cfg.avoidRules[a]);
+      if (no.length) {
+        const food = foodText(p);
+        if (no.some((a) => rx(cfg.avoidRules[a]).test(food))) continue;
+        // 무슨 음식인지 적혀 있지 않은 식당은 못 먹는 것이 나올 수 있어서, 달리 갈 곳이 없을 때만 넣어요
+        if (!KNOWN_FOOD.test(food) && !Object.values(cfg.avoidRules).some((v) => rx(v).test(food))) {
+          s -= UNKNOWN_FOOD;
+          parts.push(`무슨 음식인지 몰라요 −${UNKNOWN_FOOD}`);
+        }
+      }
     }
     for (const r of cfg.whoRules) {
       if (!r.off && taste.who && r.who.includes(taste.who) && rx(r.pattern).test(nm)) {

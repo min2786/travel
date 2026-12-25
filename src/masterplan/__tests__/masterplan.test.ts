@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { computeTimeline, fmt, hm } from '../../engine';
 import type { CityPlace } from '../../lib/cityCore';
+import { makeCands } from '../day';
 import { buildMasterPlans, DEFAULT_CONFIG, mergeConfig, parseHoursFor, tripDay, type MasterInput } from '../index';
 
 /** 종로 숙소 · 송파/잠실 · 광진 건대 근처를 흉내 낸 작은 자료 (서버 없이 돌아요) */
@@ -255,4 +256,43 @@ describe('머무는 시간 규칙 (이름)', () => {
     assert.equal(stay('두타몰', 'ドゥータモール'), 90);
     assert.equal(stay('에버랜드', 'エバーランド'), 180);
   });
+});
+
+describe('못 먹는 것: 이름 · 메뉴 · 설명까지 봐요', () => {
+  const eat = (id: string, desc: string, price?: string): CityPlace => ({
+    id,
+    kind: 'eat',
+    name: { ja: id, ko: id },
+    geo: [129.05, 35.15],
+    info: { desc: { ja: '', ko: desc }, reviews: [], ...(price ? { price: { ja: '', ko: price } } : {}) },
+  });
+  const all = [
+    eat('부산 자갈치시장', '항구를 따라 선 수산시장이에요.'),
+    eat('찬양집', '50년 전통의 해물칼국수 전문점이에요.'),
+    eat('회국수할매집', '회국수에는 가오리회가 올라가요.'),
+    eat('달타이', '태국 음식점이에요.', '똠얌꿍 23,000원'),
+    eat('마당', '22년째 이어 온 집이에요.', '양념갈매기살(150g) 14,000원'),
+    eat('김주연 왕족발', '국산 생고기로 만든 족발만 팔아요.'),
+    eat('로니스도우', '오리지널 피자를 만드는 가게예요.'),
+    eat('굿모닝홍콩', '부산진구에 있는 중식당이에요.'),
+    eat('온마을', '손으로 만든 두부 요리를 내요.'),
+  ];
+  const left = (avoid: string[]) =>
+    makeCands(all, new Set(), { who: null, expect: null, likes: [], pace: 1, avoid }, mergeConfig(), 3, () => 0);
+  const ids = (avoid: string[]) => left(avoid).map((c) => c.p.id);
+
+  it('해산물 · 회 · 고기가 적혀 있으면 빼요', () => {
+    assert.deepEqual(ids(['sea']), ['마당', '김주연 왕족발', '로니스도우', '굿모닝홍콩', '온마을']);
+    assert.ok(!ids(['raw']).includes('회국수할매집'));
+    assert.ok(ids(['raw']).includes('김주연 왕족발'));
+    assert.ok(!ids(['meat']).includes('마당'));
+    // 가오리 · 오리지널을 오리고기로 읽지 않아요
+    assert.ok(ids(['meat']).includes('회국수할매집') && ids(['meat']).includes('로니스도우'));
+  });
+  it('무슨 음식인지 모르는 식당은 뒤로 미뤄요 (못 먹는 것을 고른 사람만)', () => {
+    const score = (avoid: string[], id: string) => left(avoid).find((c) => c.p.id === id)!.base;
+    assert.equal(score([], '굿모닝홍콩'), score([], '온마을'));
+    assert.ok(score(['sea'], '굿모닝홍콩') < score(['sea'], '온마을'));
+  });
+  it('안 고르면 하나도 안 빼요', () => assert.equal(ids([]).length, all.length));
 });
