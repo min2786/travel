@@ -12,7 +12,7 @@
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/ed8227bd416d39cfeb11406e8a44e4aa9a863807/supabase/functions/masterplan/engine.js';
-import { makeTurns } from './turn.ts';
+import { Busy, makeTurns } from './turn.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -83,16 +83,21 @@ async function readPlaces(sb: any, city: string): Promise<unknown[]> {
     });
     if (error) throw new Error(`places ${city}: ${error.message}`);
     all.push(...(data ?? []));
+    turns.add((data?.length ?? 0) * ROW_COST);
     if ((data?.length ?? 0) < PAGE) return all;
   }
 }
 
-/** 한 대가 계산에 쓸 밀리초 (끊기는 한도 2초에서 켜지고 장소를 읽는 몫을 뺀 것) · 하루를 짜는 데 드는 밀리초 */
-const turns = makeTurns(900);
+/** 한 대가 맡을 만큼 (밀리초). 1초를 넘게 쓴 대는 새 요청을 안 받고, 2초를 넘으면 끊겨요. 까닭은 turn.ts */
+const turns = makeTurns({ base: 60, each: 8, rest: 1000, soft: 1600, hard: 1850 });
+/** 하루를 짜는 데 드는 밀리초 · 장소 한 줄을 읽는 데 드는 밀리초 (넉넉히 잡은 어림) */
 const DAY_COST = 52;
-/** 몇 번 넘어온 요청인지 적는 칸. 끝없이 돌지 않게 세 번까지만 넘겨요 */
+const ROW_COST = 0.06;
+/** 거쳐 온 대의 이름을 적는 칸 (끝없이 돌지 않게 세고, 되돌아온 것을 알아봐요) · 넘길 수 있는 횟수 · 다시 넘길 때마다 더 쉬는 밀리초 */
 const HOP = 'x-masterplan-hop';
-const MAX_HOP = 3;
+const MAX_HOP = 10;
+const HOP_REST = 100;
+const ME = crypto.randomUUID().slice(0, 8);
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -145,23 +150,27 @@ Deno.serve(async (req) => {
 
     // 요청에 실려 온 config 는 버려요 (규칙 값은 관리자 사이트에서 공개한 것만)
     const { config: _drop, ...input } = body;
-    const hop = Number(req.headers.get(HOP)) || 0;
+    const seen = (req.headers.get(HOP) ?? '').split(',').filter(Boolean).slice(0, MAX_HOP);
     const pass = async () => {
+      if (seen.length) await new Promise((ok) => setTimeout(ok, HOP_REST * seen.length));
       const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/masterplan`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: req.headers.get('apikey') ?? '', [HOP]: String(hop + 1) },
+        headers: { 'Content-Type': 'application/json', apikey: req.headers.get('apikey') ?? '', [HOP]: [...seen, ME].join(',') },
         body: text,
       });
       if (r.status >= 500) throw new Error(`넘긴 곳 ${r.status}`);
       return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });
     };
-    return await turns.run(
-      body.days.flat().length * DAY_COST,
+    return await turns.run({
+      cost: body.days.flat().length * DAY_COST,
       // deno-lint-ignore no-explicit-any
-      () => json(runMasterplan(input as any, rows, live, modules as any)),
-      hop < MAX_HOP ? pass : undefined,
-    );
+      work: () => json(runMasterplan(input as any, rows, live, modules as any)),
+      pass: seen.length < MAX_HOP ? pass : undefined,
+      back: seen.includes(ME),
+    });
   } catch (e) {
+    // 앱은 546(서버가 바쁨)을 받으면 잠깐 뒤에 한 번 더 보내요
+    if (e instanceof Busy) return json({ error: 'busy' }, 546);
     console.error(e);
     return json({ error: String((e as Error)?.message ?? e) }, 500);
   }
