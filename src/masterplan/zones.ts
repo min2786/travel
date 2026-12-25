@@ -13,6 +13,8 @@ export interface ZoneDay {
   hotel?: [number, number];
   /** 볼거리·가게를 몇 곳쯤 넣을 수 있는지 (도착일·돌아가는 날은 적어요) */
   room: number;
+  /** 비 오는 날 빼는 점수 [실내, 안팎이 섞임, 밖] */
+  wet?: number[];
 }
 /** min: 이 시간 안이면 같은 동네, max: 이보다 멀면 다른 동네 (그 사이는 멀수록 조금만 쳐요. 불편한 길은 분을 더해서 셈) · pool: 하루에 살펴볼 후보 수 · perMin: 숙소에서 1분 멀 때마다 빼는 점수 */
 export const ZONE = { min: 14, max: 28, pool: 12, perMin: 0.12 };
@@ -41,7 +43,7 @@ export function zonesOf(all: Scored[], days: ZoneDay[], far: (a: [number, number
     for (const j of near[i]) {
       if (k >= days[d].room) break;
       if (taken.has(j) || shut[d][j]) continue;
-      v += how[i][j] * Math.max(0, top[j].base);
+      v += how[i][j] * Math.max(0, top[j].base - ((top[j].air && days[d].wet?.[top[j].air!]) || 0));
       k++;
     }
     return v - bed[d][i] * ZONE.perMin;

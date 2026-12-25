@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';import { test } from 'node:test';
+import { menuNo, kinOf, KIN_NAME, MORE_MENUS, type TagInfo } from '../placeTags';import { MENU_RULES } from '../menus';import { runMasterplan } from '../server';
+const row = (id: string, ko: string, kind: string, i: number, desc = '', hours = '매일 00:00~24:00') => ({ id, kind, name: { ko, ja: ko }, lat: 37.565 + (i % 5) * 0.002, lng: 126.98 + Math.floor(i / 5) * 0.002, curators: 0, editor_pick: false, detail: { info: { desc: { ko: desc, ja: desc }, hours: { ko: hours, ja: hours } } } });
+const no: TagInfo = { t: {}, air: {} };
+const eat = (id: string, ko: string) => ({ id, kind: 'eat', name: { ko, ja: ko } }) as never;
+test('태그가 없으면 글자로 알아맞힌 메뉴를 그대로 써요', () => { assert.equal(menuNo(eat('a', '할매국밥')), 0); assert.equal(menuNo(eat('a', '할매국밥'), no), 0); assert.equal(menuNo(eat('a', '모르는 집'), no), -1); });
+test('태그가 있으면 이름으로 모르던 메뉴도 알아요', () => { assert.equal(menuNo(eat('a', '모르는 집'), { t: { a: ['한식', '소고기구이'] }, air: {} }), 26); });
+test('묶음마다 갈래와 이름이 있고 31개를 넘지 않아요', () => { const n = MENU_RULES.length + MORE_MENUS.length; assert.equal(n, 31); for (let i = 0; i < n; i++) assert.ok(KIN_NAME[kinOf(i)], String(i)); assert.equal(kinOf(-1), 0); });
+const eats = ['소고기구이', '돼지구이', '국밥', '회', '중식', '분식'];
+const rows = { seoul: [...Array.from({ length: 24 }, (_, i) => row(`e${i}`, `식당${i}`, 'eat', i)), ...Array.from({ length: 12 }, (_, i) => row(`m${i}`, `볼거리${i}`, 'must', i)), ...Array.from({ length: 6 }, (_, i) => row(`c${i}`, `카페${i}`, 'cafe', i))] };
+const tags: TagInfo = { t: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`e${i}`, [eats[i % 6]]])), air: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`m${i}`, i % 2 ? 0 : 2])), no: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`e${i}`, i % 6 === 3 ? ['raw', 'sea'] : i % 6 < 3 ? ['meat'] : []])) };
+const ask = (more: object = {}, taste: object = {}, withTags = true) => runMasterplan({ days: [['seoul'], ['seoul'], ['seoul']], dates: ['03.02', '03.03', '03.04'], hotels: [{ name: '호텔', lat: 37.566, lng: 126.982 }, { name: '호텔', lat: 37.566, lng: 126.982 }], trace: true, taste: { who: null, expect: null, likes: [], pace: 1, avoid: [], ...taste }, ...more } as never, rows, null, withTags ? { tags: { version: 1, payload: tags } } : null);
+const list = (r: ReturnType<typeof ask>, k?: number) => r.trace!.flatMap((d, i) => (k === undefined || k === i ? d.rows : []));
+test('한 여행에서 같은 대표 음식을 또 넣지 않고, 바로 앞 끼니와 같은 갈래도 피해요', () => { const m = list(ask()).filter((x) => x.kind === 'eat').map((x) => tags.t[x.id][0]); assert.ok(m.length >= 4); assert.equal(new Set(m).size, m.length); m.forEach((x, i) => assert.ok(!(i && /구이/.test(x) && /구이/.test(m[i - 1])), m.join())); });
+test('글에 없어도 대표 음식이 못 먹는 것이면 빼요', () => { for (const a of ['raw', 'meat']) assert.ok(list(ask({}, { avoid: [a] })).every((x) => !tags.no![x.id]?.includes(a))); });
+test('비 오는 날에는 실내로, 비가 안 오는 날은 그대로예요', () => { const out = (r: ReturnType<typeof ask>, k: number) => list(r, k).filter((x) => tags.air[x.id] === 2).length; const wet = ask({ rain: [0, 1, 0] }); assert.equal(out(wet, 1), 0); assert.ok(out(wet, 0) + out(wet, 2) >= 2); assert.deepEqual(list(ask({ rain: [0, 0, 0] })), list(ask())); });
+test('태그가 없으면 비 값을 보내도 지금과 같고, 요청에 실린 태그는 버려요', () => { assert.deepEqual(list(ask({ rain: [1, 1, 1] }, {}, false)), list(ask({}, {}, false))); assert.deepEqual(list(ask({ tags } , {}, false)), list(ask({}, {}, false))); });
+test('비 값이 이상해도 일정이 나와요', () => { for (const rain of [null, 'x', [null, 'a', 99], [NaN, -3]]) assert.ok(list(ask({ rain })).length > 6); });

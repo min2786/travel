@@ -22,8 +22,9 @@ import { closeness, ZONE, zonesOf } from './zones';
 import { cityAt, dayKind, tripDay } from './hours';
 import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
+import type { TagInfo } from './placeTags';
 import { airRide, cityRide, DEFAULT_TRANSPORT, movesOf, type LL, type Moves, type Ride, type TransportInfo } from './transport';
-import { chance, dayMiss, keepLegs, legBetween, feltBetween, candsOn, placeKey, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
+import { chance, dayMiss, rainCut, keepLegs, legBetween, feltBetween, candsOn, placeKey, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
 export type { MasterConfig } from './config';
@@ -77,6 +78,10 @@ export interface MasterInput extends CityPlanInput {
   transport?: TransportInfo;
   /** 날짜별 광고 장소와 상한 (./modules 의 adPlan). 없으면 광고가 없어요 */
   ads?: AdPlan;
+  /** 장소 태그 (./placeTags). 없으면 지금과 같아요 */
+  tags?: TagInfo;
+  /** 날마다 비 오는 정도 (0 안 옴 ~ 1 옴). 태그가 있을 때만 써요. 없으면 지금과 같아요 */
+  rain?: (number | null)[];
 }
 
 export interface TraceRow {
@@ -135,6 +140,9 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   const adsUsed: string[] = [];
   /** 앞선 날에 먹은 메뉴 묶음 */
   let menus = 0;
+  /** 바로 앞 끼니의 큰 갈래 */
+  let kin = 0;
+  const wetOf = (d: number) => (inp.tags ? Math.max(0, Math.min(1, Number(inp.rain?.[d]) || 0)) : 0);
   // 같은 도시의 날끼리 이동 분 표를 함께 써요 (이동 방법과 규칙 값은 여행 안에서 같아요)
   const memos = new Map<string, LegMemo>();
   /** 도시마다 장소 점수 (날짜와 상관없는 것) */
@@ -252,7 +260,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
           const inAt = inp.fin?.at ?? hm('11:05');
           const outAt = inp.fout?.at ?? hm('19:00');
           const room = i === 0 ? (inAt <= 720 ? 3 : inAt <= 900 ? 2 : inAt <= 1020 ? 1 : 0) : i === n - 1 ? (outAt >= 1140 ? 2 : outAt >= 900 ? 1 : 0) : 4;
-          return { day: tripDay(inp.dates?.[i]), hotel: ll(hotelOf(i === n - 1 ? i - 1 : i)), room };
+          return { day: tripDay(inp.dates?.[i]), hotel: ll(hotelOf(i === n - 1 ? i - 1 : i)), room, wet: rainCut(cfg, wetOf(i)) };
         }), feltMin(city), zoneMin, zoneMax);
         ds.forEach((i, k) => z!.set(i, at[k]));
       }
@@ -377,10 +385,10 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         all = scoreCands(inp.places(city), taste, cfg, (g) => {
           const t = areaTier(city, inp.areas?.[city], g);
           return t === 'in' ? cfg.weights.area : t === 'near' ? cfg.weights.areaNear : 0;
-        }, excluded, inp.stayOver, boost, typeof inp.seed === 'string' ? inp.seed.slice(0, 80) : undefined);
+        }, excluded, inp.stayOver, boost, typeof inp.seed === 'string' ? inp.seed.slice(0, 80) : undefined, inp.tags);
         if (plain) scored.set(city, all);
       }
-      const list = candsOn(all, inp.places(city), used, day, missing, cfg.search.want, { went, hotel: hg, score: cfg.search.again });
+      const list = candsOn(all, inp.places(city), used, day, missing, cfg.search.want, { went, hotel: hg, score: cfg.search.again }, rainCut(cfg, wetOf(d)));
       const own = cfg.search.zoneOwn ?? ZONE_SCORE.own;
       const hold = cfg.search.zoneHold ?? ZONE_SCORE.hold;
       if ((own || hold) && route.length === 1) {
@@ -427,7 +435,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         for (const id of over) adOff.add(id);
       }
     };
-    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(endCity), moves: movesAt(endCity, kind), menus };
+    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(endCity), moves: movesAt(endCity, kind), menus, kin, rain: wetOf(d) };
     const deadline = last ? arriveBy! : cfg.day.end;
     /** 마지막 도시를 짜고 하루를 끝내요 (밤 숙소로, 마지막 날은 공항으로) */
     const finishDay = (more: Partial<DayRequest> = {}, before: Part[] = [], use = cfg): Part => {
@@ -476,9 +484,10 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         let t = startT;
         let pos = startPos;
         let ate = menus;
+        let ateKin = kin;
         let hopped = 0;
         route.forEach((c, i) => {
-          const more = { start: t, startPos: pos, menus: ate, had, maxStops: Math.max(1, most - had.stops - (n1 - i)) };
+          const more = { start: t, startPos: pos, menus: ate, kin: ateKin, had, maxStops: Math.max(1, most - had.stops - (n1 - i)) };
           const part: Part =
             i === n1
               ? finishDay(more, got, use)
@@ -486,6 +495,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
           got.push(part);
           had = part.r.had;
           for (const p of part.r.picks) ate |= p.c.menu ?? 0;
+          for (const p of part.r.picks) if (p.c.cat === 'eat') ateKin = p.c.kin ?? 0;
           if (i === n1) return;
           const lastPick = part.r.picks[part.r.picks.length - 1];
           if (lastPick) t = lastPick.end;
@@ -537,6 +547,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       // 야경은 해가 진 뒤에 있어야, 자연은 어두워지기 전에 있어야 본 것으로 쳐요
       for (const t of p.c.wants ?? []) if (!(t === 'night' && p.c.duskAt && p.end < p.c.duskAt)) missing.delete(t);
       menus |= p.c.menu ?? 0;
+      if (p.c.cat === 'eat') kin = p.c.kin ?? 0;
       if (!pl.content) {
         content[pl.id] = { name: pl.name, note: pl.info?.desc ?? L('', ''), stamp: L('行った！', '다녀옴!'), stampColor: '#d0461e' };
       }

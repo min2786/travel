@@ -8,10 +8,11 @@ import { buildMasterPlans, type MasterInput, type MasterOut } from './index';
 import { adPlan, tasteBoost, withLocal, type AdsPayload, type LocalPayload, type TastePayload } from './modules';
 import { MEAL_PLACE, SNACK_PLACE } from './facts';
 import { relatedRank } from './related';
+import type { TagInfo } from './placeTags';
 import { checkTransport, type TransportInfo } from './transport';
 
 /** 요청 본문: MasterInput 에서 함수(places·cityName·related)를 뺀 것 */
-export type MasterRequest = Omit<MasterInput, 'places' | 'cityName' | 'related' | 'boost' | 'ads' | 'transport' | 'keep'> & {
+export type MasterRequest = Omit<MasterInput, 'places' | 'cityName' | 'related' | 'boost' | 'ads' | 'transport' | 'keep' | 'tags'> & {
   trace?: boolean;
   /** 앱이 "광고" 표시를 보여 줄 수 있어요. 이 값이 없는(옛) 앱에는 광고를 넣지 않아요 */
   adLabel?: boolean;
@@ -24,6 +25,8 @@ export interface LiveModules {
   info?: { version: number; payload: TransportInfo };
   /** K-Pick 모듈: 한국인이 많이 가는 근거가 있는 집 (장소 id → 0~1) */
   local?: { version: number; payload: LocalPayload };
+  /** 장소 태그에서 일정에 쓰는 것 (시험 중 · 서버에서는 아직 안 넘겨요) */
+  tags?: { version: number; payload: TagInfo };
   person?: { version: number };
   engine?: { version: number };
 }
@@ -74,7 +77,7 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
   const packs: Record<string, CityPlace[]> = {};
   for (const [city, list] of Object.entries(rows)) packs[city] = parsed(Array.isArray(list) ? list : NO_ROWS);
   // 요청에 실려 온 점수·광고는 버려요 (서버 값만 써요)
-  const { trace, adLabel, boost: _b, ads: _a, transport: _t, keep: _k, ...input } = req as MasterRequest & { boost?: unknown; ads?: unknown; transport?: unknown; keep?: unknown };
+  const { trace, adLabel, boost: _b, ads: _a, transport: _t, keep: _k, tags: _g, ...input } = req as MasterRequest & { boost?: unknown; ads?: unknown; transport?: unknown; keep?: unknown; tags?: unknown };
   // 모양이 이상한 교통정보는 안 쓰고 엔진에 든 값으로 짜요
   const transport = modules?.info && !checkTransport(modules.info.payload) ? modules.info.payload : undefined;
   const flat = Object.fromEntries(
@@ -87,6 +90,7 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
     related: relatedRank,
     keep: true,
     transport,
+    tags: modules?.tags?.payload,
     boost: withLocal(tasteBoost(flat, modules?.taste?.payload, input.taste), flat, modules?.local?.payload),
     ads: adLabel === true ? adPlan(modules?.ads?.payload, input.dates, now) : undefined,
   });

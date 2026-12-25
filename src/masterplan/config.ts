@@ -79,6 +79,12 @@ export interface MasterConfig {
     varySee?: number;
     /** 같은 메뉴(menus.ts 의 같은 묶음)를 여행 안에서 또 먹을 때 감점. 0 이면 안 봐요 */
     sameMenu?: number;
+    /** 바로 앞 끼니와 같은 갈래(고기 · 국물 · 면 …)일 때 감점. 장소 태그가 있을 때만 봐요 */
+    sameKin?: number;
+    /** 비 오는 날: 밖에 있는 곳 · 안팎이 섞인 곳에서 빼는 점수, 걷는 1분마다 더 빼는 점수. 없으면 placeTags.ts 의 RAIN */
+    rainOut?: number;
+    rainBoth?: number;
+    rainWalk?: number;
     /** 고른 지역구 안 */
     area: number;
     /** 고른 지역구와 맞닿은 구 (고른 구에 모자라면 옆 구부터) */
