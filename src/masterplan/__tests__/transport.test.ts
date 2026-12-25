@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { DEFAULT_CONFIG } from '../config';
+import { legBetween } from '../day';
+import { runMasterplan, type MasterRequest } from '../server';
+import { airRide, checkTransport, cityRide, DEFAULT_TRANSPORT as T, STOPS, type LL, type Ride, type TransportInfo } from '../transport';
+
+const local = (move: 'transit' | 'taxi') => (a: LL, b: LL) => legBetween(DEFAULT_CONFIG, a, b, move).minutes;
+const bus = local('transit');
+const whole = (r?: Ride) => r!.leg.minutes + r!.after;
+const HOTEL: Record<string, LL> = { 서면: [129.0592, 35.1577], 해운대: [129.1636, 35.1631], 명동: [126.9838, 37.5636], 잠실: [127.1001, 37.5133], 홍대: [126.9236, 37.5563], 동성로: [128.594, 35.869], 경주: [129.2119, 35.8397] };
+
+describe('교통정보 (정보 모듈)', () => {
+  it('들어 있는 기본값의 모양이 맞아요', () => {
+    assert.equal(checkTransport(T), null);
+    for (const h of T.hops) assert.ok(h.total >= h.ride + 10, `${h.from} ${h.to}: 기다리는 시간이 빠졌어요`);
+  });
+  it('숙소에서 가까운 역과 터미널을 골라요', () => {
+    const far = cityRide(T, 'busan', 'gyeongju', HOTEL.해운대, HOTEL.경주, bus)!;
+    assert.equal(far.leg.mode, 'bus');
+    assert.deepEqual(far.at, STOPS.busGyeongju.geo);
+    assert.equal(cityRide(T, 'busan', 'gyeongju', HOTEL.서면, HOTEL.경주, bus)!.leg.mode, 'train');
+    const ride = (h: LL) => whole(cityRide(T, 'seoul', 'busan', h, HOTEL.서면, bus));
+    assert.ok(ride(HOTEL.잠실) < 183 + bus(HOTEL.잠실, STOPS.seoul.geo) + bus(STOPS.busan.geo, HOTEL.서면), '잠실에서는 수서역이 빨라요');
+  });
+  it('가는 길과 오는 길이 같은 시간이에요', () => {
+    for (const [a, b, x, y] of [['seoul', 'gyeongju', '명동', '경주'], ['daegu', 'busan', '동성로', '해운대']])
+      assert.equal(whole(cityRide(T, a, b, HOTEL[x], HOTEL[y], bus)), whole(cityRide(T, b, a, HOTEL[y], HOTEL[x], bus)));
+  });
+  it('공항에서 가는 시간은 숙소가 멀수록 길어요', () => {
+    const icn = (h: string) => whole(airRide(T, 'ICN', 'seoul', HOTEL[h], bus));
+    assert.ok(icn('홍대') < icn('명동') && icn('명동') < icn('잠실'), [icn('홍대'), icn('명동'), icn('잠실')].join());
+    assert.ok(whole(airRide(T, 'PUS', 'busan', HOTEL.서면, bus)) < whole(airRide(T, 'PUS', 'busan', HOTEL.해운대, bus)));
+  });
+  it('다른 도시의 공항: 바로 가는 버스가 빠르면 버스, 먼 곳은 역에서 기차', () => {
+    const g = airRide(T, 'PUS', 'gyeongju', HOTEL.경주, bus)!;
+    assert.equal(g.leg.mode, 'bus');
+    assert.ok(whole(g) > 100 && whole(g) < 140, String(whole(g)));
+    assert.equal(airRide(T, 'ICN', 'busan', HOTEL.서면, bus)!.leg.mode, 'train');
+  });
+  it('택시로 다녀도 도시 사이는 기차를 타고, 공항에서는 택시를 타요', () => {
+    const taxi = local('taxi');
+    assert.equal(airRide(T, 'ICN', 'seoul', HOTEL.명동, taxi, true)!.leg.mode, 'taxi');
+    assert.ok(whole(airRide(T, 'ICN', 'seoul', HOTEL.명동, taxi, true)) < whole(airRide(T, 'ICN', 'seoul', HOTEL.명동, bus)));
+    assert.equal(airRide(T, 'ICN', 'busan', HOTEL.서면, taxi, true)!.leg.mode, 'train');
+    assert.ok(cityRide(T, 'seoul', 'busan', HOTEL.명동, HOTEL.서면, taxi)!.leg.minutes < cityRide(T, 'seoul', 'busan', HOTEL.명동, HOTEL.서면, bus)!.leg.minutes);
+  });
+  it('이상한 자료는 받지 않아요', () => {
+    const bad = (f: (x: TransportInfo) => unknown) => {
+      const x = structuredClone(T);
+      f(x);
+      return checkTransport(x);
+    };
+    assert.ok(checkTransport(null) && checkTransport({}) && checkTransport({ asOf: '2026-12-25', hops: [], air: [] }));
+    assert.ok(bad((x) => (x.hops[0].total = 0)));
+    assert.ok(bad((x) => (x.hops[0].ride = NaN)));
+    assert.ok(bad((x) => (x.hops[0].from = '없는 역')));
+    assert.ok(bad((x) => (x.air[0].total = 9999)));
+    assert.ok(bad((x) => (x.asOf = '어제')));
+  });
+});
+
+describe('서버: 정보 모듈의 교통정보', () => {
+  const row = (id: string, kind: string, lng: number, lat: number) => ({ id, kind, name: { ko: id, ja: id }, lat, lng, detail: { info: { hours: '상시 개방' } } });
+  const rows = { busan: [1, 2, 3].map((k) => row(`b${k}`, 'must', 129.05 + k / 100, 35.15)), gyeongju: [1, 2, 3].map((k) => row(`g${k}`, 'must', 129.2 + k / 100, 35.835)) };
+  const req = { days: [['busan'], ['gyeongju'], ['gyeongju']], dates: ['01.13', '01.14', '01.15'], hotels: [{ name: '서면 숙소', lat: 35.1577, lng: 129.0592 }, { name: '경주 숙소', lat: 35.8397, lng: 129.2119 }], fin: { airport: 'PUS', at: 665 }, fout: { airport: 'PUS', at: 1140 }, taste: { likes: ['sight'], pace: 1, move: 'transit' } } as unknown as MasterRequest;
+  const leg = (m?: unknown, r: unknown = req) => runMasterplan(r as MasterRequest, rows, null, m as never).plans[1].stops[0].legToNext!.minutes;
+  it('새 버전을 넣으면 그 시간으로, 이상한 버전이면 기본값으로 짜요', () => {
+    const slow = structuredClone(T);
+    for (const h of slow.hops) h.total += 40;
+    const base = leg();
+    assert.equal(leg({ info: { version: 1, payload: T } }), base);
+    assert.ok(leg({ info: { version: 2, payload: slow } }) >= base + 30);
+    assert.equal(leg({ info: { version: 3, payload: { asOf: 'x' } } }), base);
+  });
+  it('요청에 실려 온 교통정보는 안 써요', () => {
+    const slow = structuredClone(T);
+    for (const h of slow.hops) h.total += 40;
+    assert.equal(leg(undefined, { ...req, transport: slow }), leg());
+  });
+});

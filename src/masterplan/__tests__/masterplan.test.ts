@@ -169,7 +169,7 @@ describe('하루짜리 · 하루에 도시가 여러 곳인 여행', () => {
     const i = s.findIndex((x) => x.id === 'far');
     assert.ok(i > 0);
     assert.equal(s[i - 1].legToNext?.mode, 'train');
-    assert.ok(s[i - 1].legToNext!.minutes > 140);
+    assert.ok(s[i - 1].legToNext!.minutes > 110);
   });
   it('하루에 도시가 하나인 날은 다른 날에 도시를 옮겨도 그대로예요', () => {
     const one = buildMasterPlans(input({ days: [['seoul'], ['busan']], hotels: [hotel], places, fout: { airport: 'PUS', at: hm('19:00') } }));

@@ -18,6 +18,7 @@ import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
 import { tripDay } from './hours';
 import type { RelatedRank } from './related';
+import { airRide, cityRide, DEFAULT_TRANSPORT, type LL, type Ride, type TransportInfo } from './transport';
 import { dayMiss, legBetween, makeCands, makeLegMemo, maxStopsOf, NOTHING_YET, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
@@ -33,7 +34,7 @@ const AIRPORT: Record<string, { city: string; name: Localized; geo: [number, num
   GMP: { city: 'seoul', name: { ja: '金浦国際空港', ko: '김포국제공항' }, geo: [126.7942, 37.5587] },
 };
 const CITY_AIRPORT: Record<string, string> = { daegu: 'TAE', busan: 'PUS', gyeongju: 'PUS', seoul: 'ICN', daejeon: 'ICN' };
-/** 다른 도시에서 올 때 내리는 곳 (역 · 터미널) */
+/** 도시마다 대표 역·터미널 (숙소가 어느 도시에 있는지 볼 때, 교통정보에 없는 길일 때 써요) */
 const HUB: Record<string, [number, number]> = { gyeongju: [129.2057, 35.8396], daejeon: [127.4343, 36.3323], daegu: [128.6286, 35.8794], busan: [129.0415, 35.1151], seoul: [126.9707, 37.5547] };
 /** 하루에 도시가 여러 곳일 때 도시를 떠나는 때 (쓸 수 있는 시간 가운데 몇 할이 지났을 때). 다 짜 보고 가장 좋은 것을 써요 */
 const SPLITS: Record<number, number[][]> = {
@@ -64,6 +65,8 @@ export interface MasterInput extends CityPlanInput {
   boost?: BoostMap;
   /** 여행 번호 (앱이 여행마다 하나 만들어 보내요). 답이 같은 두 사람도 비슷한 점수의 식당·카페·가게는 서로 달라져요. 없으면 지금과 같아요 */
   seed?: string;
+  /** 교통정보 (정보 모듈의 지금 버전). 없으면 엔진에 든 기본값을 써요 */
+  transport?: TransportInfo;
   /** 날짜별 광고 장소와 상한 (./modules 의 adPlan). 없으면 광고가 없어요 */
   ads?: AdPlan;
 }
@@ -145,27 +148,31 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     if (!g || !HUB[own]) return own;
     return Object.keys(HUB).reduce((a, b) => (kmBetween(g, HUB[b])! < kmBetween(g, HUB[a])! ? b : a), own);
   };
-  /** 도시 사이 이동 */
-  const between = (a: string, b: string): Leg =>
-    move === 'taxi' ? { mode: 'taxi', minutes: interMin(a, b) } : { mode: 'train', minutes: interMin(a, b), art: 'train' };
+  const info = inp.transport ?? DEFAULT_TRANSPORT;
+  const inCity = (a: LL, b: LL) => legBetween(cfg, a, b, move).minutes;
+  /** 도시 사이 이동: 떠나는 곳에서 내리는 역·터미널까지. 교통정보에 없는 길은 어림 값으로 봐요 */
+  const between = (a: string, b: string, from?: LL, to?: LL): Partial<Ride> & Pick<Ride, 'leg' | 'after'> =>
+    cityRide(info, a, b, from, to, inCity) ?? { leg: { mode: 'train', minutes: interMin(a, b), art: 'train' }, at: HUB[b], after: to && HUB[b] ? inCity(HUB[b], to) : 0 };
+  /** 내려서 갈 곳까지 합친 이동 */
+  const door = (r: Pick<Ride, 'leg' | 'after'>): Leg => ({ ...r.leg, minutes: r.leg.minutes + r.after });
   const hotelName = (k: number): Localized => {
     const h = hotelOf(k);
     if (h?.name) return { ja: h.name, ko: h.name };
     const c = cn(lastOf(k));
     return L(`${c.ja}の宿`, `${c.ko} 숙소`);
   };
-  const airportIn = (code: string, city: string, from?: [number, number]): Leg => {
-    // 다른 도시의 공항 (경주 ↔ 김해공항): 도시 사이 이동까지 더해요 (buildCityPlans 와 같은 식)
+  /** 공항과 도시 사이 이동 (가는 길과 오는 길이 같은 값) */
+  const airTo = (code: string, city: string, to?: LL): Partial<Ride> & Pick<Ride, 'leg' | 'after'> => {
+    const r = airRide(info, code, city, to, inCity, move === 'taxi');
+    if (r) return r;
+    // 교통정보에 없는 공항·도시: 설정의 어림 값
     const apCity = AIRPORT[code]?.city;
-    if (apCity && apCity !== city) {
-      const minutes = interMin(city, apCity) + (cfg.airportMin[code] ?? 40) - 15;
-      return move === 'taxi' ? { mode: 'taxi', minutes } : { mode: 'train', minutes, art: 'train' };
-    }
-    const g = AIRPORT[code]?.geo;
-    const d = kmBetween(from, g);
-    const m = cfg.airportMin[code] ?? (d != null ? Math.round(cfg.travel.transitBase + d * cfg.travel.transitPerKm) : 40);
-    return { mode: move === 'taxi' ? 'taxi' : 'subway', minutes: m };
+    if (apCity && apCity !== city) return { leg: { mode: 'train', minutes: interMin(city, apCity) + (cfg.airportMin[code] ?? 40) - 15, art: 'train' }, at: HUB[city], after: 0 };
+    const d = kmBetween(to, AIRPORT[code]?.geo);
+    const minutes = cfg.airportMin[code] ?? (d != null ? Math.round(cfg.travel.transitBase + d * cfg.travel.transitPerKm) : 40);
+    return { leg: { mode: move === 'taxi' ? 'taxi' : 'subway', minutes }, at: HUB[city], after: 0 };
   };
+  const airportIn = (code: string, city: string, to?: LL) => door(airTo(code, city, to));
 
   /** 지하철이 없는 도시 안에서는 버스로 안내해요 */
   const local = (leg: Leg, c: string): Leg => (leg.mode === 'subway' && !hasSubway(c) ? { ...leg, mode: 'bus' } : leg);
@@ -217,12 +224,13 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         if (ll(h)) geo.lug = ll(h)!;
         startT += cfg.day.bagDrop;
         startPos = ll(h) ?? a.geo;
-      } else if (a.geo && a.city !== city) {
-        // 숙소를 몰라도 공항에서 그 도시까지 가는 시간은 빼 둬요
-        stops[0].legToNext = local(airportIn(inAp, city), city);
-        startT += stops[0].legToNext.minutes;
-        startPos = HUB[city];
-      } else startPos = a.geo;
+      } else if (a.geo) {
+        // 숙소를 몰라도 공항에서 시내까지 가는 시간은 빼 둬요. 내린 역·정류장에서 첫 장소로 가요
+        const r = airTo(inAp, city);
+        stops[0].legToNext = local(r.leg, city);
+        startT += r.leg.minutes;
+        startPos = r.at ?? a.geo;
+      }
     } else {
       const h = hotelOf(d - 1);
       const same = !last && !!h?.name && hotelOf(d)?.name === h.name;
@@ -250,9 +258,10 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       const from = nightCity(d - 1);
       if (from !== city) {
         // 어젯밤 숙소가 다른 도시: 도시 사이 이동부터
-        stops[0].legToNext = between(from, city);
-        startT += stops[0].legToNext.minutes;
-        startPos = HUB[city];
+        const r = between(from, city, ll(h));
+        stops[0].legToNext = r.leg;
+        startT += r.leg.minutes;
+        startPos = r.at;
       }
     }
 
@@ -261,7 +270,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const hg = ll(hotelOf(night));
     /** 하루짜리 여행은 숙소가 없어요 */
     const hotelCity = night < 0 ? undefined : nightCity(night);
-    const toHotel = (pos?: [number, number]): Leg => (hotelCity && hotelCity !== endCity ? between(endCity, hotelCity) : local(legBetween(cfg, pos, hg, move), endCity));
+    const toHotel = (pos?: [number, number]): Leg => (hotelCity && hotelCity !== endCity ? door(between(endCity, hotelCity, pos, hg)) : local(legBetween(cfg, pos, hg, move), endCity));
     const apOut = apOf(outAp);
     const arriveBy = last ? (inp.fout ? inp.fout.at - cfg.day.airportBuffer : hm('16:30')) : undefined;
     const candMemo = new Map<string, Cand[]>();
@@ -325,46 +334,52 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     let parts: Part[];
     let score: number;
     let notes: string[];
-    /** 도시 사이 이동 (hops[i] = route[i] → route[i + 1]) */
-    const hops = route.slice(1).map((c, i) => between(route[i], c));
+    /** 도시 사이 이동 (hops[i] = route[i] → route[i + 1]). 떠나는 자리를 알면 거기서 가까운 역으로 다시 재요 */
+    let hops = route.slice(1).map((c, i) => between(route[i], c));
     if (!hops.length) {
       parts = [finishDay()];
       score = parts[0].r.score;
       notes = parts[0].r.notes;
     } else {
       // 도시를 옮기는 날: 떠나는 때를 몇 가지로 바꿔 도시마다 차례로 짜 보고, 하루 점수가 가장 높은 것을 써요
-      const tail = last ? airportIn(outAp, endCity, HUB[endCity]).minutes : toHotel(HUB[endCity]).minutes;
-      const free = Math.max(0, deadline - tail - startT - hops.reduce((a, h) => a + h.minutes, 0));
+      const n1 = hops.length;
+      const near = hops[n1 - 1].at;
+      const tail = last ? airportIn(outAp, endCity, near).minutes : toHotel(near).minutes;
+      const free = Math.max(0, deadline - tail - startT - hops.reduce((a, h) => a + h.leg.minutes, 0));
       const most = maxStopsOf(cfg, taste);
       const quick: MasterConfig = { ...cfg, search: { ...cfg.search, beam: Math.min(TRY_BEAM, cfg.search.beam) } };
       const run = (cuts: number[], use: MasterConfig) => {
         const got: Part[] = [];
+        const went: typeof hops = [];
         let had = NOTHING_YET;
         let t = startT;
         let pos = startPos;
         let ate = menus;
         let hopped = 0;
         route.forEach((c, i) => {
-          const more = { start: t, startPos: pos, menus: ate, had, maxStops: Math.max(1, most - had.stops - (hops.length - i)) };
+          const more = { start: t, startPos: pos, menus: ate, had, maxStops: Math.max(1, most - had.stops - (n1 - i)) };
           const part: Part =
-            i === hops.length
+            i === n1
               ? finishDay(more, got, use)
               : { city: c, ...capped({ ...baseReq, ...more, memo: memoOf(c), deadline: Math.round(startT + free * cuts[i]) + hopped, finish: () => ({ minutes: 0 }) }, c, got, use) };
           got.push(part);
           had = part.r.had;
           for (const p of part.r.picks) ate |= p.c.menu ?? 0;
-          if (i === hops.length) return;
-          if (part.r.picks.length) t = part.r.picks[part.r.picks.length - 1].end;
-          t += hops[i].minutes;
-          hopped += hops[i].minutes;
-          pos = HUB[route[i + 1]];
+          if (i === n1) return;
+          const lastPick = part.r.picks[part.r.picks.length - 1];
+          if (lastPick) t = lastPick.end;
+          const r = between(c, route[i + 1], lastPick?.c.p.geo ?? pos);
+          went.push(r);
+          t += r.leg.minutes;
+          hopped += r.leg.minutes;
+          pos = r.at;
         });
         const miss = dayMiss(had, taste, cfg, startT, deadline - tail);
         const x = got.reduce((a, p) => a + p.r.score - (p.r.picks.length ? 0 : EMPTY_CITY), 0) - miss.minus;
-        return { parts: got, score: x, notes: miss.notes, cuts };
+        return { parts: got, score: x, notes: miss.notes, cuts, hops: went };
       };
       const tries = splitsOf(route.length).map((cuts) => run(cuts, quick));
-      ({ parts, score, notes } = run(tries.reduce((a, b) => (b.score > a.score ? b : a)).cuts, cfg));
+      ({ parts, score, notes, hops } = run(tries.reduce((a, b) => (b.score > a.score ? b : a)).cuts, cfg));
     }
     const end = parts[parts.length - 1];
     const bagsUsed = n > 1 ? end.bags : undefined;
@@ -385,7 +400,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     for (const p of parts) adsUsed.push(...p.ads);
     let hop = 0;
     const hopTo = (i: number) => {
-      for (; hop < i; hop++) setLeg(hops[hop]);
+      for (; hop < i; hop++) setLeg(hops[hop].leg);
     };
     for (const p of picks) {
       hopTo(p.seg);
@@ -400,7 +415,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       }
     }
     hopTo(hops.length);
-    const endPos = end.r.picks.length ? end.r.picks[end.r.picks.length - 1].c.p.geo : hops.length ? HUB[endCity] : startPos;
+    const endPos = end.r.picks.length ? end.r.picks[end.r.picks.length - 1].c.p.geo : hops.length ? hops[hops.length - 1].at : startPos;
     if (!last) {
       const id = `h${d + 1}`;
       setLeg(toHotel(endPos));

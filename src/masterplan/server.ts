@@ -7,9 +7,10 @@ import { parsePlace, type CityPlace } from '../lib/cityCore';
 import { buildMasterPlans, type MasterInput, type MasterOut } from './index';
 import { adPlan, tasteBoost, type AdsPayload, type TastePayload } from './modules';
 import { relatedRank } from './related';
+import { checkTransport, type TransportInfo } from './transport';
 
 /** 요청 본문: MasterInput 에서 함수(places·cityName·related)를 뺀 것 */
-export type MasterRequest = Omit<MasterInput, 'places' | 'cityName' | 'related' | 'boost' | 'ads'> & {
+export type MasterRequest = Omit<MasterInput, 'places' | 'cityName' | 'related' | 'boost' | 'ads' | 'transport'> & {
   trace?: boolean;
   /** 앱이 "광고" 표시를 보여 줄 수 있어요. 이 값이 없는(옛) 앱에는 광고를 넣지 않아요 */
   adLabel?: boolean;
@@ -18,6 +19,8 @@ export type MasterRequest = Omit<MasterInput, 'places' | 'cityName' | 'related' 
 export interface LiveModules {
   taste?: { version: number; payload: TastePayload };
   ads?: { version: number; payload: AdsPayload };
+  /** 정보 모듈: 교통정보 */
+  info?: { version: number; payload: TransportInfo };
   person?: { version: number };
   engine?: { version: number };
 }
@@ -54,7 +57,9 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
   for (const [city, list] of Object.entries(rows))
     packs[city] = (Array.isArray(list) ? list : []).map(parsePlace).filter((p): p is CityPlace => !!p);
   // 요청에 실려 온 점수·광고는 버려요 (서버 값만 써요)
-  const { trace, adLabel, boost: _b, ads: _a, ...input } = req as MasterRequest & { boost?: unknown; ads?: unknown };
+  const { trace, adLabel, boost: _b, ads: _a, transport: _t, ...input } = req as MasterRequest & { boost?: unknown; ads?: unknown; transport?: unknown };
+  // 모양이 이상한 교통정보는 안 쓰고 엔진에 든 값으로 짜요
+  const transport = modules?.info && !checkTransport(modules.info.payload) ? modules.info.payload : undefined;
   const flat = Object.fromEntries(
     Object.entries(packs).map(([c, list]) => [c, list.map((p) => ({ id: p.id, name: p.name.ko, kind: p.kind, minor: p.minor }))]),
   );
@@ -63,6 +68,7 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
     config: (live && typeof live === 'object' ? (live as MasterInput['config']) : undefined) ?? undefined,
     places: (city) => packs[city] ?? [],
     related: relatedRank,
+    transport,
     boost: tasteBoost(flat, modules?.taste?.payload, input.taste),
     ads: adLabel === true ? adPlan(modules?.ads?.payload, input.dates, now) : undefined,
   });
