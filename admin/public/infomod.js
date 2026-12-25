@@ -42,6 +42,17 @@ function infTraffic(){
    <div class="tw"><table class="inf-t"><thead><tr><th>길</th><th>타는 시간</th><th>하루 편수</th><th>지금 앱</th><th>새 값</th><th>차이</th></tr></thead>${tb}</table></div>
    ${ck.length?`<details class="md-h" ${INFO.log?'open':''} data-infl><summary>받은 기록 ${ck.length}번</summary><div class="tw"><table><thead><tr><th>때</th><th>누가</th><th>결과</th><th>바뀐 것</th></tr></thead><tbody>${ck.map(c=>`<tr><td data-label="때">${fmtD(c.at)}</td><td data-label="누가">${modWho(c.by)}</td><td data-label="결과"><span class="chip ${INF_R[c.result][0]}">${INF_R[c.result][1]}</span>${c.version?` v${c.version}`:''}</td><td data-label="바뀐 것">${c.diff.length?c.diff.slice(0,3).map(x=>`${esc(x.name)} ${x.before}분 → ${x.after}분`).join('<br>')+(c.diff.length>3?`<br>외 ${c.diff.length-3}곳`:''):c.fails.length?esc(c.fails[0].why):'-'}</td></tr>`).join('')}</tbody></table></div></details>`:''}</div>`;
 }
+/* 도시 안에서 택시로 다니는 시간: 기본 + 거리 × 1km당 × 그 시각에 막히는 정도 (엔진의 movesOf 와 같은 식) */
+const INF_D=['평일','금요일','토요일','일요일'];
+function infCity(){
+  const p=MD.w.info,L=p.local;if(!L)return '';const now=infNow().local||{},KM=5,min=(m,b)=>Math.round(m.taxi[0]+KM*m.taxi[1]*b);
+  return `<div class="pan"><h2>도시 안에서 택시로 다니는 시간</h2><p class="sub">잡아서 타고 내릴 때까지예요. 거리에 요일과 시간대마다 막히는 정도를 곱해요. 오른쪽 두 칸은 직선으로 ${KM}km 갈 때예요.</p>
+   <div class="tw"><table class="inf-t"><thead><tr><th>도시</th><th>기본</th><th>1km마다</th><th>가장 빠를 때</th><th>가장 막힐 때</th></tr></thead><tbody>${[...new Set([...MC_C.filter(c=>L[c]),...Object.keys(L)])].map(c=>{
+     const m=L[c],all=(m.busy||[]).flatMap((r,k)=>r.map((b,i)=>({b,k,h:9+i}))),lo=all.length&&all.reduce((a,x)=>x.b<a.b?x:a),hi=all.length&&all.reduce((a,x)=>x.b>a.b?x:a),ch=now[c]?.taxi.some((v,i)=>v!==m.taxi[i]);
+     const f=(i,s,l)=>`<td data-label="${l}"><span class="inf-n"><input type="number" step="${s}" data-inft="${c}|${i}" value="${m.taxi[i]}" aria-label="${CITY[c]} 택시 ${l}">분</span></td>`,g=x=>`<span>${min(m,x?x.b:1)}분<small>${x?`${INF_D[x.k]} ${x.h}시`:'하루 내내 같게 봐요'}</small></span>`;
+     return `<tr class="${ch?'inf-ch':''}"><td data-label="도시"><b>${CITY[c]||c}</b></td>${f(0,1,'기본')}${f(1,.05,'1km마다')}<td data-label="가장 빠를 때" class="num">${g(lo)}</td><td data-label="가장 막힐 때" class="num">${g(hi)}</td></tr>`}).join('')}</tbody></table></div>
+   <p class="hint">공개된 도로 속도로 맞춘 어림이에요. 실제 택시 기록과 견준 값은 아니에요.${L.busan?.busy?.[3].every(x=>x===1)?' 부산 일요일은 자료가 없어서 하루 내내 같게 봐요.':''}</p></div>`;
+}
 const INF_K=[['must','볼거리'],['eat','식당'],['cafe','카페'],['shop','상점']];
 function infPlaces(){
   const K=INFO.k,at=INFO.at||{},pct=(a,b)=>b?Math.round(a/b*100):0;
@@ -52,9 +63,9 @@ function infPlaces(){
    <div class="tw"><table class="inf-t"><thead><tr><th>도시</th>${INF_K.map(x=>`<th>${x[1]}</th>`).join('')}<th>앱에 보이는 곳</th><th>마지막으로 바뀐 때</th></tr></thead><tbody>${MC_C.map(c=>`<tr><td data-label="도시"><b>${CITY[c]}</b></td>${INF_K.map(([k,l])=>cell(c,k,l)).join('')}<td data-label="앱에 보이는 곳" class="num">${K?.app_total?.[c]?.toLocaleString()??'-'}</td><td data-label="마지막으로 바뀐 때">${at[c]?fmtD(at[c]):'-'}</td></tr>`).join('')}</tbody></table></div>
    ${src.length?`<h3 class="md-t">장소를 가져온 곳 ${src.length}가지</h3><div class="tw"><table class="inf-t"><thead><tr><th>자료</th><th>앱에 든 곳</th><th>마지막으로 받은 날</th></tr></thead><tbody>${show.map(s=>`<tr><td data-label="자료"><b>${esc(s.name)}</b><small>${esc((s.note||'').slice(0,60))}</small></td><td data-label="앱에 든 곳" class="num">${sum(s).toLocaleString()}</td><td data-label="마지막으로 받은 날">${infDay(new Date(Date.parse(s.updated_at)+9*36e5).toISOString())}</td></tr>`).join('')}</tbody></table></div>${src.length>8?`<button class="btn g s" data-infb="all">${INFO.all?'줄여 보기':`모두 보기 (${src.length})`}</button>`:''}`:`<p class="hint">${INFO.kErr?'가져온 곳 목록을 못 불러왔어요.':'가져온 곳 목록을 불러오는 중이에요.'}</p>`}</div>`;
 }
-const infHtml=()=>MD.w.info?infTraffic()+infPlaces()+(window.INFO_SRC?infCatalog():''):`<div class="pan"><p class="sub" style="margin:0">교통정보를 못 불러왔어요${MD.err?': '+esc(MD.err):''}</p></div>`;
+const infHtml=()=>MD.w.info?infTraffic()+infCity()+infPlaces()+(window.INFO_SRC?infCatalog():''):`<div class="pan"><p class="sub" style="margin:0">교통정보를 못 불러왔어요${MD.err?': '+esc(MD.err):''}</p></div>`;
 function infDraw(){
-  const e=$('mdinfo');if(!e||tab!=='infomod')return;const a=document.activeElement?.dataset,q=a?.inf?`[data-inf="${a.inf}"]`:a?.infs?`[data-infs="${a.infs}"]`:a?.infb?`[data-infb="${a.infb}"]`:'';
+  const e=$('mdinfo');if(!e||tab!=='infomod')return;const a=document.activeElement?.dataset,q=a?.inf?`[data-inf="${a.inf}"]`:a?.inft?`[data-inft="${a.inft}"]`:a?.infs?`[data-infs="${a.infs}"]`:a?.infb?`[data-infb="${a.infb}"]`:'';
   e.innerHTML=infHtml();if(q)e.querySelector(q)?.focus({preventScroll:true});
 }
 async function infoModTab(){
@@ -66,6 +77,7 @@ async function infoModTab(){
   const m=$('main');
   m.onchange=async e=>{const d=e.target.dataset||{};
     if(d.inf){const [k,i]=d.inf.split('|'),r=MD.w.info[k][+i];r.total=Math.max(r.ride,5,Math.min(600,Math.round(+e.target.value||r.total)));modSave('info');infDraw()}
+    if(d.inft){const [c,i]=d.inft.split('|'),m=MD.w.info.local[c],v=+e.target.value;if(v)m.taxi[i]=+i?Math.max(.5,Math.min(12,Math.round(v*100)/100)):Math.max(1,Math.min(40,Math.round(v)));modSave('info');infDraw()}
     if(d.infs){const s={...INFO.s.settings,[d.infs]:e.target.value};
       try{await apiRaw('info_set',s,APIM);INFO.s.settings=s;INFO.msg={t:'자동 업데이트 설정을 저장했어요'}}catch(x){INFO.msg={t:x.message,e:1}}infDraw()}};
   m.onclick=async e=>{const b=e.target.closest('[data-infb]')?.dataset.infb;

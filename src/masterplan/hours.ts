@@ -74,7 +74,7 @@ const WD = '(?<![가-힣\\d])[일월화수목금토](?:요일)?(?![가-힣]|\\s*
 const RANGE = new RegExp(`(${WD})(?:\\s*[~\\-–]\\s*(${WD}))?`, 'g');
 /** 쉬는 날 글에 나오는 말. 이것 말고 다른 말이 있으면(예: "전시관 월요일") 일부만 쉬는 것이라 건너뛰어요 */
 const KNOWN =
-  /매주|매월|매달|정기|휴일|및|당일|전날|다음날|연휴|기간|법정|국경일|대체|임시|관공서의?|첫\s*번?째|[두세네]\s*번째|다섯\s*번?째|둘째|셋째|넷째|째|마지막|첫|격주|주말|평일|주|설날|설|추석|명절|신정|구정|새해|날|공|근로자의|노동절|성탄절|크리스마스|모든|음력|월|일|회|[과와은는에등]/g;
+  /매년|매주|매월|매달|정기|휴일|및|당일|전날|다음날|연휴|기간|법정|국경일|대체|임시|관공서의?|첫\s*번?째|[두세네]\s*번째|다섯\s*번?째|둘째|셋째|넷째|째|마지막|첫|격주|주말|평일|주|설날|설|추석|명절|신정|구정|새해|날|공|근로자의|노동절|성탄절|크리스마스|모든|음력|월|일|회|[과와은는에등]/g;
 
 const span = (a: number, b: number) => {
   const s = new Set<number>();
@@ -98,7 +98,9 @@ function clauseHits(clause: string, day: PlanDay): { any: boolean; weekly: boole
   let nth: number[] = [];
   let months: [number, number][] = [];
   let unsure = false;
-  for (const piece of clause.replace(/(\d)\s*,\s*(?=\d\s*째)/g, '$1째 ').split(/[,、/]|(?:^|\s)-\s*|\s및\s/)) {
+  // "3월, 6월, 9월, 12월 둘째 월요일" · "3·6·9·12월 둘째 월요일": 달 목록은 한 덩어리로 붙여요
+  const text = clause.replace(/(\d)\s*,\s*(?=\d\s*째)/g, '$1째 ').replace(/(?<!\d)(\d{1,2})월?\s*[,·]\s*(?=\d{1,2}\s*(?:월(?!\s*\d)|[,·]\s*\d{1,2}))/g, '$1월·');
+  for (const piece of text.split(/[,、/]|(?:^|\s)-\s*|\s및\s/)) {
     const rest = piece.replace(RANGE, ' ').replace(KNOWN, ' ');
     if (/[가-힣A-Za-z]/.test(rest)) continue;
     if (t) {
@@ -114,6 +116,7 @@ function clauseHits(clause: string, day: PlanDay): { any: boolean; weekly: boole
     }
     if (/공휴일|국경일|1월\s*1일|신정|새해|성탄절|크리스마스|근로자의|노동절|설|추석|명절|구정/.test(piece)) out.any = true;
     for (const x of piece.matchAll(/(\d{1,2})월\s*~\s*(\d{1,2})월(?!\s*\d)/g)) months.push([+x[1], +x[2]]);
+    for (const x of piece.matchAll(/(?<![\d~]|~\s)(\d{1,2})월(?!\s*[\d~])/g)) months.push([+x[1], +x[1]]);
     if (/매주/.test(piece)) nth = [];
     for (const [re, n] of NTH) if (re.test(piece)) nth.push(n);
     if (/격주|\d\s*회/.test(piece)) unsure = true;

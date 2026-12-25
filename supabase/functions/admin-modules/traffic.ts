@@ -20,6 +20,8 @@ export interface Traffic {
   asOf: string;
   hops: Row[];
   air: Row[];
+  /** 도시 안에서 택시로 다니는 시간. 정부 시간표에는 없어서 여기서는 지금 값을 그대로 둬요 */
+  local?: Any;
 }
 
 /** 타고 내리는 곳: 엔진(src/masterplan/transport.ts)의 STOPS 와 같은 이름표예요. [화면 이름, 시간표에서 찾는 이름들, 시·도] */
@@ -58,6 +60,10 @@ export function checkTraffic(p: Any): string | null {
   if (!Array.isArray(p.hops) || !p.hops.length || !Array.isArray(p.air) || !p.air.length) return '교통 자료가 비어 있어요';
   for (const h of p.hops) if (!PLACES[h?.from] || !PLACES[h?.to] || !['train', 'bus'].includes(h.by) || !num(h.ride, 5, 400) || !num(h.total, h.ride, 600)) return `교통 자료를 확인해 주세요: ${nameOf(h ?? {})}`;
   for (const w of p.air) if (!AIR.includes(w?.code) || !PLACES[w?.to] || !['subway', 'bus'].includes(w.by) || !num(w.ride, 0, 400) || !num(w.total, w.ride, 600)) return `공항 자료를 확인해 주세요: ${nameOf(w ?? {})}`;
+  for (const [c, m] of Object.entries<Any>(p.local ?? {})) {
+    if (!Array.isArray(m?.taxi) || !num(m.taxi[0], 0, 40) || !num(m.taxi[1], 0.5, 12)) return `택시 시간을 확인해 주세요: ${c}`;
+    if (m.busy && (m.busy.length !== 4 || m.busy.some((r: Any) => !Array.isArray(r) || r.length !== 13 || r.some((x) => !num(x, 0.3, 3))))) return `택시 시간대 값을 확인해 주세요: ${c}`;
+  }
   return null;
 }
 
@@ -207,7 +213,7 @@ export const SAME = 3;
 export const SMALL = 20;
 export function merge(now: Traffic, got: Got): Traffic {
   const put = (r: Row): Row => (got.rows[keyOf(r)] ? { ...r, ...(r.code ? { ride: got.rows[keyOf(r)].ride, total: got.rows[keyOf(r)].total } : got.rows[keyOf(r)]) } : r);
-  return { asOf: got.day, hops: now.hops.map(put), air: now.air.map(put) };
+  return { ...now, asOf: got.day, hops: now.hops.map(put), air: now.air.map(put) };
 }
 export function changes(a: Traffic, b: Traffic): Change[] {
   const old = new Map([...a.hops, ...a.air].map((r) => [keyOf(r), r.total]));

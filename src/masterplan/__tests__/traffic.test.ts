@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { handle, infoSync, type Module, type Store } from '../../../supabase/functions/admin-modules/logic';
-import { askGov, AUTO, changes, checkTraffic, collect, due, isAuto, measure, PLACES, Refused, SETTINGS, type Ask, type Check, type Settings, type Traffic } from '../../../supabase/functions/admin-modules/traffic';
+import { askGov, AUTO, changes, checkTraffic, collect, due, isAuto, measure, merge, PLACES, Refused, SETTINGS, type Ask, type Check, type Settings, type Traffic } from '../../../supabase/functions/admin-modules/traffic';
 import { checkTransport, DEFAULT_TRANSPORT, STOPS } from '../transport';
 
 const T = DEFAULT_TRANSPORT as unknown as Traffic;
@@ -69,7 +69,7 @@ describe('정보 모듈: 시간표 받기', () => {
   it('서버와 엔진이 같은 이름표와 검사 규칙을 써요', () => {
     assert.deepEqual(Object.keys(PLACES).sort(), Object.keys(STOPS).sort());
     assert.equal(checkTraffic(T), null);
-    for (const f of [(x: Traffic) => (x.hops[0].total = 0), (x: Traffic) => (x.hops[0].from = '없음'), (x: Traffic) => (x.air[0].ride = NaN), (x: Traffic) => (x.asOf = '어제'), (x: Traffic) => (x.air = [])]) {
+    for (const f of [(x: Traffic) => (x.hops[0].total = 0), (x: Traffic) => (x.hops[0].from = '없음'), (x: Traffic) => (x.air[0].ride = NaN), (x: Traffic) => (x.asOf = '어제'), (x: Traffic) => (x.air = []), (x: Traffic) => (x.local.seoul.taxi = [10]), (x: Traffic) => (x.local.daegu.busy[2][3] = 9)]) {
       const x = structuredClone(T);
       f(x);
       assert.ok(checkTraffic(x) && checkTransport(x), JSON.stringify(x).slice(0, 80));
@@ -89,6 +89,7 @@ describe('정보 모듈: 시간표 받기', () => {
     assert.equal(Object.keys(got.rows).length, [...T.hops, ...T.air].filter(isAuto).length);
     for (const h of T.hops) assert.equal(got.rows[`${h.from}>${h.to}:${h.by}`].ride, h.ride, h.from + h.to);
     assert.ok(g.calls.length < 60, `부른 수 ${g.calls.length}`);
+    assert.deepEqual(merge(T, got).local, T.local, '시간표를 새로 받아도 도시 안 택시 시간은 그대로예요');
   });
   it('활용신청이 안 된 키는 이유를 알려 줘요. 키는 기록에 남지 않아요', async () => {
     for (const r of [new Response('<OpenAPI_ServiceResponse><returnAuthMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</returnAuthMsg></OpenAPI_ServiceResponse>'), new Response('Forbidden', { status: 403 })]) {
