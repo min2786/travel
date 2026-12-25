@@ -49,7 +49,7 @@ function withLocal(b: BoostMap | undefined, flat: Record<string, ModulePlace[]>,
   for (const list of Object.values(flat))
     for (const p of list) {
       const v = m.picks[p.id];
-      if (v) out[p.id] = [...(out[p.id] ?? []), { score: m.score * v + (p.minor ? m.back : 0), note: '우리가 고른 곳' }];
+      if (v) out[p.id] = [...(out[p.id] ?? []), { score: m.score * v + (p.minor ? m.back : 0), note: '우리가 고른 곳', ours: true }];
     }
   return out;
 }

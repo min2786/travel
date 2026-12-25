@@ -17,13 +17,13 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { EASE, WANT_TAG, ZONE_SCORE } from './facts';
+import { EASE, WANT_TAG, ZONE_SCORE, DINNER } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { cityAt, dayKind, tripDay } from './hours';
 import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
 import { airRide, cityRide, DEFAULT_TRANSPORT, movesOf, type LL, type Moves, type Ride, type TransportInfo } from './transport';
-import { dayMiss, keepLegs, legBetween, feltBetween, candsOn, placeKey, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
+import { chance, dayMiss, keepLegs, legBetween, feltBetween, candsOn, placeKey, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
 export type { MasterConfig } from './config';
@@ -407,6 +407,9 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       }
       return list;
     };
+    // 저녁 먹기 좋은 시각은 여행 · 날마다 조금씩 달라요 (모두 같은 시각에 몰리지 않게)
+    const spread = cfg.search.dinnerSpread ?? DINNER.spread;
+    const dinnerLate = spread && typeof inp.seed === 'string' ? 15 * Math.floor(chance(inp.seed.slice(0, 80), `dinner${d}`) * (spread / 15 + 1)) : 0;
     /** 광고가 상한보다 많이 들면, 넘친 광고의 점수를 빼고 다시 짜요 */
     const capped = (req: DayRequest, city: string, before: Part[] = [], use = cfg) => {
       const adOff = new Set<string>();
@@ -417,7 +420,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       const seen = new Set(before.flatMap((p) => (p.city === city ? p.r.picks.map((x) => x.c.p.id) : [])));
       for (;;) {
         const all = cands(city, adOff);
-        const r = planDay(seen.size ? all.filter((c) => !seen.has(c.p.id)) : all, req, use);
+        const r = planDay(seen.size ? all.filter((c) => !seen.has(c.p.id)) : all, { ...req, dinnerLate }, use);
         const ads = r.picks.map((p) => p.c.p.id).filter((id) => inp.ads?.days[d]?.[id] != null && !adOff.has(id));
         const over = [...ads].sort((a, b) => inp.ads!.days[d][b] - inp.ads!.days[d][a]).slice(room);
         if (!over.length) return { r, ads };

@@ -98,6 +98,8 @@ export interface Cand {
   /** 자연 장소: 이 시각(분)보다 늦게 도착하면 어두워서 자연 점수(lightLoss)를 도로 빼요 */
   darkAt?: Minutes;
   lightLoss?: number;
+  /** 우리가 고른 집 */
+  ours?: boolean;
   /** 영업시간이 적혀 있지 않아 어림한 것 (화면에는 안 보여 줘요) */
   guess?: boolean;
   /** 쉬는 날을 모를 때 요일마다 빼는 점수 */
@@ -179,7 +181,7 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
   const sun = sunset(day, places.find((p) => p.geo)?.geo);
   const out: Cand[] = [];
   const wd = typeof day === 'number' ? day : day.wd;
-  for (const { p, cat, base: b0, parts: p0, stay, stayNote, menu, light, lightLoss: loss0, risk, wants } of all)
+  for (const { p, cat, base: b0, parts: p0, stay, stayNote, menu, light, lightLoss: loss0, risk, wants, ours } of all)
     if (p.geo && !used.has(placeKey(p.id)) && !offSeason(p.id, day)) {
       const cut = risk?.[wd] ?? 0;
       // 좋아한다고 골랐는데 이 여행에 아직 없는 것
@@ -192,7 +194,7 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
       let parts = cut >= 0.05 ? [...p0, `쉬는 날을 몰라요 −${cut.toFixed(1)}`] : p0;
       if (back) parts = [...parts, `앞날에 간 동네 −${back}`];
       if (w) parts = [...parts, `골랐는데 아직 없는 것 +${w}`];
-      out.push({ ...(wants ? { wants } : {}), p, cat, base, parts, stay, stayNote, day, hours: undefined, closed: false, menu, duskAt: light === 'dusk' ? sun + DUSK_MIN : undefined, darkAt: light === 'dark' ? sun - DUSK_MIN : undefined, lightLoss });
+      out.push({ wants, ours, p, cat, base, parts, stay, stayNote, day, hours: undefined, closed: false, menu, duskAt: light === 'dusk' ? sun + DUSK_MIN : undefined, darkAt: light === 'dark' ? sun - DUSK_MIN : undefined, lightLoss });
     }
   return out;
 }
@@ -354,7 +356,9 @@ export function scoreCands(
       s += fx.score;
       parts.push(...fx.parts);
     }
+    let ours = false;
     for (const b of boost?.[p.id] ?? []) {
+      if (b.ours) ours = true;
       s += b.score;
       parts.push(`${b.note} ${b.score > 0 ? '+' : ''}${b.score.toFixed(1)}`);
     }
@@ -406,7 +410,7 @@ export function scoreCands(
     const wants = taste.likes.map((l) => WANT_TAG[l]).filter((t) => t && (mt.includes(t) || (t === 'market' && /시장$/.test(p.name.ko))));
     const menu = cat === 'eat' && w.sameMenu ? menuOf(p) : -1;
     const risk = tellsRest(p.info?.hours?.ko ?? p.info?.hours?.ja) ? undefined : riskOf[riskKind(p.kind, p.name.ko)];
-    out.push({ ...(wants.length ? { wants } : {}), p, cat, base: s, parts, stay, stayNote, risk, closed: false, menu: menu < 0 ? 0 : 1 << menu, ...(dark ? { light: 'dusk', lightLoss: dark + w.likeTag + (taste.likes.includes('night') ? (cfg.search.dayNight ?? WANT.dayNight) : 0) } : liked.includes('nature') && !mt.includes('night') ? { light: 'dark', lightLoss: w.likeTag } : {}) });
+    out.push({ wants: wants.length ? wants : undefined, ours, p, cat, base: s, parts, stay, stayNote, risk, closed: false, menu: menu < 0 ? 0 : 1 << menu, ...(dark ? { light: 'dusk', lightLoss: dark + w.likeTag + (taste.likes.includes('night') ? (cfg.search.dayNight ?? WANT.dayNight) : 0) } : liked.includes('nature') && !mt.includes('night') ? { light: 'dark', lightLoss: w.likeTag } : {}) });
   }
   return out;
 }
@@ -476,6 +480,8 @@ export interface DayRequest {
   memo?: LegMemo;
   /** 이 도시, 이 날의 이동 값 (정보 모듈의 교통정보). 없으면 엔진 설정의 값을 써요 */
   moves?: Moves;
+  /** 이날 저녁을 먹기 좋은 시각을 이만큼(분) 늦춰요 */
+  dinnerLate?: Minutes;
   /** 앞선 날에 이미 먹은 메뉴 묶음 (Cand.menu 를 합친 값) */
   menus?: number;
   /**
@@ -524,6 +530,8 @@ interface State {
   /** 오늘 넣은 곳의 칸 번호 (picks 와 같은 순서) */
   cols: number[];
   stayTotal: number;
+  /** 점심을 마친 시각 (안 먹었거나 모르면 없음) */
+  ate?: Minutes;
 }
 /** 종류 번호 (숫자 배열에 담을 때 써요) · CAT_BIT[CATS[k]] 는 1 << k */
 const CATS: Cat[] = ['eat', 'cafe', 'shop', 'see'];
@@ -612,8 +620,22 @@ interface Sweep {
   idle: number;
   /** 식당까지 이동 1분에 더 빼는 점수 (식당은 가까운 곳에도 많아서) */
   eatFar: number;
-  /** 저녁을 일찍 먹으면 빼는 점수 (1분마다) */
+  /** 저녁을 dinAt 앞에 먹으면 빼는 점수 (1분마다) */
   early: number;
+  /** 일러서 빼는 점수는 여기까지만 */
+  earlyMax: number;
+  /** 이날 저녁을 먹기 좋은 시각 */
+  dinAt: number;
+  /** 저녁 때까지 앞 장소에서 더 머물 수 있는 시간 (앞 장소가 문을 닫기 전까지) */
+  stayOn: number;
+  /** 못 먹고 지나가면 빼는 점수 (점심 · 저녁, 이미 먹었거나 안 먹어도 되는 날은 0). 마지막 곳이면 그 뒤에 먹을 자리가 없어요 */
+  missL: number;
+  missD: number;
+  lastOne: boolean;
+  /** 우리가 고른 집인지 (1). 가까울수록 일찍 먹어도 봐줘요 (oursNear 분에서 이동 1분마다 oursLess 분씩 줄어요) */
+  ours: Uint8Array;
+  oursNear: number;
+  oursLess: number;
   /** 불편해서 더 길게 느끼는 1분마다 빼는 점수 */
   ease: number;
   lunch0: number;
@@ -657,7 +679,7 @@ const EASE_ON = (cfg: MasterConfig) => cfg.search.ease ?? EASE.on;
 function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number, count: number, far = 0): number {
   const { catIx, bases, stays, opens, lastIns, closes, rests, bound, canStop } = k;
   const { tpm, fpm, target, meal, repeatKind, newCat, maxWait, linger, idle, lunch0, lunch1, dinner0, dinner1, deadline } = k;
-  const { gapFrom, gapTo } = k;
+  const { gapFrom, gapTo, dinAt, stayOn, ours, oursNear, oursLess, missL, missD, lastOne } = k;
   const { t, score, stayTotal, repCat, cafeFull, lunch, dinner, relAt, relVal, mark } = k;
   const { outIx, outStart, outScore, outPart, outMeal, menuBit, menus, sameMenu, duskAt, darkAt, lightLoss } = k;
   // 오늘 아직 안 넣은 좋아하는 종류
@@ -695,6 +717,13 @@ function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number,
       if (start - arrive > (ci === 0 ? Math.max(maxWait, linger) : maxWait)) continue;
     }
     if (start > lastIns[i]) continue;
+    const best = ours[i] ? dinAt - Math.max(0, oursNear - oursLess * move1) : dinAt;
+    if (ci === 0 && stayOn && !dinner && start >= dinner0 - 30 && start < best) {
+      // 저녁이 이르면 앞 장소에서 조금 더 머물다 먹어요 (마감 · 문 닫는 시각에 걸리면 그대로)
+      const later = Math.min(best, arrive + stayOn);
+      const rest = rests[i];
+      if (later > start && !(later > lastIns[i]) && !(later + stay > closes[i]) && !(later < gapTo[i] && later + stay > gapFrom[i]) && later + stay + (rest === rest ? rest : 90) <= deadline) start = later;
+    }
     const end = start + stay;
     if (end > closes[i]) continue;
     // 아직 안 잰 칸(NaN)은 여기서 안 걸러지고, planDay 가 재서 다시 봐요
@@ -710,7 +739,7 @@ function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number,
       if (!inL && !inD) continue;
       mealKind = inL ? 1 : 2;
       sc += meal;
-      if (mealKind === 2 && start < DINNER.at) sc -= k.early * (DINNER.at - start);
+      if (mealKind === 2 && start < best) sc -= Math.min(k.earlyMax, k.early * (best - start));
       if (menuBit[i] & menus) sc -= sameMenu;
     }
     if (ci === repCat) sc -= repeatKind;
@@ -718,6 +747,8 @@ function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number,
     if (firstMask & (1 << ci)) sc += newCat;
     let total = score + sc;
     let part = total + fpm * Math.min(stayTotal + stay, target);
+    if (missL && mealKind !== 1 && (lastOne || end > lunch1)) part -= missL;
+    if (missD && mealKind !== 2 && (lastOne || end > dinner1)) part -= missD;
     if (part < cutoff) continue;
     // 불편한 길은 더 빼요. 재는 데 오래 걸려서 묶음에 들 만한 곳만 재요
     if (felt) {
@@ -802,6 +833,12 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       (CAT_LIKES[cat].some((l) => req.taste.likes.includes(l)) ||
         (!!req.taste.expect && !!EXPECT_CATS[req.taste.expect]?.includes(cat))),
   );
+  /** 저녁 먹기 좋은 시각: 점심을 마치고 다시 배고플 때 */
+  const after = cfg.search.dinnerAfter ?? DINNER.after;
+  /** 일찍 떠나야 하는 날은 저녁도 일찍 */
+  const leave = lastFree - (cfg.search.dinnerLeave ?? DINNER.leave);
+  const dinnerAt = (s: State) => Math.min(leave, (after && s.ate !== undefined ? Math.max(DINNER.from, Math.min(DINNER.to, s.ate + after)) : DINNER.at) + (req.dinnerLate ?? 0));
+  const oursNear = cfg.search.dinnerNear ?? DINNER.near;
   const grow = (d: Draft): State => {
     const { s, c, arrive, start, end } = d;
     let leg = legBetween(cfg, s.pos, c.p.geo, move, req.moves, s.t);
@@ -822,11 +859,11 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       if (!more) came = arrive;
     }
     const why = [...c.parts];
-    if (leg.minutes) why.push(`이동 ${leg.minutes}분 −${((w.travelPerMin + (d.mealKind ? (cfg.search.eatPerMin ?? MEAL_NEAR.eatPerMin) : 0)) * leg.minutes).toFixed(1)}`);
+    if (leg.minutes) why.push(`이동 ${leg.minutes}분 −${((w.travelPerMin + (d.mealKind ? k.eatFar : 0)) * leg.minutes).toFixed(1)}`);
     const felt = EASE_ON(cfg) * feltBetween(cfg, s.pos, c.p.geo, move, req.moves, s.t);
     if (felt >= 1) why.push(`길이 불편해요(갈아타기·걷기·붐빔) −${(w.travelPerMin * felt).toFixed(1)}`);
     if (d.mealKind) why.push(`${d.mealKind === 'lunch' ? '점심' : '저녁'} 시간 식당 +${w.meal}`);
-    const soon = d.mealKind === 'dinner' ? k.early * Math.max(0, DINNER.at - start) : 0;
+    const soon = d.mealKind === 'dinner' ? Math.min(k.earlyMax, k.early * Math.max(0, dinnerAt(s) - (c.ours ? Math.max(0, k.oursNear - k.oursLess * (arrive - s.t)) : 0) - start)) : 0;
     if (soon >= 0.1) why.push(`저녁이 일러서 −${soon.toFixed(1)}`);
     if (w.sameMenu && c.menu && c.menu & s.menus) why.push(`이 여행에서 이미 먹은 메뉴(${MENU_RULES[31 - Math.clz32(c.menu)]?.ko}) −${w.sameMenu}`);
     if (c.duskAt && end < c.duskAt) why.push(`해가 지기 전에 떠나서 야경 점수 −${c.lightLoss}`);
@@ -851,6 +888,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       menus: s.menus | (c.menu ?? 0),
       cols: [...s.cols, d.i],
       stayTotal: s.stayTotal + c.stay,
+      ate: d.mealKind === 'lunch' ? end : s.ate,
     };
   };
 
@@ -919,6 +957,15 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     eatFar: cfg.search.eatPerMin ?? MEAL_NEAR.eatPerMin,
     ease: tpm * EASE_ON(cfg),
     early: cfg.search.dinnerEarly ?? DINNER.perMin,
+    earlyMax: cfg.search.dinnerMax ?? DINNER.max,
+    dinAt: 0,
+    stayOn: 0,
+    missL: 0,
+    missD: 0,
+    lastOne: false,
+    ours: new Uint8Array(size),
+    oursNear,
+    oursLess: oursNear / (DINNER.reach),
     lunch0: cfg.meals.lunch[0],
     lunch1: cfg.meals.lunch[1],
     dinner0: cfg.meals.dinner[0],
@@ -943,7 +990,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     outPart: new Float64Array(size),
     outMeal: new Uint8Array(size),
   };
-  const { catIx, menuBit, duskAt, darkAt, lightLoss, bases, stays, opens, lastIns, closes, gapFrom, gapTo, rests, bound, relAt, relVal, outIx, outStart, outScore, outPart, outMeal } = k;
+  const { catIx, menuBit, duskAt, darkAt, lightLoss, ours, bases, stays, opens, lastIns, closes, gapFrom, gapTo, rests, bound, relAt, relVal, outIx, outStart, outScore, outPart, outMeal } = k;
   const hasGeo = new Uint8Array(size);
   const lngs = new Float64Array(size);
   const lats = new Float64Array(size);
@@ -973,6 +1020,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     duskAt[i] = c.duskAt ?? NaN;
     darkAt[i] = c.darkAt ?? NaN;
     lightLoss[i] = c.lightLoss ?? 0;
+    if (c.ours) ours[i] = 1;
     stays[i] = c.stay;
     const known = !!relMax && (relNo ? relNo((relIds[i] ??= req.related!.id!(c.p.name.ko) ?? -1)) : (req.related!.known?.(c.p.name.ko) ?? true));
     if (known) relCols.push(i);
@@ -1150,6 +1198,8 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   // 훑는 순서와 상관없이 "점수 높은 순 → 순서 번호 작은 순"으로 beam 개가 남아서, 차례대로 다 만들어 줄 세운 것과 결과가 같아요
   const heap: Draft[] = [];
   const worse = (a: Draft, b: Draft) => a.part < b.part || (a.part === b.part && a.seq > b.seq);
+  // 식사를 놓친 감점은 마지막 채점에서도 빼지만, 묶음을 추릴 때 안 보면 구경만 채운 일정이 저녁을 넣은 일정을 밀어내요
+  const missOn = cfg.search.miss ?? 1;
   for (let step = 0; step < maxStops; step++) {
     heap.length = 0;
     let cutoff = -Infinity;
@@ -1193,6 +1243,11 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       k.repCat = prev && prev.c.cat !== 'eat' ? CATS.indexOf(prev.c.cat) : -1;
       k.cafeFull = s.cafes >= cfg.search.cafeMax;
       k.linger = prev ? LINGER(cfg) : 0;
+      k.dinAt = dinnerAt(s);
+      k.missL = needLunch && !s.lunch && missOn ? w.missingMeal : 0;
+      k.missD = needDinner && !s.dinner && missOn ? w.missingMeal : 0;
+      k.lastOne = step === maxStops - 1;
+      k.stayOn = prev && k.early > k.idle && (cfg.search.dinnerStay ?? 1) ? Math.max(0, Math.min(LINGER(cfg), (prev.c.hours?.close ?? Infinity) - prev.end)) : 0;
       k.lunch = s.lunch;
       k.dinner = s.dinner;
       k.mark = mark;

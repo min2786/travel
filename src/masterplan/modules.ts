@@ -6,6 +6,8 @@
 export interface Boost {
   score: number;
   note: string;
+  /** 우리가 고른 집 (저녁 때까지 구경했고 가까우면 바로 가요) */
+  ours?: boolean;
 }
 export type BoostMap = Record<string, Boost[]>;
 

@@ -69,8 +69,12 @@ export const ZONE_SCORE = { own: 3, hold: 5 };
  */
 export const EASE = { on: 1, change: 9, walk: 0.75, walkFree: 8, crowd: 0.01, seat: 34, bus: 3 };
 
-/** 저녁은 at(분) 앞이면 1분 이를 때마다 perMin 을 빼요 (17시로 몰리지 않게) */
-export const DINNER = { at: 1080, perMin: 0.08 };
+/**
+ * 저녁을 먹기 좋은 시각은 정해 두지 않고 그날에 맞춰요 (민 2026-12-25 "유기적으로 범위를 정해서").
+ * 점심을 마치고 after 분 뒤 (from ~ to 사이, 점심을 모르면 at) + 여행·날마다 0~spread 분. 그보다 이르면 1분마다 perMin 을 빼요.
+ * near · reach: 우리가 고른 집이 코앞이면 near 분까지 일러도 괜찮고, 멀어질수록 줄어서 reach 분 거리부터는 봐주지 않아요
+ */
+export const DINNER = { at: 1080, perMin: 0.12, max: 99, leave: 90, after: 360, from: 1020, to: 1125, spread: 30, near: 45, reach: 20 };
 
 /** 이름만 다른 같은 곳 (한 여행에 하나만 넣어요) */
 export const SAME_PLACE: string[][] = [["kgs", "kto-1871383"], ["kto-1019271", "kto-229901", "sv-24663"], ["kto-2492348", "kto-2900115", "sv-21278", "sv-44180"], ["kto-126490", "sv-1853"], ["sv-15338", "sv-4037"], ["kto-754052", "sv-1136"], ["kto-130275", "sv-846"], ["bv-2551", "kto-128290"], ["kto-129166", "kto-3006865"], ["gj-national-museum", "kto-3022997"], ["se-seoultower", "sv-36"], ["kto-128627", "n-83"], ["kto-2611146", "n-apcafe"]];
