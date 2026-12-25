@@ -19,7 +19,7 @@ import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
 import { cityAt, dayKind, tripDay } from './hours';
 import type { RelatedRank } from './related';
 import { airRide, cityRide, DEFAULT_TRANSPORT, movesOf, type LL, type Ride, type TransportInfo } from './transport';
-import { dayMiss, legBetween, makeCands, makeLegMemo, maxStopsOf, NOTHING_YET, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo } from './day';
+import { dayMiss, keepLegs, legBetween, candsOn, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
 export type { MasterConfig } from './config';
@@ -38,9 +38,11 @@ const CITY_AIRPORT: Record<string, string> = { daegu: 'TAE', busan: 'PUS', gyeon
 const HUB: Record<string, [number, number]> = { gyeongju: [129.2057, 35.8396], daejeon: [127.4343, 36.3323], daegu: [128.6286, 35.8794], busan: [129.0415, 35.1151], seoul: [126.9707, 37.5547] };
 /** 하루에 도시가 여러 곳일 때 도시를 떠나는 때 (쓸 수 있는 시간 가운데 몇 할이 지났을 때). 다 짜 보고 가장 좋은 것을 써요 */
 const SPLITS: Record<number, number[][]> = {
-  2: [[0.5], [0.4], [0.6], [0.3], [0.7]],
+  2: [[0.5], [0.4], [0.6]],
   3: [[0.34, 0.67], [0.25, 0.6], [0.4, 0.75]],
 };
+/** 두 도시: 0.4 가 가장 좋으면 0.3 도, 0.6 이 가장 좋으면 0.7 도 짜 봐요 */
+const FURTHER: Record<string, number[]> = { 0.4: [0.3], 0.6: [0.7] };
 const splitsOf = (k: number) => SPLITS[k] ?? [Array.from({ length: k - 1 }, (_, i) => (i + 1) / k)];
 /** 떠나는 때를 고를 때는 후보를 이만큼만 키워 가볍게 짜 봐요. 고른 것만 제대로 다시 짜요 (서버 계산 시간을 아껴요) */
 const TRY_BEAM = 30;
@@ -61,6 +63,8 @@ export interface MasterInput extends CityPlanInput {
   stayOver?: Record<string, number>;
   /** 연관 관광지 순위 (한국인이 이어서 가는 순서). 앱은 relatedRank (./related) 를 넘겨요. 없으면 점수에 안 써요 */
   related?: RelatedRank;
+  /** 잰 이동 분을 다음 여행에서도 써요 (서버용: places 가 같은 목록을 그대로 돌려주고, 장소를 고치지 않을 때만) */
+  keep?: boolean;
   /** 취향·개인화·우리가 고른 곳을 합친 장소별 점수 (./modules 의 combineModules). 없으면 지금과 같아요 */
   boost?: BoostMap;
   /** 여행 번호 (앱이 여행마다 하나 만들어 보내요). 답이 같은 두 사람도 비슷한 점수의 식당·카페·가게는 서로 달라져요. 없으면 지금과 같아요 */
@@ -123,9 +127,14 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   let menus = 0;
   // 같은 도시의 날끼리 이동 분 표를 함께 써요 (이동 방법과 규칙 값은 여행 안에서 같아요)
   const memos = new Map<string, LegMemo>();
+  /** 도시마다 장소 점수 (날짜와 상관없는 것) */
+  const scored = new Map<string, Scored[]>();
   const memoOf = (city: string) => {
     let m = memos.get(city);
-    if (!m) memos.set(city, (m = makeLegMemo(inp.places(city))));
+    if (!m) {
+      memos.set(city, (m = makeLegMemo(inp.places(city))));
+      if (inp.keep) m.keep = keepLegs(inp.places(city), JSON.stringify([move, cfg.travel, info.local?.[city] ?? 0]));
+    }
     return m;
   };
 
@@ -175,6 +184,14 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     return { leg: { mode: move === 'taxi' ? 'taxi' : 'subway', minutes }, at: HUB[city], after: 0 };
   };
   const airportIn = (code: string, city: string, to?: LL) => door(airTo(code, city, to));
+  /** 돌아가는 공항까지 걸리는 분. 하루를 여러 번 짜 보는 동안 같은 자리를 자꾸 물어서 기억해 둬요 */
+  const outMins = new Map<string, number>();
+  const toAirport = (city: string, pos?: LL): number => {
+    const key = `${city} ${pos}`;
+    let v = outMins.get(key);
+    if (v === undefined) outMins.set(key, (v = airportIn(outAp, city, pos).minutes));
+    return v;
+  };
 
   /** 지하철이 없는 도시 안에서는 버스로 안내해요 */
   const local = (leg: Leg, c: string): Leg => (leg.mode === 'subway' && !hasSubway(c) ? { ...leg, mode: 'bus' } : leg);
@@ -289,10 +306,17 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       const adDay = inp.ads?.days[d];
       const boost: BoostMap = { ...inp.boost };
       for (const [id, score] of Object.entries(adDay ?? {})) if (!adOff.has(id)) boost[id] = [...(boost[id] ?? []), { score, note: '광고' }];
-      return makeCands(inp.places(city), used, taste, cfg, day, (g) => {
-        const t = areaTier(city, inp.areas?.[city], g);
-        return t === 'in' ? cfg.weights.area : t === 'near' ? cfg.weights.areaNear : 0;
-      }, excluded, inp.stayOver, boost, typeof inp.seed === 'string' ? inp.seed.slice(0, 80) : undefined);
+      // 광고가 없는 날은 점수가 날마다 같아서 여행에 한 번만 매겨요
+      const plain = !Object.keys(adDay ?? {}).some((id) => !adOff.has(id));
+      let all = plain ? scored.get(city) : undefined;
+      if (!all) {
+        all = scoreCands(inp.places(city), taste, cfg, (g) => {
+          const t = areaTier(city, inp.areas?.[city], g);
+          return t === 'in' ? cfg.weights.area : t === 'near' ? cfg.weights.areaNear : 0;
+        }, excluded, inp.stayOver, boost, typeof inp.seed === 'string' ? inp.seed.slice(0, 80) : undefined);
+        if (plain) scored.set(city, all);
+      }
+      return candsOn(all, inp.places(city), used, day);
     };
     /** 광고가 상한보다 많이 들면, 넘친 광고의 점수를 빼고 다시 짜요 */
     const capped = (req: DayRequest, city: string, before: Part[] = [], use = cfg) => {
@@ -321,7 +345,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         ...more,
         deadline,
         finish: (pos) => ({
-          minutes: toBed(pos).minutes + cfg.day.bagPick + airportIn(outAp, endCity, hg).minutes,
+          minutes: toBed(pos).minutes + cfg.day.bagPick + toAirport(endCity, hg),
         }),
       };
       const carry: DayRequest = {
@@ -329,7 +353,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         ...more,
         deadline,
         carry: true,
-        finish: (pos) => ({ minutes: airportIn(outAp, endCity, pos).minutes }),
+        finish: (pos) => ({ minutes: toAirport(endCity, pos) }),
       };
       // 숙소가 다른 도시면(하루짜리는 숙소가 없으면) 짐 찾으러 되돌아가지 않고 아침에 들고 나와요
       const modes = hotelCity !== endCity ? (['carry'] as const) : cfg.bags === 'auto' ? (['hotel', 'carry'] as const) : ([cfg.bags] as const);
@@ -384,7 +408,10 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         return { parts: got, score: x, notes: miss.notes, cuts, hops: went };
       };
       const tries = splitsOf(route.length).map((cuts) => run(cuts, quick));
-      ({ parts, score, notes, hops } = run(tries.reduce((a, b) => (b.score > a.score ? b : a)).cuts, cfg));
+      const bestOf = () => tries.reduce((a, b) => (b.score > a.score ? b : a)).cuts;
+      const further = route.length === 2 ? FURTHER[bestOf()[0]] : undefined;
+      if (further) tries.push(run(further, quick));
+      ({ parts, score, notes, hops } = run(bestOf(), cfg));
     }
     const end = parts[parts.length - 1];
     const bagsUsed = n > 1 ? end.bags : undefined;

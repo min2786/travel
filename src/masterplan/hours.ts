@@ -152,11 +152,23 @@ const inMonths = (ms: [number, number][], m: number) => ms.some(([a, b]) => (a <
 const COND =
   /[(（※*]?\s*(?:단,?\s*)?(?:[일월화수목금토]요일이?\s*)?(?:법정\s*)?(?:공휴일|휴일)이?\s*(?:[일월화수목금토]요일)?\s*(?:(?:인|일)\s*(?:경우|때)|이면)[^)/\d]*\)?/g;
 
-function closedOn(text: string, day: PlanDay): boolean {
-  const off = day.date && text.match(/(\d{4})\.(\d{1,2})\.(\d{1,2})\s*~\s*(\d{4})\.(\d{1,2})\.(\d{1,2})\s*(?:임시\s*)?휴[관무]/);
-  if (off) {
-    const [y, m, d, y2, m2, d2] = off.slice(1).map(Number);
-    if (day.date!.getTime() >= Date.UTC(y, m - 1, d) && day.date!.getTime() <= Date.UTC(y2, m2 - 1, d2)) return true;
+/** 휴무 글에서 날짜와 상관없이 정해지는 것 (글마다 한 번만 읽어요) */
+interface Shuts {
+  /** 임시 휴무 기간 (UTC 밀리초) */
+  off?: [number, number];
+  /** 쉬는 날을 적은 토막 */
+  clauses: string[];
+  /** 쉬는 요일이 공휴일이면 열어요 */
+  openOnHoliday: boolean;
+  /** 그 다음 날 쉬어요 */
+  nextDay: boolean;
+}
+function shutsOf(text: string): Shuts {
+  const m = text.match(/(\d{4})\.(\d{1,2})\.(\d{1,2})\s*~\s*(\d{4})\.(\d{1,2})\.(\d{1,2})\s*(?:임시\s*)?휴[관무]/);
+  let off: Shuts['off'];
+  if (m) {
+    const [y, mo, d, y2, m2, d2] = m.slice(1).map(Number);
+    off = [Date.UTC(y, mo - 1, d), Date.UTC(y2, m2 - 1, d2)];
   }
   let openOnHoliday = false;
   let nextDay = false;
@@ -181,12 +193,34 @@ function closedOn(text: string, day: PlanDay): boolean {
     from = end;
     const after = t.slice(end);
     if (/^\s*없/.test(after)) continue;
-    if (clauseHits(before, day).any) clauses.push(before);
+    if (hitsOf(before, ANY_DAY).any) clauses.push(before);
     // "휴관일: 월요일" · "휴무 일-월" 처럼 뒤에 적은 곳
     else clauses.push(after.replace(/^\s*[:：]?/, '').split(/\d{1,2}:\d{2}|[()[\]]|휴[무관궁점업]|연중\s*무휴/)[0]);
   }
-  const weekly = (x: PlanDay) => clauses.some((c) => clauseHits(c, x).weekly);
-  if (clauses.some((c) => clauseHits(c, day).fixed)) return true;
+  return { off, clauses, openOnHoliday, nextDay };
+}
+/** 적힌 글이 쉬는 날 이야기인지만 볼 때 쓰는 날 (그 답은 날짜와 상관없어요) */
+const ANY_DAY: PlanDay = { wd: 1 };
+type Hits = ReturnType<typeof clauseHits>;
+const HITS = new Map<string, Map<number, Hits>>();
+/** clauseHits 와 같아요. "월요일" 같은 토막은 여러 곳이 똑같이 써서 읽은 것을 기억해요 */
+function hitsOf(clause: string, day: PlanDay): Hits {
+  let m = HITS.get(clause);
+  if (!m) {
+    if (HITS.size > 5000) HITS.clear();
+    HITS.set(clause, (m = new Map()));
+  }
+  const key = dayKey(day);
+  let h = m.get(key);
+  if (!h) m.set(key, (h = clauseHits(clause, day)));
+  return h;
+}
+const dayKey = (x: PlanDay) => (x.date ? x.date.getTime() : x.wd);
+
+function closedOn({ off, clauses, openOnHoliday, nextDay }: Shuts, day: PlanDay): boolean {
+  if (off && day.date && day.date.getTime() >= off[0] && day.date.getTime() <= off[1]) return true;
+  const weekly = (x: PlanDay) => clauses.some((c) => hitsOf(c, x).weekly);
+  if (clauses.some((c) => hitsOf(c, day).fixed)) return true;
   if (weekly(day) && !(openOnHoliday && day.date && isHoliday(day.date))) return true;
   if (nextDay && day.date && !isHoliday(day.date)) {
     // 쉬는 요일이 공휴일이라 열었으면 그 다음 (공휴일이 아닌) 날에 쉬어요
@@ -262,10 +296,10 @@ export function parseHoursFor(text: string | undefined, day: number | PlanDay): 
     READ.set(text, (r = { shuts: /휴[무관궁점업]/.test(text), byDay: DAYISH.test(text), days: new Map() }));
   }
   if (!r.shuts && !r.byDay) return (r.plain ??= { hours: readHours(text) });
-  const key = x.date ? x.date.getTime() : x.wd;
+  const key = dayKey(x);
   let h = r.days.get(key);
-  if (!h) r.days.set(key, (h = r.shuts && closedOn(text, x) ? { closed: true } : { hours: r.byDay ? hoursOn(text, x) : readHours(text) }));
+  if (!h) r.days.set(key, (h = r.shuts && closedOn((r.rules ??= shutsOf(text)), x) ? { closed: true } : { hours: r.byDay ? hoursOn(text, x) : readHours(text) }));
   return h;
 }
 const DAYISH = /\[|요일|평일|주중|주말|공휴일|매일|(?<![가-힣\d])[일월화수목금토](?![가-힣])/;
-const READ = new Map<string, { shuts: boolean; byDay: boolean; plain?: DayHours; days: Map<number, DayHours> }>();
+const READ = new Map<string, { shuts: boolean; byDay: boolean; rules?: Shuts; plain?: DayHours; days: Map<number, DayHours> }>();

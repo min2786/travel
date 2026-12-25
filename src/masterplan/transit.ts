@@ -22,12 +22,15 @@ export interface TransitLeg {
   minutes: Minutes;
 }
 export interface Transit {
-  /** 그 시각에 더하거나 빼는 분 (붐비는 시간에는 열차가 자주 와서 덜 기다려요) */
+  /** 그 시각에 지하철에 더하거나 빼는 분 (붐비는 시간에는 열차가 자주 와요) */
   at(t: Minutes): number;
   /** 이 자리에서 가까운 역. 여러 번 물어볼 자리는 한 번만 찾아 두면 빨라요 */
   near(p: LL): Near;
-  /** km: 두 자리의 직선거리 · extra: at(시각) */
-  leg(a: Near, b: Near, km: number, extra: number): TransitLeg;
+  /** 이 자리에서 떠나 역마다 열차에서 내릴 때까지 걸리는 분. 한 자리에서 여러 곳을 잴 때 한 번만 구해요 */
+  open(a: Near): Float64Array;
+  /** km: 두 자리의 직선거리, extra: at 의 값 */
+  minutes(from: Float64Array, b: Near, km: number, extra: number): Minutes;
+  leg(a: LL, b: LL, km: number, extra: number): TransitLeg;
 }
 
 interface Table {
@@ -87,27 +90,59 @@ export const railInfo = () => ({ date: RAIL_DATE, stations: Object.fromEntries(O
 /** bus: [걷고 기다리는 분, 직선 1km 에 더 걸리는 분, 급행버스를 타는 거리(km)] */
 export function transitOf(city: string, bus: [number, number, number?], walkMinPerKm: number): Transit {
   const t = tableOf(city);
+  const n = t?.n ?? 0;
+  const near = (p: LL) => (t ? nearOf(t, p, walkMinPerKm) : NONE);
+  const open = (a: Near) => {
+    const out = new Float64Array(n).fill(Infinity);
+    for (let i = 0; i < a.ix.length; i++) {
+      const row = a.ix[i] * n;
+      const w = a.min[i];
+      for (let j = 0; j < n; j++) {
+        const x = w + t!.m[row + j];
+        // 같은 역에서 타고 내리는 길은 없어요
+        if (x < out[j] && j !== a.ix[i]) out[j] = x;
+      }
+    }
+    return out;
+  };
+  const sub = (from: Float64Array, b: Near) => {
+    let v = Infinity;
+    for (let j = 0; j < b.ix.length; j++) {
+      const x = from[b.ix[j]] + b.min[j];
+      if (x < v) v = x;
+    }
+    return v;
+  };
+  const byBus = (km: number) => bus[0] + (bus[2] && km > bus[2] ? (km + bus[2]) / 2 : km) * bus[1];
+  /** 0 걷기 · 1 버스 · 2 지하철 */
+  const pick = (s: number, by: number, km: number) => (km <= WALK_KM && km * walkMinPerKm <= Math.min(s, by) ? 0 : by + BUS_GAIN <= s ? 1 : 2);
+  const toMin = (k: number, s: number, by: number, km: number) => (k === 0 ? Math.max(1, Math.round(km * walkMinPerKm)) : Math.round(k === 1 ? by : s));
+  const minutes = (from: Float64Array, b: Near, km: number, extra: number) => {
+    const s = sub(from, b) + extra;
+    const by = byBus(km);
+    return toMin(pick(s, by, km), s, by, km);
+  };
   const r = RAIL[city];
   return {
     at: (x) => (!r ? 0 : (x >= 420 && x < 540) || (x >= 1080 && x < 1200) ? r.peak : x >= 1260 ? r.eve : 0),
-    near: (p) => (t ? nearOf(t, p, walkMinPerKm) : NONE),
+    near,
+    open,
+    minutes,
     leg: (a, b, km, extra) => {
-      let sub = Infinity;
-      for (let i = 0; i < a.ix.length; i++) {
-        const row = a.ix[i] * t!.n;
-        for (let j = 0; j < b.ix.length; j++) {
-          // 가까운 역부터 보므로, 걷는 시간만으로 이미 늦으면 뒤는 안 봐요
-          const w = a.min[i] + b.min[j];
-          if (w >= sub) break;
-          const x = w + t!.m[row + b.ix[j]];
-          if (x < sub && a.ix[i] !== b.ix[j]) sub = x;
+      // 한 번만 잴 때는 역 전체를 펴지 않고 가까운 역끼리만 봐요 (minutes 와 같은 값)
+      const na = near(a);
+      const nb = near(b);
+      let s = Infinity;
+      for (let i = 0; i < na.ix.length; i++)
+        for (let j = 0; j < nb.ix.length; j++) {
+          const x = na.min[i] + t!.m[na.ix[i] * n + nb.ix[j]] + nb.min[j];
+          if (x < s && na.ix[i] !== nb.ix[j]) s = x;
         }
-      }
-      sub += extra;
-      const by = bus[0] + (bus[2] && km > bus[2] ? (km + bus[2]) / 2 : km) * bus[1];
-      const walk = km * walkMinPerKm;
-      if (km <= WALK_KM && walk <= Math.min(sub, by)) return { mode: 'walk', minutes: Math.max(1, Math.round(walk)) };
-      return by + BUS_GAIN <= sub ? { mode: 'bus', minutes: Math.round(by) } : { mode: 'subway', minutes: Math.round(sub) };
+      s += extra;
+      const by = byBus(km);
+      const k = pick(s, by, km);
+      return { mode: MODES[k], minutes: toMin(k, s, by, km) };
     },
   };
 }
+const MODES = ['walk', 'bus', 'subway'] as const;

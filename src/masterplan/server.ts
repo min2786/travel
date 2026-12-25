@@ -10,7 +10,7 @@ import { relatedRank } from './related';
 import { checkTransport, type TransportInfo } from './transport';
 
 /** 요청 본문: MasterInput 에서 함수(places·cityName·related)를 뺀 것 */
-export type MasterRequest = Omit<MasterInput, 'places' | 'cityName' | 'related' | 'boost' | 'ads' | 'transport'> & {
+export type MasterRequest = Omit<MasterInput, 'places' | 'cityName' | 'related' | 'boost' | 'ads' | 'transport' | 'keep'> & {
   trace?: boolean;
   /** 앱이 "광고" 표시를 보여 줄 수 있어요. 이 값이 없는(옛) 앱에는 광고를 넣지 않아요 */
   adLabel?: boolean;
@@ -39,6 +39,15 @@ export interface MasterResponse {
   modules?: Record<string, number>;
 }
 
+const NO_ROWS: unknown[] = [];
+const PARSED = new WeakMap<unknown[], CityPlace[]>();
+/** 서버는 장소를 5분 동안 같은 목록으로 들고 있어서, 한 번 읽은 것을 다음 요청에서도 써요 */
+function parsed(rows: unknown[]): CityPlace[] {
+  let v = PARSED.get(rows);
+  if (!v) PARSED.set(rows, (v = rows.map(parsePlace).filter((p): p is CityPlace => !!p)));
+  return v;
+}
+
 /** 요청에 나온 도시 (중복 없이, 이상한 이름은 버려요) */
 export function citiesOf(req: { days?: unknown }): string[] {
   const out = new Set<string>();
@@ -54,10 +63,9 @@ export function citiesOf(req: { days?: unknown }): string[] {
  */
 export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]>, live?: unknown, modules?: LiveModules | null, now = new Date()): MasterResponse {
   const packs: Record<string, CityPlace[]> = {};
-  for (const [city, list] of Object.entries(rows))
-    packs[city] = (Array.isArray(list) ? list : []).map(parsePlace).filter((p): p is CityPlace => !!p);
+  for (const [city, list] of Object.entries(rows)) packs[city] = parsed(Array.isArray(list) ? list : NO_ROWS);
   // 요청에 실려 온 점수·광고는 버려요 (서버 값만 써요)
-  const { trace, adLabel, boost: _b, ads: _a, transport: _t, ...input } = req as MasterRequest & { boost?: unknown; ads?: unknown; transport?: unknown };
+  const { trace, adLabel, boost: _b, ads: _a, transport: _t, keep: _k, ...input } = req as MasterRequest & { boost?: unknown; ads?: unknown; transport?: unknown; keep?: unknown };
   // 모양이 이상한 교통정보는 안 쓰고 엔진에 든 값으로 짜요
   const transport = modules?.info && !checkTransport(modules.info.payload) ? modules.info.payload : undefined;
   const flat = Object.fromEntries(
@@ -68,6 +76,7 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
     config: (live && typeof live === 'object' ? (live as MasterInput['config']) : undefined) ?? undefined,
     places: (city) => packs[city] ?? [],
     related: relatedRank,
+    keep: true,
     transport,
     boost: tasteBoost(flat, modules?.taste?.payload, input.taste),
     ads: adLabel === true ? adPlan(modules?.ads?.payload, input.dates, now) : undefined,

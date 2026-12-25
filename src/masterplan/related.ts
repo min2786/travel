@@ -9,6 +9,9 @@ import { RELATED_GRAPH, RELATED_NAMES } from '../data/relatedSpots';
 export type RelatedRank = ((a: string, b: string) => number | undefined) & {
   /** 이 이름이 자료에 있는지 (없으면 점수를 받을 일이 없어서 계산을 건너뛰어요) */
   known?: (name: string) => boolean;
+  /** 이름의 번호와, 그 번호에서 이어지는 번호마다 순위. 같은 이름을 수천 번 찾지 않게 번호로 견줄 때 써요 */
+  id?: (name: string) => number | undefined;
+  next?: (id: number) => Map<number, number> | undefined;
 };
 
 export function normName(s: string): string {
@@ -97,11 +100,13 @@ export function makeRelatedRank(names: string[] = RELATED_NAMES, graph: Record<s
     const x = find(name);
     return x !== undefined && edges.has(x);
   };
-  return Object.assign(rank, { known });
+  return Object.assign(rank, { known, id: find, next: (x: number) => edges.get(x) });
 }
 
 /** 기본 연관 순위 (처음 쓸 때 만들어요) */
 let shared: RelatedRank | undefined;
 export const relatedRank: RelatedRank = Object.assign((a: string, b: string) => (shared ??= makeRelatedRank())(a, b), {
   known: (name: string) => (shared ??= makeRelatedRank()).known?.(name) ?? true,
+  id: (name: string) => (shared ??= makeRelatedRank()).id!(name),
+  next: (x: number) => (shared ??= makeRelatedRank()).next!(x),
 });
