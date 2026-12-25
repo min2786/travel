@@ -2,6 +2,7 @@
  * 날씨·미세먼지 (공공데이터, 무료). 민 2026-12-20.
  * 입력 { city: 'seoul'|'daegu'|'busan'|'gyeongju'|'daejeon' }
  * 출력 { ok, days: [{ date:'YYYY-MM-DD', tmin?, tmax?, pop?, sky?: 1|3|4, pty?: 0~4 }], air?: { pm10?, pm25?, time? } }
+ *   - now?: { pty: 0~7, temp?, at:'HH:mm' } 지금 날씨 (기상청 초단기실황, 10분 캐시). 못 받으면 빠져요. pty: 0 없음 1 비 2 비/눈 3 눈 5 빗방울 6 빗방울·눈날림 7 눈날림
  *   - 날씨: 기상청_단기예보 조회서비스 (공공누리 제1유형, 출처 표시). 오늘부터 약 3일.
  *   - 미세먼지: 에어코리아 시도별 실시간 측정 (제3유형, 변경금지 → 측정소 원값의 평균만 내고 등급은 앱이 환경부 기준표로 표시).
  *   - 결과는 30분 캐시, DB에 저장하지 않아요. 공개 함수 (verify_jwt = false).
@@ -45,8 +46,8 @@ function baseTime() {
   return { date: ymd(day), time: `${p2(h)}00` };
 }
 
-async function getJson(url: string) {
-  const r = await fetch(url);
+async function getJson(url: string, ms = 20_000) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
   const t = await r.text();
   try {
     return JSON.parse(t);
@@ -105,6 +106,30 @@ async function forecast(nx: number, ny: number): Promise<Day[]> {
     });
 }
 
+/** 지금 날씨 (초단기실황). 매시 정각 값이 10분쯤 뒤에 나오므로, 아직 없으면 한 시간 앞 것을 쓴다 */
+async function current(nx: number, ny: number) {
+  for (const back of [10, 70]) {
+    const b = new Date(kst().getTime() - back * 60_000);
+    const hh = p2(b.getUTCHours());
+    const j = await getJson(
+      `https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst?serviceKey=${encodeURIComponent(KEY)}` +
+        `&pageNo=1&numOfRows=20&dataType=JSON&base_date=${ymd(b)}&base_time=${hh}00&nx=${nx}&ny=${ny}`,
+      4_000,
+    ).catch(() => null);
+    const items = j?.response?.body?.items?.item;
+    if (!Array.isArray(items)) continue;
+    // 관측이 빠지면 -900 이하 같은 값이 온다
+    const get = (k: string) => {
+      const v = Number(items.find((i: any) => i.category === k)?.obsrValue ?? NaN);
+      return Number.isFinite(v) && v > -900 ? v : undefined;
+    };
+    const pty = get('PTY');
+    if (pty === undefined || pty < 0) continue;
+    return { pty, temp: get('T1H'), at: `${hh}:00` };
+  }
+  return undefined;
+}
+
 async function air(sido: string) {
   const u =
     `https://apis.data.go.kr/B552584/ArpltnInforInqireSvc/getCtprvnRltmMesureDnsty?serviceKey=${encodeURIComponent(KEY)}` +
@@ -119,7 +144,8 @@ async function air(sido: string) {
   return { pm10: avg('pm10Value'), pm25: avg('pm25Value'), time: items[0]?.dataTime as string | undefined };
 }
 
-const cache = new Map<string, { t: number; body: unknown }>();
+const cache = new Map<string, { t: number; body: Record<string, unknown> }>();
+const nowCache = new Map<string, { t: number; v: unknown }>();
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -129,11 +155,23 @@ Deno.serve(async (req) => {
     if (!c) return json({ ok: false, error: 'unknown city' }, 400);
     if (!KEY) return json({ ok: false, error: 'no key' }, 500);
     const hit = cache.get(city);
-    if (hit && Date.now() - hit.t < 30 * 60_000) return json(hit.body);
-    const [days, a] = await Promise.all([forecast(c.nx, c.ny).catch(() => []), air(c.sido).catch(() => undefined)]);
-    const body = { ok: true, days, air: a };
-    if (days.length || a) cache.set(city, { t: Date.now(), body });
-    return json(body);
+    const nowHit = nowCache.get(city);
+    const [body, now] = await Promise.all([
+      hit && Date.now() - hit.t < 30 * 60_000
+        ? hit.body
+        : Promise.all([forecast(c.nx, c.ny).catch(() => []), air(c.sido).catch(() => undefined)]).then(([days, a]) => {
+            const v = { ok: true, days, air: a };
+            if (days.length || a) cache.set(city, { t: Date.now(), body: v });
+            return v;
+          }),
+      nowHit && Date.now() - nowHit.t < 10 * 60_000
+        ? nowHit.v
+        : current(c.nx, c.ny).catch(() => undefined).then((v) => {
+            if (v) nowCache.set(city, { t: Date.now(), v });
+            return v;
+          }),
+    ]);
+    return json({ ...body, now });
   } catch (e) {
     return json({ ok: false, error: String(e) }, 500);
   }
