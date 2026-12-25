@@ -13,9 +13,10 @@ export { buildCityPlans } from '../lib/cityPlan';
 export { layer, activeSources } from './profiles';
 export { tagRule, choiceKeys } from './profiles';
 export { tagFunnel, tagCounts } from './funnel';
-export { mtagsOf, cannotEat, foodText } from './day';
+export { mtagsOf, cannotEat, foodText, legBetween } from './day';
 export { TAG_DEFS } from './tags';
 export { cityMap, neighbors, areaTier } from '../lib/districts';
 /** 관리자 시험도 서버와 같은 모듈 점수를 써요 */
 export { adPlan, tasteBoost } from './modules';
-export { checkTransport, DEFAULT_TRANSPORT, STOPS } from './transport';
+export { checkTransport, DEFAULT_TRANSPORT, movesOf, STOPS } from './transport';
+export { railInfo } from './transit';

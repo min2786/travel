@@ -150,7 +150,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   };
   const info = inp.transport ?? DEFAULT_TRANSPORT;
   /** 이 도시의 이동 값 (kind = 요일 묶음, 모르면 평일) */
-  const movesAt = (city: string, kind = 0) => movesOf(info, city, kind);
+  const movesAt = (city: string, kind = 0) => movesOf(info, city, kind, cfg.travel.walkMinPerKm);
   const inCity = (a: LL, b: LL) => legBetween(cfg, a, b, move, movesAt(cityAt(b))).minutes;
   /** 도시 사이 이동: 떠나는 곳에서 내리는 역·터미널까지. 교통정보에 없는 길은 어림 값으로 봐요 */
   const between = (a: string, b: string, from?: LL, to?: LL): Partial<Ride> & Pick<Ride, 'leg' | 'after'> =>

@@ -20,7 +20,7 @@ export interface Traffic {
   asOf: string;
   hops: Row[];
   air: Row[];
-  /** 도시 안에서 택시로 다니는 시간. 정부 시간표에는 없어서 여기서는 지금 값을 그대로 둬요 */
+  /** 도시 안에서 다니는 시간. 정부 시간표에는 없어서 여기서는 지금 값을 그대로 둬요 */
   local?: Any;
 }
 
@@ -62,6 +62,7 @@ export function checkTraffic(p: Any): string | null {
   for (const w of p.air) if (!AIR.includes(w?.code) || !PLACES[w?.to] || !['subway', 'bus'].includes(w.by) || !num(w.ride, 0, 400) || !num(w.total, w.ride, 600)) return `공항 자료를 확인해 주세요: ${nameOf(w ?? {})}`;
   for (const [c, m] of Object.entries<Any>(p.local ?? {})) {
     if (!Array.isArray(m?.taxi) || !num(m.taxi[0], 0, 40) || !num(m.taxi[1], 0.5, 12)) return `택시 시간을 확인해 주세요: ${c}`;
+    if (m.bus && (!num(m.bus[0], 0, 60) || !num(m.bus[1], 0.5, 15) || (m.bus[2] != null && !num(m.bus[2], 1, 50)))) return `버스 시간을 확인해 주세요: ${c}`;
     if (m.busy && (m.busy.length !== 4 || m.busy.some((r: Any) => !Array.isArray(r) || r.length !== 13 || r.some((x) => !num(x, 0.3, 3))))) return `택시 시간대 값을 확인해 주세요: ${c}`;
   }
   return null;

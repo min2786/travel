@@ -53,6 +53,17 @@ function infCity(){
      return `<tr class="${ch?'inf-ch':''}"><td data-label="도시"><b>${CITY[c]||c}</b></td>${f(0,1,'기본')}${f(1,.05,'1km마다')}<td data-label="가장 빠를 때" class="num">${g(lo)}</td><td data-label="가장 막힐 때" class="num">${g(hi)}</td></tr>`}).join('')}</tbody></table></div>
    <p class="hint">공개된 도로 속도로 맞춘 어림이에요. 실제 택시 기록과 견준 값은 아니에요.${L.busan?.busy?.[3].every(x=>x===1)?' 부산 일요일은 자료가 없어서 하루 내내 같게 봐요.':''}</p></div>`;
 }
+/* 지하철과 버스. 예는 엔진이 실제로 쓰는 계산을 그대로 불러요 (평일 낮) */
+const INF_EX={seoul:['명동','강남역',[126.985,37.561],[127.0276,37.4979]],busan:['해운대역','부산역',[129.1586,35.1637],[129.0415,35.1151]],daegu:['동대구역','동성로',[128.6286,35.8794],[128.594,35.869]],gyeongju:['황리단길','불국사',[129.2095,35.8375],[129.3320,35.7901]]};
+function infTransit(){
+  const p=MD.w.info,L=p.local;if(!L||!Object.values(L).some(m=>m.bus))return '';const now=infNow().local||{},R=MP.railInfo(),cfg=MP.mergeConfig(MP.DEFAULT_CONFIG,{}),HOW={subway:'지하철',bus:'버스',walk:'걷기'};
+  return `<div class="pan"><h2>도시 안에서 지하철과 버스로 다니는 시간</h2><p class="sub">가까운 역까지 걷고, 기다리고, 타고, 갈아타는 시간을 모두 더해요. 버스가 5분 넘게 빠르면 버스로, 가까우면 걷기로 봐요. 역 사이 시간표는 ${infDay(R.date)} 자료예요.</p>
+   <div class="tw"><table class="inf-t"><thead><tr><th>도시</th><th>지하철</th><th>버스 기본</th><th>버스 1km마다</th><th>예 (평일 낮)</th></tr></thead><tbody>${MC_C.filter(c=>L[c]?.bus).map(c=>{
+     const m=L[c],ch=now[c]?.bus?.some((v,i)=>v!==m.bus[i]),x=INF_EX[c],g=x&&MP.legBetween(cfg,x[2],x[3],'transit',MP.movesOf(p,c,0),660);
+     const f=(i,s,l)=>`<td data-label="${l}"><span class="inf-n"><input type="number" step="${s}" data-infu="${c}|${i}" value="${m.bus[i]}" aria-label="${CITY[c]} ${l}">분</span></td>`;
+     return `<tr class="${ch?'inf-ch':''}"><td data-label="도시"><b>${CITY[c]}</b></td><td data-label="지하철">${R.stations[c]?`역 ${R.stations[c]}곳`:'없어요'}</td>${f(0,.5,'버스 기본')}${f(1,.05,'버스 1km마다')}<td data-label="예 (평일 낮)">${g?`<span>${g.minutes}분<small>${x[0]}에서 ${x[1]}, ${HOW[g.mode]}</small></span>`:'-'}</td></tr>`}).join('')}</tbody></table></div>
+   <p class="hint">열차 시각표와 버스 운행 시간으로 계산한 어림이에요. 실제로 걸린 시간과 견준 값은 아니에요. 경주 버스와 산 위의 명소는 덜 정확해요.</p></div>`;
+}
 const INF_K=[['must','볼거리'],['eat','식당'],['cafe','카페'],['shop','상점']];
 function infPlaces(){
   const K=INFO.k,at=INFO.at||{},pct=(a,b)=>b?Math.round(a/b*100):0;
@@ -69,9 +80,9 @@ const INFO_SRC=[
  ['교통',[
   ['on','도시 사이 열차·시외버스 시간표','도시를 옮기는 날의 도착 시각을 맞춰요',INF_U+'15098552/openapi.do'],
   ['on','공개된 도로 속도','택시 시간을 요일과 시간대마다 다르게 봐요',''],
-  ['go','지하철 열차 시각표와 역 자료','거리 어림 대신 역 사이 실제 시간을 써요. 첫차와 막차도 알아요',INF_U+'15093878/fileData.do'],
+  ['on','지하철 열차 시각표와 역 자료','거리 어림 대신 역 사이 시간을 써요',INF_U+'15093878/fileData.do'],
   ['go','경주 시내버스 노선별 간격','노선마다 35분에서 100분까지 다른 기다림을 넣어요',INF_U+'15179692/fileData.do'],
-  ['ask','부산 지하철 역간 시간·시각표','갈아탈 때 실제보다 짧게 잡는 것을 고쳐요',INF_U+'15158989/openapi.do'],
+  ['ask','부산 지하철 역간 시간·시각표','지금 쓰는 시간표가 바뀌면 저절로 새로 받아요',INF_U+'15158989/openapi.do'],
   ['ask','대구 지하철 시각표','첫차, 막차, 낮 간격을 새 시간표로 맞춰요',INF_U+'15133855/openapi.do'],
   ['ask','서울 지하철 알림','역이 무정차이거나 늦어지면 옆 역이나 다른 노선으로 바꿔요',INF_U+'15144070/openapi.do']]],
  ['공항',[
@@ -98,9 +109,9 @@ function infCatalog(){
   return `<div class="pan"><h2>자료 목록</h2><p class="sub">넣은 자료 ${n('on')}가지, 바로 넣을 수 있는 자료 ${n('go')}가지, 공공데이터포털에서 활용신청을 먼저 해야 하는 자료 ${n('ask')}가지예요.</p>
    <div class="tw"><table class="inf-t"><thead><tr><th>자료</th><th>일정이 어떻게 달라지나</th><th>상태</th></tr></thead>${INFO_SRC.map(([t,l])=>`<tbody><tr class="inf-g"><th colspan="3" scope="rowgroup">${t}</th></tr>${l.map(([s,name,why,u])=>`<tr><td data-label="자료">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(name)}</a>`:`<b>${esc(name)}</b>`}</td><td data-label="달라지는 것">${esc(why)}</td><td data-label="상태"><span class="chip ${INF_S[s][0]}">${INF_S[s][1]}</span></td></tr>`).join('')}</tbody>`).join('')}</table></div></div>`;
 }
-const infHtml=()=>MD.w.info?infTraffic()+infCity()+infPlaces()+infCatalog():`<div class="pan"><p class="sub" style="margin:0">교통정보를 못 불러왔어요${MD.err?': '+esc(MD.err):''}</p></div>`;
+const infHtml=()=>MD.w.info?infTraffic()+infTransit()+infCity()+infPlaces()+infCatalog():`<div class="pan"><p class="sub" style="margin:0">교통정보를 못 불러왔어요${MD.err?': '+esc(MD.err):''}</p></div>`;
 function infDraw(){
-  const e=$('mdinfo');if(!e||tab!=='infomod')return;const a=document.activeElement?.dataset,q=a?.inf?`[data-inf="${a.inf}"]`:a?.inft?`[data-inft="${a.inft}"]`:a?.infs?`[data-infs="${a.infs}"]`:a?.infb?`[data-infb="${a.infb}"]`:'';
+  const e=$('mdinfo');if(!e||tab!=='infomod')return;const a=document.activeElement?.dataset,q=a?.inf?`[data-inf="${a.inf}"]`:a?.inft?`[data-inft="${a.inft}"]`:a?.infu?`[data-infu="${a.infu}"]`:a?.infs?`[data-infs="${a.infs}"]`:a?.infb?`[data-infb="${a.infb}"]`:'';
   e.innerHTML=infHtml();if(q)e.querySelector(q)?.focus({preventScroll:true});
 }
 async function infoModTab(){
@@ -113,6 +124,7 @@ async function infoModTab(){
   m.onchange=async e=>{const d=e.target.dataset||{};
     if(d.inf){const [k,i]=d.inf.split('|'),r=MD.w.info[k][+i];r.total=Math.max(r.ride,5,Math.min(600,Math.round(+e.target.value||r.total)));modSave('info');infDraw()}
     if(d.inft){const [c,i]=d.inft.split('|'),m=MD.w.info.local[c],v=+e.target.value;if(v)m.taxi[i]=+i?Math.max(.5,Math.min(12,Math.round(v*100)/100)):Math.max(1,Math.min(40,Math.round(v)));modSave('info');infDraw()}
+    if(d.infu){const [c,i]=d.infu.split('|'),m=MD.w.info.local[c],v=+e.target.value;if(v)m.bus[i]=+i?Math.max(.5,Math.min(15,Math.round(v*100)/100)):Math.max(1,Math.min(60,Math.round(v*10)/10));modSave('info');infDraw()}
     if(d.infs){const s={...INFO.s.settings,[d.infs]:e.target.value};
       try{await apiRaw('info_set',s,APIM);INFO.s.settings=s;INFO.msg={t:'자동 업데이트 설정을 저장했어요'}}catch(x){INFO.msg={t:x.message,e:1}}infDraw()}};
   m.onclick=async e=>{const b=e.target.closest('[data-infb]')?.dataset.infb;

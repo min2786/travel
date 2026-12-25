@@ -7,6 +7,7 @@ import type { BoostMap } from './modules';
 import type { Leg, Minutes, OpeningHours } from '../engine/types';
 import type { CityPlace } from '../lib/cityCore';
 import { parseHoursFor, sunset, type PlanDay } from './hours';
+import type { Near as Stations } from './transit';
 import type { Moves } from './transport';
 import type { MasterConfig } from './config';
 import { layer, rx, scoreFor, tagRule } from './profiles';
@@ -60,6 +61,7 @@ export function legBetween(cfg: MasterConfig, a: Geo, b: Geo, move: DayTaste['mo
   const walkMax = move === 'walk' ? t.walkMaxKmLong : t.walkMaxKm;
   if (d <= walkMax) return { mode: 'walk', minutes: Math.max(1, Math.round(d * t.walkMinPerKm)) };
   if (move === 'taxi') return { mode: 'taxi', minutes: Math.round((moves?.taxi[0] ?? t.taxiBase) + d * (moves?.taxi[1] ?? t.taxiPerKm) * (moves && at != null ? moves.at(at) : 1)) };
+  if (moves?.transit) return moves.transit.leg(moves.transit.near(a!), moves.transit.near(b!), d, at != null ? moves.transit.at(at) : 0);
   return { mode: d > 4 ? 'subway' : 'bus', minutes: Math.min(t.maxTransit, Math.round(t.transitBase + d * t.transitPerKm)) };
 }
 
@@ -267,7 +269,7 @@ export interface LegMemo {
   cols: Map<CityPlace, number>;
   /** 칸 수 (그 도시의 장소 수) */
   n: number;
-  /** 길이 막히는 정도(배) → 자리 → 칸마다 이동 분 (아직 안 잰 칸은 NaN). 택시가 아니면 늘 1 */
+  /** 그 시각의 사정(택시는 막히는 정도, 지하철은 더하거나 빼는 분) → 자리 → 칸마다 이동 분 (아직 안 잰 칸은 NaN) */
   rows: Map<number, Map<Geo, Float64Array>>;
 }
 export function makeLegMemo(places: CityPlace[]): LegMemo {
@@ -697,6 +699,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   // 이동 · 머무는 시간 점수의 방향이 보통과 같을 때만 중간에 멈출 수 있어요 (규칙 값을 이상하게 바꿔도 결과가 틀리지 않게)
   const tr = cfg.travel;
   const [taxiBase, taxiPerKm] = req.moves?.taxi ?? [tr.taxiBase, tr.taxiPerKm];
+  const transit = move === 'taxi' ? undefined : req.moves?.transit;
   let canStop =
     fpm >= 0 && tpm >= 0 && tr.walkMinPerKm >= 0 && taxiBase >= 0 && taxiPerKm >= 0 && tr.transitBase >= 0 && tr.transitPerKm >= 0 && tr.maxTransit >= 0;
   for (let k = 0; k < n; k++) {
@@ -742,14 +745,17 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   // 한 번 이동하고 문 열기를 기다리는 데 걸리는 가장 긴 시간
   const walkMax = move === 'walk' ? tr.walkMaxKmLong : tr.walkMaxKm;
   const reach =
-    move === 'taxi'
+    move === 'taxi' || transit
       ? Infinity
       : Math.max(25, tr.maxTransit, Math.ceil(walkMax * tr.walkMinPerKm) + 1) + cfg.search.maxWait;
   const mealNear = (s: State, win: [number, number]) => s.t <= win[1] && s.t + reach >= win[0] - 30;
   const nears = new Map<number, Map<Geo, Near>>();
+  /** 칸마다 가까운 역 (지하철) */
+  const stations: Stations[] = new Array(size);
   // 이동 분: kmBetween · legBetween 과 글자 그대로 같은 식이에요 (그쪽을 바꾸면 여기도 같이 바꿔요). 좌표 계산만 미리 해 둔 값을 써요
   const fill = (mins: Float64Array, pos: Geo, idx: Int32Array, busy: number) => {
     const cosPos = pos ? Math.cos((pos[1] * Math.PI) / 180) : 0;
+    const here = pos && transit?.near(pos);
     for (let k = 0; k < idx.length; k++) {
       const i = idx[k];
       // 앞선 날에 이미 잰 칸
@@ -767,7 +773,9 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
           ? Math.max(1, Math.round(d * tr.walkMinPerKm))
           : move === 'taxi'
             ? Math.round(taxiBase + d * taxiPerKm * busy)
-            : Math.min(tr.maxTransit, Math.round(tr.transitBase + d * tr.transitPerKm));
+            : here
+              ? transit!.leg(here, (stations[i] ??= transit!.near(at[i].p.geo!)), d, busy).minutes
+              : Math.min(tr.maxTransit, Math.round(tr.transitBase + d * tr.transitPerKm));
     }
   };
   const sub = <V,>(m: Map<number, Map<Geo, V>>, busy: number) => {
@@ -776,7 +784,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     return v;
   };
   const nearOf = (pos: Geo, withEats: boolean, t: Minutes) => {
-    const busy = move === 'taxi' && req.moves ? req.moves.at(t) : 1;
+    const busy = move === 'taxi' && req.moves ? req.moves.at(t) : (transit?.at(t) ?? 0);
     const near = sub(nears, busy);
     let v = near.get(pos);
     if (!v) {
