@@ -5,7 +5,8 @@
  */
 import { parsePlace, type CityPlace } from '../lib/cityCore';
 import { buildMasterPlans, type MasterInput, type MasterOut } from './index';
-import { adPlan, tasteBoost, type AdsPayload, type TastePayload } from './modules';
+import { adPlan, tasteBoost, type AdsPayload, type BoostMap, type ModulePlace, type TastePayload } from './modules';
+import { MEAL_PLACE, SNACK_PLACE } from './facts';
 import { relatedRank } from './related';
 import { checkTransport, type TransportInfo } from './transport';
 
@@ -21,6 +22,8 @@ export interface LiveModules {
   ads?: { version: number; payload: AdsPayload };
   /** 정보 모듈: 교통정보 */
   info?: { version: number; payload: TransportInfo };
+  /** 우리가 고른 곳: 한국인이 많이 가는 근거가 있는 집 (장소 id → 0~1) */
+  local?: { version: number; payload: { picks: Record<string, number>; score: number; back: number } };
   person?: { version: number };
   engine?: { version: number };
 }
@@ -39,12 +42,30 @@ export interface MasterResponse {
   modules?: Record<string, number>;
 }
 
+/** 우리가 고른 곳의 점수를 취향 모듈 점수 옆에 더해요. "덜 알려진 곳" 감점은 되돌려요 */
+function withLocal(b: BoostMap | undefined, flat: Record<string, ModulePlace[]>, m?: { picks: Record<string, number>; score: number; back: number }): BoostMap | undefined {
+  if (!m) return b;
+  const out: BoostMap = { ...b };
+  for (const list of Object.values(flat))
+    for (const p of list) {
+      const v = m.picks[p.id];
+      if (v) out[p.id] = [...(out[p.id] ?? []), { score: m.score * v + (p.minor ? m.back : 0), note: '우리가 고른 곳' }];
+    }
+  return out;
+}
+
 const NO_ROWS: unknown[] = [];
+/** 식당으로 적힌 카페·빵집은 카페로 봐요 (점심·저녁 자리에 들어가지 않게) */
+function asSnack(p: CityPlace): CityPlace {
+  if (p.kind !== 'eat') return p;
+  const t = (p.info?.desc?.ko ?? '').split(/(?<=요)\. ?/)[0];
+  return SNACK_PLACE.test(t) && !MEAL_PLACE.test(t.replace(/식당가/g, '')) ? { ...p, kind: 'cafe' } : p;
+}
 const PARSED = new WeakMap<unknown[], CityPlace[]>();
 /** 서버는 장소를 5분 동안 같은 목록으로 들고 있어서, 한 번 읽은 것을 다음 요청에서도 써요 */
 function parsed(rows: unknown[]): CityPlace[] {
   let v = PARSED.get(rows);
-  if (!v) PARSED.set(rows, (v = rows.map(parsePlace).filter((p): p is CityPlace => !!p)));
+  if (!v) PARSED.set(rows, (v = rows.map(parsePlace).filter((p): p is CityPlace => !!p).map(asSnack)));
   return v;
 }
 
@@ -78,7 +99,7 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
     related: relatedRank,
     keep: true,
     transport,
-    boost: tasteBoost(flat, modules?.taste?.payload, input.taste),
+    boost: withLocal(tasteBoost(flat, modules?.taste?.payload, input.taste), flat, modules?.local?.payload),
     ads: adLabel === true ? adPlan(modules?.ads?.payload, input.dates, now) : undefined,
   });
   // 앱은 받아 둔 도시 자료에서 카드 글·좌표를 찾지만, 서버 응답은 그것만으로 그릴 수 있게 일정에 나온 장소 것을 같이 실어요

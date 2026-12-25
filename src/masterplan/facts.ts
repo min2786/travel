@@ -36,3 +36,47 @@ export const REST_RISK: { score: number; rate: Record<string, number[]> } = {
     cafe: [0.07, 0.088, 0.088, 0.088, 0.018, 0.018, 0.018],
   },
 };
+
+/** 식사 때(점심 11시 · 저녁 17시)까지 앞 장소에서 더 머물 수 있는 가장 긴 시간(분) · 그 1분당 감점 · 식당까지 이동 1분에 더 빼는 점수 */
+export const MEAL_NEAR = { linger: 45, idlePerMin: 0.04, eatPerMin: 0.12 };
+
+/** 좋아한다고 고른 것(야경·자연·K-POP·시장) → 장소 태그. 이 여행에 아직 없으면 그 태그가 있는 곳에 점수를 더해요 */
+export const WANT_TAG: Record<string, string> = { night: 'night', nature: 'nature', kpop: 'celeb', market: 'market' };
+export const WANT = { score: 8, dayNight: 6 };
+/** 예산 답: 가격(원)이 이 값까지면 그 점수 (0 아끼면서 · 2 여기선 써요). 가격을 모르면 0점 */
+export const BUDGET: Record<number, [number, number][]> = {
+  0: [[10000, 4], [15000, 1], [20000, -2], [30000, -5], [Infinity, -9]],
+  2: [[10000, -2], [20000, 0], [30000, 2], [Infinity, 4]],
+};
+
+/** 식당으로 적혀 있지만 카페·빵집·떡집인 곳: 설명 첫 문장이 이렇게 끝나면 끼니로 치지 않고 카페로 봐요 */
+export const SNACK_PLACE = /(카페|빵집|제과점|떡집|찻집|다방|디저트 가게|디저트 전문점|아이스크림 가게|베이커리)(예요|이에요|로,|로 |입니다)/;
+/** 끼니가 되는 곳이라는 말이 있으면 그대로 식당이에요 */
+export const MEAL_PLACE = /식당|레스토랑|한식|정식|밥|국수|면 |고기|구이|파스타|피자|스테이크|브런치|분식|김밥|샐러드|닭|덮밥|돈가스|버거|칵테일/;
+
+/** 영업시간이 적혀 있지 않은 시장은 이 시간에만 가요 (일정에 영업시간으로 보여 주지는 않아요) */
+export const MARKET_GUESS = { open: 540, close: 1080 };
+/** 앞날에 간 동네(km 안)를 또 가면 빼는 점수. 숙소 둘레(hotelKm)는 빼지 않아요 */
+export const AGAIN = { score: 2, km: 0.8, hotelKm: 2.5 };
+
+/** 날마다 갈 동네를 먼저 정했을 때: 오늘 동네에 더하는 점수 · 뒷날에 갈 동네를 오늘 가면 빼는 점수 */
+export const ZONE_SCORE = { own: 3, hold: 5 };
+
+/**
+ * 이동이 얼마나 불편한지 (민 2026-12-25 "반경이 가까워도 교통이 불편하면 좋지않고 반경이 좀 멀어도 교통이 편리하면 좋아").
+ * 걸리는 시간에 더해서 "느끼는 시간"(분)으로 셈해요. 일정의 시각에는 넣지 않고 점수에만 써요.
+ * change: 한 번 갈아탈 때 · walk: walkFree 분을 넘겨 걷는 1분마다 · crowd: 열차가 seat(자리가 다 차는 혼잡도 %)를 넘는 1%마다 타는 시간에 곱하는 값 · bus: 버스를 탈 때
+ */
+export const EASE = { on: 1, change: 9, walk: 0.75, walkFree: 8, crowd: 0.01, seat: 34, bus: 3 };
+
+/** 저녁은 at(분) 앞이면 1분 이를 때마다 perMin 을 빼요 (17시로 몰리지 않게) */
+export const DINNER = { at: 1080, perMin: 0.08 };
+
+/** 이름만 다른 같은 곳 (한 여행에 하나만 넣어요) */
+export const SAME_PLACE: string[][] = [["kgs", "kto-1871383"], ["kto-1019271", "kto-229901", "sv-24663"], ["kto-2492348", "kto-2900115", "sv-21278", "sv-44180"], ["kto-126490", "sv-1853"], ["sv-15338", "sv-4037"], ["kto-754052", "sv-1136"], ["kto-130275", "sv-846"], ["bv-2551", "kto-128290"], ["kto-129166", "kto-3006865"], ["gj-national-museum", "kto-3022997"], ["se-seoultower", "sv-36"], ["kto-128627", "n-83"], ["kto-2611146", "n-apcafe"]];
+
+/** 그 철에만 볼 것이 있는 곳 [첫날, 끝날] (월*100+일). 이 밖의 날짜에는 넣지 않아요 */
+export const SEASON_ONLY: Record<string, [number, number]> = {
+  'kto-2756689': [920, 1115], // 경주 핑크뮬리
+  'kto-2756694': [325, 412], // 흥무로 벚꽃길
+};

@@ -164,7 +164,7 @@ export interface MasterConfig {
   };
   /** 마지막 날 짐: hotel = 숙소에 들러 찾기 · carry = 들고 다니기 · auto = 둘 다 계산해 좋은 쪽 */
   bags: 'hotel' | 'carry' | 'auto';
-  search: { beam: number; maxWait: number; cafeMax: number; sameSpotKm: number };
+  search: { linger?: number; idlePerMin?: number; eatPerMin?: number; want?: number; dayNight?: number; budget?: number; again?: number; ease?: number; dinnerEarly?: number; zoneMin?: number; zoneMax?: number; zoneOwn?: number; zoneHold?: number; beam: number; maxWait: number; cafeMax: number; sameSpotKm: number };
   /**
    * 겹치는 순서: 기본 규칙 → 여행자 지역(regions) → 사용자가 앱에서 고른 선택(choices).
    * choices 의 열쇠는 "who:couple" · "like:shop" · "expect:food" · "pace:2" · "avoid:meat" 또는 직접 만든 선택지 id.
@@ -190,18 +190,18 @@ export const DEFAULT_CONFIG: MasterConfig = {
     curatorsMax: 3,
     editorPick: 1.5,
     minor: 6,
-    vary: 4,
-    varySee: 2,
+    vary: 5,
+    varySee: 3,
     sameMenu: 12,
     area: 8,
     areaNear: 4,
     likeTag: 3,
-    dusk: 6,
+    dusk: 10,
     meal: 20,
-    travelPerMin: 0.05,
+    travelPerMin: 0.12,
     newCat: 3,
     missingCat: 8,
-    repeatKind: 1.5,
+    repeatKind: 3,
     fillPerMin: 0.08,
     missingMeal: 30,
     carryBags: 6,
@@ -236,7 +236,7 @@ export const DEFAULT_CONFIG: MasterConfig = {
     meat: '고기|고깃|갈비|갈빗|[삼오]겹|목살|갈매기|가브리|항정|돼지|한돈|한우|우설|[등안]심|차돌|차슈|스팸|양지|스테이?[크키]|족발|보쌈|수육|제육|정육|편육|육[회전개포]|뭉티기|닭|계탕|백숙|치킨|(^|[^가])오리[^엔지]|[곱막대]창|순대|선지|내장|모츠|설렁탕|곰탕|(^|[^물굴])국밥|해장국|감자탕|뼈|불백|부대찌개|돈[까가카]|카츠|버거|함박|햄|학세|소시지|베이컨|바[비베]큐|만두|탕수|[짜자]장|짬뽕|마파|라멘|양꼬치|케밥|폭[립찹]|샤[부브]|분짜|짜조|훠궈|[냉밀]면|온반|쟁반|김밥|비프|랭쌥',
   },
   meals: { lunch: [h(11, 30), h(14)], dinner: [h(17, 30), h(20)] },
-  pace: { maxStops: [4, 6, 8], fillRatio: [0.45, 0.6, 0.75] },
+  pace: { maxStops: [5, 7, 8], fillRatio: [0.45, 0.6, 0.75] },
   travel: {
     transitBase: 10,
     transitPerKm: 2.6,
@@ -250,7 +250,8 @@ export const DEFAULT_CONFIG: MasterConfig = {
   airportMin: { GMP: 45, ICN: 70, PUS: 40, TAE: 25 },
   day: { start: h(9, 40), end: h(21), airportBuffer: 120, arrivalBuffer: 105, bagDrop: 10, bagPick: 15 },
   bags: 'auto',
-  search: { beam: 120, maxWait: 30, cafeMax: 1, sameSpotKm: 0.15 },
+  // beam 은 120 이었어요. 편한 길·동네 점수를 더 재는 만큼 줄여서 서버 계산량을 맞췄고, 서울 320여행에서 결과는 거의 같았어요
+  search: { beam: 45, maxWait: 30, cafeMax: 1, sameSpotKm: 0.15 },
   profiles: {
     // 여행자 지역별 기본 취향 (민 2026-12-20): 일본 = 조용한 카페·올리브영 같은 쇼핑, 대만 = 요즘 유행하는 곳, 영어권 = 문화재·유적
     regions: {
@@ -271,7 +272,7 @@ export const DEFAULT_CONFIG: MasterConfig = {
       },
       zh: { label: '중화권 여행자', cat: { shop: 1.5, eat: 0.5 } },
     },
-    choices: {},
+    choices: { 'pace:0': { label: '느긋하게', stayMul: 1.4 } },
   },
   // 예시 조건 (민이 써 준 설명 기준 · 관리자에서 고쳐요)
   cond: {

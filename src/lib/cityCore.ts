@@ -115,7 +115,8 @@ function toInfo(i: unknown, src?: unknown, pop?: unknown): PlaceDetail | undefin
       photoCredit = 'kto';
     }
   }
-  const hours = loc(i.hours);
+  // 일본어 글이 없는 곳도 영업시간은 읽어요 (엔진이 쉬는 날을 알 수 있게)
+  const hours = loc(i.hours) ?? (isObj(i.hours) && isStr(i.hours.ko) ? loc({ ...i.hours, ja: i.hours.ko }) : undefined);
   const price = loc(i.price);
   const where = loc(i.where);
   const popv = toPop(pop);

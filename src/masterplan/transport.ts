@@ -7,6 +7,7 @@
  * 역까지 가는 시간과 내려서 가는 시간은 숙소·장소 위치에 따라 달라서 엔진이 거리로 따로 재요.
  */
 import type { Leg, Minutes, TravelMode } from '../engine/types';
+import { ROAD } from './road';
 import { transitOf, type Transit } from './transit';
 
 export type LL = [number, number];
@@ -88,6 +89,8 @@ export interface TransportInfo {
 export interface Moves {
   taxi: [number, number];
   at: (t: Minutes) => number;
+  /** 차로 갈 때 막히는 길 (서울) */
+  road?: Road;
   /** 지하철과 버스 */
   transit?: Transit;
 }
@@ -96,12 +99,71 @@ export function movesOf(info: TransportInfo, city: string, kind: number, walkMin
   const m = info.local?.[city];
   if (!m) return undefined;
   const row = m.busy?.[kind];
+  const at = row ? (t: Minutes) => row[hourIx(t, row.length)] : () => 1;
   return {
     taxi: m.taxi,
-    at: row ? (t) => row[Math.max(0, Math.min(row.length - 1, Math.floor(t / 60) - 9))] : () => 1,
-    ...(m.bus ? { transit: transitOf(city, m.bus, walkMinPerKm) } : {}),
+    at,
+    ...(ROAD[city] && m.busy ? { road: roadOf(city, m.busy, kind) } : {}),
+    ...(m.bus ? { transit: transitOf(city, m.bus, walkMinPerKm, kind) } : {}),
   };
 }
+const hourIx = (t: Minutes, n: number) => Math.max(0, Math.min(n - 1, Math.floor(t / 60) - 9));
+
+/** 차로 가는 길: 동네마다 막히는 정도가 다른 도시 (road.ts) */
+export interface Road {
+  /** 가까운 동네 번호 (3km 안에 없으면 -1 이라 거리로만 재요) */
+  zone(p: LL): number;
+  /** 요일 묶음과 시각을 합친 번호 */
+  key(t: Minutes): number;
+  /** 직선 1km 에 걸리는 분 */
+  pace(a: number, b: number, key: number): number;
+}
+/** 잡고, 타고, 내리는 시간 · 공개된 길 이름별 속도로 잰 시간에 맞춘 배수 */
+export const ROAD_FIT = { get: 6.5, by: 1.06 };
+const zoneMemo = new Map<string, WeakMap<LL, number>>();
+function roadOf(city: string, busy: number[][], kind: number): Road {
+  const { at, m } = ROAD[city];
+  const n = at.length;
+  let memo = zoneMemo.get(city);
+  if (!memo) zoneMemo.set(city, (memo = new WeakMap()));
+  const slotOf = (k: number, h: number) => (h >= 11 ? 3 : k >= 2 ? 2 : h >= 8 ? 1 : 0);
+  // 표는 네 때의 평균이라, 그 안에서 시각마다 다른 만큼은 도시 전체의 시간대 값으로 맞춰요
+  const mean = [0, 1, 2, 3].map((s) => {
+    const v = (s === 2 ? busy[2] : busy[0]).filter((_, h) => slotOf(s === 2 ? 2 : 0, h) === s);
+    return v.reduce((a, x) => a + x, 0) / Math.max(1, v.length);
+  });
+  return {
+    zone: (p) => {
+      let z = memo!.get(p);
+      if (z === undefined) {
+        z = -1;
+        let best = 9;
+        for (let i = 0; i < n; i++) {
+          const x = (at[i][0] - p[0]) * 88.1;
+          const y = (at[i][1] - p[1]) * 111.19;
+          const d = x * x + y * y;
+          if (d < best) [best, z] = [d, i];
+        }
+        memo!.set(p, z);
+      }
+      return z;
+    },
+    key: (t) => kind * 13 + hourIx(t, 13),
+    pace: (a, b, key) => {
+      const k = Math.floor(key / 13);
+      const h = key % 13;
+      const s = slotOf(k, h);
+      return ((m[s].charCodeAt(a * n + b) - 48) / 10) * ROAD_FIT.by * (busy[k][h] / mean[s]);
+    },
+  };
+}
+/** 택시로 걸리는 분 (d: 직선거리 km) */
+export const taxiMin = (moves: Moves, a: LL, b: LL, d: number, t: Minutes): number => {
+  const r = moves.road;
+  const x = r ? r.zone(a) : -1;
+  const y = r ? r.zone(b) : -1;
+  return Math.round(x >= 0 && y >= 0 ? ROAD_FIT.get + d * r!.pace(x, y, r!.key(t)) : moves.taxi[0] + d * moves.taxi[1] * moves.at(t));
+};
 
 const hop = (from: string, to: string, by: Hop['by'], ride: number, every: number, runs: number, total: number): Hop => ({ from, to, by, ride, every, runs, total });
 const air = (code: string, to: string, by: AirWay['by'], ride: number, total: number): AirWay => ({ code, to, by, ride, total });

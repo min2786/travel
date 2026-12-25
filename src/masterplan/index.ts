@@ -13,13 +13,17 @@ import { computeTimeline, fmt, hm } from '../engine';
 import type { DayPlan, Leg, Minutes, PlanStop, StopKind } from '../engine/types';
 import type { Localized } from '../i18n';
 import { areaTier } from '../lib/districts';
+import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
+import { EASE, WANT_TAG, ZONE_SCORE } from './facts';
+import { closeness, ZONE, zonesOf } from './zones';
 import { cityAt, dayKind, tripDay } from './hours';
+import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
-import { airRide, cityRide, DEFAULT_TRANSPORT, movesOf, type LL, type Ride, type TransportInfo } from './transport';
-import { dayMiss, keepLegs, legBetween, candsOn, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
+import { airRide, cityRide, DEFAULT_TRANSPORT, movesOf, type LL, type Moves, type Ride, type TransportInfo } from './transport';
+import { dayMiss, keepLegs, legBetween, feltBetween, candsOn, placeKey, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
 export type { MasterConfig } from './config';
@@ -110,6 +114,9 @@ export interface MasterOut extends CityPlanOut {
   ads?: string[];
 }
 
+/** 화면에 보내는 영업시간 (중간에 쉬는 시간은 엔진만 써요) */
+const seen = ({ gap: _, ...h }: OpenHours) => h;
+
 export function buildMasterPlans(inp: MasterInput): MasterOut {
   const cfg = mergeConfig(inp.config);
   const { days, taste } = inp;
@@ -119,6 +126,9 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   const content: Record<string, StopContent> = {};
   const geo: Record<string, [number, number]> = {};
   const used = new Set<string>();
+  /** 좋아한다고 골랐는데 이 여행에 아직 없는 태그 */
+  const went: [number, number][] = [];
+  const missing = new Set((inp.taste.likes ?? []).map((l) => WANT_TAG[l]).filter(Boolean));
   const excluded = new Set(inp.excluded ?? []);
   const plans: DayPlan[] = [];
   const trace: DayTrace[] = [];
@@ -159,7 +169,12 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   };
   const info = inp.transport ?? DEFAULT_TRANSPORT;
   /** 이 도시의 이동 값 (kind = 요일 묶음, 모르면 평일) */
-  const movesAt = (city: string, kind = 0) => movesOf(info, city, kind, cfg.travel.walkMinPerKm);
+  const movesMemo = new Map<string, Moves | undefined>();
+  const movesAt = (city: string, kind = 0) => {
+    const key = `${city} ${kind}`;
+    if (!movesMemo.has(key)) movesMemo.set(key, movesOf(info, city, kind, cfg.travel.walkMinPerKm));
+    return movesMemo.get(key);
+  };
   const inCity = (a: LL, b: LL) => legBetween(cfg, a, b, move, movesAt(cityAt(b))).minutes;
   /** 도시 사이 이동: 떠나는 곳에서 내리는 역·터미널까지. 교통정보에 없는 길은 어림 값으로 봐요 */
   const between = (a: string, b: string, from?: LL, to?: LL): Partial<Ride> & Pick<Ride, 'leg' | 'after'> =>
@@ -195,6 +210,55 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
 
   /** 지하철이 없는 도시 안에서는 버스로 안내해요 */
   const local = (leg: Leg, c: string): Leg => (leg.mode === 'subway' && !hasSubway(c) ? { ...leg, mode: 'bus' } : leg);
+
+  /** 도시마다 날짜별로 갈 동네 (그 도시에서만 하루를 다 보내는 날이 이틀 이상일 때) */
+  const zones = new Map<string, Map<number, [number, number] | undefined>>();
+  const zoneMin = cfg.search.zoneMin ?? ZONE.min;
+  const zoneMax = cfg.search.zoneMax ?? ZONE.max;
+  /** 걸리는 시간 + 불편해서 더 느끼는 시간 (평일 낮) */
+  const feltMin = (city: string) => {
+    const m = movesAt(city);
+    const ease = cfg.search.ease ?? EASE.on;
+    const rail = move === 'transit' ? m?.transit : undefined;
+    return (a: LL, b: LL) => {
+      // 지하철·버스는 한 번에 재요 (아래 식과 같은 값)
+      const d = rail ? kmBetween(a, b)! : 0;
+      if (rail && d > cfg.travel.walkMaxKm) {
+        const r = rail.leg(a, b, d, rail.at(780));
+        return r.minutes + ease * r.felt;
+      }
+      return legBetween(cfg, a, b, move, m, 780).minutes + ease * feltBetween(cfg, a, b, move, m, 780);
+    };
+  };
+  /** 동네 가운데에서 얼마나 편하게 갈 수 있는지 (여러 날 같은 답이라 한 번만 재요) */
+  const reach = new Map<LL, Map<string, number>>();
+  const inZone = (city: string, g: LL) => {
+    let r = reach.get(g);
+    if (!r) reach.set(g, (r = new Map()));
+    const far = feltMin(city);
+    return (p: CityPlace) => {
+      let v = r.get(p.id);
+      if (v === undefined) r.set(p.id, (v = closeness(far(g, p.geo!), zoneMin, zoneMax)));
+      return v;
+    };
+  };
+  const zoneOf = (city: string, all: Scored[]) => {
+    let z = zones.get(city);
+    if (!z) {
+      zones.set(city, (z = new Map()));
+      const ds = routes.map((r, i) => (r.length === 1 && r[0] === city ? i : -1)).filter((i) => i >= 0);
+      if (ds.length > 1) {
+        const at = zonesOf(all, ds.map((i) => {
+          const inAt = inp.fin?.at ?? hm('11:05');
+          const outAt = inp.fout?.at ?? hm('19:00');
+          const room = i === 0 ? (inAt <= 720 ? 3 : inAt <= 900 ? 2 : inAt <= 1020 ? 1 : 0) : i === n - 1 ? (outAt >= 1140 ? 2 : outAt >= 900 ? 1 : 0) : 4;
+          return { day: tripDay(inp.dates?.[i]), hotel: ll(hotelOf(i === n - 1 ? i - 1 : i)), room };
+        }), feltMin(city), zoneMin, zoneMax);
+        ds.forEach((i, k) => z!.set(i, at[k]));
+      }
+    }
+    return z;
+  };
 
   for (let d = 0; d < n; d++) {
     const last = d === n - 1;
@@ -316,7 +380,32 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         }, excluded, inp.stayOver, boost, typeof inp.seed === 'string' ? inp.seed.slice(0, 80) : undefined);
         if (plain) scored.set(city, all);
       }
-      return candsOn(all, inp.places(city), used, day);
+      const list = candsOn(all, inp.places(city), used, day, missing, cfg.search.want, { went, hotel: hg, score: cfg.search.again });
+      const own = cfg.search.zoneOwn ?? ZONE_SCORE.own;
+      const hold = cfg.search.zoneHold ?? ZONE_SCORE.hold;
+      if ((own || hold) && route.length === 1) {
+        const z = zoneOf(city, all);
+        const mine = z.get(d);
+        const later = [...z].filter(([k, g]) => k > d && g).map(([, g]) => inZone(city, g!));
+        const here = mine && inZone(city, mine);
+        for (const c of list) {
+          if (c.cat === 'eat' || !c.p.geo) continue;
+          // 좋아한다고 골랐는데 이 여행에 아직 없는 곳(야경 …)은 오늘 동네가 아니어도 똑같이 봐요
+          const wanted = !!missing?.size && !!c.wants?.some((t) => missing.has(t));
+          const a = wanted ? 1 : (here?.(c.p) ?? 0);
+          const b = wanted ? 0 : later.reduce((m, g) => Math.max(m, g(c.p)), 0);
+          // 오늘 동네에서 편하게 가는 만큼 더하고, 뒷날 동네에 더 가까운 만큼 빼요
+          if (own && a) {
+            c.base += own * a;
+            c.parts = [...c.parts, `${wanted ? '골라서 동네 밖이어도 봄' : '오늘 갈 동네에서 편한 곳'} +${(own * a).toFixed(1)}`];
+          }
+          if (hold && b > a) {
+            c.base -= hold * (b - a);
+            c.parts = [...c.parts, `다른 날 갈 동네 −${(hold * (b - a)).toFixed(1)}`];
+          }
+        }
+      }
+      return list;
     };
     /** 광고가 상한보다 많이 들면, 넘친 광고의 점수를 빼고 다시 짜요 */
     const capped = (req: DayRequest, city: string, before: Part[] = [], use = cfg) => {
@@ -438,9 +527,12 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       hopTo(p.seg);
       setLeg(p.leg);
       const pl = p.c.p;
-      stops.push({ id: pl.id, kind: pl.kind as StopKind, stayMin: p.c.stay, ...(p.c.hours ? { hours: p.c.hours } : {}) });
+      stops.push({ id: pl.id, kind: pl.kind as StopKind, stayMin: p.c.stay, ...(p.c.hours && !p.c.guess ? { hours: seen(p.c.hours) } : {}) });
+      if (pl.geo) went.push(pl.geo);
       prevStop = stops[stops.length - 1];
-      used.add(pl.id);
+      used.add(placeKey(pl.id));
+      // 야경은 해가 진 뒤에 있어야, 자연은 어두워지기 전에 있어야 본 것으로 쳐요
+      for (const t of p.c.wants ?? []) if (!(t === 'night' && p.c.duskAt && p.end < p.c.duskAt)) missing.delete(t);
       menus |= p.c.menu ?? 0;
       if (!pl.content) {
         content[pl.id] = { name: pl.name, note: pl.info?.desc ?? L('', ''), stamp: L('行った！', '다녀옴!'), stampColor: '#d0461e' };

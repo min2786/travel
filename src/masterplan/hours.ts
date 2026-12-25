@@ -10,7 +10,7 @@ import type { OpeningHours } from '../engine/types';
 
 const D = '일월화수목금토';
 export interface DayHours {
-  hours?: OpeningHours;
+  hours?: OpenHours;
   /** 이 날은 쉬는 날 */
   closed?: boolean;
 }
@@ -265,9 +265,36 @@ const W1 = '(?:(?<![가-힣\\d])[일월화수목금토](?:요일)?(?![가-힣])|
 /** 시간 바로 앞의 요일 말: "월요일~목요일 17:00", "평일 10:00", "토, 일 11:00" */
 const LABEL = new RegExp(`${W1}(?:\\s*(?:[~\\-–,·/]|및)\\s*${W1})*\\s*[:：)]?\\s*(?=\\d{1,2}:\\d{2}\\s*[~〜\\-–])`, 'g');
 /** 쉬는 시간·마지막 주문 앞에 붙은 요일은 영업시간이 아니에요 */
-const NOT_OPEN = /(?:준비\s*시간|브레이크\s*타임|휴게\s*시간|break\s*time|주문|오더|입장|매표)[^\d]{0,4}$/i;
+const NOT_OPEN = /(?:준비\s*시간|브레이크\s*타임|휴게\s*시간|break\s*time|주문|오더|입장|매표)[^\d)]{0,4}$/i;
 
-function readHours(text: string): OpeningHours | undefined {
+/** 중간에 문을 닫는 시간 [부터, 까지] 이 있는 영업시간 */
+export interface OpenHours extends OpeningHours {
+  gap?: [number, number];
+}
+const SPAN = /(\d{1,2}):(\d{2})\s*[~〜\-–]\s*(\d{1,2}):(\d{2})/g;
+const BREAK = '(?:브레이크\\s*타임|준비\\s*시간|휴게\\s*시간|break\\s*time)';
+const BREAK_AT = new RegExp(`${BREAK}[^\\d]{0,6}(\\d{1,2}):(\\d{2})\\s*[~〜\\-–]\\s*(\\d{1,2}):(\\d{2})|(\\d{1,2}):(\\d{2})\\s*[~〜\\-–]\\s*(\\d{1,2}):(\\d{2})\\s*${BREAK}`, 'i');
+/** "11:30~15:00 / 17:00~21:00" · "(브레이크타임 15:00~17:00)": 점심과 저녁 사이에 닫는 시간을 읽어요 */
+function readHours(text: string): OpenHours | undefined {
+  const h: OpenHours | undefined = readFirst(text);
+  if (!h || h.open === undefined || h.close === undefined) return h;
+  const b = text.match(BREAK_AT);
+  if (b) {
+    const [a, z] = b[1] ? [+b[1] * 60 + +b[2], +b[3] * 60 + +b[4]] : [+b[5] * 60 + +b[6], +b[7] * 60 + +b[8]];
+    if (a > h.open && z > a && z < h.close) return { ...h, gap: [a, z] };
+    if (a !== h.open) return h;
+  }
+  const two = [...text.matchAll(SPAN)].slice(0, 2);
+  if (two.length < 2 || /[가-힣A-Za-z]/.test(text.slice(two[0].index! + two[0][0].length, two[1].index).replace(/\([^)]*\)|저녁|디너|점심|런치|및|dinner|lunch/gi, ''))) return h;
+  const from = +two[1][1] * 60 + +two[1][2];
+  let to = +two[1][3] * 60 + +two[1][4];
+  if (to <= from) to += 1440;
+  if (from <= h.close || from - h.close > 240 || h.close < 780) return h;
+  // 점심 마지막 주문만 적힌 값이면 저녁까지 막지 않게 빼요
+  const { lastEntry, ...rest } = h;
+  return { ...rest, close: to, gap: [h.close, from], ...(lastEntry !== undefined && lastEntry > from ? { lastEntry } : {}) };
+}
+function readFirst(text: string): OpeningHours | undefined {
   return parseHours(
     text
       // 점심·저녁 마지막 주문이 따로 있으면 늦은 쪽을 봐요
@@ -276,7 +303,9 @@ function readHours(text: string): OpeningHours | undefined {
   );
 }
 
-function hoursOn(text: string, day: PlanDay): OpeningHours | undefined {
+/** 여는 요일이 이만큼 적혀 있어야 나머지를 쉬는 날로 봐요 */
+const OPEN_DAYS = 5;
+function hoursOn(text: string, day: PlanDay): OpenHours | 'closed' | undefined {
   // [라벨]본문 덩어리
   let segs: { label: string; body: string }[] = [];
   for (const m of text.matchAll(/\[([^\]]*)\]([^\[]*)/g)) segs.push({ label: m[1], body: m[2] });
@@ -300,7 +329,11 @@ function hoursOn(text: string, day: PlanDay): OpeningHours | undefined {
     const list = at.map((m, i) => ({ label: m[0], body: text.slice(m.index! + m[0].length, at[i + 1]?.index) }));
     const hit = list.find((s) => daysOf(s.label)?.has(day.wd));
     if (hit) return readHours(hit.body);
-    return readHours(/\d{1,2}:\d{2}\s*[~〜\-–]/.test(head) ? head : list[0].body);
+    if (/\d{1,2}:\d{2}\s*[~〜\-–]/.test(head)) return readHours(head);
+    // "월~토 11:00~21:00" 처럼 여는 요일만 적은 곳은 나머지 요일에 쉬어요 (며칠만 따로 적은 글과, 평일만 적어서 주말을 알 수 없는 글은 빼고)
+    const open = new Set(list.flatMap((s) => [...(daysOf(s.label) ?? [])]));
+    const named = open.has(6) || open.has(0) || !list.some((s) => /평일|주중/.test(s.label));
+    return named && open.size >= OPEN_DAYS && !/무휴|매일/.test(text) ? 'closed' : readHours(list[0].body);
   }
   return readHours(text);
 }
@@ -329,7 +362,10 @@ export function parseHoursFor(text: string | undefined, day: number | PlanDay): 
   if (!r.shuts && !r.byDay) return (r.plain ??= { hours: readHours(text) });
   const key = dayKey(x);
   let h = r.days.get(key);
-  if (!h) r.days.set(key, (h = r.shuts && closedOn((r.rules ??= shutsOf(text)), x) ? { closed: true } : { hours: r.byDay ? hoursOn(text, x) : readHours(text) }));
+  if (!h) {
+    const o = r.shuts && closedOn((r.rules ??= shutsOf(text)), x) ? 'closed' : r.byDay ? hoursOn(text, x) : readHours(text);
+    r.days.set(key, (h = o === 'closed' ? { closed: true } : { hours: o }));
+  }
   return h;
 }
 const DAYISH = /\[|요일|평일|주중|주말|공휴일|매일|(?<![가-힣\d])[일월화수목금토](?![가-힣])/;
