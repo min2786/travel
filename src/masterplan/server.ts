@@ -95,9 +95,8 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
   const versions = modules && Object.keys(modules).length ? { modules: Object.fromEntries(Object.entries(modules).map(([k, v]) => [k, v.version])) } : {};
   const counts = Object.fromEntries(Object.entries(packs).map(([c, p]) => [c, p.length]));
   if (swap && typeof swap === 'object') {
-    const city = citiesOf(req)[0];
-    const places = packs[city] ?? [];
-    const done = rainSwap({ taste: input.taste, areas: input.areas, seed: input.seed, city, date: input.dates?.[0], places, config, transport, tags, boost }, swap);
+    const places = Object.values(packs).flat();
+    const done = rainSwap({ taste: input.taste, areas: input.areas, seed: input.seed, packs, date: input.dates?.[0], config, transport, tags, boost }, swap);
     const got = done.swaps.map((s) => places.find((p) => p.id === s.to)!);
     return {
       plans: [],

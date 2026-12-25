@@ -12,10 +12,10 @@ import { hasSubway } from '../lib/cityPlan';
 import type { CityPlace } from '../lib/cityCore';
 import { mergeConfig, type MasterConfig } from './config';
 import { candsOn, feltBetween, kmBetween, legBetween, placeKey, readDay, scoreCands, type Cand } from './day';
-import { dayKind, tripDay, type OpenHours } from './hours';
+import { cityAt, dayKind, tripDay, type OpenHours } from './hours';
 import type { MasterInput } from './index';
 import { RAIN } from './placeTags';
-import { DEFAULT_TRANSPORT, movesOf, type LL } from './transport';
+import { DEFAULT_TRANSPORT, movesOf, type LL, type Moves } from './transport';
 
 export interface SwapStop {
   id: string;
@@ -43,6 +43,8 @@ export interface Swapped {
   hours?: Omit<OpenHours, 'gap'>;
 }
 export interface SwapOut {
+  /** 보낸 곳마다: 0 실내 · 1 섞임 · 2 밖 (모르는 곳은 없어요) */
+  air: Record<string, number>;
   /** 지금 일정에서 밖에서 보는 곳 (바꾸지 않는 곳도 들어 있어요) */
   outside: string[];
   swaps: Swapped[];
@@ -59,6 +61,7 @@ const WIDTH = 24;
 export const WET_WALK = { max: 10, more: 8 };
 /** 원래 이동보다 이만큼(분)까지만 더 돌아가요 */
 const DETOUR = 25;
+const NEAR_KM = 5;
 /** 머무는 시간: 그곳에서 보통 머무는 시간의 몇 배까지 줄이고 늘릴지 · 뒤 일정이 앞당겨져도 되는 분 · 가장 짧게 · 작은 가게는 가장 길게 */
 const STAY = { least: 0.6, most: 1.45, early: 45, floor: 20, shop: 50 };
 /** 일정이 앞당겨지는 1분마다 빼는 점수 */
@@ -70,47 +73,75 @@ const HALL: OpenHours = { open: 600, close: 1080 };
 const MAX_STOPS = 30;
 
 type Input = Pick<MasterInput, 'taste' | 'areas' | 'seed' | 'boost' | 'transport' | 'tags' | 'config'> & {
-  city: string;
+  /** 그날 도는 도시 → 그 도시 장소 */
+  packs: Record<string, CityPlace[]>;
   date?: string;
-  places: CityPlace[];
 };
 
 export function rainSwap(inp: Input, req: SwapReq): SwapOut {
   const cfg = mergeConfig(inp.config);
   const stops = (Array.isArray(req.stops) ? req.stops : []).slice(0, MAX_STOPS);
   const air = inp.tags?.air ?? {};
-  const byId = new Map(inp.places.map((p) => [p.id, p]));
+  const cities = Object.keys(inp.packs);
+  const places = Object.values(inp.packs).flat();
+  const byId = new Map(places.map((p) => [p.id, p]));
   const outside = stops.filter((s) => air[s.id] === 2 && (s.kind === 'must' || s.kind === 'shop')).map((s) => s.id);
-  const same: SwapOut = { outside, swaps: [], legs: stops.map(() => null), walk: [0, 0] };
+  const known = Object.fromEntries(stops.filter((s) => air[s.id] != null).map((s) => [s.id, air[s.id]]));
+  const same: SwapOut = { air: known, outside, swaps: [], legs: stops.map(() => null), walk: [0, 0] };
   const day = tripDay(inp.date);
-  const moves = movesOf(inp.transport ?? DEFAULT_TRANSPORT, inp.city, dayKind(day), cfg.travel.walkMinPerKm);
+  const memo = new Map<string, Moves | undefined>();
+  /** 가는 곳이 있는 도시와 그 도시의 이동 값 */
+  const cityOf = (g: LL) => (cities.length > 1 ? cityAt(g) : cities[0]);
+  const movesTo = (g: LL) => {
+    const c = cityOf(g);
+    if (!memo.has(c)) memo.set(c, movesOf(inp.transport ?? DEFAULT_TRANSPORT, c, dayKind(day), cfg.travel.walkMinPerKm));
+    return memo.get(c);
+  };
   const move = inp.taste.move ?? 'transit';
   /** 짧은 길도 탈것으로 */
   const ride: MasterConfig = { ...cfg, travel: { ...cfg.travel, walkMaxKm: 0.05, walkMaxKmLong: 0.05 } };
   const legOf = (a: LL, b: LL, at: Minutes): Leg => {
+    const moves = movesTo(b);
     let leg = legBetween(cfg, a, b, move, moves, at);
     if (leg.mode === 'walk' && leg.minutes > WET_WALK.max) {
       const by = legBetween(ride, a, b, move === 'taxi' ? 'taxi' : 'transit', moves, at);
       if (by.mode !== 'walk' && by.minutes <= leg.minutes + WET_WALK.more) leg = by;
     }
-    return leg.mode === 'subway' && !hasSubway(inp.city) ? { ...leg, mode: 'bus' } : leg;
+    return leg.mode === 'subway' && !hasSubway(cityOf(b)) ? { ...leg, mode: 'bus' } : leg;
   };
   const wet = cfg.weights.rainWalk ?? RAIN.walk;
   /** 이동이 깎는 점수 */
   const cost = (leg: Leg, a: LL, b: LL, at: Minutes) =>
-    cfg.weights.travelPerMin * (leg.minutes + (leg.mode === 'walk' ? feltBetween(cfg, a, b, move, moves, at, wet) : 0));
+    cfg.weights.travelPerMin * (leg.minutes + (leg.mode === 'walk' ? feltBetween(cfg, a, b, move, movesTo(b), at, wet) : 0));
   const geoOf = (s: SwapStop): LL | undefined => (s.geo && Number.isFinite(s.geo[0]) && Number.isFinite(s.geo[1]) ? [s.geo[0], s.geo[1]] : byId.get(s.id)?.geo);
   const geos = stops.map(geoOf);
+
+  /**
+   * i 번째 곳에서 다음 곳까지 (한쪽이나 양쪽이 바뀌었을 때). 공항과 도시 사이 이동에는 수속 · 기차 시간이 들어 있어서 새로 재지 않고,
+   * 도시 안에서 자리가 옮겨진 만큼만 더하거나 빼요
+   */
+  const legAt = (i: number, a: LL, b: LL): Leg => {
+    const at = stops[i].end;
+    const old = stops[i].leg;
+    if (old && cityOf(a) !== cityOf(b)) return { mode: old.mode as Leg['mode'], minutes: old.minutes };
+    const oa = geos[i];
+    const ob = geos[i + 1];
+    if (old && oa && ob && [stops[i], stops[i + 1]].some((s) => s.kind === 'fixed' || s.kind === 'end'))
+      return { mode: old.mode as Leg['mode'], minutes: Math.max(5, old.minutes + legOf(a, b, at).minutes - legOf(oa, ob, at).minutes) };
+    return legOf(a, b, at);
+  };
 
   const slots = stops.map((s, i) => air[s.id] === 2 && outside.includes(s.id) && !s.keep && !!geos[i] && s.end > s.at);
   const used = new Set([...(req.used ?? []), ...stops.map((s) => s.id)].map(placeKey));
   let inside: Cand[] = [];
   if (slots.some(Boolean)) {
-    const all = scoreCands(inp.places.filter((p) => air[p.id] === 0 && (p.kind === 'must' || p.kind === 'shop')), inp.taste, cfg, (g) => {
-      const t = areaTier(inp.city, inp.areas?.[inp.city], g);
-      return t === 'in' ? cfg.weights.area : t === 'near' ? cfg.weights.areaNear : 0;
-    }, undefined, undefined, inp.boost, typeof inp.seed === 'string' ? inp.seed.slice(0, 80) : undefined, inp.tags);
-    inside = candsOn(all, inp.places, used, day);
+    inside = cities.flatMap((city) => {
+      const all = scoreCands(inp.packs[city].filter((p) => air[p.id] === 0 && (p.kind === 'must' || p.kind === 'shop')), inp.taste, cfg, (g) => {
+        const t = areaTier(city, inp.areas?.[city], g);
+        return t === 'in' ? cfg.weights.area : t === 'near' ? cfg.weights.areaNear : 0;
+      }, undefined, undefined, inp.boost, typeof inp.seed === 'string' ? inp.seed.slice(0, 80) : undefined, inp.tags);
+      return candsOn(all, inp.packs[city], used, day);
+    });
   }
 
   interface Way {
@@ -125,13 +156,13 @@ export function rainSwap(inp: Input, req: SwapReq): SwapOut {
   stops.forEach((s, i) => {
     const here = geos[i];
     const legIn = i ? stops[i - 1].leg?.minutes ?? 0 : 0;
-    /** 앞 곳을 떠나는 시각 (막히는 시간을 볼 때만 써요. 마지막에 알려 주는 이동과 같은 시각으로 재야 늦지 않아요) */
+    /** 앞 곳을 떠나는 시각 (막히는 시간을 볼 때만 써요) */
     const off = i ? stops[i - 1].end : s.at;
     if (!slots[i]) {
       ways = ways.map((w) => {
         let score = w.score;
         // 바로 앞을 바꿨으면 여기까지 오는 길을 다시 재요 (늦으면 안 돼요: 아래에서 머무는 시간을 맞춰 뒀어요)
-        if (i && w.got.has(i - 1) && w.pos && here) score -= cost(legOf(w.pos, here, off), w.pos, here, off);
+        if (i && w.got.has(i - 1) && w.pos && here) score -= cost(legAt(i - 1, w.pos, here), w.pos, here, off);
         return { ...w, pos: here ?? w.pos, t: s.end, score };
       });
       return;
@@ -144,7 +175,7 @@ export function rainSwap(inp: Input, req: SwapReq): SwapOut {
       const from = w.pos;
       // 앞뒤에서 가까우면서 점수가 높은 곳부터 추려요 (제대로 재는 것은 몇 곳만)
       const near = inside
-        .filter((c) => !w.ids.includes(placeKey(c.p.id)))
+        .filter((c) => !w.ids.includes(placeKey(c.p.id)) && cityOf(c.p.geo as LL) === cityOf(here as LL))
         .map((c) => {
           const km = (from ? kmBetween(from, c.p.geo)! : 0) + (nextGeo ? kmBetween(c.p.geo, nextGeo)! : 0);
           return { c, like: c.base - (c.p.kind !== 'shop' || s.kind === 'shop' ? 0 : BIG.test(c.p.name.ko) ? OTHER.big : OTHER.small), km };
@@ -156,8 +187,10 @@ export function rainSwap(inp: Input, req: SwapReq): SwapOut {
         readDay(c);
         if (c.closed) continue;
         const g = c.p.geo as LL;
-        const a = from ? legOf(from, g, off) : undefined;
-        const b = nextGeo ? legOf(g, nextGeo, s.end) : undefined;
+        const a = from ? legAt(i - 1, from, g) : undefined;
+        const b = nextGeo ? legAt(i, g, nextGeo) : undefined;
+        // 앞뒤가 비었거나 다른 도시면 돌아가는 길을 잴 수 없어요. 원래 가려던 곳 가까이에서만 골라요
+        if (![from, nextGeo].some((x) => x && cityOf(x) === cityOf(g)) && kmBetween(here, g)! > NEAR_KM) continue;
         if ((a?.minutes ?? 0) + (b?.minutes ?? 0) > legIn + legOut + DETOUR) continue;
         // 시간을 모르는 실내는 낮에만 연다고 봐요 (화면에는 안 보여 줘요)
         const h = c.hours ?? HALL;
@@ -203,7 +236,7 @@ export function rainSwap(inp: Input, req: SwapReq): SwapOut {
     if (i + 1 < stops.length && old && a && b && !(stops[i + 1].keep && s.keep)) {
       const moved = best.got.has(i) || best.got.has(i + 1);
       if (moved || (old.mode === 'walk' && old.minutes > WET_WALK.max)) {
-        const v = legOf(a, b, s.end);
+        const v = moved ? legAt(i, a, b) : legOf(a, b, s.end);
         // 바꾼 곳이 없는 길은 더 늦어지지 않을 때만 탈것으로 바꿔요 (뒤 일정이 밀리지 않게)
         if (moved || (v.mode !== 'walk' && v.minutes <= old.minutes)) leg = v;
       }
@@ -213,6 +246,7 @@ export function rainSwap(inp: Input, req: SwapReq): SwapOut {
     return leg;
   });
   return {
+    air: known,
     outside,
     swaps: [...best.got].map(([i, { c, stay }]) => {
       const { gap: _, ...hours } = c.hours ?? {};

@@ -27,7 +27,7 @@ const day = (over: Partial<Record<string, Partial<SwapStop>>> = {}): SwapStop[] 
     { id: 'h1', kind: 'stay', at: 860, end: 860, geo: at(0) },
   ].map((s) => ({ ...s, ...over[s.id] })) as SwapStop[];
 const run = (stops: SwapStop[], used: string[] = [], tags: { air?: Record<string, number> } = { air }) =>
-  rainSwap({ city: 'seoul', date: '03.31', places, taste, tags }, { stops, used });
+  rainSwap({ packs: { seoul: places }, date: '03.31', taste, tags }, { stops, used });
 
 test('비 오는 날: 밖에서 보는 곳만 가까운 실내로 바꾸고 밥집은 그대로', () => {
   const r = run(day());
@@ -70,6 +70,22 @@ test('비 오는 날: 오래 걷는 길은 탈것으로', () => {
 test('비 오는 날: 실내·밖 태그가 없으면 아무것도 안 바꿔요', () => {
   const r = run(day(), [], {});
   assert.deepEqual([r.outside, r.swaps], [[], []]);
+});
+
+test('비 오는 날: 하루에 도시가 두 곳이면 있는 도시 안에서 바꾸고, 보낸 곳의 실내·밖을 알려 줘요', () => {
+  const daegu = [
+    { ...place('dpark', 'must', 0, undefined, '대구공원'), geo: [128.595, 35.87] },
+    { ...place('dmuseum', 'must', 0, '10:00~20:00', '대구박물관'), geo: [128.597, 35.871] },
+  ] as unknown as CityPlace[];
+  const stops: SwapStop[] = [
+    { id: 'park', kind: 'must', at: 600, end: 690, leg: { mode: 'train', minutes: 180 } },
+    { id: 'dpark', kind: 'must', at: 870, end: 960 },
+  ];
+  const r = rainSwap({ packs: { seoul: places, daegu }, date: '03.31', taste, tags: { air: { ...air, dpark: 2, dmuseum: 0 } } }, { stops });
+  assert.equal(r.swaps.find((s) => s.from === 'dpark')?.to, 'dmuseum');
+  const seoul = r.swaps.find((s) => s.from === 'park');
+  assert.ok(!seoul || ['museum', 'gallery'].includes(seoul.to));
+  assert.deepEqual(r.air, { park: 2, dpark: 2 });
 });
 
 test('비 오는 날: 서버 요청으로 부르면 일정은 비우고 바꿀 곳만 줘요', () => {
