@@ -373,10 +373,12 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
 
     // ---- 고른 장소를 일정에 놓기
     let prevStop = stops[stops.length - 1];
+    // 이동이 이어지면 한 줄로 합쳐요: 도시 사이 기차가 들어 있으면 기차, 아니면 긴 쪽
+    const longer = (x: Leg, y: Leg) => (x.mode === 'train') !== (y.mode === 'train') ? x.mode === 'train' : x.minutes >= y.minutes;
     const setLeg = (leg?: Leg) => {
       if (!leg) return;
       prevStop.legToNext = prevStop.legToNext
-        ? { ...(prevStop.legToNext.minutes >= leg.minutes ? prevStop.legToNext : leg), minutes: prevStop.legToNext.minutes + leg.minutes }
+        ? { ...(longer(prevStop.legToNext, leg) ? prevStop.legToNext : leg), minutes: prevStop.legToNext.minutes + leg.minutes }
         : leg;
     };
     // lug 에서 첫 장소까지 · 앞 정류장의 이동은 이미 airport→hotel 이 있어요 (ap 에서 lug 로)
