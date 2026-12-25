@@ -11,7 +11,7 @@
  * 엔진을 고치면: 다시 묶어 main 에 올린 뒤 아래 커밋을 바꿔 이 함수를 다시 배포해야 반영돼요.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/88d70841d20a22cf3d2d58b55befe52af83af487/supabase/functions/masterplan/engine.js';
+import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/d1ccb683811a81653e406b3d1fab655188680943/supabase/functions/masterplan/engine.js';
 import { Busy, makeTurns } from './turn.ts';
 
 const cors = {
@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
       return null;
     });
 
-    // 취향·광고 모듈은 서버만 읽는 값이에요 (service_role). 못 읽으면 지난 값, 그것도 없으면 이번만 빼고 짜요
+    // 취향·K-Pick·광고 모듈과 장소 태그는 서버만 읽는 값이에요 (service_role). 못 읽으면 지난 값, 그것도 없으면 이번만 빼고 짜요
     const modules = await remember('engine_modules_live', async () => {
       const own = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
       // deno-lint-ignore no-explicit-any
