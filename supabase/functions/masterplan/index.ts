@@ -11,7 +11,7 @@
  * 엔진을 고치면: 다시 묶어 main 에 올린 뒤 아래 커밋을 바꿔 이 함수를 다시 배포해야 반영돼요.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/d98a555360c26babe97d05ec3558ab701a9d574f/supabase/functions/masterplan/engine.js';
+import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/47d6438ca90a9345682d6388aa9f3304790caac4/supabase/functions/masterplan/engine.js';
 import { makeTurns } from './turn.ts';
 
 const cors = {
@@ -89,7 +89,7 @@ async function readPlaces(sb: any, city: string): Promise<unknown[]> {
 
 /** 한 대가 계산에 쓸 밀리초 (끊기는 한도 2초에서 켜지고 장소를 읽는 몫을 뺀 것) · 하루를 짜는 데 드는 밀리초 */
 const turns = makeTurns(900);
-const DAY_COST = 45;
+const DAY_COST = 52;
 /** 몇 번 넘어온 요청인지 적는 칸. 끝없이 돌지 않게 세 번까지만 넘겨요 */
 const HOP = 'x-masterplan-hop';
 const MAX_HOP = 3;
