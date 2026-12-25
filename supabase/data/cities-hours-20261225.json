@@ -1,0 +1,1039 @@
+{
+"dbx-090": {
+"r": "daegu",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.buk.daegu.kr/tour/index.do?menu_id=00001007",
+"basis": "public-way"
+}
+},
+"dbx-104": {
+"r": "daegu",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.buk.daegu.kr/tour/index.do?menu_id=00000336",
+"basis": "public-way"
+}
+},
+"dcx-044": {
+"r": "daegu",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.daegu.go.kr/index.do?menu_id=00002913&menu_link=/front/tour/tourMapsView.do&tourId=KOATTR_176",
+"basis": "official"
+}
+},
+"dcx-060": {
+"r": "daegu",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.daegu.go.kr/index.do?menu_id=00002913&menu_link=/front/tour/tourMapsView.do&tourId=KOATTR_56",
+"basis": "official"
+}
+},
+"dcx-068": {
+"r": "daegu",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.dong.daegu.kr/tour/travel/view.do?mid=0101050000&idx=101",
+"basis": "public-way"
+}
+},
+"dh-31-300": {
+"r": "daegu",
+"h": {
+"ko": "05:00~21:00 / 연중무휴",
+"ja": "05:00~21:00 / 年中無休",
+"en": "05:00–21:00 / Open year-round",
+"zh-Hans": "05:00~21:00 / 全年无休",
+"zh-Hant": "05:00~21:00 / 全年無休"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.daegu.go.kr/cts/index.do?menu_id=00938892",
+"basis": "official"
+}
+},
+"dn-sangri": {
+"r": "daegu",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.daegu.go.kr/index.do?menu_id=00002915&menu_link=/front/tour/tourMapsView.do&tourId=tour_00004560",
+"basis": "official"
+}
+},
+"dn-songnim": {
+"r": "daegu",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.gunwi.go.kr/tour/page.do?cmd=2&code_uid=9&mnu_uid=352&conts_uid=34",
+"basis": "public-way"
+}
+},
+"dn-v-mural": {
+"r": "daegu",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.dgs.go.kr/portal/board/post/view.do?idx=231098&bcIdx=575&mid=0101080000",
+"basis": "public-way"
+}
+},
+"dsx-165": {
+"r": "daegu",
+"h": {
+"ko": "10:00~18:00 / 매주 월요일, 공휴일 휴관",
+"ja": "10:00~18:00 / 休み：毎週月曜日、祝日",
+"en": "10:00–18:00 / Closed: every Mon, public holidays",
+"zh-Hans": "10:00~18:00 / 休息：每周一、法定节假日",
+"zh-Hant": "10:00~18:00 / 公休：每週一、國定假日"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.sscf.or.kr/pages/sub.htm?nav_code=new1707201953",
+"basis": "official"
+}
+},
+"dsx-166": {
+"r": "daegu",
+"h": {
+"ko": "10:00~18:00 (야간 교육이 있으면 21:00까지) / 매주 일요일, 월요일, 공휴일 휴관",
+"ja": "10:00~18:00（夜間講座がある日は21:00まで） / 休み：毎週日曜日、月曜日、祝日",
+"en": "10:00–18:00 (until 21:00 when evening classes are held) / Closed: every Sun, Mon, public holidays",
+"zh-Hans": "10:00~18:00（有晚间课程时至21:00） / 休息：每周日、周一、法定节假日",
+"zh-Hant": "10:00~18:00（有夜間課程時至21:00） / 公休：每週日、週一、國定假日"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.sscf.or.kr/pages/sub.htm?nav_code=new1688103443",
+"basis": "official"
+}
+},
+"kgs": {
+"r": "daegu",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.daegu.go.kr/index.do?menu_id=00002913&menu_link=/front/tour/tourMapsView.do&tourId=KOATTR_215",
+"basis": "official"
+}
+},
+"n-appark": {
+"r": "daegu",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.nam.daegu.kr/tour/index.do?menu_id=00001607",
+"basis": "public-way"
+}
+},
+"n-chungna": {
+"r": "daegu",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.daegu.go.kr/index.do?menu_id=00002913&menu_link=/front/tour/tourMapsView.do&tourId=KOATTR_262",
+"basis": "official"
+}
+},
+"n-sunset": {
+"r": "daegu",
+"h": {
+"ko": "09:00~21:00 / 연중무휴",
+"ja": "09:00~21:00 / 年中無休",
+"en": "09:00–21:00 / Open year-round",
+"zh-Hans": "09:00~21:00 / 全年无休",
+"zh-Hant": "09:00~21:00 / 全年無休"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://nam.daegu.kr/tour/index.do?menu_id=00203950",
+"basis": "official"
+}
+},
+"n-suseong": {
+"r": "daegu",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.daegu.go.kr/index.do?menu_id=00002913&menu_link=/front/tour/tourMapsView.do&tourId=KOATTR_120",
+"basis": "official"
+}
+},
+"n-yak": {
+"r": "daegu",
+"h": {
+"ko": "09:00~18:00 (입장 마감 17:30) / 매주 월요일(공휴일이면 다음 평일), 1월 1일, 설날·추석 당일 휴관",
+"ja": "09:00~18:00（最終入場 17:30） / 休み：毎週月曜日（祝日の場合は次の平日）、1月1日、旧正月・秋夕当日",
+"en": "09:00–18:00 (last entry 17:30) / Closed: every Mon (next weekday if Mon is a public holiday), Jan 1, Seollal and Chuseok days",
+"zh-Hans": "09:00~18:00（最晚入场 17:30） / 休息：每周一（逢法定节假日则顺延至下一个工作日）、1月1日、春节、中秋节当天",
+"zh-Hant": "09:00~18:00（最晚入場 17:30） / 公休：每週一（逢國定假日則順延至下一個平日）、1月1日、春節、中秋節當天"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.daegu.go.kr/dgom/index.do?menu_id=00934347",
+"basis": "official"
+}
+},
+"ba-1799": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.visitbusan.net/index.do?menuCd=DOM_000000202008001000&uc_seq=1799&lang_cd=ko",
+"basis": "public-way"
+}
+},
+"ba-2132": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.visitbusan.net/index.do?menuCd=DOM_000000202008001000&uc_seq=2132&lang_cd=ko",
+"basis": "public-way"
+}
+},
+"ba-2134": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.visitbusan.net/index.do?menuCd=DOM_000000202008001000&uc_seq=2134&lang_cd=ko",
+"basis": "public-way"
+}
+},
+"bg-63190-0": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009002000",
+"basis": "public-way"
+}
+},
+"bg-63190-1": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009002000",
+"basis": "public-way"
+}
+},
+"bg-63190-11": {
+"r": "busan",
+"h": {
+"ko": "09:00~18:00 (전망대는 상시 개방) / 매주 월요일, 공휴일 휴관",
+"ja": "09:00~18:00（展望台は常時開放） / 休み：毎週月曜日、祝日",
+"en": "09:00–18:00 (observatory always open) / Closed: every Mon, public holidays",
+"zh-Hans": "09:00~18:00（观景台全天开放） / 休息：每周一、法定节假日",
+"zh-Hant": "09:00~18:00（觀景台全天開放） / 公休：每週一、國定假日"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009003000",
+"basis": "official"
+}
+},
+"bg-63190-12": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009005000",
+"basis": "public-way"
+}
+},
+"bg-63190-13": {
+"r": "busan",
+"h": {
+"ko": "화~토요일 10:00~19:00, 일요일 09:00~18:00 / 매주 월요일, 공휴일 휴관",
+"ja": "火~土曜日 10:00~19:00、日曜日 09:00~18:00 / 休み：毎週月曜日、祝日",
+"en": "Tue–Sat 10:00–19:00, Sun 09:00–18:00 / Closed: every Mon, public holidays",
+"zh-Hans": "周二至周六 10:00~19:00，周日 09:00~18:00 / 休息：每周一、法定节假日",
+"zh-Hant": "週二至週六 10:00~19:00，週日 09:00~18:00 / 公休：每週一、國定假日"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009005000",
+"basis": "official"
+}
+},
+"bg-63190-15": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009004000",
+"basis": "public-way"
+}
+},
+"bg-63190-16": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009004000",
+"basis": "public-way"
+}
+},
+"bg-63190-17": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009004000",
+"basis": "public-way"
+}
+},
+"bg-63190-21": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009006000",
+"basis": "public-way"
+}
+},
+"bg-63190-23": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009006000",
+"basis": "public-way"
+}
+},
+"bg-63190-24": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009006000",
+"basis": "public-way"
+}
+},
+"bg-63190-4": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009002000",
+"basis": "official"
+}
+},
+"bg-63190-6": {
+"r": "busan",
+"h": {
+"ko": "전망대 상시 개방 / 실내 화~토요일 10:00~19:00, 일요일 09:00~18:00 / 실내는 매주 월요일, 공휴일 휴관",
+"ja": "展望台は常時開放 / 室内 火~土曜日 10:00~19:00、日曜日 09:00~18:00 / 室内の休み：毎週月曜日、祝日",
+"en": "Observatory always open / Indoor area Tue–Sat 10:00–19:00, Sun 09:00–18:00 / Indoor area closed: every Mon, public holidays",
+"zh-Hans": "观景台全天开放 / 室内 周二至周六 10:00~19:00，周日 09:00~18:00 / 室内休息：每周一、法定节假日",
+"zh-Hant": "觀景台全天開放 / 室內 週二至週六 10:00~19:00，週日 09:00~18:00 / 室內公休：每週一、國定假日"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009002000",
+"basis": "official"
+}
+},
+"bg-63190-8": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000306009003000",
+"basis": "public-way"
+}
+},
+"bm-krx": {
+"r": "busan",
+"h": {
+"ko": "평일 09:30~17:30 (12:00~13:00 점심시간, 입장 마감 오전 11:30, 오후 17:00) / 토·일요일, 공휴일 휴관",
+"ja": "平日 09:30~17:30（12:00~13:00は昼休み、最終入場 午前 11:30、午後 17:00） / 休み：土・日曜日、祝日",
+"en": "Weekdays 09:30–17:30 (lunch break 12:00–13:00; last entry 11:30 and 17:00) / Closed: Sat, Sun, public holidays",
+"zh-Hans": "平日 09:30~17:30（12:00~13:00午休，最晚入场 上午 11:30、下午 17:00） / 休息：周六、周日、法定节假日",
+"zh-Hant": "平日 09:30~17:30（12:00~13:00午休，最晚入場 上午 11:30、下午 17:00） / 公休：週六、週日、國定假日"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://main.krxverse.co.kr/busan/busan-guide",
+"basis": "official"
+}
+},
+"bm-ksd": {
+"r": "busan",
+"h": {
+"ko": "월~토요일 10:00~18:00 (입장 마감 17:30) / 매주 일요일, 공휴일, 노동절 휴관",
+"ja": "月~土曜日 10:00~18:00（最終入場 17:30） / 休み：毎週日曜日、祝日、労働節（5月1日）",
+"en": "Mon–Sat 10:00–18:00 (last entry 17:30) / Closed: every Sun, public holidays, Labor Day (May 1)",
+"zh-Hans": "周一至周六 10:00~18:00（最晚入场 17:30） / 休息：每周日、法定节假日、劳动节（5月1日）",
+"zh-Hant": "週一至週六 10:00~18:00（最晚入場 17:30） / 公休：每週日、國定假日、勞動節（5月1日）"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://bsmuseum.ksd.or.kr/main.do",
+"basis": "official"
+}
+},
+"bs8-gunamro": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.visitbusan.net/index.do?menuCd=DOM_000000201001001000&uc_seq=373&lang_cd=ko",
+"basis": "public-way"
+}
+},
+"bv-2095": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.visitbusan.net/index.do?menuCd=DOM_000000201001001000&uc_seq=2095&lang_cd=ko",
+"basis": "public-way"
+}
+},
+"bv-2186": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.visitbusan.net/index.do?menuCd=DOM_000000201001001000&uc_seq=2186&lang_cd=ko",
+"basis": "public-way"
+}
+},
+"bv-2274": {
+"r": "busan",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.visitbusan.net/index.do?menuCd=DOM_000000201001001000&uc_seq=2274&lang_cd=ko",
+"basis": "public-way"
+}
+},
+"bv-302": {
+"r": "busan",
+"h": {
+"ko": "화·목요일 10:00~16:00 (예약 관람) / 공휴일 휴관",
+"ja": "火・木曜日 10:00~16:00（要予約） / 休み：祝日",
+"en": "Tue, Thu 10:00–16:00 (reservation required) / Closed: public holidays",
+"zh-Hans": "周二、周四 10:00~16:00（需预约） / 休息：法定节假日",
+"zh-Hant": "週二、週四 10:00~16:00（需預約） / 公休：國定假日"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.visitbusan.net/index.do?menuCd=DOM_000000201001001000&uc_seq=302&lang_cd=ko",
+"basis": "official"
+}
+},
+"gj-khs-1113700390000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2503",
+"basis": "official"
+}
+},
+"gj-khs-1123700640000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2459",
+"basis": "official"
+}
+},
+"gj-khs-1123700670000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?pageNo=1_1_1_1&ccbaCpno=1123700670000",
+"basis": "public-way"
+}
+},
+"gj-khs-1123701230000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2459",
+"basis": "official"
+}
+},
+"gj-khs-1123709070000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2504",
+"basis": "official"
+}
+},
+"gj-khs-1123709080000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2505",
+"basis": "official"
+}
+},
+"gj-khs-1123709090000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=6869",
+"basis": "official"
+}
+},
+"gj-khs-1123714290000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2501",
+"basis": "official"
+}
+},
+"gj-khs-1333700080000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2462",
+"basis": "official"
+}
+},
+"gj-khs-1333700480000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2403",
+"basis": "official"
+}
+},
+"gj-khs-1333700880000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2478",
+"basis": "official"
+}
+},
+"gj-khs-1333701900000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2523",
+"basis": "official"
+}
+},
+"gj-khs-1333702200000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2545",
+"basis": "official"
+}
+},
+"gj-khs-1333703280000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2498",
+"basis": "official"
+}
+},
+"gj-khs-1333703400000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2527",
+"basis": "official"
+}
+},
+"gj-khs-1333704190000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2499",
+"basis": "official"
+}
+},
+"gj-khs-1363700890000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?pageNo=1_1_1_1&ccbaCpno=1363700890000",
+"basis": "public-way"
+}
+},
+"gj-khs-2113702060000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2456",
+"basis": "official"
+}
+},
+"gj-khs-3413700030000": {
+"r": "gyeongju",
+"h": {
+"ko": "10:00~17:00",
+"ja": "10:00~17:00",
+"en": "10:00–17:00",
+"zh-Hans": "10:00~17:00",
+"zh-Hant": "10:00~17:00"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2444",
+"basis": "official"
+}
+},
+"gj-khs-3413700930000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2497",
+"basis": "official"
+}
+},
+"gj-khs-3413700940000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2485",
+"basis": "official"
+}
+},
+"gj-khs-3413703120000": {
+"r": "gyeongju",
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://tour.gb.go.kr/travel/cultureView.do?idx=2495",
+"basis": "official"
+}
+},
+"gj-list-082": {
+"r": "gyeongju",
+"h": {
+"ko": "10:00~18:00 (입장 마감 17:00, 2027년 2월 9일까지)",
+"ja": "10:00~18:00（最終入場 17:00、2027年2月9日まで）",
+"en": "10:00–18:00 (last entry 17:00, until Feb 9, 2027)",
+"zh-Hans": "10:00~18:00（最晚入场 17:00，至2027年2月9日）",
+"zh-Hant": "10:00~18:00（最晚入場 17:00，至2027年2月9日）"
+},
+"s": {
+"at": "2026-12-25",
+"url": "https://www.hanwharesort.co.kr/irsweb/resort3/tpark/tp_guide.do?tp_cd=0300",
+"basis": "official"
+}
+},
+"db-900": {
+"r": "daegu",
+"h": {
+"ko": "10:30~20:00 / 명절, 월1회 휴무",
+"ja": "10:30~20:00 / 休み：旧正月・秋夕、月1回",
+"en": "10:30–20:00 / Closed: Seollal and Chuseok, once a month",
+"zh-Hans": "10:30~20:00 / 休息：春节、中秋节, 每月1次",
+"zh-Hant": "10:30~20:00 / 公休：春節、中秋節, 每月1次"
+},
+"s": null
+},
+"kt-2900087": {
+"r": "daegu",
+"h": {
+"ko": "10:00~22:00",
+"ja": "10:00~22:00",
+"en": "10:00–22:00",
+"zh-Hans": "10:00~22:00",
+"zh-Hant": "10:00~22:00"
+},
+"s": null
+},
+"kt-2907797": {
+"r": "daegu",
+"h": {
+"ko": "11:00~22:00 / 명절 휴무",
+"ja": "11:00~22:00 / 休み：旧正月・秋夕",
+"en": "11:00–22:00 / Closed: Seollal and Chuseok",
+"zh-Hans": "11:00~22:00 / 休息：春节、中秋节",
+"zh-Hant": "11:00~22:00 / 公休：春節、中秋節"
+},
+"s": null
+},
+"kt-2923646": {
+"r": "daegu",
+"h": {
+"ko": "11:00~22:00 / 명절 휴무",
+"ja": "11:00~22:00 / 休み：旧正月・秋夕",
+"en": "11:00–22:00 / Closed: Seollal and Chuseok",
+"zh-Hans": "11:00~22:00 / 休息：春节、中秋节",
+"zh-Hant": "11:00~22:00 / 公休：春節、中秋節"
+},
+"s": null
+},
+"kt-2925261": {
+"r": "daegu",
+"h": {
+"ko": "10:30~20:00",
+"ja": "10:30~20:00",
+"en": "10:30–20:00",
+"zh-Hans": "10:30~20:00",
+"zh-Hant": "10:30~20:00"
+},
+"s": null
+},
+"kt-2925815": {
+"r": "daegu",
+"h": {
+"ko": "10:30~22:00 / 명절 휴무",
+"ja": "10:30~22:00 / 休み：旧正月・秋夕",
+"en": "10:30–22:00 / Closed: Seollal and Chuseok",
+"zh-Hans": "10:30~22:00 / 休息：春节、中秋节",
+"zh-Hant": "10:30~22:00 / 公休：春節、中秋節"
+},
+"s": null
+},
+"kt-2927808": {
+"r": "daegu",
+"h": {
+"ko": "11:00~20:00",
+"ja": "11:00~20:00",
+"en": "11:00–20:00",
+"zh-Hans": "11:00~20:00",
+"zh-Hant": "11:00~20:00"
+},
+"s": null
+}
+}
