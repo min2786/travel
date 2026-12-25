@@ -85,6 +85,8 @@ export interface MasterConfig {
     areaNear: number;
     /** "있으면 좋아요" 태그가 하나 맞을 때 */
     likeTag: number;
+    /** 야경을 좋아할 때, 해가 진 뒤에 있게 되는 야경 장소에 더 주는 점수. 해가 지기 전에 떠나면 이 점수와 likeTag 를 안 줘요 */
+    dusk?: number;
     /** 점심·저녁 때 식당 */
     meal: number;
     /** 이동 1분당 감점 */
@@ -187,6 +189,7 @@ export const DEFAULT_CONFIG: MasterConfig = {
     area: 8,
     areaNear: 4,
     likeTag: 3,
+    dusk: 6,
     meal: 20,
     travelPerMin: 0.05,
     newCat: 3,
@@ -271,6 +274,11 @@ export const DEFAULT_CONFIG: MasterConfig = {
     'expect:sight': { like: ['heritage', 'museum'] },
     'expect:shop': { like: ['mall', 'beauty', 'market'] },
     'expect:local': { like: ['market', 'walk', 'hot'] },
+    // 좋아하는 것 (민 2026-12-25): 전에는 넷 다 '볼거리'로만 봐서 야경을 골라도 자연을 골라도 일정이 같았어요
+    'like:night': { like: ['night'] },
+    'like:nature': { like: ['nature'] },
+    'like:kpop': { like: ['celeb'] },
+    'like:market': { like: ['market'] },
     'avoid:raw': { no: ['raw'] },
   },
   tags: TAG_DEFS,

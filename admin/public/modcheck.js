@@ -5,7 +5,7 @@ const MC_C=['seoul','busan','daegu','gyeongju'];
 const MC_H=(name,lat,lng)=>({name,lat,lng,checkIn:900,checkOut:660});
 const MC_T={seoul:['ICN',MC_H('명동 숙소',37.5636,126.9838)],busan:['PUS',MC_H('서면 숙소',35.1577,129.0592)],daegu:['TAE',MC_H('동성로 숙소',35.869,128.594)],gyeongju:['PUS',MC_H('경주 숙소',35.8397,129.2119)]};
 /* 답 → 추천 꼬리표. 버튼을 누르면 "있으면 좋아요"에 넣어요 */
-const MC_FIX={'like:kpop':['celeb'],'like:night':['night'],'like:nature':['park','walk'],'like:market':['market']};
+const MC_FIX={'like:kpop':['celeb'],'like:night':['night'],'like:nature':['nature'],'like:market':['market']};
 const mcTrip=(c,{seed,...t})=>{const [ap,h]=MC_T[c];return{seed,days:[[c],[c],[c]],dates:['1.13','1.14','1.15'],fin:{airport:ap,at:665},fout:{airport:ap,at:1140},hotels:[h,h],areas:{},taste:{who:'friends',expect:'sight',likes:['food','sight'],pace:1,avoid:[],move:'transit',picks:[],region:null,...t}}};
 const MC_16=['solo','friends','couple','family'].flatMap(who=>['sight','food','shop','local'].map(expect=>({who,expect})));
 const MC_2=[{who:'couple',expect:'sight',likes:['food']},{who:'family',expect:'food',likes:['sight']}];

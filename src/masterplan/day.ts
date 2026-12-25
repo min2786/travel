@@ -6,7 +6,7 @@
 import type { BoostMap } from './modules';
 import type { Leg, Minutes, OpeningHours } from '../engine/types';
 import type { CityPlace } from '../lib/cityCore';
-import { parseHoursFor, type PlanDay } from './hours';
+import { parseHoursFor, sunset, type PlanDay } from './hours';
 import type { MasterConfig } from './config';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES, menuOf } from './menus';
@@ -73,6 +73,11 @@ export interface Cand {
   closed: boolean;
   /** 메뉴 묶음 (MENU_RULES 자리의 비트 · 모르거나 안 볼 때는 0) */
   menu?: number;
+  /** 야경 장소: 이 시각(분)보다 일찍 떠나면 야경 점수(lightLoss)를 도로 빼요 */
+  duskAt?: Minutes;
+  /** 자연 장소: 이 시각(분)보다 늦게 도착하면 어두워서 자연 점수(lightLoss)를 도로 빼요 */
+  darkAt?: Minutes;
+  lightLoss?: number;
 }
 
 export interface Pick {
@@ -93,6 +98,10 @@ export const cannotEat = (p: CityPlace, avoid: string[] | undefined, cfg: Master
 const KNOWN_FOOD =
   /국수|소바|우동|막국|냉면|쫄면|라면|제면|쌀국|수제비|옹심이|두부|비지|콩국|콩나물|떡볶|파스타|스파게|피자|카레|커리|보리밥|쌈밥|비빔밥|돌솥|찌개|된장|청국장|메밀|묵[밥집]|나물|버섯|파전|감자전|빈대떡|부침|빵|베이글|와플|브런치|샐러드|샌드|토스트|팥|떡|죽[ ,집/]|도넛|케이크|커피|디저트|타코|고랭|락사/;
 const UNKNOWN_FOOD = 8;
+/** '꼭 있어야' 태그가 있는 곳이 한 종류(식당·카페…)에 이보다 적으면 거르지 않고 먼저 고르기만 해요. 안 그러면 태그가 모자란 도시는 일정이 통째로 비어요 */
+const MUST_MIN = 10;
+/** 해가 지고 이만큼(분)은 더 있어야 야경을 본 것으로, 해 지기 이만큼(분) 전에는 도착해야 자연을 본 것으로 쳐요 */
+const DUSK_MIN = 40;
 
 /** 여행 번호와 장소로 정하는 0~1 사이 값. 무작위가 아니라서 같은 여행은 다시 짜도 그대로예요 */
 export function chance(seed: string, id: string): number {
@@ -123,20 +132,33 @@ export function makeCands(
   const out: Cand[] = [];
   const lay = layer(cfg, taste);
   const tr = tagRule(cfg, taste);
+  const sun = sunset(day);
   const tname = (id: string) => (cfg.tags?.length ? cfg.tags : TAG_DEFS).find((t) => t.id === id)?.ko ?? id;
+  const hasMust: Record<string, number> = {};
+  if (tr.must.length)
+    for (const p of places) {
+      const mt = mtagsOf(p);
+      if (tr.must.every((t) => mt.includes(t))) hasMust[p.kind] = (hasMust[p.kind] ?? 0) + 1;
+    }
   for (const p of places) {
     const cat = CAT[p.kind];
     if (!cat || used.has(p.id) || excluded.has(p.id)) continue;
     const mt = mtagsOf(p);
     // 꼭 있어야 · 빼 주세요 (태그로 걸러요)
-    if (tr.must.some((t) => !mt.includes(t))) continue;
+    const soft = (hasMust[p.kind] ?? 0) < MUST_MIN;
+    if (!soft && tr.must.some((t) => !mt.includes(t))) continue;
     if (tr.no.some((t) => mt.includes(t))) continue;
     const parts: string[] = [];
     let s = 0;
-    const liked = tr.like.filter((t) => mt.includes(t));
+    const liked = (soft && tr.must.length ? [...new Set([...tr.must, ...tr.like])] : tr.like).filter((t) => mt.includes(t));
     if (liked.length && w.likeTag) {
       s += liked.length * w.likeTag;
       parts.push(`있으면 좋아요 ${liked.map(tname).join('·')} +${liked.length * w.likeTag}`);
+    }
+    const dark = liked.includes('night') ? (w.dusk ?? 0) : 0;
+    if (dark) {
+      s += dark;
+      parts.push(`야경을 볼 수 있는 때 +${dark}`);
     }
     if (taste.expect && EXPECT_CATS[taste.expect]?.includes(cat)) {
       s += w.expect;
@@ -230,7 +252,7 @@ export function makeCands(
     }
     const dh = parseHoursFor(p.info?.hours?.ko ?? p.info?.hours?.ja, day);
     const menu = cat === 'eat' && w.sameMenu ? menuOf(p) : -1;
-    out.push({ p, cat, base: s, parts, stay, stayNote, hours: dh.hours, closed: !!dh.closed, menu: menu < 0 ? 0 : 1 << menu });
+    out.push({ p, cat, base: s, parts, stay, stayNote, hours: dh.hours, closed: !!dh.closed, menu: menu < 0 ? 0 : 1 << menu, ...(dark ? { duskAt: sun + DUSK_MIN, lightLoss: dark + w.likeTag } : liked.includes('nature') && !mt.includes('night') ? { darkAt: sun - DUSK_MIN, lightLoss: w.likeTag } : {}) });
   }
   return out;
 }
@@ -348,6 +370,10 @@ interface Sweep {
   catIx: Uint8Array;
   /** 메뉴 묶음 (Cand.menu) */
   menuBit: Int32Array;
+  /** 야경 · 자연 점수를 도로 빼는 시각 · 점수 (Cand 와 같아요. 해당 없으면 NaN 이라 비교가 늘 거짓이에요) */
+  duskAt: Float64Array;
+  darkAt: Float64Array;
+  lightLoss: Float64Array;
   bases: Float64Array;
   stays: Float64Array;
   /** 영업시간 (없으면 NaN: 비교가 늘 거짓이라 "제한 없음"과 같아요) */
@@ -409,7 +435,7 @@ function sweep(k: Sweep, list: Int32Array, mins: Float64Array, cutoff: number, c
   const { catIx, bases, stays, opens, lastIns, closes, rests, bound, canStop } = k;
   const { tpm, fpm, target, meal, repeatKind, newCat, maxWait, lunch0, lunch1, dinner0, dinner1, deadline } = k;
   const { t, score, stayTotal, repCat, cafeFull, lunch, dinner, relAt, relVal, mark } = k;
-  const { outIx, outStart, outScore, outPart, outMeal, menuBit, menus, sameMenu } = k;
+  const { outIx, outStart, outScore, outPart, outMeal, menuBit, menus, sameMenu, duskAt, darkAt, lightLoss } = k;
   // 오늘 아직 안 넣은 좋아하는 종류
   const firstMask = k.likedMask & ~k.cats;
   const sBase = score + fpm * Math.min(stayTotal, target);
@@ -433,6 +459,7 @@ function sweep(k: Sweep, list: Int32Array, mins: Float64Array, cutoff: number, c
     // 아직 안 잰 칸(NaN)은 여기서 안 걸러지고, planDay 가 재서 다시 봐요
     if (end + rests[i] > deadline) continue;
     let sc = bases[i] - tpm * move1;
+    if (end < duskAt[i] || start > darkAt[i]) sc -= lightLoss[i];
     // 식당은 점심 · 저녁 때만
     let mealKind = 0;
     if (ci === 0) {
@@ -508,6 +535,8 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     if (leg.minutes) why.push(`이동 ${leg.minutes}분 −${(w.travelPerMin * leg.minutes).toFixed(1)}`);
     if (d.mealKind) why.push(`${d.mealKind === 'lunch' ? '점심' : '저녁'} 시간 식당 +${w.meal}`);
     if (w.sameMenu && c.menu && c.menu & s.menus) why.push(`이 여행에서 이미 먹은 메뉴(${MENU_RULES[31 - Math.clz32(c.menu)]?.ko}) −${w.sameMenu}`);
+    if (c.duskAt && end < c.duskAt) why.push(`해가 지기 전에 떠나서 야경 점수 −${c.lightLoss}`);
+    if (c.darkAt && start > c.darkAt) why.push(`어두워진 뒤라 자연 점수 −${c.lightLoss}`);
     if (d.repeat) why.push(`같은 종류 연속 −${w.repeatKind}`);
     if (d.rel > 0) why.push(`한국인 이동 연관(${d.relName} ${d.relRank}위) +${d.rel.toFixed(1)}`);
     if (d.firstLiked) why.push(`오늘 처음 넣는 좋아하는 종류 +${w.newCat}`);
@@ -566,6 +595,9 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   const k: Sweep = {
     catIx: new Uint8Array(size),
     menuBit: new Int32Array(size),
+    duskAt: new Float64Array(size),
+    darkAt: new Float64Array(size),
+    lightLoss: new Float64Array(size),
     bases: new Float64Array(size),
     stays: new Float64Array(size),
     opens: new Float64Array(size),
@@ -606,7 +638,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     outPart: new Float64Array(size),
     outMeal: new Uint8Array(size),
   };
-  const { catIx, menuBit, bases, stays, opens, lastIns, closes, rests, bound, relAt, relVal, outIx, outStart, outScore, outPart, outMeal } = k;
+  const { catIx, menuBit, duskAt, darkAt, lightLoss, bases, stays, opens, lastIns, closes, rests, bound, relAt, relVal, outIx, outStart, outScore, outPart, outMeal } = k;
   const hasGeo = new Uint8Array(size);
   const lngs = new Float64Array(size);
   const lats = new Float64Array(size);
@@ -628,6 +660,9 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     catIx[i] = ci;
     bases[i] = c.base;
     menuBit[i] = c.menu ?? 0;
+    duskAt[i] = c.duskAt ?? NaN;
+    darkAt[i] = c.darkAt ?? NaN;
+    lightLoss[i] = c.lightLoss ?? 0;
     stays[i] = c.stay;
     opens[i] = c.hours?.open ?? NaN;
     lastIns[i] = c.hours?.lastEntry ?? NaN;

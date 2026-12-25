@@ -28,6 +28,17 @@ export function tripDay(md?: string, today = new Date()): PlanDay {
   return { wd: date.getUTCDay(), date };
 }
 
+/** 해 지는 시각 (분, 서울 매달 15일 · 달 사이는 이어서 어림). 날짜를 모르면 18:30 */
+const SUNSET = [1057, 1089, 1116, 1143, 1170, 1191, 1191, 1165, 1122, 1077, 1043, 1036];
+export function sunset(day: number | PlanDay): number {
+  const t = typeof day === 'number' ? undefined : day.date;
+  if (!t) return 1110;
+  const x = t.getUTCMonth() + (t.getUTCDate() - 15) / 30;
+  const a = Math.floor(x);
+  const at = (m: number) => SUNSET[(m + 12) % 12];
+  return Math.round(at(a) + (x - a) * (at(a + 1) - at(a)));
+}
+
 /* ---------- 공휴일 (대체공휴일 포함). 해마다 다음 해를 더해 주세요 ---------- */
 const HOLIDAYS = new Set(
   ('2026-12-25 2027-01-01 2027-02-06 2027-02-07 2027-02-08 2027-02-09 2027-03-01 2027-05-05 2027-05-13 2027-06-06 2027-08-15 2027-08-16 ' +

@@ -17,6 +17,7 @@ export const TAG_DEFS: TagDef[] = [
   { id: 'play', ko: '체험·놀이', ja: '体験・遊び' },
   { id: 'park', ko: '넓은 공원', ja: '広い公園' },
   { id: 'walk', ko: '산책', ja: '散歩' },
+  { id: 'nature', ko: '자연 (바다·산·숲·공원)', ja: '自然（海・山・森・公園）' },
   { id: 'night', ko: '야경', ja: '夜景' },
   { id: 'date', ko: '데이트 코스', ja: 'デートコース' },
   { id: 'mood', ko: '분위기 좋음', ja: '雰囲気◎' },
