@@ -150,12 +150,21 @@ const bkGet = (path: string, init: RequestInit = {}) => {
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   return fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/${path}`, { ...init, headers: { apikey: key, authorization: `Bearer ${key}`, ...(init.headers ?? {}) } });
 };
+// 데이터베이스가 붐비면 시간 제한(8초)에 걸릴 때가 있어요. 잠깐 쉬었다가 세 번까지 다시 해요
+async function bkTry<T>(f: () => Promise<T>): Promise<T> {
+  for (let n = 1; ; n++) {
+    try { return await f(); } catch (e) { if (n > 3) throw e; await new Promise((ok) => setTimeout(ok, 3000 * n)); }
+  }
+}
 async function bkRows({ t, o }: BkTable, from: number, to: number, write: (s: string) => Promise<void>) {
   let n = 0;
   for (let at = from; at < to; at += 1000) {
-    const r = await bkGet(`${t}?select=*&order=${o.map((x) => `${x}.asc`).join(',')}&limit=${Math.min(1000, to - at)}&offset=${at}`);
-    const txt = (await r.text()).trim();
-    if (!r.ok) throw new Error(`${t}: ${txt.slice(0, 120)}`);
+    const [r, txt] = await bkTry(async () => {
+      const r = await bkGet(`${t}?select=*&order=${o.map((x) => `${x}.asc`).join(',')}&limit=${Math.min(1000, to - at)}&offset=${at}`);
+      const txt = (await r.text()).trim();
+      if (!r.ok) throw new Error(`${t}: ${r.status} ${txt.slice(0, 120)}`);
+      return [r, txt] as const;
+    });
     const m = /^(\d+)-(\d+)\//.exec(r.headers.get('content-range') ?? ''), got = m ? +m[2] - +m[1] + 1 : 0;
     if (got) { await write((n ? ',' : '') + txt.slice(1, -1)); n += got; }
     if (got < 1000) break;
@@ -188,11 +197,17 @@ async function makeBackup() {
   if (le) throw new Error(le.message);
   const key = await secretGet('cron'), dir = `backup-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}`;
   const small: BkTable[] = [], jobs: { name: string; tables: BkTable[]; from?: number; rows?: number }[] = [], want: Record<string, number> = {};
-  for (const t of list as BkTable[]) {
-    const { count, error } = await db.from(t.t).select('*', { count: 'exact', head: true });
-    if (error) throw new Error(`${t.t}: ${error.message}`);
-    want[t.t] = count ?? 0;
-  }
+  const todo = [...list as BkTable[]];
+  await Promise.all([0, 1, 2, 3].map(async () => {
+    for (let t: BkTable | undefined; (t = todo.shift());) {
+      const name = t.t;
+      want[name] = await bkTry(async () => {
+        const { count, error, status } = await db.from(name).select('*', { count: 'exact', head: true });
+        if (error) throw new Error(`${name} 세기: ${error.message || status}`);
+        return count ?? 0;
+      });
+    }
+  }));
   // 조각이 너무 많으면 가장 많이 나뉜 표부터 한 조각에 두 배씩 담아요
   const big = (list as BkTable[]).filter((t) => want[t.t] > BK_SMALL).map((t) => ({ t, rows: BK_PART }));
   const parts = (x: { t: BkTable; rows: number }) => Math.ceil(want[x.t.t] / x.rows);
