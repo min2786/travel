@@ -1,7 +1,7 @@
 /** 모듈별 버전: 고치기 → 새 버전으로 저장 → 엔진에 업데이트 · 되돌리기 (민 2026-12-25). DB 만 밖에서 받아서 따로 시험할 수 있어요 */
 import { AUTO, checkTraffic, SETTINGS, sync, type Ask, type Check, type Settings, type Traffic } from './traffic.ts';
 
-export const MODULES = ['person', 'taste', 'ads', 'info', 'engine'] as const;
+export const MODULES = ['person', 'taste', 'local', 'ads', 'info', 'engine'] as const;
 export type Module = (typeof MODULES)[number];
 const KEYS: Record<'person' | 'engine', string[]> = {
   person: ['groups', 'designs', 'cond', 'tags', 'profiles'],
@@ -45,6 +45,16 @@ export function check(module: Module, p: Any): string | null {
         for (const v of Object.values(by ?? {}) as Any[])
           if (!Array.isArray(v) || v.length !== c.spots.length || !v.every((x) => between(x, 0, 1))) return '취향 확률이 올바르지 않아요';
     }
+    return null;
+  }
+  if (module === 'local') {
+    for (const k of Object.keys(p)) if (!['picks', 'score', 'back', 'why'].includes(k)) return `이 모듈에 없는 칸이에요: ${k}`;
+    if (!isObj(p.picks) || !Object.keys(p.picks).length) return 'K-Pick이 한 곳도 없어요';
+    if (Object.keys(p.picks).length > 3000) return 'K-Pick은 3,000곳까지예요';
+    if (!Object.entries(p.picks).every(([id, v]) => /^[\w-]{1,80}$/.test(id) && between(v, 0.01, 1))) return 'K-Pick 목록이 올바르지 않아요';
+    if (!between(p.score, 0, 10) || !between(p.back, 0, 10)) return 'K-Pick 점수는 0에서 10 사이여야 해요';
+    // 왜 뽑았는지 (화면에만 보여요). l 현지인 검색 · v 외지인 검색 · g 공무원 · m 국회의원 · h 직접 넣음
+    if (p.why !== undefined && !(isObj(p.why) && Object.entries(p.why).every(([id, w]) => id in p.picks && typeof w === 'string' && /^[lvgmh]{1,5}$/.test(w)))) return '뽑은 까닭이 올바르지 않아요';
     return null;
   }
   if (module === 'ads') {

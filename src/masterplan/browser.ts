@@ -17,6 +17,6 @@ export { mtagsOf, cannotEat, foodText, legBetween } from './day';
 export { TAG_DEFS } from './tags';
 export { cityMap, neighbors, areaTier } from '../lib/districts';
 /** 관리자 시험도 서버와 같은 모듈 점수를 써요 */
-export { adPlan, tasteBoost } from './modules';
+export { adPlan, tasteBoost, withLocal } from './modules';
 export { checkTransport, DEFAULT_TRANSPORT, movesOf, STOPS } from './transport';
 export { railInfo } from './transit';

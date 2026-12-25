@@ -1,12 +1,12 @@
 /**
- * 취향 모듈 · 개인화 모듈 · 우리가 고른 곳을 장소마다의 점수 하나로 합쳐요 (민 2026-12-25 기본 가닥).
+ * 취향 모듈 · 개인화 모듈 · K-Pick 모듈(우리가 고른 곳)을 장소마다의 점수 하나로 합쳐요 (민 2026-12-25 기본 가닥).
  * 값은 바깥에서 받아요. 여기에는 조사 숫자나 가게 목록을 적지 않아요.
  * 아무것도 안 넘기면 빈 표라서 일정은 지금과 같아요.
  */
 export interface Boost {
   score: number;
   note: string;
-  /** 우리가 고른 집 (저녁 때까지 구경했고 가까우면 바로 가요) */
+  /** K-Pick (저녁 때까지 구경했고 가까우면 바로 가요) */
   ours?: boolean;
 }
 export type BoostMap = Record<string, Boost[]>;
@@ -27,7 +27,7 @@ export interface PersonModule {
   /** 한국에 여러 번 온 사람인지. 모르면 처음 온 사람으로 봐요 */
   repeat?: boolean;
 }
-/** 우리가 고른 곳: 장소 id → 한국인이 가는 근거의 세기 (0~1) */
+/** K-Pick 모듈: 장소 id → 한국인이 가는 근거의 세기 (0~1) */
 export interface LocalModule {
   version: string;
   picks: Record<string, number>;
@@ -38,9 +38,9 @@ export interface ModuleWeights {
   taste: [first: number, repeat: number];
   /** 종류마다 따로: 식당·카페는 바꿔도 아쉬움이 적고, 볼거리는 유명한 곳도 남겨야 해요 */
   local: Record<string, [first: number, repeat: number]>;
-  /** "덜 알려진 곳" 감점(weights.minor)을 우리가 고른 곳에서는 이만큼 되돌려요 */
+  /** "덜 알려진 곳" 감점(weights.minor)을 K-Pick 에서는 이만큼 되돌려요 */
   minorBack: Record<string, [first: number, repeat: number]>;
-  /** 우리가 고른 곳끼리 여행마다 순서를 섞는 폭. 몇 집만 되풀이해 나오지 않게 해요 */
+  /** K-Pick 끼리 여행마다 순서를 섞는 폭. 몇 집만 되풀이해 나오지 않게 해요 */
   spread?: number;
 }
 
@@ -66,7 +66,7 @@ export function combineModules(
     if (pr) b.push({ score: w.taste[k] * pr, note: '취향 모듈' });
     const v = m.local?.picks[p.id];
     const mix = m.local?.seed && w.spread ? w.spread * (hash01(`${m.local.seed}:${p.id}`) * 2 - 1) : 0;
-    if (v != null) b.push({ score: mix + (w.local[p.kind]?.[k] ?? 0) * v + (p.minor ? (w.minorBack[p.kind]?.[k] ?? 0) : 0), note: '우리가 고른 곳' });
+    if (v != null) b.push({ score: mix + (w.local[p.kind]?.[k] ?? 0) * v + (p.minor ? (w.minorBack[p.kind]?.[k] ?? 0) : 0), note: 'K-Pick 모듈' });
     if (b.length) out[p.id] = b;
   }
   return out;
@@ -114,6 +114,27 @@ export function tasteBoost(packs: Record<string, ModulePlace[]>, p: TastePayload
   const w: ModuleWeights = { taste: [p.strength, p.strength], local: {}, minorBack: {} };
   const out: BoostMap = {};
   for (const [city, places] of Object.entries(packs)) Object.assign(out, combineModules(places, { taste: { version: '', prob: tasteProb(p, city, t) } }, w));
+  return out;
+}
+
+/** K-Pick 모듈에 담기는 내용 (module = 'local'): 장소 id → 0~1 */
+export interface LocalPayload {
+  picks: Record<string, number>;
+  /** 1 이 몇 점인지 */
+  score: number;
+  /** "덜 알려진 곳" 감점을 되돌리는 점수 */
+  back: number;
+}
+
+/** K-Pick 의 점수를 취향 모듈 점수 옆에 더해요. "덜 알려진 곳" 감점은 되돌려요 */
+export function withLocal(b: BoostMap | undefined, flat: Record<string, ModulePlace[]>, m?: LocalPayload): BoostMap | undefined {
+  if (!m) return b;
+  const out: BoostMap = { ...b };
+  for (const list of Object.values(flat))
+    for (const p of list) {
+      const v = m.picks[p.id];
+      if (v) out[p.id] = [...(out[p.id] ?? []), { score: m.score * v + (p.minor ? m.back : 0), note: 'K-Pick 모듈', ours: true }];
+    }
   return out;
 }
 

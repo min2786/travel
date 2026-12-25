@@ -1,8 +1,9 @@
-/* 마스터플랜 모듈 (민 2026-12-25): 개인화 · 취향 · 광고 · 정보 · 엔진을 따로 고치고, 따로 버전을 저장하고, 따로 엔진에 업데이트해요.
+/* 마스터플랜 모듈 (민 2026-12-25): 개인화 · 취향 · K-Pick · 광고 · 정보 · 엔진을 따로 고치고, 따로 버전을 저장하고, 따로 엔진에 업데이트해요.
    서버는 admin-modules 함수예요. 이 파일은 로그인 없이도 주소로 열려요. 회사 안에서만 보는 숫자를 적지 않아요. */
 const MODS={
   person:{tab:'person',n:'개인화 모듈',d:'이 사람은 무엇을 더 좋아하나',i:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'},
   taste:{tab:'strategy',n:'취향 모듈',d:'이런 여행자는 보통 무엇을 좋아하나',i:'<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'},
+  local:{tab:'localmod',n:'K-Pick 모듈',d:'한국인이 많이 가는 식당과 카페',i:'<path d="M4 10l1.4-5h13.2L20 10a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0A2.7 2.7 0 0 1 4 10zM5.5 13v6.5h13V13M10 19.5v-4h4v4"/>'},
   ads:{tab:'admod',n:'광고 모듈',d:'광고 장소를 일정에 자연스럽게',i:'<path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5a4 4 0 0 1 0 5"/>'},
   info:{tab:'infomod',n:'정보 모듈',d:'교통, 상점, 가게의 사실 자료',i:'<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 16h7"/>'},
   engine:{tab:'masterplan',n:'마스터플랜엔진',d:'점수를 모아 여행 전체를 짜요',i:'<path d="M5 6h9a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h10"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="20" r="1.6"/>'},
@@ -23,10 +24,14 @@ async function modLoad(fresh){
 function modTake(j){
   MD.s=j.modules;MD.err='';if(j.info)INFO.s=j.info;
   for(const k of ['taste','ads'])if(!MD.tm[k])MD.w[k]=MD.s[k].draft?.payload?modCopy(MD.s[k].draft.payload):k==='ads'?modCopy(ADS0):null;
+  // 세기 칸이 없는 동안에는, 고치던 내용에 옛 세기가 남아 있어도 앱에 들어간 버전의 세기로 시험하고 저장해요
+  if(!TASTE_ST&&MD.w.taste&&MD.s.taste.now)MD.w.taste.strength=MD.s.taste.now.strength;
+  // K-Pick 은 고치던 내용이 없으면 앱에 들어간 목록에서 시작해요
+  if(!MD.tm.local){const p=MD.s.local?.draft?.payload||MD.s.local?.now;MD.w.local=p?modCopy(p):null}
   // 저장한 교통정보가 없으면 엔진에 들어 있는 값에서 시작해요
   if(!MD.tm.info&&window.MP){const p=MD.s.info?.draft?.payload||MD.s.info?.now||MP.DEFAULT_TRANSPORT;MD.w.info=modCopy(p)}
 }
-const modWork=k=>k==='taste'||k==='ads'||k==='info'?MD.w[k]:window.MP&&MPS.ready?modPart(MPS.cfg,k):null;
+const modWork=k=>['taste','local','ads','info'].includes(k)?MD.w[k]:window.MP&&MPS.ready?modPart(MPS.cfg,k):null;
 /* 고친 값을 조금 뒤에 서버 임시본으로 저장해요. 엔진에는 아직 안 들어가요 */
 function modSave(k){
   if(!MD.s)return;clearTimeout(MD.tm[k]);
@@ -45,11 +50,11 @@ const modWaiting=()=>Object.values(MD.tm).some(Boolean);
 async function modAct(k,f){
   if(MD.busy)return;MD.busy=k;MD.msg=null;modDraw();
   try{const t=await f();await modLoad(true);MD.msg={k,t}}catch(e){MD.msg={k,t:e.message,e:1}}
-  MD.busy='';modDraw();if(k==='info')infDraw();mcSoon(0);
+  MD.busy='';modDraw();if(k==='info')infDraw();if(k==='local')lcDraw();mcSoon(0);
 }
 const modWho=x=>esc((x||'').split('@')[0]);
-/* 모듈 넷이 위에서 내려와 큰 엔진 하나로 합쳐지는 그림이에요. 보고 있는 모듈의 선만 색이 켜지고, 엔진 탭에서는 모두 켜져요 */
-const MOD_IN=['person','taste','ads','info'];
+/* 모듈 다섯이 위에서 내려와 큰 엔진 하나로 합쳐지는 그림이에요. 보고 있는 모듈의 선만 색이 켜지고, 엔진 탭에서는 모두 켜져요 */
+const MOD_IN=['person','taste','local','ads','info'];
 const modVer=(k,S)=>!S?'확인 못 함':S.live?'v'+S.live:['engine','person','info'].includes(k)?'기본값':'없음';
 const modUp=(k,S)=>S?.latest&&S.latest>(S.live||0)?`<button class="btn p s" data-mod="apply|${k}|${S.latest}" ${MD.busy?'disabled':''}>v${S.latest} 업데이트</button>`:'';
 function modStrip(cur){
@@ -59,8 +64,8 @@ function modStrip(cur){
       <div class="md-v"><div><small>앱에 들어간 버전</small><strong>${modVer(k,S)}</strong></div>${modUp(k,S)||(S?`<span class="chip ${S.live?'approved':''}">${S.live?'최신이에요':'새 버전 없음'}</span>`:'')}</div></div>`};
   const line=(xs,c)=>`<svg class="md-j ${c}" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${[...xs].sort((x,y)=>!!on(x[1])-!!on(y[1])).map(([x,k])=>`<path class="md-${k} ${on(k)}" d="M${x} 0C${x} 26 50 12 50 40"/>`).join('')}</svg>`;
   const E=MODS.engine,S=MD.s?.engine;
-  return `<div class="md-s">${MOD_IN.map(card).join('')}</div>${line([[12.5,'person'],[37.5,'taste'],[62.5,'ads'],[87.5,'info']],'w4')}${line([[25,cur==='person'?'person':cur==='ads'?'ads':'taste'],[75,cur==='info'?'info':cur==='taste'?'taste':'ads']],'w2')}
-   <div class="md-e"><button class="md-eo" data-g="${E.tab}" ${eng?'aria-current="page"':''}><span class="md-i"><svg viewBox="0 0 24 24" aria-hidden="true">${E.i}</svg></span><span><b>${E.n}</b><small>모듈 넷을 합치고 시간, 이동, 영업시간을 맞춰 여행 전체를 짜요</small></span></button>
+  return `<div class="md-s">${MOD_IN.map(card).join('')}</div>${line(MOD_IN.map((k,i)=>[i*20+10,k]),'w5')}${line([[25,cur==='local'?'local':'person'],[50,'info'],[75,cur==='ads'?'ads':'taste']],'w3')}
+   <div class="md-e"><button class="md-eo" data-g="${E.tab}" ${eng?'aria-current="page"':''}><span class="md-i"><svg viewBox="0 0 24 24" aria-hidden="true">${E.i}</svg></span><span><b>${E.n}</b><small>모듈 다섯을 합치고 시간, 이동, 영업시간을 맞춰 여행 전체를 짜요</small></span></button>
    <div class="md-ev">${mcBadge('engine')}<span>앱에 들어간 버전 <b>${modVer('engine',S)}</b></span>${modUp('engine',S)}</div></div>`;
 }
 function modPanel(k){
@@ -92,6 +97,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest?.('[data-mod]');if(!b||b.disabled)return;
   e.stopPropagation();const [a,k,v]=b.dataset.mod.split('|'),n=MODS[k].n,S=MD.s?.[k];
   if(a==='retry')return void modLoad(true).then(()=>modReload(k));
+  if(a==='release'&&k==='taste'&&tasteLack().length&&!confirm(`${tasteLack().map(c=>CITY[c]||c).join(', ')} 취향 자료가 빠진 채로 저장돼요. 그래도 저장할까요?`))return;
   if(a==='release')return void modAct(k,async()=>{await modPush(k);const j=await apiRaw('mod_release',{module:k,note:MD.note[k]||''},APIM);MD.note[k]='';if(k==='person')MC.undo=null;return `v${j.version}로 저장했어요. 업데이트를 누르면 앱에 들어가요`});
   if(a==='apply'){
     const back=+v<(S.live||0),more=k==='person'?'\n앱을 처음 켤 때 나오는 질문도 이 버전대로 바뀌어요.':'';
@@ -106,12 +112,16 @@ document.addEventListener('click',e=>{
 },true);
 document.addEventListener('input',e=>{const k=e.target.dataset?.modnote;if(k){MD.note[k]=e.target.value;e.stopPropagation()}},true);
 
-/* ── 취향 모듈 고치기: 세기와, 점수를 줄 장소 ── */
+/* ── 취향 모듈 고치기: 점수를 줄 장소 ── */
+/* 세기 고르는 칸은 일단 뺐어요 (민 2026-12-25). true 로 바꾸면 다시 나와요 */
+const TASTE_ST=false;
+/* 앱에는 있는데 고치던 내용에는 없는 도시 */
+const tasteLack=()=>{const n=MD.s?.taste?.now,p=MD.w.taste;return n&&p?Object.keys(n.cities).filter(c=>!p.cities[c]):[]};
 function tasteEdit(){
   const p=MD.w.taste;if(!p)return '<div class="pan"><h2>취향 점수</h2><p class="sub" style="margin:0">아직 취향 자료가 서버에 없어요.</p></div>';
-  const off=new Set(p.off||[]);
-  return `<div class="pan" id="mdtaste"><h2>취향 점수</h2><p class="sub">여행자가 갈 확률이 높은 곳일수록 점수를 더 줘요. 끄면 그 장소에는 취향 점수를 주지 않아요.</p>
-   <label class="md-st"><b>취향을 얼마나 세게 반영할까요</b><input type="range" min="0" max="40" step="1" data-tst="strength" value="${p.strength}"><output>${p.strength}점</output></label>
+  const off=new Set(p.off||[]),no=tasteLack(),lv=MD.s?.taste?.live;
+  return `${no.length?`<div class="pan md-warn"><b>고치던 내용에 ${no.map(c=>CITY[c]||c).join(', ')} 자료가 없어요.</b> 이대로 저장해서 업데이트하면 그 도시의 취향 점수가 빠져요. 지금 앱에 있는 v${lv}에서 다시 시작하면 모두 들어 있어요. <button class="btn g s" data-mod="load|taste|${lv}" ${MD.busy?'disabled':''}>v${lv}에서 다시 시작</button></div>`:''}<div class="pan" id="mdtaste"><h2>취향 점수</h2><p class="sub">여행자가 갈 확률이 높은 곳일수록 점수를 더 줘요. 끄면 그 장소에는 취향 점수를 주지 않아요.</p>
+   ${TASTE_ST?`<label class="md-st"><b>취향을 얼마나 세게 반영할까요</b><input type="range" min="0" max="40" step="1" data-tst="strength" value="${p.strength}"><output>${p.strength}점</output></label>`:''}
    ${Object.entries(p.cities).map(([c,x])=>{const all=x.prob.all.any;return `<h3 class="md-t">${esc(CITY[c]||c)} ${x.spots.length}곳</h3><div class="md-g">${x.spots.map((s,i)=>[s,all[i]]).sort((a,b)=>b[1]-a[1]).map(([s,v])=>`<label class="md-sp ${off.has(s.name)||!s.give.length?'off':''}"><input type="checkbox" data-tst="off" value="${esc(s.name)}" ${off.has(s.name)||!s.give.length?'':'checked'} ${s.give.length?'':'disabled'}><span>${esc(s.name)}${s.give.length?'':' (앱에 없는 곳)'}</span><i><u style="width:${Math.round(v*100)}%"></u></i><em>${Math.round(v*100)}%</em></label>`).join('')}</div>`}).join('')}
    <p class="hint">퍼센트는 조사에서 그곳에 간 여행자의 비율이에요. 실제 점수는 나라와 기대하는 것에 따라 달라져요.</p></div>`;
 }

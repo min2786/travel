@@ -72,7 +72,7 @@ export const EASE = { on: 1, change: 9, walk: 0.75, walkFree: 8, crowd: 0.01, se
 /**
  * 저녁을 먹기 좋은 시각은 정해 두지 않고 그날에 맞춰요 (민 2026-12-25 "유기적으로 범위를 정해서").
  * 점심을 마치고 after 분 뒤 (from ~ to 사이, 점심을 모르면 at) + 여행·날마다 0~spread 분. 그보다 이르면 1분마다 perMin 을 빼요.
- * near · reach: 우리가 고른 집이 코앞이면 near 분까지 일러도 괜찮고, 멀어질수록 줄어서 reach 분 거리부터는 봐주지 않아요
+ * near · reach: K-Pick 이 코앞이면 near 분까지 일러도 괜찮고, 멀어질수록 줄어서 reach 분 거리부터는 봐주지 않아요
  */
 export const DINNER = { at: 1080, perMin: 0.12, max: 99, leave: 90, after: 360, from: 1020, to: 1125, spread: 30, near: 45, reach: 20 };
 

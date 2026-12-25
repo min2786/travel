@@ -5,7 +5,7 @@
  */
 import { parsePlace, type CityPlace } from '../lib/cityCore';
 import { buildMasterPlans, type MasterInput, type MasterOut } from './index';
-import { adPlan, tasteBoost, type AdsPayload, type BoostMap, type ModulePlace, type TastePayload } from './modules';
+import { adPlan, tasteBoost, withLocal, type AdsPayload, type LocalPayload, type TastePayload } from './modules';
 import { MEAL_PLACE, SNACK_PLACE } from './facts';
 import { relatedRank } from './related';
 import { checkTransport, type TransportInfo } from './transport';
@@ -22,8 +22,8 @@ export interface LiveModules {
   ads?: { version: number; payload: AdsPayload };
   /** 정보 모듈: 교통정보 */
   info?: { version: number; payload: TransportInfo };
-  /** 우리가 고른 곳: 한국인이 많이 가는 근거가 있는 집 (장소 id → 0~1) */
-  local?: { version: number; payload: { picks: Record<string, number>; score: number; back: number } };
+  /** K-Pick 모듈: 한국인이 많이 가는 근거가 있는 집 (장소 id → 0~1) */
+  local?: { version: number; payload: LocalPayload };
   person?: { version: number };
   engine?: { version: number };
 }
@@ -40,18 +40,6 @@ export interface MasterResponse {
   ads?: string[];
   /** 이 일정에 쓴 모듈 버전 */
   modules?: Record<string, number>;
-}
-
-/** 우리가 고른 곳의 점수를 취향 모듈 점수 옆에 더해요. "덜 알려진 곳" 감점은 되돌려요 */
-function withLocal(b: BoostMap | undefined, flat: Record<string, ModulePlace[]>, m?: { picks: Record<string, number>; score: number; back: number }): BoostMap | undefined {
-  if (!m) return b;
-  const out: BoostMap = { ...b };
-  for (const list of Object.values(flat))
-    for (const p of list) {
-      const v = m.picks[p.id];
-      if (v) out[p.id] = [...(out[p.id] ?? []), { score: m.score * v + (p.minor ? m.back : 0), note: '우리가 고른 곳', ours: true }];
-    }
-  return out;
 }
 
 const NO_ROWS: unknown[] = [];
@@ -120,8 +108,8 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
     content,
     geo,
     ...(out.fallback ? { fallback: out.fallback } : {}),
-    // 취향·광고 점수는 회사 안에서만 보는 값이라 이유 글에서 숫자를 빼요
-    ...(trace ? { trace: out.trace.map((d) => ({ ...d, rows: d.rows.map((r) => ({ ...r, why: r.why.map((w) => w.replace(/^(취향 모듈|광고) .*$/, '$1')) })) })) } : {}),
+    // 취향·K-Pick·광고 점수는 회사 안에서만 보는 값이라 이유 글에서 숫자를 빼요
+    ...(trace ? { trace: out.trace.map((d) => ({ ...d, rows: d.rows.map((r) => ({ ...r, why: r.why.map((w) => w.replace(/^(취향 모듈|K-Pick 모듈|광고) .*$/, '$1')) })) })) } : {}),
     ...(out.ads?.length ? { ads: out.ads } : {}),
     ...(modules && Object.keys(modules).length ? { modules: Object.fromEntries(Object.entries(modules).map(([k, v]) => [k, v.version])) } : {}),
     counts: Object.fromEntries(Object.entries(packs).map(([c, p]) => [c, p.length])),

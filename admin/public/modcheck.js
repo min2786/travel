@@ -16,15 +16,16 @@ const MC_2=[{who:'couple',expect:'sight',likes:['food']},{who:'family',expect:'f
 /* ── 비교할 두 상태: 지금 앱 · 이 모듈을 업데이트했을 때 ── */
 function mcState(k){
   const now=x=>MD.s?.[x]?.now||null,live={...modPart(MP.mergeConfig({...(now('engine')||{}),...(now('person')||{})}),'person'),...modPart(MP.mergeConfig(now('engine')||{}),'engine')};
-  const o={cfg:live,taste:now('taste'),ads:now('ads'),transport:now('info')||MP.DEFAULT_TRANSPORT};
+  const o={cfg:live,taste:now('taste'),local:now('local'),ads:now('ads'),transport:now('info')||MP.DEFAULT_TRANSPORT};
   if(k==='person'||k==='all')o.cfg={...o.cfg,...modPart(MPS.cfg,'person')};
   if(k==='engine_only'||k==='all')o.cfg={...o.cfg,...modPart(MPS.cfg,'engine')};
   if(k==='taste'||k==='all')o.taste=MD.w.taste;
+  if(k==='local'||k==='all')o.local=MD.w.local;
   if(k==='ads'||k==='all')o.ads=MD.w.ads;
   if(k==='info'||k==='all')o.transport=MD.w.info||o.transport;
   // 시험 여행은 날짜가 정해져 있어서, 켜 둔 광고는 기간과 상관없이 넣어 봐요
   if(o.ads)o.ads={...o.ads,items:o.ads.items.map(x=>({...x,from:'2000-01-01',to:'2099-12-31'}))};
-  o.cfg=modCopy(o.cfg);o.taste=o.taste&&modCopy(o.taste);o.transport=modCopy(o.transport);return o;
+  o.cfg=modCopy(o.cfg);o.taste=o.taste&&modCopy(o.taste);o.local=o.local&&modCopy(o.local);o.transport=modCopy(o.transport);return o;
 }
 /* 이 여행의 결과에 쓰이는 값만 남겨요. 상관없는 답을 고치면 다시 안 짜도 돼요 */
 function mcSlim(cfg,t){
@@ -44,10 +45,15 @@ function mcPump(){
     const c=[...new Set(j.d.trip.days.flat())].filter(x=>!w.has.has(x));
     w.postMessage({id:++MC.n,...j.d,places:Object.fromEntries(c.map(x=>[x,MPS.by[x]||[]]))});c.forEach(x=>w.has.add(x))}
 }
+/* 이 여행의 도시에 있는 K-Pick 만 남겨요. 같은 목록이면 같은 번호를 써서 다시 안 짜요 */
+function mcLoc(s,cs){
+  const L=s.local;if(!L)return null;const k=cs.join();
+  return (s.lc??={})[k]??=(()=>{const v={score:L.score,back:L.back,picks:Object.fromEntries(Object.entries(L.picks).filter(([id])=>cs.some(c=>mcById(c).has(id))))},t=modCanon(v),M=MC.lk??=new Map();if(!M.has(t))M.set(t,M.size+1);return {v,n:M.get(t)}})();
+}
 function mcOne(s,city,t){
   const {to,...ans}=t,trip=to?mcMove(city,to,ans):mcTrip(city,ans),cfg=mcSlim(s.cfg,trip.taste),ads=s.ads?.on&&s.ads.items.some(x=>!x.off)?s.ads:null,taste=s.taste?.strength&&s.taste.cities?.[city]?{...s.taste,cities:{[city]:s.taste.cities[city]}}:null;
-  const key=modCanon([city,to||'',trip.seed||'',trip.taste,cfg,taste,ads,s.transport]);
-  if(!MC.memo.has(key)){if(MC.memo.size>3000)MC.memo.clear();const p=new Promise((ok,no)=>MC.q.push({key,ok,no,d:{trip,cfg,taste,ads,transport:s.transport}}));p.catch(()=>{});MC.memo.set(key,p)}
+  const loc=mcLoc(s,to?[city,to]:[city]),key=modCanon([city,to||'',trip.seed||'',trip.taste,cfg,taste,ads,s.transport,loc?.n||0]);
+  if(!MC.memo.has(key)){if(MC.memo.size>3000)MC.memo.clear();const p=new Promise((ok,no)=>MC.q.push({key,ok,no,d:{trip,cfg,taste,ads,local:loc?.v||null,transport:s.transport}}));p.catch(()=>{});MC.memo.set(key,p)}
   return MC.memo.get(key);
 }
 const mcMany=(s,c,ts)=>{const p=Promise.all(ts.map(t=>mcOne(s,c,t)));mcPump();return p};
@@ -57,9 +63,10 @@ const mcById=c=>(MC.by??={})[c]??=new Map((MPS.by[c]||[]).map(p=>[p.id,p]));
 const mcTaste=(c,e)=>{const p=MD.w.taste;return p?.cities?.[c]?p.cities[c].spots.map((s,i)=>[s,(p.cities[c].prob.all[e]||p.cities[c].prob.all.any)[i]]):[]};
 /* 여행 16개: 누구와 4가지 × 기대하는 것 4가지 */
 async function mcA(s,c){
-  const R=await mcMany(s,c,MC_16),by=mcById(c),o={move:0,meal:0,early:0,rows:0,noh:0,cnt:{},fit:0,ads:{}};
+  const R=await mcMany(s,c,MC_16),by=mcById(c),o={move:0,meal:0,early:0,rows:0,noh:0,cnt:{},fit:0,ads:{},eat:0,pick:0,picks:new Set()},PK=s.local?.picks||{};
   R.forEach((r,i)=>{o.move+=r.move;o.meal+=r.meal;o.early+=r.early;const nm=new Set();
-    for(const id of new Set(r.ids)){const p=by.get(id);o.rows++;if(p&&!p.info?.hours)o.noh++;o.cnt[id]=(o.cnt[id]||0)+1;if(p)nm.add(p.name.ko)}
+    for(const id of new Set(r.ids)){const p=by.get(id);o.rows++;if(p&&!p.info?.hours)o.noh++;o.cnt[id]=(o.cnt[id]||0)+1;if(p)nm.add(p.name.ko);
+      if(p&&(p.kind==='eat'||p.kind==='cafe')){o.eat++;if(PK[id]){o.pick++;o.picks.add(id)}}}
     for(const id of new Set(r.ads))o.ads[id]=(o.ads[id]||0)+1;
     for(const [sp,v] of mcTaste(c,MC_16[i].expect))if(sp.give.some(g=>nm.has(g)))o.fit+=v});
   o.move/=48;o.fit/=16;o.always=Object.entries(o.cnt).filter(x=>x[1]>=12).sort((a,b)=>b[1]-a[1]).map(([id,n])=>[by.get(id)?.name.ko||id,n]);return o;
@@ -96,7 +103,7 @@ function mcPersonIss(B){
 }
 function mcTasteIss(){
   const p=MD.w.taste;if(!p)return [{t:'취향 자료가 아직 없어요',c:[]}];const no=MC_C.filter(c=>!p.cities[c]),o=[];
-  if(!p.strength)o.push({t:'취향 세기가 0이라 점수가 안 들어가요',c:[],d:'아래에서 세기를 올려 주세요.'});
+  if(!p.strength)o.push({t:'취향 세기가 0이라 점수가 안 들어가요',c:[],d:TASTE_ST?'아래에서 세기를 올려 주세요.':'세기가 0이 아닌 버전으로 되돌려 주세요.'});
   if(no.length)o.push({t:'취향 자료가 없어서 점수가 안 들어가는 도시가 있어요',c:no,d:'그 도시를 여행한 사람들의 자료를 모아야 해요.'});
   for(const [c,x] of Object.entries(p.cities)){const e=x.spots.filter(s=>!s.give.length);if(e.length)o.push({t:'여행자가 많이 가지만 앱에 없는 곳이 있어요',c:[c],d:mcL(e.map(s=>s.name))+'. 장소를 넣어야 점수를 줄 수 있어요.'})}
   return o;
@@ -129,7 +136,7 @@ async function mcRun(){
   const f=k==='person'?mcB:k==='engine'?mcE:k==='info'?mcI:mcA,both=await Promise.all([f(cur,c),f(live,c)]);if(!ok())return;
   MC.res[k]={c,cur:both[0],now:both[1]};MC.busy=false;mcDraw();
   const all=async(s,f,cs=MC_C)=>Object.fromEntries(await Promise.all(cs.map(async x=>[x,await f(s,x)])));
-  const jobs={taste:async()=>mcTasteIss(),info:async()=>mcInfoIss(),person:async()=>mcPersonIss(await all(mcState('person'),mcB)),
+  const jobs={taste:async()=>mcTasteIss(),local:async()=>mcLocalIss(),info:async()=>mcInfoIss(),person:async()=>mcPersonIss(await all(mcState('person'),mcB)),
     ads:async()=>mcAdsIss(MD.w.ads?.on?await all(mcState('ads'),mcA,MC_C.filter(c=>MD.w.ads.items.some(x=>!x.off&&mcById(c).has(x.place)))):{}),
     engine:async()=>{const A=await all(mcState('all'),mcA);if(ok())MC.A=A;return mcEngineIss(A)}};
   for(const m of [k,...Object.keys(jobs).filter(x=>x!==k)]){const r=await jobs[m]();if(!ok())return;MC.iss[m]=r;mcDraw();modDraw()}
@@ -142,18 +149,19 @@ function mcTiles(k,r){
   const a=r.cur,b=r.now;
   if(k==='person')return a.map(q=>{const o=b.find(x=>x.g.id===q.g.id);return [q.g.title.ko||q.g.id,` / ${q.n}가지`,q.kinds,o?.kinds??null,1]});
   if(k==='taste')return [['여행자가 많이 가는 곳','곳',a.fit,b.fit,1,1],['늘 나오는 곳','곳',a.always.length,b.always.length,-1],['하루 이동','분',a.move,b.move,-1]];
+  if(k==='local')return [['K-Pick에서 먹는 비율','%',a.pick/Math.max(1,a.eat)*100,b.pick/Math.max(1,b.eat)*100,1,0,['늘어나요','줄어들어요']],['일정에 나온 K-Pick','곳',a.picks.size,b.picks.size,1,0,['늘어나요','줄어들어요']],['늘 나오는 곳','곳',a.always.length,b.always.length,-1],['하루 이동','분',a.move,b.move,-1],['식사를 못 넣음','번',a.meal,b.meal,-1]];
   if(k==='ads'){const n=x=>Object.values(x.ads).reduce((s,v)=>s+v,0);return [['광고가 들어간 횟수','번',n(a),n(b),1,0,['늘어나요','줄어들어요']],['하루 이동','분',a.move,b.move,-1],['식사를 못 넣음','번',a.meal,b.meal,-1]]}
   if(k==='info')return [['공항 오가는 시간','분',a.air,b.air,-1,0,['짧아져요','길어져요']],[`${CITY[MC.city]}에서 ${CITY[MC_N[MC.city]]} 가는 시간`,'분',a.hop,b.hop,-1,0,['짧아져요','길어져요']],['하루에 들르는 곳','곳',a.n,b.n,1,1,['늘어나요','줄어들어요']],['식사를 못 넣음','번',a.meal,b.meal,-1],['비행기 시간에 늦음','번',a.late,b.late,-1]];
   return [['여행자가 많이 가는 곳','곳',a.fit,b.fit,1,1],['답이 같을 때 겹침','%',a.same,b.same,-1],['늘 나오는 곳','곳',a.always.length,b.always.length,-1],['하루 이동','분',a.move,b.move,-1],['문 열기 전 도착','번',a.early,b.early,-1],['영업시간 모름','%',a.noh/a.rows*100,b.noh/b.rows*100,-1]];
 }
-const MC_S={person:'질문마다 답을 바꿨을 때 서로 다른 일정이 몇 가지 나오는지예요.',taste:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요.',ads:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요.',info:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요. 반은 한 도시만, 반은 이웃 도시로 옮기는 여행이에요.',engine:'고친 모듈을 모두 업데이트했을 때 시험 여행 16개의 예상 결과예요. 겹침은 답이 같은 여행자 6명으로 재고, 앱이 여행 번호를 보낼 때의 숫자예요. 번호를 안 보내는 지금 앱은 답이 같으면 일정도 같아요.'};
+const MC_S={person:'질문마다 답을 바꿨을 때 서로 다른 일정이 몇 가지 나오는지예요.',taste:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요.',local:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요.',ads:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요.',info:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요. 반은 한 도시만, 반은 이웃 도시로 옮기는 여행이에요.',engine:'고친 모듈을 모두 업데이트했을 때 시험 여행 16개의 예상 결과예요. 겹침은 답이 같은 여행자 6명으로 재고, 앱이 여행 번호를 보낼 때의 숫자예요. 번호를 안 보내는 지금 앱은 답이 같으면 일정도 같아요.'};
 function mcDraw(){
   const bar=$('mcbar');if(!bar)return;$('modtop')?.classList.toggle('run',MC.busy);const k=bar.dataset.k,r=MC.res[k],has=r&&r.c===MC.city,foc=document.activeElement?.dataset?.mcc;
   bar.innerHTML=`<div class="mc-h"><h2>${k==='engine'?'고친 모듈을 모두 합치면':`${MODS[k].n}을 업데이트하면`}</h2><div class="mc-seg" role="group" aria-label="도시">${MC_C.map(c=>`<button data-mcc="${c}" aria-pressed="${c===MC.city}">${CITY[c]}</button>`).join('')}</div><span class="mc-w" role="status">${MC.err?'다시 재지 못했어요: '+esc(MC.err):MC.busy?'다시 재는 중':'다 쟀어요'}</span></div>
    ${has?`<div class="mc-t ${MC.busy?'old':''}">${mcTiles(k,r).map(([n,u,v,o,dir,d,w=['좋아져요','나빠져요']])=>{const A=mcNum(v,d),B=o==null?null:mcNum(o,d),s=B!==null&&A!==B,good=(v-o)*dir>0;return `<div class="${s?good?'up':'dn':''}"><span>${esc(n)}</span><p><b class="num">${A}</b>${u}</p><small>${B===null?'새 질문':s?`지금 앱 ${B}, ${w[good?0:1]}`:'지금 앱과 같아요'}</small></div>`}).join('')}</div>`:`<div class="mc-t"><p class="mc-e">${MC.err?'':'엔진으로 시험 여행을 짜고 있어요'}</p></div>`}`;
   if(foc)bar.querySelector(`[data-mcc="${foc}"]`)?.focus({preventScroll:true});
   const L=$('mciss');if(!L)return;const I=MC.iss[k],row=(x,i)=>`<li><div><b>${esc(x.t)}</b>${x.c.length?`<span class="mc-ct">${x.c.map(c=>CITY[c]).join(', ')}</span>`:''}${x.d?`<p>${esc(x.d)}</p>`:''}</div>${x.fix?.length?`<button class="btn p s" data-mcf="${i}">추천대로 고치기</button>`:''}</li>`;
-  const oth=k==='engine'?['person','taste','ads','info'].map(m=>[m,MC.iss[m]]):[];
+  const oth=k==='engine'?MOD_IN.map(m=>[m,MC.iss[m]]):[];
   L.innerHTML=`<h2>${k==='engine'?'최종으로 남는 부족한 점':'부족한 점'}${I?` ${I.length}가지`:''}</h2><p class="sub">${MC_S[k]}${k==='person'?' 시험 여행자 2명으로 재요.':''}</p>
    ${MC.undo&&k==='person'?'<div class="mc-u" role="status">추천대로 고쳤어요. 위 숫자가 바뀌었는지 보고, 마음에 들면 새 버전으로 저장해 주세요. <button class="btn g s" data-mcu>되돌리기</button></div>':''}
    ${I?I.length?`<ul class="mc-l">${I.map(row).join('')}</ul>`:'<p class="mc-e">지금은 부족한 점이 없어요.</p>':'<p class="mc-e">네 도시를 살펴보고 있어요</p>'}

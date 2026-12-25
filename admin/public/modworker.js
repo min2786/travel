@@ -2,11 +2,12 @@
 importScripts('/masterplan.js');
 const PL={};
 onmessage=e=>{
-  const {id,places,cfg,taste,ads,trip,transport}=e.data;
+  const {id,places,cfg,taste,local,ads,trip,transport}=e.data;
   Object.assign(PL,places);
   try{
     const cs=[...new Set(trip.days.flat())],inp={...trip,places:c=>PL[c]||[],config:cfg,transport};
-    inp.boost=MP.tasteBoost(Object.fromEntries(cs.map(c=>[c,PL[c].map(p=>({id:p.id,name:p.name.ko,kind:p.kind,minor:p.minor}))])),taste||undefined,trip.taste);
+    const flat=Object.fromEntries(cs.map(c=>[c,PL[c].map(p=>({id:p.id,name:p.name.ko,kind:p.kind,minor:p.minor}))]));
+    inp.boost=MP.withLocal(MP.tasteBoost(flat,taste||undefined,trip.taste),flat,local||undefined);
     inp.ads=MP.adPlan(ads||undefined,trip.dates,new Date());
     const o=MP.buildMasterPlans(inp),r={ids:[],move:0,meal:0,early:0,air:0,hop:0,late:0,ads:o.ads||[]};
     o.trace.forEach((t,i)=>{r.meal+=t.notes.length;r.early+=t.issues.length;r.late+=t.issues.filter(x=>x.includes('late_for_deadline')).length;for(const x of t.rows)r.ids.push(x.id);

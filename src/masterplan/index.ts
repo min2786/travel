@@ -69,7 +69,7 @@ export interface MasterInput extends CityPlanInput {
   related?: RelatedRank;
   /** 잰 이동 분을 다음 여행에서도 써요 (서버용: places 가 같은 목록을 그대로 돌려주고, 장소를 고치지 않을 때만) */
   keep?: boolean;
-  /** 취향·개인화·우리가 고른 곳을 합친 장소별 점수 (./modules 의 combineModules). 없으면 지금과 같아요 */
+  /** 취향·개인화·K-Pick 을 합친 장소별 점수 (./modules 의 combineModules). 없으면 지금과 같아요 */
   boost?: BoostMap;
   /** 여행 번호 (앱이 여행마다 하나 만들어 보내요). 답이 같은 두 사람도 비슷한 점수의 식당·카페·가게는 서로 달라져요. 없으면 지금과 같아요 */
   seed?: string;

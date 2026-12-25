@@ -98,7 +98,7 @@ export interface Cand {
   /** 자연 장소: 이 시각(분)보다 늦게 도착하면 어두워서 자연 점수(lightLoss)를 도로 빼요 */
   darkAt?: Minutes;
   lightLoss?: number;
-  /** 우리가 고른 집 */
+  /** K-Pick 집 */
   ours?: boolean;
   /** 영업시간이 적혀 있지 않아 어림한 것 (화면에는 안 보여 줘요) */
   guess?: boolean;
@@ -250,7 +250,7 @@ export function scoreCands(
   areaBonus: (geo?: [number, number]) => number,
   excluded: Set<string> = new Set(),
   stayOver: Record<string, number> = {},
-  /** 취향·개인화·우리가 고른 곳을 합친 장소별 점수 (./modules) */
+  /** 취향·개인화·K-Pick 을 합친 장소별 점수 (./modules) */
   boost?: BoostMap,
   /** 여행 번호. 있으면 비슷한 점수끼리는 여행마다 다른 곳을 골라요 (없으면 지금과 같아요) */
   seed?: string,
@@ -632,7 +632,7 @@ interface Sweep {
   missL: number;
   missD: number;
   lastOne: boolean;
-  /** 우리가 고른 집인지 (1). 가까울수록 일찍 먹어도 봐줘요 (oursNear 분에서 이동 1분마다 oursLess 분씩 줄어요) */
+  /** K-Pick 집인지 (1). 가까울수록 일찍 먹어도 봐줘요 (oursNear 분에서 이동 1분마다 oursLess 분씩 줄어요) */
   ours: Uint8Array;
   oursNear: number;
   oursLess: number;

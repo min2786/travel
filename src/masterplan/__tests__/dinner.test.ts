@@ -19,7 +19,7 @@ test('구경이 일찍 끝나면 17시 정각에 앉히지 않고 조금 더 구
   assert.ok(dinner(r).start >= 1045, String(dinner(r).start));
 });
 
-test('코앞에 우리가 고른 집이 있으면 더 일찍 가고, 멀면 봐주지 않는다', () => {
+test('코앞에 K-Pick 집이 있으면 더 일찍 가고, 멀면 봐주지 않는다', () => {
   const at = (ours: boolean, km = 0.1) => dinner(plan([c('궁', 'see', { stay: 60, base: 9 }), c('밥집', 'eat', { ours, at: north(km) })])).start;
   assert.ok(at(true) < at(false), `${at(true)} < ${at(false)}`);
   assert.equal(at(true, 9), at(false, 9));

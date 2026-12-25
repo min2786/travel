@@ -1,4 +1,4 @@
-// 관리자 사이트 "마스터플랜" 메뉴의 모듈별 버전 (개인화 · 취향 · 광고 · 정보 · 엔진 규칙). 하는 일은 logic.ts 와 traffic.ts 에 있어요.
+// 관리자 사이트 "마스터플랜" 메뉴의 모듈별 버전 (개인화 · 취향 · K-Pick · 광고 · 정보 · 엔진 규칙). 하는 일은 logic.ts 와 traffic.ts 에 있어요.
 // 로그인 확인은 admin-strategy 와 같은 방식이에요.
 // 예약 작업(pg_cron)은 { action: 'info_auto' } 로 불러요. 로그인 없이 불려도, 정한 때가 안 됐으면 아무것도 안 하고 끝나요 (fx-update 와 같은 방식).
 import { createClient } from 'npm:@supabase/supabase-js@2';

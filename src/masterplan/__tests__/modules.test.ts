@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { adPlan, tasteBoost, tasteProb, type AdsPayload, type TastePayload } from '../modules';
+import { adPlan, tasteBoost, tasteProb, withLocal, type AdsPayload, type TastePayload } from '../modules';
 import { runMasterplan } from '../server';
 import { check, handle, type Module, type Store } from '../../../supabase/functions/admin-modules/logic';
 
@@ -84,6 +84,25 @@ function fake() {
   } as unknown as Store;
   return s;
 }
+describe('K-Pick 모듈', () => {
+  it('K-Pick 에만 점수를 더하고, 덜 알려진 집은 감점을 되돌려요', () => {
+    const flat = { seoul: [{ id: 'a', name: '가', kind: 'eat' }, { id: 'b', name: '나', kind: 'eat', minor: true }, { id: 'c', name: '다', kind: 'eat' }] };
+    const b = withLocal({ a: [{ score: 1, note: '취향 모듈' }] }, flat, { picks: { a: 0.5, b: 1, 없는곳: 1 }, score: 4, back: 6 })!;
+    assert.deepEqual([b.a.map((x) => x.score), b.b.map((x) => x.score), b.c], [[1, 2], [10], undefined]);
+    assert.equal(withLocal(undefined, flat, undefined), undefined);
+  });
+  it('서버 함수가 버전으로 저장하고, 이상한 목록은 거절해요', async () => {
+    const s = fake(), p = { picks: { 'bf-72': 0.48, 'sk-1': 0.7 }, score: 4, back: 6, why: { 'bf-72': 'lvg' } };
+    await handle(s, 'mod_draft', { module: 'local', payload: p }, 'me');
+    assert.deepEqual(await handle(s, 'mod_release', { module: 'local' }, 'me'), { ok: true, version: 1 });
+    assert.equal(check('local', p), null);
+    assert.match(check('local', { ...p, picks: {}, why: undefined })!, /한 곳도/);
+    assert.match(check('local', { ...p, picks: { 'bf-72': 3 }, why: undefined })!, /목록/);
+    assert.match(check('local', { ...p, score: 40 })!, /점수/);
+    assert.match(check('local', { ...p, why: { 딴곳: 'l' } })!, /까닭/);
+    assert.match(check('local', { ...p, strength: 1 })!, /없는 칸/);
+  });
+});
 describe('모듈별 버전', () => {
   it('저장만 해서는 엔진이 안 바뀌고, 업데이트·되돌리기는 그 모듈만 바꿔요', async () => {
     const s = fake();
