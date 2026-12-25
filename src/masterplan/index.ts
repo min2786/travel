@@ -18,7 +18,7 @@ import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
 import { parseHoursFor, tripDay } from './hours';
 import type { RelatedRank } from './related';
-import { legBetween, makeCands, makeLegMemo, planDay, kmBetween, type DayRequest, type LegMemo, type Pick } from './day';
+import { cannotEat, legBetween, makeCands, makeLegMemo, planDay, kmBetween, type DayRequest, type LegMemo, type Pick } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
 export type { MasterConfig } from './config';
@@ -52,6 +52,8 @@ export interface MasterInput extends CityPlanInput {
   related?: RelatedRank;
   /** 취향·개인화·우리가 고른 곳을 합친 장소별 점수 (./modules 의 combineModules). 없으면 지금과 같아요 */
   boost?: BoostMap;
+  /** 여행 번호 (앱이 여행마다 하나 만들어 보내요). 답이 같은 두 사람도 비슷한 점수의 식당·카페·가게는 서로 달라져요. 없으면 지금과 같아요 */
+  seed?: string;
   /** 날짜별 광고 장소와 상한 (./modules 의 adPlan). 없으면 광고가 없어요 */
   ads?: AdPlan;
 }
@@ -90,7 +92,9 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   const n = days.length;
   const single = days.every((d) => d.length <= 1);
   if (!single || n < 2) {
-    return { ...buildCityPlans({ ...inp, hoursOn: (text, d) => parseHoursFor(text, tripDay(inp.dates?.[d])) }), trace: [], fallback: !single ? '도시를 옮기는 날이 있어요' : '하루짜리 여행' };
+    // 여기서도 못 먹는 것은 빼요
+    const places = (city: string) => inp.places(city).filter((p) => !cannotEat(p, taste.avoid, cfg));
+    return { ...buildCityPlans({ ...inp, places, hoursOn: (text, d) => parseHoursFor(text, tripDay(inp.dates?.[d])) }), trace: [], fallback: !single ? '도시를 옮기는 날이 있어요' : '하루짜리 여행' };
   }
   const move = taste.move ?? 'transit';
   const cn = (c: string) => inp.cityName?.(c) ?? cityLabel(c);
@@ -240,7 +244,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       return makeCands(inp.places(city), used, taste, cfg, day, (g) => {
         const t = areaTier(city, inp.areas?.[city], g);
         return t === 'in' ? cfg.weights.area : t === 'near' ? cfg.weights.areaNear : 0;
-      }, excluded, inp.stayOver, boost);
+      }, excluded, inp.stayOver, boost, typeof inp.seed === 'string' ? inp.seed.slice(0, 80) : undefined);
     };
     /** 광고가 상한보다 많이 들면, 넘친 광고의 점수를 빼고 다시 짜요 */
     const capped = (req: DayRequest) => {
