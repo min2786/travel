@@ -457,9 +457,9 @@ describe('쉬는 날과 머무는 시간 (2026-12-25)', () => {
     assert.equal(base({}).stay, 180);
     assert.ok(Math.abs(base({ fairStay: 0 }).base - base({}).base - (180 - 70) * 0.08 * 0.7) < 1e-9);
   });
-  it('조사에서 나온 머무는 시간은 꺼져 있고, 넣으면 그 시간을 써요', () => {
+  it('조사에서 나온 머무는 시간을 쓰고, 이월드는 반나절 규칙을 써요', () => {
     const stay = (over: object) => makeCands([P('x', 'must', '이월드', 127, 37.5, '10:00~21:00 / 연중무휴')], new Set(), { expect: null, likes: [], pace: 1 }, mergeConfig(over), tripDay('12.27', now), () => 0)[0].stay;
-    assert.deepEqual(STAY_PLACE, {});
+    assert.ok(!('이월드' in STAY_PLACE) && STAY_PLACE['근대골목 투어'] === 74);
     assert.equal(stay({ stayPlace: { 이월드: 300 } }), 300);
     assert.equal(stay({}), 180);
   });
