@@ -27,6 +27,9 @@ const CITIES: Record<string, { regn: string; signgu?: string; name: Record<strin
   daegu: { regn: '27', name: { ko: '대구', ja: '大邱', en: 'Daegu' } },
   daejeon: { regn: '30', name: { ko: '대전', ja: '大田', en: 'Daejeon' } },
   gyeongju: { regn: '47', signgu: '130', name: { ko: '경주', ja: '慶州', en: 'Gyeongju' } },
+  // 아래 두 곳은 kto_city.max = 0 이라 목록만 받아요 (상세는 받지 않음, 민 2026-12-25)
+  jeju: { regn: '50', name: { ko: '제주', ja: '済州', en: 'Jeju' } },
+  gyeonggi: { regn: '41', name: { ko: '경기', ja: '京畿', en: 'Gyeonggi' } },
 };
 type T = { key: string; ko: number; foreign: number; kind: string };
 const TYPES: T[] = [
