@@ -7,6 +7,7 @@ import { parsePlace, type CityPlace } from '../lib/cityCore';
 import { buildMasterPlans, type MasterInput, type MasterOut } from './index';
 import { adPlan, tasteBoost, withLocal, type AdsPayload, type LocalPayload, type TastePayload } from './modules';
 import { MEAL_PLACE, SNACK_PLACE } from './facts';
+import { rainSwap, type SwapOut, type SwapReq } from './rainSwap';
 import { relatedRank } from './related';
 import type { TagInfo } from './placeTags';
 import { checkTransport, type TransportInfo } from './transport';
@@ -16,6 +17,8 @@ export type MasterRequest = Omit<MasterInput, 'places' | 'cityName' | 'related' 
   trace?: boolean;
   /** 앱이 "광고" 표시를 보여 줄 수 있어요. 이 값이 없는(옛) 앱에는 광고를 넣지 않아요 */
   adLabel?: boolean;
+  /** 비 오는 날 바꾸기: 일정을 새로 짜지 않고, 보낸 하루에서 밖에서 보는 곳만 실내로 바꿔 줘요 (days 와 dates 는 그날 하나만) */
+  swap?: SwapReq;
 };
 /** 서버만 읽는 모듈 (engine_modules_live). 개인화·엔진 규칙은 live 로 따로 와요 */
 export interface LiveModules {
@@ -43,6 +46,8 @@ export interface MasterResponse {
   ads?: string[];
   /** 이 일정에 쓴 모듈 버전 */
   modules?: Record<string, number>;
+  /** 비 오는 날 바꾸기의 답 (swap 을 보냈을 때만. 이때 plans 는 비어 있어요) */
+  swap?: SwapOut;
 }
 
 const NO_ROWS: unknown[] = [];
@@ -52,6 +57,7 @@ function asSnack(p: CityPlace): CityPlace {
   const t = (p.info?.desc?.ko ?? '').split(/(?<=요)\. ?/)[0];
   return SNACK_PLACE.test(t) && !MEAL_PLACE.test(t.replace(/식당가/g, '')) ? { ...p, kind: 'cafe' } : p;
 }
+const contentOf = (p: CityPlace) => p.content ?? { name: p.name, note: { ja: '', ko: '' }, stamp: { ja: '', ko: '' }, stampColor: '#0b6e69' };
 const PARSED = new WeakMap<unknown[], CityPlace[]>();
 /** 서버는 장소를 5분 동안 같은 목록으로 들고 있어서, 한 번 읽은 것을 다음 요청에서도 써요 */
 function parsed(rows: unknown[]): CityPlace[] {
@@ -77,21 +83,40 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
   const packs: Record<string, CityPlace[]> = {};
   for (const [city, list] of Object.entries(rows)) packs[city] = parsed(Array.isArray(list) ? list : NO_ROWS);
   // 요청에 실려 온 점수·광고는 버려요 (서버 값만 써요)
-  const { trace, adLabel, boost: _b, ads: _a, transport: _t, keep: _k, tags: _g, ...input } = req as MasterRequest & { boost?: unknown; ads?: unknown; transport?: unknown; keep?: unknown; tags?: unknown };
+  const { trace, adLabel, swap, boost: _b, ads: _a, transport: _t, keep: _k, tags: _g, ...input } = req as MasterRequest & { boost?: unknown; ads?: unknown; transport?: unknown; keep?: unknown; tags?: unknown };
   // 모양이 이상한 교통정보는 안 쓰고 엔진에 든 값으로 짜요
   const transport = modules?.info && !checkTransport(modules.info.payload) ? modules.info.payload : undefined;
   const flat = Object.fromEntries(
     Object.entries(packs).map(([c, list]) => [c, list.map((p) => ({ id: p.id, name: p.name.ko, kind: p.kind, minor: p.minor }))]),
   );
+  const config = (live && typeof live === 'object' ? (live as MasterInput['config']) : undefined) ?? undefined;
+  const tags = modules?.tags?.payload;
+  const boost = withLocal(tasteBoost(flat, modules?.taste?.payload, input.taste), flat, modules?.local?.payload);
+  const versions = modules && Object.keys(modules).length ? { modules: Object.fromEntries(Object.entries(modules).map(([k, v]) => [k, v.version])) } : {};
+  const counts = Object.fromEntries(Object.entries(packs).map(([c, p]) => [c, p.length]));
+  if (swap && typeof swap === 'object') {
+    const city = citiesOf(req)[0];
+    const places = packs[city] ?? [];
+    const done = rainSwap({ taste: input.taste, areas: input.areas, seed: input.seed, city, date: input.dates?.[0], places, config, transport, tags, boost }, swap);
+    const got = done.swaps.map((s) => places.find((p) => p.id === s.to)!);
+    return {
+      plans: [],
+      content: Object.fromEntries(got.map((p) => [p.id, contentOf(p)])),
+      geo: Object.fromEntries(got.filter((p) => p.geo).map((p) => [p.id, p.geo!])),
+      swap: done,
+      ...versions,
+      counts,
+    };
+  }
   const out = buildMasterPlans({
     ...input,
-    config: (live && typeof live === 'object' ? (live as MasterInput['config']) : undefined) ?? undefined,
+    config,
     places: (city) => packs[city] ?? [],
     related: relatedRank,
     keep: true,
     transport,
-    tags: modules?.tags?.payload,
-    boost: withLocal(tasteBoost(flat, modules?.taste?.payload, input.taste), flat, modules?.local?.payload),
+    tags,
+    boost,
     ads: adLabel === true ? adPlan(modules?.ads?.payload, input.dates, now) : undefined,
   });
   // 앱은 받아 둔 도시 자료에서 카드 글·좌표를 찾지만, 서버 응답은 그것만으로 그릴 수 있게 일정에 나온 장소 것을 같이 실어요
@@ -104,7 +129,7 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
       const p = byId.get(s.id);
       if (!p) continue;
       if (!content[s.id])
-        content[s.id] = p.content ?? { name: p.name, note: { ja: '', ko: '' }, stamp: { ja: '', ko: '' }, stampColor: '#0b6e69' };
+        content[s.id] = contentOf(p);
       if (!geo[s.id] && p.geo) geo[s.id] = p.geo;
     }
   return {
@@ -115,7 +140,7 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
     // 취향·K-Pick·광고 점수는 회사 안에서만 보는 값이라 이유 글에서 숫자를 빼요
     ...(trace ? { trace: out.trace.map((d) => ({ ...d, rows: d.rows.map((r) => ({ ...r, why: r.why.map((w) => w.replace(/^(취향 모듈|K-Pick 모듈|광고) .*$/, '$1')) })) })) } : {}),
     ...(out.ads?.length ? { ads: out.ads } : {}),
-    ...(modules && Object.keys(modules).length ? { modules: Object.fromEntries(Object.entries(modules).map(([k, v]) => [k, v.version])) } : {}),
-    counts: Object.fromEntries(Object.entries(packs).map(([c, p]) => [c, p.length])),
+    ...versions,
+    counts,
   };
 }
