@@ -11,7 +11,7 @@
  * 엔진을 고치면: 다시 묶어 main 에 올린 뒤 아래 커밋을 바꿔 이 함수를 다시 배포해야 반영돼요.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/336e650f550de37369c0c1701e4511e113777bda/supabase/functions/masterplan/engine.js';
+import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/2db2928f550df7cf1c1c6dbd5723eecd9741247f/supabase/functions/masterplan/engine.js';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
