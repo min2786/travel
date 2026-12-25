@@ -28,7 +28,7 @@ const modWork=k=>k==='taste'||k==='ads'?MD.w[k]:window.MP&&MPS.ready?modPart(MPS
 function modSave(k){
   if(!MD.s)return;clearTimeout(MD.tm[k]);
   MD.tm[k]=setTimeout(()=>modPush(k).catch(e=>{MD.msg={k,t:'고친 값을 저장하지 못했어요: '+e.message,e:1};modDraw()}),700);
-  modDraw();
+  modDraw();mcSoon();
 }
 async function modPush(k){
   clearTimeout(MD.tm[k]);const p=modCopy(modWork(k));
@@ -42,12 +42,12 @@ const modWaiting=()=>Object.values(MD.tm).some(Boolean);
 async function modAct(k,f){
   if(MD.busy)return;MD.busy=k;MD.msg=null;modDraw();
   try{const t=await f();await modLoad(true);MD.msg={k,t}}catch(e){MD.msg={k,t:e.message,e:1}}
-  MD.busy='';modDraw();
+  MD.busy='';modDraw();mcSoon(0);
 }
 const modWho=x=>esc((x||'').split('@')[0]);
 function modStrip(cur){
   const card=k=>{const M=MODS[k],S=MD.s?.[k],live=S?.live,up=S?.latest&&S.latest>(live||0);
-    return `<div class="md-c ${k===cur?'on':''}"><button class="md-o" data-g="${M.tab}" ${k===cur?'aria-current="page"':''}><span class="md-i"><svg viewBox="0 0 24 24" aria-hidden="true">${M.i}</svg></span><b>${M.n}</b><span>${M.d}</span></button>
+    return `<div class="md-c ${k===cur?'on':''}"><button class="md-o" data-g="${M.tab}" ${k===cur?'aria-current="page"':''}><span class="md-i"><svg viewBox="0 0 24 24" aria-hidden="true">${M.i}</svg></span><b>${M.n}${mcBadge(k)}</b><span>${M.d}</span></button>
       <div class="md-v"><div><small>앱에 들어간 버전</small><strong>${!S?'확인 못 함':live?'v'+live:k==='engine'||k==='person'?'기본값':'없음'}</strong></div>${up?`<button class="btn p s" data-mod="apply|${k}|${S.latest}" ${MD.busy?'disabled':''}>v${S.latest} 업데이트</button>`:S?`<span class="chip ${live?'approved':''}">${live?'최신이에요':'새 버전 없음'}</span>`:''}</div></div>`};
   return `<div class="md-s">${['person','taste','ads'].map(card).join('<span class="md-p" aria-hidden="true">+</span>')}<span class="md-p" aria-hidden="true">→</span>${card('engine')}</div>`;
 }
@@ -61,7 +61,7 @@ function modPanel(k){
    <div class="md-r"><label class="fld"><span>${ch&&has?(wait?'고친 내용을 저장하는 중':!S.latest?'아직 저장한 버전이 없어요':'아직 버전으로 저장하지 않은 내용이 있어요'):has?'고친 내용이 없어요':'아직 자료가 없어요'}</span><input data-modnote="${k}" maxlength="200" placeholder="무엇을 왜 바꿨는지" aria-label="새 버전 메모" value="${esc(MD.note[k]||'')}"></label><button class="btn p" data-mod="release|${k}" ${dis}>v${(S.latest||0)+1}로 저장</button></div>${m}
    ${hist?`<details class="md-h" ${MD.open?.[k]?'open':''} data-modh="${k}"><summary>버전 기록 ${S.releases.length}개</summary><div class="tw"><table><thead><tr><th>버전</th><th>저장</th><th>메모</th><th>앱에 넣은 때</th><th></th></tr></thead><tbody>${hist}</tbody></table></div></details>`:''}</div>`;
 }
-const modTop=k=>`<div id="modtop" data-k="${k}">${modStrip(k)}${modPanel(k)}</div>`;
+const modTop=k=>`<div id="modtop" data-k="${k}">${modStrip(k)}${modPanel(k)}</div>${mcTop(k)}`;
 function modDraw(){
   const e=$('modtop');if(!e)return;const k=e.dataset.k,a=document.activeElement,f=a?.dataset?.modnote?[a.selectionStart,a.selectionEnd]:null;
   e.innerHTML=modStrip(k)+modPanel(k);
@@ -69,16 +69,18 @@ function modDraw(){
 }
 async function modReload(k){ // 서버의 값으로 지금 화면을 다시 그려요
   if(k==='person'||k==='engine'){MPS.cfg=modCfg();mpKeep()}
+  MC.undo=null;mcSoon(0);
   if(modOf(tab)===k||(['person','engine'].includes(k)&&['person','engine'].includes(modOf(tab))))await TABF()[tab]();
 }
 /* 임시본(없으면 기본값)으로 개인화 + 엔진 설정을 합쳐요 */
-const modCfg=()=>MP.mergeConfig({...(MD.s?.engine.draft?.payload||{}),...(MD.s?.person.draft?.payload||{})});
+/* mergeConfig 는 안 바꾼 칸을 엔진 기본값과 함께 써요. 고칠 때 기본값까지 바뀌지 않게 복사해요 */
+const modCfg=()=>modCopy(MP.mergeConfig({...(MD.s?.engine.draft?.payload||{}),...(MD.s?.person.draft?.payload||{})}));
 document.addEventListener('click',e=>{
   const h=e.target.closest?.('[data-modh]>summary');if(h){const d=h.parentElement;(MD.open??={})[d.dataset.modh]=!d.open;return}
   const b=e.target.closest?.('[data-mod]');if(!b||b.disabled)return;
   e.stopPropagation();const [a,k,v]=b.dataset.mod.split('|'),n=MODS[k].n,S=MD.s?.[k];
   if(a==='retry')return void modLoad(true).then(()=>modReload(k));
-  if(a==='release')return void modAct(k,async()=>{await modPush(k);const j=await apiRaw('mod_release',{module:k,note:MD.note[k]||''},APIM);MD.note[k]='';return `v${j.version}로 저장했어요. 업데이트를 누르면 앱에 들어가요`});
+  if(a==='release')return void modAct(k,async()=>{await modPush(k);const j=await apiRaw('mod_release',{module:k,note:MD.note[k]||''},APIM);MD.note[k]='';if(k==='person')MC.undo=null;return `v${j.version}로 저장했어요. 업데이트를 누르면 앱에 들어가요`});
   if(a==='apply'){
     const back=+v<(S.live||0),more=k==='person'?'\n앱을 처음 켤 때 나오는 질문도 이 버전대로 바뀌어요.':'';
     if(!confirm(`${n}을 v${v}로 ${back?'되돌릴까요':'업데이트할까요'}? 실제 앱 일정에 5분 안에 쓰여요.${more}`))return;

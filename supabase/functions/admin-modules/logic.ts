@@ -94,8 +94,10 @@ export async function handle(s: Store, action: string, b: Record<string, Any>, a
     const one = async (m: Module) => {
       const [draft, releases, applied] = await Promise.all([s.draft(m), s.releases(m), s.applied(m)]);
       const top = releases[0]?.version ?? null;
+      const live = applied[0]?.version ?? null;
       const latest = top ? (await s.release(m, top))?.payload : null;
-      return [m, { draft, releases, applied, live: applied[0]?.version ?? null, latest: top, changed: !!draft && canon(draft.payload) !== canon(latest) }];
+      const now = !live ? null : live === top ? latest : (await s.release(m, live))?.payload; // 앱에 들어간 내용 (고친 뒤와 견줘요)
+      return [m, { draft, releases, applied, live, now, latest: top, changed: !!draft && canon(draft.payload) !== canon(latest) }];
     };
     return { modules: Object.fromEntries(await Promise.all(MODULES.map(one))) };
   }

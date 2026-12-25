@@ -740,6 +740,12 @@ textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
 .md-i{grid-row:1/3;width:44px;height:44px;border-radius:13px;background:var(--sea);display:grid;place-items:center}.md-c.on .md-i{background:var(--coral-wash);color:var(--coral)}.md-i svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .md-v{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 16px 12px;min-height:66px}.md-v small{display:block;font-size:12.5px;color:var(--ink-3)}.md-v strong{font-size:18px}
 .md-s .btn:disabled,.md-r .btn:disabled{background:var(--sea);color:var(--ink-3);cursor:default}
+.mc-bar{position:sticky;top:8px;z-index:20;background:var(--ink);color:#fff;border-radius:var(--r-l);padding:16px 20px 18px;margin-bottom:18px;box-shadow:0 8px 24px rgba(23,32,58,.18)}
+.mc-h{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}.mc-h h2{font-size:17px}.mc-w{margin-left:auto;font-size:13px;color:#c3cadb}.mc-seg{display:flex;gap:4px}.mc-seg button{border:0;background:none;color:#c3cadb;font:inherit;font-size:14px;padding:6px 11px;border-radius:9px;cursor:pointer}.mc-seg [aria-pressed=true]{background:rgba(255,255,255,.16);color:#fff;font-weight:700}
+.mc-t{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px 20px;margin-top:12px;min-height:82px;transition:opacity .15s}.mc-t.old{opacity:.5}.mc-t span,.mc-t small{display:block;font-size:13px;color:#c3cadb;word-break:keep-all}.mc-t p{margin:1px 0;font-size:14px}.mc-t b{font-size:27px;line-height:1.25;margin-right:2px}.mc-t .up small{color:#7fe3b8;font-weight:600}.mc-t .dn small{color:#ffb59f;font-weight:600}.mc-t .mc-e{color:#c3cadb;align-self:center}
+.mc-l{list-style:none;margin:0;padding:0}.mc-l li{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:13px 0}.mc-l b{font-weight:600}.mc-l p{margin:2px 0 0;font-size:14px;color:var(--ink-2);word-break:keep-all}.mc-l .btn{flex:none;margin:0}.mc-ct{font-size:13px;color:var(--ink-2);margin-left:8px}.mc-e{color:var(--ink-2);margin:0}
+.mc-u{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#e7f6ef;color:#0c5f44;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px;word-break:keep-all}.mc-u .btn{flex:none;margin:0}.mc-b{display:inline-block;margin-left:7px;background:#fff1cc;color:#7a4b00;font-size:12px;font-weight:700;border-radius:7px;padding:1px 7px;white-space:nowrap}
+@media(max-width:620px){.mc-bar{padding:12px 14px;top:4px}.mc-h h2{display:none}.mc-t{display:flex;overflow-x:auto;gap:18px;min-height:76px;margin-top:8px}.mc-t>div{flex:none}.mc-t b{font-size:22px}.mc-seg button{padding:6px 9px}.mc-l li,.mc-u{flex-direction:column;align-items:flex-start;gap:8px}}
 .md-r{display:flex;gap:12px;align-items:end}.md-r .fld{flex:1;margin:0}.md-h{margin-top:12px}.md-h summary{cursor:pointer;font-weight:700;padding:8px 0}
 .md-eng .tg-top,.md-eng #mpfxp,.md-eng #mpgrp,.md-eng #mpreg,.md-per .mx-grid,.md-per #mpbar{display:none}
 .md-st{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--sea);border-radius:14px;padding:14px 16px}.md-st input{flex:1;min-width:160px;accent-color:var(--coral)}.md-st output{font-weight:800;min-width:44px;text-align:right}
@@ -754,7 +760,7 @@ textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
 <body>
 <div id="app"></div>
 <div class="tip" id="tip" role="status"></div>
-<script src="/modules.js"></script>
+<script src="/modcheck.js"></script><script src="/modules.js"></script>
 <script>
 const API='https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/admin-api',APIP=API.replace('admin-api','admin-places'),APIS=API.replace('admin-api','admin-strategy'),APIM=API.replace('admin-api','admin-modules');
 const PUB='https://pmxvusgfgrkopwblrrpo.supabase.co/storage/v1/object/public/review-photos/';
@@ -1864,14 +1870,16 @@ async function mpRows(step={}){
   const o=k=>{const i=Object.keys(CITY).indexOf(k);return i<0?99:i};
   return Object.keys(by).sort((x,y)=>o(x)-o(y)).flatMap(k=>plSort(by[k]));
 }
-async function mpBoot(){
+let mpBooting=null;
+const mpBoot=()=>mpBooting??=mpBoot0().catch(e=>{mpBooting=null;throw e});
+async function mpBoot0(){
   if(!window.MP){await ldRun('일정 엔진 준비',()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src='/masterplan.js';e.onload=ok;e.onerror=()=>no(new Error('엔진 파일을 못 불러왔어요'));document.head.appendChild(e)}))}
   if(!MPS.ready){
     const rows=await ldRun('일정에 쓰는 장소',mpRows);
     MPS.by={};for(const r of rows){const p=MP.parsePlace(r);if(p&&!r.detail?.hidden&&r.detail?.plan==null){(MPS.by[r.region]??=[]).push(p)}}
     MPS.def=JSON.parse(JSON.stringify(MP.DEFAULT_CONFIG));
     let sv;try{sv=JSON.parse(localStorage.getItem('mpdraft')||'null')}catch{}
-    MPS.cfg=sv?.cfg?MP.mergeConfig(sv.cfg):JSON.parse(JSON.stringify(MPS.def));
+    MPS.cfg=sv?.cfg?modCopy(MP.mergeConfig(sv.cfg)):JSON.parse(JSON.stringify(MPS.def));
     MPS.sc=sv?.sc||{city:'seoul',n:2,date:'2026-12-20',hot:'종로2가',lat:37.5704,lng:126.9876,ci:'15:00',co:'09:00',fa:'ICN',ft:'11:05',oa:'GMP',ot:'19:00',who:'couple',likes:['shop','food','sight'],expect:'',pace:1,move:'transit',avoid:[],areas:['11710','11215'],region:'jp'};
     MPS.excl=new Set(sv?.excl||[]);MPS.stay=sv?.stay||{};MPS.ready=true;
     await modLoad();if(MD.s)MPS.cfg=modCfg();
@@ -2418,7 +2426,7 @@ async function masterplan(){
     if(d.ld){mpGet(MPS.cfg,d.ld).splice(+d.i,1);mpSave();masterplan();return}
     if(t.id==='mpleg'){MPS.legacy=!MPS.legacy;masterplan();return}
     if(t.id==='mpexp'){try{await navigator.clipboard.writeText(JSON.stringify({cfg:MPS.cfg,excl:[...MPS.excl],stay:MPS.stay}));$('mpm').className='msg ok';$('mpm').textContent='복사했어요'}catch{$('mpm').className='msg err';$('mpm').textContent='복사하지 못했어요'}return}
-    if(t.id==='mpimp'){const x=prompt('내보낸 설정을 붙여 넣으세요');if(!x)return;try{const j=JSON.parse(x);MPS.cfg=MP.mergeConfig(j.cfg);MPS.excl=new Set(j.excl||[]);MPS.stay=j.stay||{};mpSave();masterplan()}catch{$('mpm').className='msg err';$('mpm').textContent='형식이 맞지 않아요'}return}
+    if(t.id==='mpimp'){const x=prompt('내보낸 설정을 붙여 넣으세요');if(!x)return;try{const j=JSON.parse(x);MPS.cfg=modCopy(MP.mergeConfig(j.cfg));MPS.excl=new Set(j.excl||[]);MPS.stay=j.stay||{};mpSave();masterplan()}catch{$('mpm').className='msg err';$('mpm').textContent='형식이 맞지 않아요'}return}
   };
 }
 /* ── 데이터 (민 2026-12-17): 서버에 있는 장소 · 후기를 표로 보고 바로 고쳐요 ──
