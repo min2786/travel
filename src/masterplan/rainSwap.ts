@@ -57,8 +57,8 @@ export interface SwapOut {
 /** 자리마다 견줘 볼 실내 후보 수 · 함께 키우는 갈래 수 */
 const TRY = 18;
 const WIDTH = 24;
-/** 비 오는 날 걸을 만한 가장 긴 시간(분). 이보다 길면 탈것을 봐요 · 탈것이 이만큼까지 더 걸려도 바꿔요 */
-export const WET_WALK = { max: 10, more: 8 };
+/** 비 오는 날 걸을 만한 가장 긴 시간(분). 이보다 길면 탈것을 봐요 · 탈것이 이만큼까지 더 걸려도 바꿔요 · 걷는 1분마다, 가장 긴 시간을 넘긴 1분마다 더 빼는 점수 */
+export const WET_WALK = { max: 10, more: 8, each: 0.1, long: 0.3 };
 /** 원래 이동보다 이만큼(분)까지만 더 돌아가요 */
 const DETOUR = 25;
 const NEAR_KM = 5;
@@ -112,7 +112,8 @@ export function rainSwap(inp: Input, req: SwapReq): SwapOut {
   const wet = cfg.weights.rainWalk ?? RAIN.walk;
   /** 이동이 깎는 점수 */
   const cost = (leg: Leg, a: LL, b: LL, at: Minutes) =>
-    cfg.weights.travelPerMin * (leg.minutes + (leg.mode === 'walk' ? feltBetween(cfg, a, b, move, movesTo(b), at, wet) : 0));
+    cfg.weights.travelPerMin * (leg.minutes + (leg.mode === 'walk' ? feltBetween(cfg, a, b, move, movesTo(b), at, wet) : 0)) +
+    (leg.mode === 'walk' ? WET_WALK.each * leg.minutes + WET_WALK.long * Math.max(0, leg.minutes - WET_WALK.max) : 0);
   const geoOf = (s: SwapStop): LL | undefined => (s.geo && Number.isFinite(s.geo[0]) && Number.isFinite(s.geo[1]) ? [s.geo[0], s.geo[1]] : byId.get(s.id)?.geo);
   const geos = stops.map(geoOf);
 
