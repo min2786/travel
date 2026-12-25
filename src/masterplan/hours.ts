@@ -36,7 +36,7 @@ const SUNSETS: Record<string, number[]> = {
   gyeongju: [1052, 1084, 1110, 1136, 1161, 1181, 1180, 1154, 1111, 1068, 1037, 1031],
 };
 /** 장소가 어느 도시인지는 위도와 경도로 봐요 */
-const cityAt = (geo?: [number, number]) => (!geo || geo[1] > 36.6 ? 'seoul' : geo[1] < 35.45 ? 'busan' : geo[0] < 128.95 ? 'daegu' : 'gyeongju');
+export const cityAt = (geo?: [number, number]) => (!geo || geo[1] > 36.6 ? 'seoul' : geo[1] < 35.45 ? 'busan' : geo[0] < 128.95 ? 'daegu' : 'gyeongju');
 export function sunset(day: number | PlanDay, geo?: [number, number]): number {
   const SUNSET = SUNSETS[cityAt(geo)];
   const t = typeof day === 'number' ? undefined : day.date;
@@ -58,6 +58,8 @@ const CHUSEOK = ['2027-09-15'];
 const iso = (t: Date) => t.toISOString().slice(0, 10);
 const add = (t: Date, k: number) => new Date(t.getTime() + k * DAY);
 const isHoliday = (t: Date) => HOLIDAYS.has(iso(t));
+/** 길이 막히는 모양으로 나눈 날: 0 월~목 · 1 금 · 2 토 · 3 일요일과 공휴일 */
+export const dayKind = (d: PlanDay): number => (d.wd === 0 || (d.date && isHoliday(d.date)) ? 3 : d.wd === 6 ? 2 : d.wd === 5 ? 1 : 0);
 
 /* ---------- 쉬는 날 ---------- */
 const NTH: [RegExp, number][] = [

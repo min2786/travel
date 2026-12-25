@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { DEFAULT_CONFIG } from '../config';
-import { legBetween } from '../day';
+import { legBetween, makeCands, planDay } from '../day';
+import { dayKind, tripDay } from '../hours';
 import { runMasterplan, type MasterRequest } from '../server';
-import { airRide, checkTransport, cityRide, DEFAULT_TRANSPORT as T, STOPS, type LL, type Ride, type TransportInfo } from '../transport';
+import { airRide, checkTransport, cityRide, DEFAULT_TRANSPORT as T, movesOf, STOPS, type LL, type Ride, type TransportInfo } from '../transport';
 
 const local = (move: 'transit' | 'taxi') => (a: LL, b: LL) => legBetween(DEFAULT_CONFIG, a, b, move).minutes;
 const bus = local('transit');
@@ -77,5 +78,47 @@ describe('서버: 정보 모듈의 교통정보', () => {
     const slow = structuredClone(T);
     for (const h of slow.hops) h.total += 40;
     assert.equal(leg(undefined, { ...req, transport: slow }), leg());
+  });
+});
+
+describe('택시 시간 (도시 · 요일 · 시간대)', () => {
+  const A: LL = [126.9838, 37.5636];
+  const B: LL = [127.0276, 37.4979];
+  const taxi = (city: string, md: string, hour: number) => legBetween(DEFAULT_CONFIG, A, B, 'taxi', movesOf(T, city, dayKind(tripDay(md, new Date('2026-12-25')))), hour * 60).minutes;
+  it('금요일 저녁이 일요일 아침보다 오래 걸리고, 공휴일은 일요일처럼 봐요', () => {
+    assert.ok(taxi('seoul', '01.15', 18) >= taxi('seoul', '01.17', 10) + 10);
+    assert.equal(taxi('seoul', '03.01', 14), taxi('seoul', '03.07', 14));
+    assert.equal(dayKind(tripDay('03.01', new Date('2026-12-25'))), 3);
+    assert.ok(taxi('seoul', '01.13', 13) > taxi('gyeongju', '01.13', 13));
+  });
+  it('모르는 도시는 엔진 설정의 값을 쓰고, 걷기와 대중교통은 그대로예요', () => {
+    assert.equal(movesOf(T, 'jeju', 0), undefined);
+    assert.equal(legBetween(DEFAULT_CONFIG, A, B, 'taxi').minutes, taxi('jeju', '01.13', 18));
+    assert.deepEqual(legBetween(DEFAULT_CONFIG, A, B, 'transit', movesOf(T, 'seoul', 1), 1080), legBetween(DEFAULT_CONFIG, A, B, 'transit'));
+  });
+  it('일정을 짤 때 쓴 시간과 화면에 보이는 이동 시간이 같아요', () => {
+    const P = (id: string, kind: string, k: number) => ({ id, kind, name: { ko: id, ja: id }, geo: [126.93 + ((k * 37) % 20) / 100, 37.5 + ((k * 13) % 9) / 100] as LL });
+    const all = Array.from({ length: 60 }, (_, i) => P(`곳${i}`, ['must', 'eat', 'cafe', 'shop'][i % 4], i));
+    const taste = { pace: 1 as const, likes: ['night'], move: 'taxi' as const };
+    for (const md of ['01.13', '01.15', '01.17']) {
+      const day = tripDay(md, new Date('2026-12-25'));
+      const moves = movesOf(T, 'seoul', dayKind(day));
+      const r = planDay(makeCands(all, new Set(), taste, DEFAULT_CONFIG, day, () => 0), { start: 600, startPos: A, deadline: 1290, finish: () => ({ minutes: 20 }), taste, weekday: day.wd, moves }, DEFAULT_CONFIG);
+      let t = 600;
+      let pos = A;
+      assert.ok(r.picks.length > 3);
+      for (const p of r.picks) {
+        assert.equal(p.arrive - t, p.leg!.minutes);
+        assert.equal(p.leg!.minutes, legBetween(DEFAULT_CONFIG, pos, p.c.p.geo, 'taxi', moves, t).minutes);
+        t = p.end;
+        pos = p.c.p.geo!;
+      }
+    }
+  });
+  it('이상한 값은 넣지 못해요', () => {
+    const bad = (local: TransportInfo['local']) => checkTransport({ ...T, local });
+    assert.ok(bad({ seoul: { taxi: [10, 0] } }));
+    assert.ok(bad({ seoul: { taxi: [10, 3], busy: [[1]] } }));
+    assert.equal(bad(undefined), null);
   });
 });

@@ -65,11 +65,33 @@ export interface AirWay {
   ride: Minutes;
   total: Minutes;
 }
+/** 도시 안에서 이동하는 시간 */
+export interface CityMove {
+  /** 택시: [잡고 타고 내리는 분, 직선 1km 에 더 걸리는 분] */
+  taxi: [number, number];
+  /** 9시부터 21시까지 한 시간마다 길이 평소의 몇 배 걸리는지: [월~목, 금, 토, 일·공휴일] */
+  busy?: number[][];
+}
 export interface TransportInfo {
   /** 시간표 날짜 (YYYY-MM-DD) */
   asOf: string;
   hops: Hop[];
   air: AirWay[];
+  /** 도시마다 도시 안 이동 시간. 없는 도시는 엔진 설정의 값을 써요 */
+  local?: Record<string, CityMove>;
+}
+
+/** 이 도시, 이 날의 이동 값. at(시각) = 그 시각에 길이 몇 배 걸리는지 */
+export interface Moves {
+  taxi: [number, number];
+  at: (t: Minutes) => number;
+}
+/** kind: 0 월~목 · 1 금 · 2 토 · 3 일요일과 공휴일 */
+export function movesOf(info: TransportInfo, city: string, kind: number): Moves | undefined {
+  const m = info.local?.[city];
+  if (!m) return undefined;
+  const row = m.busy?.[kind];
+  return { taxi: m.taxi, at: row ? (t) => row[Math.max(0, Math.min(row.length - 1, Math.floor(t / 60) - 9))] : () => 1 };
 }
 
 const hop = (from: string, to: string, by: Hop['by'], ride: number, every: number, runs: number, total: number): Hop => ({ from, to, by, ride, every, runs, total });
@@ -110,6 +132,38 @@ export const DEFAULT_TRANSPORT: TransportInfo = {
     air('PUS', 'busDaegu', 'bus', 81, 106),
     air('TAE', 'daeguAirport', 'bus', 0, 8),
   ],
+  // 공개된 도로 속도로 도시마다 84개 길을 다시 재서 맞춘 값 (서울 2026-11 · 부산 2026-07~11 월말 · 대구 2026-08 · 경주는 하루 한 때).
+  // 실제 택시 기록과 견준 것은 아니에요. 부산 일요일은 자료가 없어서 평소와 같게 둬요
+  local: {
+    seoul: {
+      taxi: [10, 3.1],
+      busy: [
+        [1, 0.98, 0.98, 0.96, 0.98, 1.02, 1.07, 1.12, 1.17, 1.2, 1.03, 0.89, 0.84],
+        [0.96, 0.97, 0.98, 0.99, 1, 1.07, 1.11, 1.16, 1.25, 1.28, 1.08, 0.91, 0.86],
+        [0.83, 0.91, 0.98, 1, 1.03, 1.08, 1.12, 1.18, 1.24, 1.14, 0.98, 0.9, 0.85],
+        [0.76, 0.81, 0.85, 0.87, 0.91, 0.95, 0.98, 0.99, 0.99, 0.94, 0.85, 0.81, 0.78],
+      ],
+    },
+    busan: {
+      taxi: [7, 3.2],
+      busy: [
+        [0.98, 0.94, 0.91, 0.86, 0.91, 0.95, 1, 1.07, 1.14, 1.19, 0.87, 0.79, 0.76],
+        [0.97, 1.02, 1.11, 1.12, 1.09, 1.1, 1.2, 1.23, 1.37, 1.33, 0.98, 0.88, 0.82],
+        [0.92, 1.02, 1.06, 1.09, 1.14, 1.09, 1.09, 1.1, 1.1, 1, 0.88, 0.83, 0.81],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      ],
+    },
+    daegu: {
+      taxi: [7, 2.65],
+      busy: [
+        [1.01, 1, 0.99, 0.96, 0.97, 1.01, 1.04, 1.08, 1.13, 1.24, 0.99, 0.87, 0.84],
+        [1.03, 1.02, 1.02, 0.99, 1, 1.03, 1.08, 1.2, 1.31, 1.43, 1.15, 0.94, 0.88],
+        [0.89, 0.99, 1.05, 1.06, 1.05, 1.04, 1.01, 1, 1.01, 0.97, 0.92, 0.89, 0.86],
+        [0.82, 0.86, 0.87, 0.89, 0.92, 0.93, 0.93, 0.93, 0.93, 0.91, 0.88, 0.86, 0.83],
+      ],
+    },
+    gyeongju: { taxi: [7, 2.2] },
+  },
 };
 
 /** 공항 위치 (택시로 먼 길을 갈 때 거리로 재요) */
@@ -183,5 +237,9 @@ export function checkTransport(x: unknown): string | null {
   for (const h of p.hops)
     if (!STOPS[h?.from] || !STOPS[h?.to] || !['train', 'bus'].includes(h.by) || !n(h.ride, 5, 400) || !n(h.total, h.ride, 600)) return `교통 자료를 확인해 주세요: ${STOPS[h?.from]?.name ?? h?.from} → ${STOPS[h?.to]?.name ?? h?.to}`;
   for (const w of p.air) if (!AIR_GEO[w?.code] || !STOPS[w?.to] || !['subway', 'bus'].includes(w.by) || !n(w.ride, 0, 400) || !n(w.total, w.ride, 600)) return `공항 자료를 확인해 주세요: ${w?.code} → ${STOPS[w?.to]?.name ?? w?.to}`;
+  for (const [c, m] of Object.entries(p.local ?? {})) {
+    if (!Array.isArray(m?.taxi) || !n(m.taxi[0], 0, 40) || !n(m.taxi[1], 0.5, 12)) return `택시 시간을 확인해 주세요: ${c}`;
+    if (m.busy && (m.busy.length !== 4 || m.busy.some((r) => !Array.isArray(r) || r.length !== 13 || r.some((x) => !n(x, 0.3, 3))))) return `택시 시간대 값을 확인해 주세요: ${c}`;
+  }
   return null;
 }

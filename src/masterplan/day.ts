@@ -7,6 +7,7 @@ import type { BoostMap } from './modules';
 import type { Leg, Minutes, OpeningHours } from '../engine/types';
 import type { CityPlace } from '../lib/cityCore';
 import { parseHoursFor, sunset, type PlanDay } from './hours';
+import type { Moves } from './transport';
 import type { MasterConfig } from './config';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES, menuOf } from './menus';
@@ -52,13 +53,13 @@ export function kmBetween(a: Geo, b: Geo) {
 }
 
 /** 같은 도시 안 이동 */
-export function legBetween(cfg: MasterConfig, a: Geo, b: Geo, move: DayTaste['move']): Leg {
+export function legBetween(cfg: MasterConfig, a: Geo, b: Geo, move: DayTaste['move'], moves?: Moves, at?: Minutes): Leg {
   const t = cfg.travel;
   const d = kmBetween(a, b);
   if (d == null) return { mode: 'bus', minutes: 25 };
   const walkMax = move === 'walk' ? t.walkMaxKmLong : t.walkMaxKm;
   if (d <= walkMax) return { mode: 'walk', minutes: Math.max(1, Math.round(d * t.walkMinPerKm)) };
-  if (move === 'taxi') return { mode: 'taxi', minutes: Math.round(t.taxiBase + d * t.taxiPerKm) };
+  if (move === 'taxi') return { mode: 'taxi', minutes: Math.round((moves?.taxi[0] ?? t.taxiBase) + d * (moves?.taxi[1] ?? t.taxiPerKm) * (moves && at != null ? moves.at(at) : 1)) };
   return { mode: d > 4 ? 'subway' : 'bus', minutes: Math.min(t.maxTransit, Math.round(t.transitBase + d * t.transitPerKm)) };
 }
 
@@ -266,8 +267,8 @@ export interface LegMemo {
   cols: Map<CityPlace, number>;
   /** 칸 수 (그 도시의 장소 수) */
   n: number;
-  /** 자리 → 칸마다 이동 분 (아직 안 잰 칸은 NaN) */
-  rows: Map<Geo, Float64Array>;
+  /** 길이 막히는 정도(배) → 자리 → 칸마다 이동 분 (아직 안 잰 칸은 NaN). 택시가 아니면 늘 1 */
+  rows: Map<number, Map<Geo, Float64Array>>;
 }
 export function makeLegMemo(places: CityPlace[]): LegMemo {
   const cols = new Map<CityPlace, number>();
@@ -292,6 +293,8 @@ export interface DayRequest {
   mealCheck?: boolean;
   /** 여러 날 함께 쓰는 이동 분 표. 없으면 하루 안에서만 기억해요 (결과는 같아요) */
   memo?: LegMemo;
+  /** 이 도시, 이 날의 이동 값 (정보 모듈의 교통정보). 없으면 엔진 설정의 값을 써요 */
+  moves?: Moves;
   /** 앞선 날에 이미 먹은 메뉴 묶음 (Cand.menu 를 합친 값) */
   menus?: number;
   /**
@@ -574,7 +577,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   );
   const grow = (d: Draft): State => {
     const { s, c, arrive, start, end } = d;
-    const leg = legBetween(cfg, s.pos, c.p.geo, move);
+    const leg = legBetween(cfg, s.pos, c.p.geo, move, req.moves, s.t);
     const why = [...c.parts];
     if (leg.minutes) why.push(`이동 ${leg.minutes}분 −${(w.travelPerMin * leg.minutes).toFixed(1)}`);
     if (d.mealKind) why.push(`${d.mealKind === 'lunch' ? '점심' : '저녁'} 시간 식당 +${w.meal}`);
@@ -627,7 +630,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   }
   if (!shared) for (let k = 0; k < n; k++) colOf[k] = k;
   const size = shared ? shared.n : n;
-  const rows = shared ? shared.rows : new Map<Geo, Float64Array>();
+  const rows: LegMemo['rows'] = shared ? shared.rows : new Map();
   /** 칸 번호 → 후보 */
   const at: Cand[] = new Array(size);
   /** 칸 번호 → 후보 순서 (점수가 같을 때 앞선 후보가 남아요) */
@@ -693,8 +696,9 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   const relCols: number[] = [];
   // 이동 · 머무는 시간 점수의 방향이 보통과 같을 때만 중간에 멈출 수 있어요 (규칙 값을 이상하게 바꿔도 결과가 틀리지 않게)
   const tr = cfg.travel;
+  const [taxiBase, taxiPerKm] = req.moves?.taxi ?? [tr.taxiBase, tr.taxiPerKm];
   let canStop =
-    fpm >= 0 && tpm >= 0 && tr.walkMinPerKm >= 0 && tr.taxiBase >= 0 && tr.taxiPerKm >= 0 && tr.transitBase >= 0 && tr.transitPerKm >= 0 && tr.maxTransit >= 0;
+    fpm >= 0 && tpm >= 0 && tr.walkMinPerKm >= 0 && taxiBase >= 0 && taxiPerKm >= 0 && tr.transitBase >= 0 && tr.transitPerKm >= 0 && tr.maxTransit >= 0;
   for (let k = 0; k < n; k++) {
     const c = cands[k];
     const i = colOf[k];
@@ -742,9 +746,9 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       ? Infinity
       : Math.max(25, tr.maxTransit, Math.ceil(walkMax * tr.walkMinPerKm) + 1) + cfg.search.maxWait;
   const mealNear = (s: State, win: [number, number]) => s.t <= win[1] && s.t + reach >= win[0] - 30;
-  const nears = new Map<Geo, Near>();
+  const nears = new Map<number, Map<Geo, Near>>();
   // 이동 분: kmBetween · legBetween 과 글자 그대로 같은 식이에요 (그쪽을 바꾸면 여기도 같이 바꿔요). 좌표 계산만 미리 해 둔 값을 써요
-  const fill = (mins: Float64Array, pos: Geo, idx: Int32Array) => {
+  const fill = (mins: Float64Array, pos: Geo, idx: Int32Array, busy: number) => {
     const cosPos = pos ? Math.cos((pos[1] * Math.PI) / 180) : 0;
     for (let k = 0; k < idx.length; k++) {
       const i = idx[k];
@@ -762,21 +766,29 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
         d <= walkMax
           ? Math.max(1, Math.round(d * tr.walkMinPerKm))
           : move === 'taxi'
-            ? Math.round(tr.taxiBase + d * tr.taxiPerKm)
+            ? Math.round(taxiBase + d * taxiPerKm * busy)
             : Math.min(tr.maxTransit, Math.round(tr.transitBase + d * tr.transitPerKm));
     }
   };
-  const nearOf = (pos: Geo, withEats: boolean) => {
-    let v = nears.get(pos);
+  const sub = <V,>(m: Map<number, Map<Geo, V>>, busy: number) => {
+    let v = m.get(busy);
+    if (!v) m.set(busy, (v = new Map()));
+    return v;
+  };
+  const nearOf = (pos: Geo, withEats: boolean, t: Minutes) => {
+    const busy = move === 'taxi' && req.moves ? req.moves.at(t) : 1;
+    const near = sub(nears, busy);
+    let v = near.get(pos);
     if (!v) {
-      let mins = rows.get(pos);
-      if (!mins) rows.set(pos, (mins = new Float64Array(size).fill(NaN)));
+      const row = sub(rows, busy);
+      let mins = row.get(pos);
+      if (!mins) row.set(pos, (mins = new Float64Array(size).fill(NaN)));
       v = { mins, eats: false };
-      fill(mins, pos, noEats);
-      nears.set(pos, v);
+      fill(mins, pos, noEats, busy);
+      near.set(pos, v);
     }
     if (withEats && !v.eats) {
-      fill(v.mins, pos, eats);
+      fill(v.mins, pos, eats, busy);
       v.eats = true;
     }
     return v.mins;
@@ -816,7 +828,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     for (let si = 0; si < beam.length; si++) {
       const s = beam[si];
       const withEats = (!s.lunch && mealNear(s, cfg.meals.lunch)) || (!s.dinner && mealNear(s, cfg.meals.dinner));
-      const mins = nearOf(s.pos, withEats);
+      const mins = nearOf(s.pos, withEats, s.t);
       const picks = s.picks;
       const np = picks.length;
       const prev = np ? picks[np - 1] : undefined;

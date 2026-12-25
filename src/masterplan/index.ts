@@ -16,9 +16,9 @@ import { areaTier } from '../lib/districts';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { tripDay } from './hours';
+import { cityAt, dayKind, tripDay } from './hours';
 import type { RelatedRank } from './related';
-import { airRide, cityRide, DEFAULT_TRANSPORT, type LL, type Ride, type TransportInfo } from './transport';
+import { airRide, cityRide, DEFAULT_TRANSPORT, movesOf, type LL, type Ride, type TransportInfo } from './transport';
 import { dayMiss, legBetween, makeCands, makeLegMemo, maxStopsOf, NOTHING_YET, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
@@ -149,7 +149,9 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     return Object.keys(HUB).reduce((a, b) => (kmBetween(g, HUB[b])! < kmBetween(g, HUB[a])! ? b : a), own);
   };
   const info = inp.transport ?? DEFAULT_TRANSPORT;
-  const inCity = (a: LL, b: LL) => legBetween(cfg, a, b, move).minutes;
+  /** 이 도시의 이동 값 (kind = 요일 묶음, 모르면 평일) */
+  const movesAt = (city: string, kind = 0) => movesOf(info, city, kind);
+  const inCity = (a: LL, b: LL) => legBetween(cfg, a, b, move, movesAt(cityAt(b))).minutes;
   /** 도시 사이 이동: 떠나는 곳에서 내리는 역·터미널까지. 교통정보에 없는 길은 어림 값으로 봐요 */
   const between = (a: string, b: string, from?: LL, to?: LL): Partial<Ride> & Pick<Ride, 'leg' | 'after'> =>
     cityRide(info, a, b, from, to, inCity) ?? { leg: { mode: 'train', minutes: interMin(a, b), art: 'train' }, at: HUB[b], after: to && HUB[b] ? inCity(HUB[b], to) : 0 };
@@ -270,7 +272,10 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const hg = ll(hotelOf(night));
     /** 하루짜리 여행은 숙소가 없어요 */
     const hotelCity = night < 0 ? undefined : nightCity(night);
-    const toHotel = (pos?: [number, number]): Leg => (hotelCity && hotelCity !== endCity ? door(between(endCity, hotelCity, pos, hg)) : local(legBetween(cfg, pos, hg, move), endCity));
+    const kind = dayKind(day);
+    /** 하루 끝에 숙소로 (마지막 날은 짐 찾으러). 그 무렵 길이 막히는 정도로 봐요 */
+    const toBed = (pos?: [number, number]): Leg => legBetween(cfg, pos, hg, move, movesAt(endCity, kind), last ? arriveBy! - 120 : cfg.day.end - 30);
+    const toHotel = (pos?: [number, number]): Leg => (hotelCity && hotelCity !== endCity ? door(between(endCity, hotelCity, pos, hg)) : local(toBed(pos), endCity));
     const apOut = apOf(outAp);
     const arriveBy = last ? (inp.fout ? inp.fout.at - cfg.day.airportBuffer : hm('16:30')) : undefined;
     const candMemo = new Map<string, Cand[]>();
@@ -306,7 +311,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         for (const id of over) adOff.add(id);
       }
     };
-    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(endCity), menus };
+    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(endCity), moves: movesAt(endCity, kind), menus };
     const deadline = last ? arriveBy! : cfg.day.end;
     /** 마지막 도시를 짜고 하루를 끝내요 (밤 숙소로, 마지막 날은 공항으로) */
     const finishDay = (more: Partial<DayRequest> = {}, before: Part[] = [], use = cfg): Part => {
@@ -316,7 +321,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         ...more,
         deadline,
         finish: (pos) => ({
-          minutes: legBetween(cfg, pos, hg, move).minutes + cfg.day.bagPick + airportIn(outAp, endCity, hg).minutes,
+          minutes: toBed(pos).minutes + cfg.day.bagPick + airportIn(outAp, endCity, hg).minutes,
         }),
       };
       const carry: DayRequest = {
@@ -361,7 +366,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
           const part: Part =
             i === n1
               ? finishDay(more, got, use)
-              : { city: c, ...capped({ ...baseReq, ...more, memo: memoOf(c), deadline: Math.round(startT + free * cuts[i]) + hopped, finish: () => ({ minutes: 0 }) }, c, got, use) };
+              : { city: c, ...capped({ ...baseReq, ...more, memo: memoOf(c), moves: movesAt(c, kind), deadline: Math.round(startT + free * cuts[i]) + hopped, finish: () => ({ minutes: 0 }) }, c, got, use) };
           got.push(part);
           had = part.r.had;
           for (const p of part.r.picks) ate |= p.c.menu ?? 0;
@@ -430,7 +435,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       if (hg) geo[id] = hg;
     } else {
       if (bagsUsed === 'hotel') {
-        setLeg(local(legBetween(cfg, endPos, hg, move), endCity));
+        setLeg(local(toBed(endPos), endCity));
         sc({ id: 'bag', kind: 'stay', stayMin: cfg.day.bagPick });
         const nm = hotelName(d - 1);
         content.bag = {
