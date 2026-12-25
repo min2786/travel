@@ -9,7 +9,19 @@ const CAP = 800;
 const RUN_CALLS = 70;
 const RUN_MS = 110_000;
 const ORDER = ['food', 'sight', 'culture', 'shop'];
+const HOURS_REGIONS = ['seoul', 'daegu', 'busan', 'gyeongju']; // 운영 정보는 이 순서로
 const HOURS_ORDER = ['sight', 'culture', 'food', 'shop']; // 운영 정보는 명소부터
+// 한국인이 많이 간다는 근거가 있는데 영업시간이 빈 부산·대구·경주 식당 89곳(번호 88개). 이곳부터 물어요 (2026-12-25)
+const FIRST = new Set([
+  '2838889', '4002891', '132836', '134082', '134351', '2626043', '2775556', '2778507', '2785277', '2788399', '2836431', '2841524',
+  '2845123', '2852602', '2853231', '2858936', '2867215', '2869439', '2869491', '2869875', '2870277', '2870354', '2870800', '2872474',
+  '2875364', '2891868', '2904891', '2911229', '3543105', '3578832', '3588134', '850847', '2512488', '2752976', '2786742', '2841018',
+  '2867598', '2868912', '3588185', '4071258', '4164733', '850880', '2736725', '2778496', '1757164', '2745688', '2751259', '2756560',
+  '2766489', '2766763', '2766887', '2771797', '2778413', '2811326', '2831940', '2831991', '2832004', '2840362', '2841769', '2846307',
+  '2850555', '2850597', '2866237', '2866254', '2866610', '2818725', '2841624', '2842760', '2846252', '2850037', '2850437', '2850636',
+  '635695', '859530', '2773381', '2778485', '2840246', '2876501', '2876577', '2867517', '2845011', '851009', '133997', '2867734',
+  '850093', '135101', '2838907', '2858292',
+]);
 // 일본인·대만인 핵심 구(추정): 성동 마포 용산 중 강남 종로 송파. 보조: 동대문
 const CORE = ['200', '440', '170', '140', '680', '110', '710'];
 const AUX = ['230'];
@@ -81,14 +93,16 @@ Deno.serve(async (req) => {
   };
   try {
     const list = await all((f) => db.from('kto_list').select('content_id,type,gu:item->>lDongSignguCd,modified:item->>modifiedtime,tel:item->>tel').eq('city', 'seoul').eq('lang', 'ko').order('content_id').range(f, f + 999));
+    const dg = await all((f) => db.from('kto_list').select('content_id,type').in('city', HOURS_REGIONS.slice(1)).eq('lang', 'ko').order('content_id').range(f, f + 999));
     // 1) 앱에 있는 장소 중 영업시간이 빈 곳의 운영 정보
-    const typeOf = new Map(list.map((r: any) => [r.content_id, r.type]));
+    const typeOf = new Map([...dg, ...list].map((r: any) => [r.content_id, r.type]));
     const got = await all((f) => db.from('kto_detail').select('content_id,intro:data->intro,nocommon:data->nocommon').eq('lang', 'ko').order('content_id').range(f, f + 999));
     const introOf = new Map(got.map((r: any) => [r.content_id, r.intro]));
     const noCommon = new Set(got.filter((r: any) => r.nocommon).map((r: any) => r.content_id)); // 운영 정보만 먼저 받은 곳
-    const spots = await all((f) => db.from('places').select('id,kid:detail->src->kto->>ko,hours:detail->info->hours,hidden:detail->hidden').eq('region', 'seoul').not('detail->src->kto->>ko', 'is', null).order('id').range(f, f + 999));
+    const spots = await all((f) => db.from('places').select('id,region,kid:detail->src->kto->>ko,hours:detail->info->hours,hidden:detail->hidden').in('region', HOURS_REGIONS).not('detail->src->kto->>ko', 'is', null).order('id').range(f, f + 999));
+    const regionOf = new Map(spots.map((p: any) => [p.kid, HOURS_REGIONS.indexOf(p.region)]));
     const need = [...new Set(spots.filter((p: any) => !p.hours && p.hidden !== true && introOf.get(p.kid) == null && TYPE_ID[typeOf.get(p.kid) ?? '']).map((p: any) => p.kid as string))]
-      .sort((x, y) => HOURS_ORDER.indexOf(typeOf.get(x)!) - HOURS_ORDER.indexOf(typeOf.get(y)!));
+      .sort((x, y) => (Number(FIRST.has(y)) - Number(FIRST.has(x))) || (regionOf.get(x)! - regionOf.get(y)!) || HOURS_ORDER.indexOf(typeOf.get(x)!) - HOURS_ORDER.indexOf(typeOf.get(y)!));
     for (const id of need) {
       const c = await ask('detailIntro2', { contentId: id, contentTypeId: TYPE_ID[typeOf.get(id)!] });
       if (!c) break;
