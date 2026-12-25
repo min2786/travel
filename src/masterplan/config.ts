@@ -211,7 +211,7 @@ export const DEFAULT_CONFIG: MasterConfig = {
   stay: { must: 70, eat: 60, cafe: 40, shop: 50 },
   // 이름은 "한국어 일본어"로 이어 붙여 봐요. 그래서 한국어 이름의 끝은 ( |$) 로 찾아요
   stayRules: [
-    { pattern: '어드벤처|놀이공원|놀이동산|테마파크|(^|[^자파])랜드( |$)', minutes: 180, note: '테마파크는 반나절' },
+    { pattern: '어드벤처|어뮤즈먼트|^이월드 |놀이공원|놀이동산|테마파크|(^|[^자파])랜드( |$)', minutes: 180, note: '테마파크는 반나절' },
     { pattern: '백화점|스타시티|아울렛|몰( |$)', minutes: 90, note: '큰 쇼핑몰' },
     { pattern: '공원|호수|한강|숲길|산책', minutes: 60, note: '산책 코스' },
     { pattern: '박물관|미술관|(^|[^부])전시|아쿠아리움', minutes: 90, note: '전시·관람' },
@@ -224,6 +224,8 @@ export const DEFAULT_CONFIG: MasterConfig = {
   placeRules: [
     // 시내에서 멀어 거리 감점으로 빠지던 곳 (불국사밀면·서울 불국사는 안 걸리게 뒤에 빈칸)
     { pattern: '^불국사 ', score: 5, note: '경주 대표 명소' },
+    // 대구는 볼거리끼리 점수가 비슷해서, 안 빼면 연인·가족 여행의 90%에 이월드가 들어가요 (민 2026-12-25 "이월드고쳐")
+    { pattern: '어뮤즈먼트|^이월드 ', score: -5, note: '반나절 걸리는 놀이공원' },
     { pattern: '에비뉴엘점|사후면세|事後免税', score: -3, note: '브랜드 매장 한 곳 (백화점 단위로 묶는 편이 나아요)' },
     { pattern: '씨어터|극장|공연장|시어터', score: -6, note: '공연 시간이 맞아야 가요' },
   ],

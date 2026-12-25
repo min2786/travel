@@ -461,7 +461,13 @@ describe('쉬는 날과 머무는 시간 (2026-12-25)', () => {
     const stay = (over: object) => makeCands([P('x', 'must', '이월드', 127, 37.5, '10:00~21:00 / 연중무휴')], new Set(), { expect: null, likes: [], pace: 1 }, mergeConfig(over), tripDay('12.27', now), () => 0)[0].stay;
     assert.deepEqual(STAY_PLACE, {});
     assert.equal(stay({ stayPlace: { 이월드: 300 } }), 300);
-    assert.notEqual(stay({}), 300);
+    assert.equal(stay({}), 180);
+  });
+  it('이월드·경주월드는 반나절 놀이공원으로 세고, 이름이 비슷한 곳은 그대로예요', () => {
+    const c = (name: string) => makeCands([P('x', 'must', name, 127, 37.5, '10:00~21:00 / 연중무휴')], new Set(), { expect: null, likes: [], pace: 1 }, mergeConfig({}), tripDay('12.27', now), () => 0)[0];
+    for (const n of ['이월드', '경주월드 어뮤즈먼트']) assert.ok(c(n).stay === 180 && c(n).parts.some((x) => x.includes('반나절 걸리는 놀이공원')), n);
+    for (const n of ['경주루지월드', '롯데월드 민속박물관', '이월드몰 카페', '롯데월드 어드벤처']) assert.ok(!c(n).parts.some((x) => x.includes('반나절 걸리는 놀이공원')), n);
+    assert.notEqual(c('경주루지월드').stay, 180);
   });
   it('규칙 값에는 들어 있지 않아요 (관리자 사이트 저장이 모르는 칸을 거절해요)', () => {
     for (const k of ['stayPlace', 'fairStay', 'restRisk']) assert.ok(!(k in DEFAULT_CONFIG), k);
