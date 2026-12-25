@@ -48,11 +48,20 @@ async function modAct(k,f){
   MD.busy='';modDraw();if(k==='info')infDraw();mcSoon(0);
 }
 const modWho=x=>esc((x||'').split('@')[0]);
+/* 모듈 넷이 위에서 내려와 큰 엔진 하나로 합쳐지는 그림이에요. 보고 있는 모듈의 선만 색이 켜지고, 엔진 탭에서는 모두 켜져요 */
+const MOD_IN=['person','taste','ads','info'];
+const modVer=(k,S)=>!S?'확인 못 함':S.live?'v'+S.live:['engine','person','info'].includes(k)?'기본값':'없음';
+const modUp=(k,S)=>S?.latest&&S.latest>(S.live||0)?`<button class="btn p s" data-mod="apply|${k}|${S.latest}" ${MD.busy?'disabled':''}>v${S.latest} 업데이트</button>`:'';
 function modStrip(cur){
-  const card=k=>{const M=MODS[k],S=MD.s?.[k],live=S?.live,up=S?.latest&&S.latest>(live||0);
-    return `<div class="md-c ${k===cur?'on':''}"><button class="md-o" data-g="${M.tab}" ${k===cur?'aria-current="page"':''}><span class="md-i"><svg viewBox="0 0 24 24" aria-hidden="true">${M.i}</svg></span><b>${M.n}${mcBadge(k)}</b><span>${M.d}</span></button>
-      <div class="md-v"><div><small>앱에 들어간 버전</small><strong>${!S?'확인 못 함':live?'v'+live:k==='engine'||k==='person'||k==='info'?'기본값':'없음'}</strong></div>${up?`<button class="btn p s" data-mod="apply|${k}|${S.latest}" ${MD.busy?'disabled':''}>v${S.latest} 업데이트</button>`:S?`<span class="chip ${live?'approved':''}">${live?'최신이에요':'새 버전 없음'}</span>`:''}</div></div>`};
-  return `<div class="md-s">${['person','taste','ads','info'].map(card).join('<span class="md-p" aria-hidden="true">+</span>')}<span class="md-p" aria-hidden="true">→</span>${card('engine')}</div>`;
+  const eng=cur==='engine',on=k=>eng||k===cur?'on':'';
+  const card=k=>{const M=MODS[k],S=MD.s?.[k];
+    return `<div class="md-c md-${k} ${k===cur?'on':''}"><button class="md-o" data-g="${M.tab}" ${k===cur?'aria-current="page"':''}><span class="md-i"><svg viewBox="0 0 24 24" aria-hidden="true">${M.i}</svg></span><b>${M.n}${mcBadge(k)}</b><span>${M.d}</span></button>
+      <div class="md-v"><div><small>앱에 들어간 버전</small><strong>${modVer(k,S)}</strong></div>${modUp(k,S)||(S?`<span class="chip ${S.live?'approved':''}">${S.live?'최신이에요':'새 버전 없음'}</span>`:'')}</div></div>`};
+  const line=(xs,c)=>`<svg class="md-j ${c}" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${[...xs].sort((x,y)=>!!on(x[1])-!!on(y[1])).map(([x,k])=>`<path class="md-${k} ${on(k)}" d="M${x} 0C${x} 26 50 12 50 40"/>`).join('')}</svg>`;
+  const E=MODS.engine,S=MD.s?.engine;
+  return `<div class="md-s">${MOD_IN.map(card).join('')}</div>${line([[12.5,'person'],[37.5,'taste'],[62.5,'ads'],[87.5,'info']],'w4')}${line([[25,cur==='person'?'person':cur==='ads'?'ads':'taste'],[75,cur==='info'?'info':cur==='taste'?'taste':'ads']],'w2')}
+   <div class="md-e"><button class="md-eo" data-g="${E.tab}" ${eng?'aria-current="page"':''}><span class="md-i"><svg viewBox="0 0 24 24" aria-hidden="true">${E.i}</svg></span><span><b>${E.n}</b><small>모듈 넷을 합치고 시간, 이동, 영업시간을 맞춰 여행 전체를 짜요</small></span></button>
+   <div class="md-ev">${mcBadge('engine')}<span>앱에 들어간 버전 <b>${modVer('engine',S)}</b></span>${modUp('engine',S)}</div></div>`;
 }
 function modPanel(k){
   const M=MODS[k],S=MD.s?.[k],m=MD.msg?.k===k?`<div class="msg ${MD.msg.e?'err':'ok'}" role="status">${esc(MD.msg.t)}</div>`:'<div class="msg" role="status"></div>';
@@ -64,11 +73,11 @@ function modPanel(k){
    <div class="md-r"><label class="fld"><span>${ch&&has?(wait?'고친 내용을 저장하는 중':!S.latest?'아직 저장한 버전이 없어요':'아직 버전으로 저장하지 않은 내용이 있어요'):has?'고친 내용이 없어요':'아직 자료가 없어요'}</span><input data-modnote="${k}" maxlength="200" placeholder="무엇을 왜 바꿨는지" aria-label="새 버전 메모" value="${esc(MD.note[k]||'')}"></label><button class="btn p" data-mod="release|${k}" ${dis}>v${(S.latest||0)+1}로 저장</button></div>${m}
    ${hist?`<details class="md-h" ${MD.open?.[k]?'open':''} data-modh="${k}"><summary>버전 기록 ${S.releases.length}개</summary><div class="tw"><table><thead><tr><th>버전</th><th>저장</th><th>메모</th><th>앱에 넣은 때</th><th></th></tr></thead><tbody>${hist}</tbody></table></div></details>`:''}</div>`;
 }
-const modTop=k=>`<div id="modtop" data-k="${k}">${modStrip(k)}${modPanel(k)}</div>${mcTop(k)}`;
+const modTop=k=>`<div id="modtop" data-k="${k}">${modStrip(k)}</div>${mcTop(k)}`;
 function modDraw(){
   const e=$('modtop');if(!e)return;const k=e.dataset.k,a=document.activeElement,f=a?.dataset?.modnote?[a.selectionStart,a.selectionEnd]:null;
-  e.innerHTML=modStrip(k)+modPanel(k);
-  if(f){const n=e.querySelector('[data-modnote]');n?.focus();n?.setSelectionRange(...f)}
+  e.innerHTML=modStrip(k);const v=$('modver');if(!v)return;v.innerHTML=modPanel(k);
+  if(f){const n=v.querySelector('[data-modnote]');n?.focus();n?.setSelectionRange(...f)}
 }
 async function modReload(k){ // 서버의 값으로 지금 화면을 다시 그려요
   if(k==='person'||k==='engine'){MPS.cfg=modCfg();mpKeep()}

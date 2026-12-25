@@ -148,8 +148,8 @@ function mcTiles(k,r){
 }
 const MC_S={person:'질문마다 답을 바꿨을 때 서로 다른 일정이 몇 가지 나오는지예요.',taste:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요.',ads:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요.',info:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요. 반은 한 도시만, 반은 이웃 도시로 옮기는 여행이에요.',engine:'고친 모듈을 모두 업데이트했을 때 시험 여행 16개의 예상 결과예요. 겹침은 답이 같은 여행자 6명으로 재고, 앱이 여행 번호를 보낼 때의 숫자예요. 번호를 안 보내는 지금 앱은 답이 같으면 일정도 같아요.'};
 function mcDraw(){
-  const bar=$('mcbar');if(!bar)return;const k=bar.dataset.k,r=MC.res[k],has=r&&r.c===MC.city,foc=document.activeElement?.dataset?.mcc;
-  bar.innerHTML=`<div class="mc-h"><h2>고치면 이렇게 바뀌어요</h2><div class="mc-seg" role="group" aria-label="도시">${MC_C.map(c=>`<button data-mcc="${c}" aria-pressed="${c===MC.city}">${CITY[c]}</button>`).join('')}</div><span class="mc-w" role="status">${MC.err?'다시 재지 못했어요: '+esc(MC.err):MC.busy?'다시 재는 중':'다 쟀어요'}</span></div>
+  const bar=$('mcbar');if(!bar)return;$('modtop')?.classList.toggle('run',MC.busy);const k=bar.dataset.k,r=MC.res[k],has=r&&r.c===MC.city,foc=document.activeElement?.dataset?.mcc;
+  bar.innerHTML=`<div class="mc-h"><h2>${k==='engine'?'고친 모듈을 모두 합치면':`${MODS[k].n}을 업데이트하면`}</h2><div class="mc-seg" role="group" aria-label="도시">${MC_C.map(c=>`<button data-mcc="${c}" aria-pressed="${c===MC.city}">${CITY[c]}</button>`).join('')}</div><span class="mc-w" role="status">${MC.err?'다시 재지 못했어요: '+esc(MC.err):MC.busy?'다시 재는 중':'다 쟀어요'}</span></div>
    ${has?`<div class="mc-t ${MC.busy?'old':''}">${mcTiles(k,r).map(([n,u,v,o,dir,d,w=['좋아져요','나빠져요']])=>{const A=mcNum(v,d),B=o==null?null:mcNum(o,d),s=B!==null&&A!==B,good=(v-o)*dir>0;return `<div class="${s?good?'up':'dn':''}"><span>${esc(n)}</span><p><b class="num">${A}</b>${u}</p><small>${B===null?'새 질문':s?`지금 앱 ${B}, ${w[good?0:1]}`:'지금 앱과 같아요'}</small></div>`}).join('')}</div>`:`<div class="mc-t"><p class="mc-e">${MC.err?'':'엔진으로 시험 여행을 짜고 있어요'}</p></div>`}`;
   if(foc)bar.querySelector(`[data-mcc="${foc}"]`)?.focus({preventScroll:true});
   const L=$('mciss');if(!L)return;const I=MC.iss[k],row=(x,i)=>`<li><div><b>${esc(x.t)}</b>${x.c.length?`<span class="mc-ct">${x.c.map(c=>CITY[c]).join(', ')}</span>`:''}${x.d?`<p>${esc(x.d)}</p>`:''}</div>${x.fix?.length?`<button class="btn p s" data-mcf="${i}">추천대로 고치기</button>`:''}</li>`;
@@ -163,7 +163,7 @@ function mcCities(){
   if(!MC.A)return '';const n=(c,k)=>(MPS.by[c]||[]).filter(p=>p.kind===k).length;
   return `<h3 class="md-t">도시별 준비 상태</h3><div class="tw"><table><thead><tr><th>도시</th><th>볼거리</th><th>식당</th><th>카페</th><th>쇼핑</th><th>영업시간 모름</th><th>취향 자료</th></tr></thead><tbody>${MC_C.map(c=>`<tr><td data-label="도시"><b>${CITY[c]}</b></td>${[['must','볼거리'],['eat','식당'],['cafe','카페'],['shop','쇼핑']].map(([k,l])=>`<td data-label="${l}" class="num">${n(c,k)}</td>`).join('')}<td data-label="영업시간 모름" class="num">${Math.round(MC.A[c].noh/MC.A[c].rows*100)}%</td><td data-label="취향 자료">${MD.w.taste?.cities?.[c]?MD.w.taste.cities[c].spots.length+'곳':'없음'}</td></tr>`).join('')}</tbody></table></div>`;
 }
-const mcTop=k=>{setTimeout(()=>mcSoon(0),0);return `<section id="mcbar" class="mc-bar" data-k="${k}" aria-label="예상 결과"></section><section id="mciss" class="pan"></section>`};
+const mcTop=k=>{setTimeout(()=>mcSoon(0),0);return `<section id="mcbar" class="mc-bar" data-k="${k}" aria-label="예상 결과"></section><div id="modver">${modPanel(k)}</div><section id="mciss" class="pan"></section>`};
 /* 모듈 카드에 붙는 숫자 */
 const mcBadge=k=>MC.iss[k]?.length?`<span class="mc-b">부족 ${MC.iss[k].length}</span>`:'';
 document.addEventListener('click',e=>{
