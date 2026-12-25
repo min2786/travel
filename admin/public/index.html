@@ -137,6 +137,8 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .mx-panel{background:#fff;border-radius:22px;padding:22px 24px;box-shadow:0 1px 0 var(--line)}
 .mx-wide{margin-top:20px}
 .mx-panel h2{font-size:21px;margin:0 0 2px}.mx-panel .sub{color:var(--ink-3);margin:0 0 14px}
+.mx-seed{margin-bottom:14px}.mx-seed .mx-who{margin:8px 0 6px}.mx-seed p{margin:0;font-size:13.5px}
+.mx-av{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:start;gap:12px;margin:14px 0}.mx-avc{border:1px solid var(--line-2);border-radius:14px;padding:14px 16px;min-width:0}.mx-avc h3{margin:0 0 4px;font-size:16px}.mx-avc p{margin:0 0 10px;font-size:14px}.mx-avc details{margin-top:10px}.mx-avc summary{cursor:pointer;font-weight:700;color:var(--ink-2);font-size:14px;min-height:28px}.mx-avc ul{margin:8px 0;padding-left:18px;max-height:230px;overflow:auto;font-size:13.5px}.mx-avc textarea{width:100%;font-size:13px}.mx-avc .msg:empty{display:none}
 .mx-days{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.mx-days button{border:1.5px solid var(--line-2);background:#fff;border-radius:99px;padding:7px 16px;font-weight:700;color:var(--ink-2);cursor:pointer}.mx-days .on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .mx-verdict{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.mx-verdict .v{border-radius:99px;padding:4px 12px;font-weight:700;font-size:14px}.mx-verdict .ok{background:#e6f5ef;color:var(--good)}.mx-verdict .tight{background:#fff3df;color:var(--warn)}.mx-verdict .bad{background:#fde8e5;color:var(--bad)}.mx-verdict .t{color:var(--ink-2)}
 .mx-msg{margin:-6px 0 12px;font-size:13.5px;color:var(--bad)}
@@ -1832,7 +1834,9 @@ const MP_F=[
   ['weights.fillPerMin','하루 채우기 점수','장소에서 보내는 시간 1분당(목표까지). 클수록 빡빡해요',0,.3,.01],
   ['weights.carryBags','짐 들고 다님 감점','마지막 날 숙소에 안 들르고 짐을 들고 갈 때',0,20,.5],
   ['weights.related','한국인 이동 연관','방금 들른 곳에서 한국인이 이어서 많이 가는 곳일 때(관광공사·티맵 이동 데이터). 0이면 안 써요',0,10,.5],
-  ['weights.relatedMaxRank','연관 순위 범위','연관 몇 위까지 점수를 줘요(1위가 제일 커요)',2,10,1]]],
+  ['weights.relatedMaxRank','연관 순위 범위','연관 몇 위까지 점수를 줘요(1위가 제일 커요)',2,10,1],
+  ['weights.vary','여행마다 다르게','여행 번호로 장소마다 더하는 점수의 최대. 클수록 답이 같아도 다른 곳이 나와요. 0이면 늘 같아요',0,10,.5],
+  ['weights.varySee','볼거리도 다르게','볼거리에 더하는 점수의 최대. 꼭 볼 명소가 빠지지 않게 식당·카페·쇼핑보다 작게 둬요',0,10,.5]]],
  ['머무는 시간','종류별로 한 곳에서 보내는 시간(분)이에요. 아래 "이름 규칙"으로 특정 장소만 따로 바꿀 수 있어요',[
   ['stay.must','볼거리(분)','',10,300,5],['stay.eat','식당(분)','',20,180,5],['stay.cafe','카페(분)','',10,120,5],['stay.shop','쇼핑(분)','',10,240,5]]],
  ['식사 시간','식당은 이 시간대에만 넣어요',[
@@ -1908,7 +1912,7 @@ function mpRun(rg){
   const d0=new Date(c.date+'T00:00:00Z'),dates=[];for(let i=0;i<c.n;i++){const d=new Date(d0.getTime()+i*864e5);dates.push((d.getUTCMonth()+1)+'.'+d.getUTCDate())}
   const hotel={name:c.hot+' 숙소',lat:+c.lat,lng:+c.lng,checkIn:mpM(c.ci),checkOut:mpM(c.co)};
   const inp={days:Array.from({length:c.n},()=>[c.city]),hotels:Array.from({length:c.n},()=>hotel),dates,fin:{airport:c.fa,at:mpM(c.ft)},fout:{airport:c.oa,at:mpM(c.ot)},
-    taste:rg===undefined?mpTasteOf(c):{...mpTasteOf(c),region:rg||undefined},places:()=>pl,areas:c.areas.length?{[c.city]:c.areas}:{},config:MPS.cfg,excluded:[...MPS.excl],stayOver:MPS.stay};
+    taste:rg===undefined?mpTasteOf(c):{...mpTasteOf(c),region:rg||undefined},places:()=>pl,areas:c.areas.length?{[c.city]:c.areas}:{},config:MPS.cfg,excluded:[...MPS.excl],stayOver:MPS.stay,seed:MPS.seed||undefined};
   // 취향·광고도 고치는 중인 값으로 시험해요
   inp.boost=MP.tasteBoost({[c.city]:pl.map(p=>({id:p.id,name:p.name.ko,kind:p.kind,minor:p.minor}))},MD.w.taste||undefined,inp.taste);inp.ads=MP.adPlan(MD.w.ads||undefined,dates,new Date());
   const out={...mpPlan(inp,pl)};
@@ -1960,6 +1964,24 @@ function mpRegionHtml(){
   return `<h2>여행자 지역별로 비교하기</h2><p class="sub">같은 조건으로 지역 프로필만 바꿔서 일정이 어떻게 달라지는지 나란히 봐요. ${di+1}일차 기준이에요.</p><div class="mx-cmp">${cols}</div><p class="mx-note">"핫플", "올리브영", "유적" 같은 규칙은 장소 이름이나 태그가 맞아야 정확해져요. 지금 데이터에는 태그가 부족해서 차이가 작게 나올 수 있어요.</p>`;
 }
 let mxRegTm;const mpRegDraw=()=>{clearTimeout(mxRegTm);if(!MPS.advOpen)return;const w=$('mpreg');if(w&&!w.innerHTML)w.innerHTML='<h2>여행자 지역별로 비교하기</h2><p class="sub" role="status">지역별 일정을 계산하고 있어요…</p>';mxRegTm=setTimeout(()=>{const r=$('mpreg');if(r&&MPS.advOpen)r.innerHTML=mpRegionHtml()},250)};
+/* 답이 같은 다른 여행자로 다시 짜 봐요 (여행 번호만 바꿔요) */
+function mpSeedHtml(out){
+  const ids=o=>new Set(o.trace.flatMap(t=>t.rows.map(x=>x.id))),A=ids(out);let txt='번호 없이 짠 일정이에요. 앱이 번호를 보내기 전에는 답이 같으면 모두 이 일정을 받아요.';
+  if(MPS.seed){const s=MPS.seed;MPS.seed='';let B;try{B=ids(mpRun())}finally{MPS.seed=s}txt=`번호 없음 일정과 ${A.size}곳 중 ${[...A].filter(x=>B.has(x)).length}곳이 같아요.`}
+  return `<div class="mx-seed"><b>답이 같은 다른 여행자</b><div class="mx-who" role="group" aria-label="답이 같은 다른 여행자">${[['','번호 없음'],['1','여행자 1'],['2','여행자 2'],['3','여행자 3'],['4','여행자 4']].map(([k,l])=>`<button data-seed="${k}" aria-pressed="${(MPS.seed||'')===k}" class="${(MPS.seed||'')===k?'on':''}">${l}</button>`).join('')}</div><p class="mut">${txt}</p></div>`;
+}
+/* 못 먹는 것 거르기: 고르면 빠지는 식당과, 거르는 말 */
+const mpAvRx=s=>{try{return s?new RegExp(s,'g'):null}catch{return null}};
+function mpAvoidHtml(){
+  const c=MPS.sc,C=MPS.cfg,eat=(MPS.by[c.city]||[]).filter(p=>p.kind==='eat'),cn=CITY[c.city]||c.city,left=a=>eat.filter(p=>!MP.cannotEat(p,a,C)).length,all=MP_AVOID.map(x=>x[0]);
+  return `<h2>못 먹는 것 거르기</h2><p class="sub">여행자가 고르면 식당 이름, 메뉴, 설명에 아래 말이 든 곳을 일정에서 빼요. 글에 없는 재료는 몰라서, 알레르기가 있는 사람에게 안전하다고 할 수는 없어요.</p>
+  <div class="mx-av">${MP_AVOID.map(([k,l])=>{const r=mpAvRx(C.avoidRules[k]),out=eat.filter(p=>MP.cannotEat(p,[k],C)),on=c.avoid.includes(k),ch=C.avoidRules[k]!==MPS.def.avoidRules[k],op=(MPS.avOpen??=new Set()).has(k);
+    return `<div class="mx-avc"><h3>${l}</h3><p>${esc(cn)} 식당 ${eat.length.toLocaleString()}곳 중 <b>${out.length.toLocaleString()}곳</b>이 빠져요</p><button class="btn g s" data-ch="avoid" data-v="${k}" aria-pressed="${on}" ${on?'style="background:var(--ink);color:#fff"':''}>${on?'시험에 넣었어요':'시험 일정에 넣어 보기'}</button>
+     <details data-av="${k}" ${op?'open':''}><summary>빠지는 식당과 거르는 말</summary>${op?`<ul>${out.slice(0,60).map(p=>`<li>${esc(p.name.ko)} <span class="mut">${esc([...new Set(MP.foodText(p).match(r)||[])].slice(0,3).join(', '))}</span></li>`).join('')}</ul>${out.length>60?`<p class="mut">외 ${out.length-60}곳</p>`:''}
+     <label class="fld"><span>거르는 말${ch?' <i style="font-weight:400;color:var(--coral)">(고쳤어요)</i>':''}</span><textarea data-avr="${k}" rows="6" maxlength="300" spellcheck="false">${esc(C.avoidRules[k])}</textarea><small class="mut">| 로 나눠서 300자까지 적어요.</small></label><p class="msg err" role="alert"></p>${ch?`<button class="btn g s" data-avd="${k}">처음 말로 되돌리기</button>`:''}`:''}</details></div>`}).join('')}</div>
+  <p class="mx-note">네 가지를 다 고르면 ${esc(cn)}에서 갈 수 있는 식당은 ${left(all).toLocaleString()}곳이에요. 여기서 고친 말은 새 일정에 쓰여요. 앱의 "이 뒤에 들르기" 목록은 앱을 새로 올릴 때 바뀌어요.</p>`;
+}
+const mpAvDraw=()=>{const x=$('mpav');if(x)x.innerHTML=mpAvoidHtml()};
 function mpDraw(){
   tgSoon();
   const out=mpRun(),c=MPS.sc,C=MPS.cfg;
@@ -1968,7 +1990,7 @@ function mpDraw(){
   const i=MPS.day,plan=out.plans[i],tr=out.trace[i],last=i===n-1;
   const tl=MP.computeTimeline(plan),S=tl.stops,byId={};for(const p of out.pl)byId[p.id]=p;
   const tabs=`<div class="mx-days">${out.plans.map((p,k)=>`<button data-day="${k}" class="${k===i?'on':''}">${k+1}일차${k===0?' 도착':k===n-1?' 출국':''}</button>`).join('')}</div>`;
-  if(!S.length){$('mpres').innerHTML=tabs+'<p class="mut">이 날은 일정이 없어요.</p>';mpRegDraw();return}
+  if(!S.length){$('mpres').innerHTML=mpSeedHtml(out)+tabs+'<p class="mut">이 날은 일정이 없어요.</p>';mpRegDraw();return}
   // 판정 한 줄
   const places=S.filter(r=>MX_PLACE.has(r.stop.kind));
   const moveSum=S.reduce((a,r)=>a+(r.stop.legToNext?.minutes||0),0);
@@ -2012,7 +2034,7 @@ function mpDraw(){
     ${ja&&ja!==nm?`<div class="mx-ja">${esc(ja)}</div>`:''}${why.length?`<details ${op?'open':''}><summary>왜 여기예요?</summary><ul>${why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
     ${pl?`<div class="mx-ctl"><label>머무는 시간 <input type="number" class="mpst" data-id="${esc(st.id)}" value="${st.stayMin}" min="5" max="480" step="5"> 분</label><button class="mx-ghost" data-ex="${esc(st.id)}">이 장소 빼기</button></div>`:''}</div></div>${lg}`}).join('');
   const old=out.legacy?`<h2 style="margin-top:22px">지금 앱 방식(buildCityPlans)</h2><p class="sub">같은 조건으로 지금 앱이 짜는 결과예요. 비교용이에요.</p>${out.legacy.plans.map((p,k)=>`<h3 style="margin:10px 0 6px;font-size:14px">${k+1}일차</h3>${mpTable(p,{...out,content:out.legacy.content,geo:out.legacy.geo},null,true)}`).join('')}`:'';
-  $('mpres').innerHTML=`${out.fallback?`<p class="mx-msg">마스터플랜이 못 짜서 기존 방식으로 넘겼어요: ${esc(out.fallback)}</p>`:''}${tabs}
+  $('mpres').innerHTML=`${mpSeedHtml(out)}${out.fallback?`<p class="mx-msg">마스터플랜이 못 짜서 기존 방식으로 넘겼어요: ${esc(out.fallback)}</p>`:''}${tabs}
    <div class="mx-verdict"><span class="v ${vc}">${vt}</span><span class="t">${info}</span></div>${msgs.map(x=>`<p class="mx-msg">${esc(x)}</p>`).join('')}
    <div class="mx-bar">${seg.join('')}</div><div class="mx-axis">${ax.join('')}</div><div class="mx-legend">${legend}</div>
    ${MPS.excl.size?`<p class="mut" style="font-size:13px;margin:-8px 0 14px">뺀 장소 ${MPS.excl.size}곳 · <button class="mx-lnk" id="mpexr" style="text-decoration:underline">모두 되돌리기</button></p>`:''}
@@ -2029,6 +2051,7 @@ function mxNow(p){
   if(p==='day.airportBuffer'){const ot=mpM(c.ot);return `${MP.fmt(ot)} 비행이면 ${MP.fmt(ot-v)}까지 도착해요`}
   if(p==='day.airportBuffer.h')return mxHM(C.day.airportBuffer)+' 전';
   if(p.startsWith('pace.maxStops'))return `하루 ${v}곳까지`;
+  if(p==='weights.vary')return v<=0?'지금: 답이 같으면 일정도 늘 같아요':v<3?'지금: 답이 같으면 일정이 조금 달라요':v<7?'지금: 답이 같아도 절반쯤은 다른 곳이 나와요':'지금: 많이 달라져요. 덜 알맞은 곳도 섞일 수 있어요';
   return '';
 }
 function mxSync(src,path){
@@ -2057,6 +2080,7 @@ function mpSide(){
   ${sl('weights.area','가고 싶은 구역을 얼마나 먼저 넣을까요?',0,20,.5,'점','조금만','꼭 먼저')}
   ${sl('weights.travelPerMin','이동은 얼마나 줄일까요?',0,.15,.01,'점/분','많이 돌아도 좋아요','가까운 곳끼리만')}
   ${sl('weights.newCat','고른 취향을 골고루 넣을까요?',0,10,.5,'점','잘 맞는 것 위주','쇼핑·볼거리 골고루')}
+  ${sl('weights.vary','답이 같아도 여행마다 다르게 짤까요?',0,10,.5,'점','늘 같은 곳','많이 다르게')}
   <div class="mx-q"><h3>점심과 저녁은 몇 시쯤인가요?</h3><div class="mx-time2">${tb('meals.lunch.0','점심')}~${tb('meals.lunch.1')}</div><div class="mx-time2" style="margin-top:8px">${tb('meals.dinner.0','저녁')}~${tb('meals.dinner.1')}</div></div>
   <div class="mx-q"><h3>마지막 날 짐은 어떻게 할까요?</h3><div class="mx-opts">${bags.map(([k,l,s])=>`<button data-bags="${k}" class="${C.bags===k?'on':''}">${l}<small>${s}</small></button>`).join('')}</div></div>
   <div class="mx-q"><h3>공항에는 출발 몇 시간 전에 갈까요?</h3><div class="mx-time2"><span class="mx-b" data-now="day.airportBuffer.h">${mxNow('day.airportBuffer.h')}</span><span class="mx-nb"><input type="number" aria-label="공항 도착 여유(분)" data-p="day.airportBuffer" min="30" max="300" step="10" value="${C.day.airportBuffer}">분</span><span style="color:var(--ink-3);font-size:13px" data-now="day.airportBuffer">${mxNow('day.airportBuffer')}</span></div></div>
@@ -2335,6 +2359,7 @@ async function masterplan(){
   <details class="tg-adv" id="mpadv" ${MPS.advOpen?'open':''}><summary>${eng?'점수 · 시간 · 이름 규칙':'고급 설정 · 선택 효과 · 지역별 비교 · 디자인 서식'}</summary>
   <div class="mx-cond" id="mpbar"></div>
   <div class="mx-grid"><section class="mx-panel" id="mpres"></section><section class="mx-panel mx-side" id="mpside">${mpSide()}</section></div>
+  ${eng?`<section class="mx-panel mx-wide" id="mpav">${mpAvoidHtml()}</section>`:''}
   <section class="mx-panel mx-wide" id="mpfxp">${mpEffectPanel()}</section>
   <div id="mpgrp" class="mx-wide">${mpGroupPanel()}</div>
   <section class="mx-panel mx-wide" id="mpreg"></section>
@@ -2360,6 +2385,7 @@ async function masterplan(){
     if(t.classList.contains('mpfr')){const [kd,ky,i,f]=t.dataset.fr.split('|');const r=MPS.cfg.profiles[kd][ky].rules[+i];r[f]=f==='score'?+t.value:t.value;redraw();return}
     if(t.classList.contains('mpg')){mpGrp();const v=t.type==='checkbox'?t.checked:t.type==='number'?(t.value===''?undefined:+t.value):t.value;const pth=t.dataset.g;if(v===undefined){const k=pth.split('.'),l=k.pop();delete k.reduce((a,x)=>a?.[x],MPS.cfg)?.[l]}else mpSet2(MPS.cfg,pth,v);redraw();if(e.type==='change')grp();return}
     if(t.dataset.p){if(t.dataset.k==='time'&&!/^\d{1,2}:\d{2}$/.test(t.value))return;if(t.value==='')return;let v=t.dataset.k==='time'?mpM(t.value):+t.value;if(Number.isNaN(v))return;mpSet(MPS.cfg,t.dataset.p,v);mxSync(t,t.dataset.p);redraw();if(e.type==='change')fxp();return}
+    if(t.dataset.avr){if(e.type!=='change')return;const k=t.dataset.avr,v=t.value.trim();if(!v||!mpAvRx(v)||v.length>300){t.closest('details').querySelector('.msg').textContent='이 글로는 거를 수 없어요. 빈칸이거나 괄호가 맞지 않아요. 고치기 전 말을 그대로 써요.';return}MPS.cfg.avoidRules[k]=v;redraw();mpAvDraw();return}
     if(t.dataset.l){const a=mpGet(MPS.cfg,t.dataset.l)[+t.dataset.i],k=t.dataset.k;a[k]=k==='who'?t.value.split(',').map(x=>x.trim()).filter(Boolean):(t.type==='number'?+t.value:t.value);redraw();return}
     if(t.id==='bags'){MPS.cfg.bags=t.value;redraw();mpSideDraw();return}
     if(t.classList.contains('mpst')){if(e.type!=='change')return;MPS.stay[t.dataset.id]=+t.value;redraw();return}
@@ -2371,6 +2397,7 @@ async function masterplan(){
   m.ondragend=()=>{MPS.dragGi=undefined;m.querySelectorAll('.cb-grp.over').forEach(x=>x.classList.remove('over'))};
   m.onclick=async e=>{
     const pv=e.target.closest('[data-pv]');if(pv){const gs=mpGroups(),g=gs[Math.min(MPS.gi||0,gs.length-1)];if(g.select==='multi'){MPS.gsel2=pv.dataset.pv}MPS.gsel=pv.dataset.pv;grp();return}
+    {const s=e.target.closest('[data-av]>summary');if(s){e.preventDefault();const k=s.parentElement.dataset.av,O=MPS.avOpen;O.has(k)?O.delete(k):O.add(k);mpAvDraw();document.querySelector(`[data-av="${k}"]>summary`)?.focus({preventScroll:true});return}}
     if(e.target.closest('#mpmore>summary')){MPS.moreOpen=!$('mpmore').open;return}
     if(e.target.closest('#mpadv>summary')){MPS.advOpen=!$('mpadv').open;if(MPS.advOpen)setTimeout(()=>{mpDraw();mpRegDraw()},0);return}
     const ar=e.target.closest('[data-tgar]');if(ar){const a=MPS.sc.areas,i=a.indexOf(ar.dataset.tgar);i<0?a.push(ar.dataset.tgar):a.splice(i,1);mpSave();mpDraw();tgDraw();return}
@@ -2388,6 +2415,8 @@ async function masterplan(){
     if(d.tgp){const {g,c}=tgCur();const o=tgCond(mpChKey(g,c)),b=MPS.tgBox||'like';for(const x of ['must','no','like'])o[x]=(o[x]||[]).filter(y=>y!==d.tgp);o[b].push(d.tgp);mpSave();mpDraw();tgDraw();return}
     if(t.id==='tgnew'){const n=prompt('새 태그 이름 (한국어)');if(!n||!n.trim())return;const L=JSON.parse(JSON.stringify(tgTags()));if(L.some(x=>x.ko===n.trim())){alert('같은 이름이 있어요');return}L.push({id:'u_'+Date.now().toString(36),ko:n.trim(),ja:''});MPS.cfg.tags=L;mpSave();tgDraw();return}
     if(d.day!==undefined){MPS.day=+d.day;mpDraw();return}
+    if(d.seed!==undefined){MPS.seed=d.seed;mpDraw();return}
+    if(d.avd){MPS.cfg.avoidRules[d.avd]=MPS.def.avoidRules[d.avd];redraw();mpAvDraw();return}
     if(d.rg!==undefined){MPS.sc.region=d.rg;mpSave();mpDraw();mpSideDraw();fxp();return}
     if(d.pace!==undefined){MPS.sc.pace=+d.pace;mpSave();mpDraw();mpSideDraw();fxp();return}
     if(d.bags){MPS.cfg.bags=d.bags;redraw();mpSideDraw();return}

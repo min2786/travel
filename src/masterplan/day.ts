@@ -82,7 +82,7 @@ export interface Pick {
 }
 
 /** 못 먹는 것을 볼 때 읽는 글: 이름 · 메뉴 · 설명 (한국어) */
-const foodText = (p: CityPlace) => [p.name.ko, p.info?.price?.ko, p.info?.desc.ko].filter(Boolean).join(' ');
+export const foodText = (p: CityPlace) => [p.name.ko, p.info?.price?.ko, p.info?.desc.ko].filter(Boolean).join(' ');
 /** 못 먹는 것이 적혀 있는 식당인지 */
 export const cannotEat = (p: CityPlace, avoid: string[] | undefined, cfg: MasterConfig): boolean =>
   p.kind === 'eat' && !!avoid?.some((a) => cfg.avoidRules[a] && rx(cfg.avoidRules[a]).test(foodText(p)));

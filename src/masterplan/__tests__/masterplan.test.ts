@@ -286,6 +286,10 @@ describe('못 먹는 것: 이름 · 메뉴 · 설명까지 봐요', () => {
     assert.ok(!ids(['raw']).includes('회국수할매집'));
     assert.ok(ids(['raw']).includes('김주연 왕족발'));
     assert.ok(!ids(['meat']).includes('마당'));
+    // 육회비빔밥은 해산물이 아니에요 (회비 로 읽지 않아요)
+    const beef = [eat('황소식당', '한우를 파는 집이에요.', '육회비빔밥 15,000원'), eat('바다집', '회비빔밥이 유명해요.')];
+    const t = { who: null, expect: null, likes: [], pace: 1 as const, avoid: ['sea'] };
+    assert.deepEqual(makeCands(beef, new Set(), t, mergeConfig(), 3, () => 0).map((c) => c.p.id), ['황소식당']);
     // 가오리 · 오리지널을 오리고기로 읽지 않아요
     assert.ok(ids(['meat']).includes('회국수할매집') && ids(['meat']).includes('로니스도우'));
   });

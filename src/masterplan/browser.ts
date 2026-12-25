@@ -13,7 +13,7 @@ export { buildCityPlans } from '../lib/cityPlan';
 export { layer, activeSources } from './profiles';
 export { tagRule, choiceKeys } from './profiles';
 export { tagFunnel, tagCounts } from './funnel';
-export { mtagsOf } from './day';
+export { mtagsOf, cannotEat, foodText } from './day';
 export { TAG_DEFS } from './tags';
 export { cityMap, neighbors, areaTier } from '../lib/districts';
 /** 관리자 시험도 서버와 같은 모듈 점수를 써요 */
