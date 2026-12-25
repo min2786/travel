@@ -1,9 +1,11 @@
 /**
  * 마스터플랜: 여행 조건 → 날마다 일정 (민 2026-12-21, 네이티브 앱은 일정 생성을 서버에서).
- * 입력 (JSON): { days: string[][], dates?: string[] ('MM.DD'), hotels?, fin?, fout?, areas?, taste, excluded?, stayOver?, trace? }
+ * 입력 (JSON): { days: string[][], dates?: string[] ('MM.DD'), hotels?, fin?, fout?, areas?, taste, excluded?, stayOver?, trace?, swap? }
  *   - src/masterplan 의 MasterInput 과 같은 모양 (장소·규칙 값은 서버가 읽어요).
  * 출력: { plans, content, geo, fallback?, trace?, counts }
  *   - plans: DayPlan[] (src/engine/types.ts) · content: 장소 id → 카드 글 · geo: id → [경도, 위도]
+ * 비 오는 날 바꾸기: { days: [[도시]], dates: [그날], taste, swap: { stops, used } } 를 보내면 일정을 새로 짜지 않고
+ *   그 하루에서 밖에서 보는 곳만 실내로 바꿔 { swap: { outside, swaps, legs, walk }, content, geo } 로 줘요 (src/masterplan/rainSwap.ts).
  * 장소는 places 표, 규칙 값은 관리자 사이트에서 공개한 engine_config_live() 를 써요. DB 에 아무것도 쓰지 않아요.
  * 공개 함수 (verify_jwt = false): 로그인 없이 둘러보기에서도 일정을 만들 수 있어야 해요. 외부 유료 API 는 안 불러요.
  * 엔진은 engine.js (scripts/build-masterplan.sh 로 src/masterplan/server.ts 를 묶은 것, 약 700KB).
@@ -11,7 +13,7 @@
  * 엔진을 고치면: 다시 묶어 main 에 올린 뒤 아래 커밋을 바꿔 이 함수를 다시 배포해야 반영돼요.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/d1ccb683811a81653e406b3d1fab655188680943/supabase/functions/masterplan/engine.js';
+import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/3df5fac8734bdb2346e352c13c14b1a278f86078/supabase/functions/masterplan/engine.js';
 import { Busy, makeTurns } from './turn.ts';
 
 const cors = {
