@@ -425,7 +425,7 @@ export function scoreCands(
     const wants = taste.likes.map((l) => WANT_TAG[l]).filter((t) => t && (mt.includes(t) || (t === 'market' && /시장$/.test(p.name.ko))));
     const menu = cat === 'eat' && w.sameMenu ? menuNo(p, tags) : -1;
     const risk = tellsRest(p.info?.hours?.ko ?? p.info?.hours?.ja) ? undefined : riskOf[riskKind(p.kind, p.name.ko)];
-    out.push({ wants: wants.length ? wants : undefined, ours, p, cat, base: s, parts, stay, stayNote, risk, closed: false, menu: menu < 0 ? 0 : 1 << menu, ...(tags ? { kin: kinOf(menu), air: cat === 'see' || cat === 'shop' ? tags.air[p.id] : undefined } : {}), ...(dark ? { light: 'dusk', lightLoss: dark + w.likeTag + (taste.likes.includes('night') ? (cfg.search.dayNight ?? WANT.dayNight) : 0) } : liked.includes('nature') && !mt.includes('night') ? { light: 'dark', lightLoss: w.likeTag } : {}) });
+    out.push({ wants: wants.length ? wants : undefined, ours, p, cat, base: s, parts, stay, stayNote, risk, closed: false, menu: menu < 0 ? 0 : 1 << menu, ...(tags ? { kin: kinOf(menu), air: cat === 'see' || cat === 'shop' ? tags.air?.[p.id] : undefined } : {}), ...(dark ? { light: 'dusk', lightLoss: dark + w.likeTag + (taste.likes.includes('night') ? (cfg.search.dayNight ?? WANT.dayNight) : 0) } : liked.includes('nature') && !mt.includes('night') ? { light: 'dark', lightLoss: w.likeTag } : {}) });
   }
   return out;
 }

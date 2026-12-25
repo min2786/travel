@@ -9,9 +9,11 @@ import { menuOf } from './menus';
 
 export interface TagInfo {
   /** 장소 id → 종류 태그 (중심이 되는 것부터) */
-  t: Record<string, string[]>;
-  /** 장소 id → 0 실내 · 1 안팎이 섞임 · 2 밖 */
-  air: Record<string, number>;
+  t?: Record<string, string[]>;
+  /** 식당 id → 메뉴 묶음 번호. 서버는 t 대신 이것을 읽어요 (작게, DB 에서 menuFromTags 와 같은 규칙으로 만들어요) */
+  menu?: Record<string, number>;
+  /** 장소 id → 0 실내 · 1 안팎이 섞임 · 2 밖. 없으면 비 오는 날 규칙이 꺼져요 */
+  air?: Record<string, number>;
   /** 장소 id → 대표 음식이 걸리는 '못 먹는 것' (sea raw offal meat) */
   no?: Record<string, string[]>;
 }
@@ -31,15 +33,14 @@ const MENU_NO: Record<string, number> = {
 const KIN = [1, 4, 3, 3, 9, 3, 2, 2, 5, 5, 5, 5, 5, 1, 4, 6, 5, 4, 7, 7, 8, 1, 10, 1, 11, 12, 5, 2, 4, 4, 13];
 export const KIN_NAME = ['', '국물', '닭', '면', '해산물', '고기', '양식', '중식', '일식', '동남아 음식', '전', '분식', '한식 밥상', '인도 음식'];
 
+/** 종류 태그에서 메뉴 묶음 번호 고르기 (중심이 되는 태그부터 보고, 없으면 undefined) */
+export const menuFromTags = (t: string[] = []) => t.map((x) => MENU_NO[x]).find((no) => no !== undefined);
 /** 이 식당의 메뉴 묶음 번호 (모르면 -1) */
 export function menuNo(p: CityPlace, tags?: TagInfo): number {
   const old = menuOf(p);
   if (!tags || p.kind !== 'eat' || old === BLOW) return old;
-  for (const t of tags.t[p.id] ?? []) {
-    const no = MENU_NO[t];
-    if (no !== undefined) return no === 5 && old === MEMIL ? MEMIL : no;
-  }
-  return old;
+  const no = tags.menu?.[p.id] ?? menuFromTags(tags.t?.[p.id]);
+  return no === undefined ? old : no === 5 && old === MEMIL ? MEMIL : no;
 }
 /** 바로 앞 끼니와 같은 갈래일 때 빼는 점수 (weights.sameKin 이 없을 때) */
 export const SAME_KIN = 4;

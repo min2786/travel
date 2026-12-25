@@ -25,7 +25,7 @@ export interface LiveModules {
   info?: { version: number; payload: TransportInfo };
   /** K-Pick 모듈: 한국인이 많이 가는 근거가 있는 집 (장소 id → 0~1) */
   local?: { version: number; payload: LocalPayload };
-  /** 장소 태그에서 일정에 쓰는 것 (시험 중 · 서버에서는 아직 안 넘겨요) */
+  /** 장소 태그에서 일정에 쓰는 것 (메뉴 묶음, 대표 음식이 걸리는 못 먹는 것) */
   tags?: { version: number; payload: TagInfo };
   person?: { version: number };
   engine?: { version: number };

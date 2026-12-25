@@ -142,7 +142,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   let menus = 0;
   /** 바로 앞 끼니의 큰 갈래 */
   let kin = 0;
-  const wetOf = (d: number) => (inp.tags ? Math.max(0, Math.min(1, Number(inp.rain?.[d]) || 0)) : 0);
+  const wetOf = (d: number) => (inp.tags?.air ? Math.max(0, Math.min(1, Number(inp.rain?.[d]) || 0)) : 0);
   // 같은 도시의 날끼리 이동 분 표를 함께 써요 (이동 방법과 규칙 값은 여행 안에서 같아요)
   const memos = new Map<string, LegMemo>();
   /** 도시마다 장소 점수 (날짜와 상관없는 것) */
