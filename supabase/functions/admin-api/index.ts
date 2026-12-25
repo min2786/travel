@@ -111,9 +111,6 @@ async function dailyCheck() {
     if (x.pct > 0.8 && await alertOnce('cap:' + n, `⚠️ ${n} 용량이 무료 한도의 ${(x.pct * 100).toFixed(0)}% 에요.`)) sent.push(n);
     else if (x.daysLeft !== null && x.daysLeft < 30 && await alertOnce('soon:' + n, `⚠️ 지금 추세면 ${n} 가 약 ${x.daysLeft}일 뒤 무료 한도에 닿아요. 요금제 검토가 필요해요.`)) sent.push(n + ' 추세');
   }
-  try { await makeBackup(); } catch (e) {
-    await alertOnce('backup', `⚠️ 자동 백업에 실패했어요: ${String((e as Error).message).slice(0, 120)}`);
-  }
   const { count: errs } = await db.from('app_errors').select('*', { count: 'exact', head: true })
     .gt('at', new Date(Date.now() - 24 * 3600e3).toISOString());
   if ((errs ?? 0) >= 5 && await alertOnce('errors', `🐞 최근 24시간 앱 오류가 ${errs}건 기록됐어요. 관리자 사이트의 오류 탭을 확인해 주세요.`)) sent.push('errors');
@@ -134,6 +131,11 @@ async function dailyCheck() {
   if ((lows ?? 0) > 0 && await alertOnce('lowstar', `⭐ 별점 2점 이하 후기가 최근 24시간에 ${lows}건 올라왔어요. 후기 탭의 집중 관리를 확인해 주세요.`)) sent.push('lowstar');
   const { count } = await db.from('admin_accounts').select('*', { count: 'exact', head: true }).eq('status', 'pending');
   if ((count ?? 0) > 0 && await alertOnce('pending', `🔔 승인 대기 중인 관리자 가입이 ${count}건 있어요.`)) sent.push('pending');
+  // 백업은 1분 넘게 걸려서 맨 끝에 해요. 백업이 도중에 끊겨도 위의 알림은 나가요
+  try { await makeBackup(); } catch (e) {
+    console.error('backup', (e as Error).message);
+    await alertOnce('backup', `⚠️ 자동 백업에 실패했어요: ${String((e as Error).message).slice(0, 120)}`);
+  }
   return { sent, forecast: f };
 }
 
@@ -141,6 +143,8 @@ async function dailyCheck() {
 // 파일 하나가 50MB 를 넘을 수 없고 한 번에 쓸 수 있는 메모리·계산 시간이 정해져 있어서, 조각마다 이 함수를 따로 불러요.
 // 받은 글을 풀지 않고 그대로 이어 붙여서 계산이 거의 들지 않아요. manifest.json 은 다 담긴 뒤에만 써요 (없으면 덜 된 백업)
 const BK = 'admin-backups', BK_KEEP = 3, BK_PART = 10000, BK_SMALL = 5000;
+// 함수가 함수를 부르는 것은 60초에 30번까지예요 (Supabase 제한). 2026-12-25 에 46조각이 되면서 30번째에서 끊겨, 조각 수를 이 안으로 맞춰요
+const BK_CALLS = 24, BK_PART_MAX = 80000;
 type BkTable = { t: string; o: string[] };
 const bkGet = (path: string, init: RequestInit = {}) => {
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -163,14 +167,14 @@ async function bkGzip(fill: (write: (s: string) => Promise<void>) => Promise<voi
   try { await fill((s) => w.write(enc.encode(s))); await w.close(); } catch (e) { await w.abort(e).catch(() => {}); await out.catch(() => {}); throw e; }
   return new Uint8Array(await out);
 }
-async function backupPart(b: { dir: string; name: string; tables: BkTable[]; from?: number }) {
+async function backupPart(b: { dir: string; name: string; tables: BkTable[]; from?: number; rows?: number }) {
   const counts: Record<string, number> = {};
   const file = await bkGzip(async (write) => {
     await write('{');
     for (const [i, t] of b.tables.entries()) {
       await write(`${i ? ',' : ''}${JSON.stringify(t.t)}:[`);
       const from = b.from ?? 0;
-      counts[t.t] = await bkRows(t, from, from + BK_PART, write);
+      counts[t.t] = await bkRows(t, from, from + (b.rows ?? BK_PART), write);
       await write(']');
     }
     await write('}');
@@ -183,26 +187,40 @@ async function makeBackup() {
   const { data: list, error: le } = await db.rpc('admin_backup_tables');
   if (le) throw new Error(le.message);
   const key = await secretGet('cron'), dir = `backup-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}`;
-  const small: BkTable[] = [], jobs: { name: string; tables: BkTable[]; from?: number }[] = [], want: Record<string, number> = {};
+  const small: BkTable[] = [], jobs: { name: string; tables: BkTable[]; from?: number; rows?: number }[] = [], want: Record<string, number> = {};
   for (const t of list as BkTable[]) {
     const { count, error } = await db.from(t.t).select('*', { count: 'exact', head: true });
     if (error) throw new Error(`${t.t}: ${error.message}`);
     want[t.t] = count ?? 0;
-    if (want[t.t] <= BK_SMALL) small.push(t);
-    else for (let p = 0; p * BK_PART < want[t.t]; p++) jobs.push({ name: `${t.t}-${String(p + 1).padStart(2, '0')}.json.gz`, tables: [t], from: p * BK_PART });
   }
-  jobs.push({ name: 'rest.json.gz', tables: small });
+  // 조각이 너무 많으면 가장 많이 나뉜 표부터 한 조각에 두 배씩 담아요
+  const big = (list as BkTable[]).filter((t) => want[t.t] > BK_SMALL).map((t) => ({ t, rows: BK_PART }));
+  const parts = (x: { t: BkTable; rows: number }) => Math.ceil(want[x.t.t] / x.rows);
+  while (1 + big.reduce((a, x) => a + parts(x), 0) > BK_CALLS) {
+    const x = big.filter((y) => y.rows < BK_PART_MAX).sort((a, b) => parts(b) - parts(a))[0];
+    if (!x) break;
+    x.rows *= 2;
+  }
+  small.push(...(list as BkTable[]).filter((t) => want[t.t] <= BK_SMALL));
+  for (const { t, rows } of big) for (let p = 0; p * rows < want[t.t]; p++) jobs.push({ name: `${t.t}-${String(p + 1).padStart(2, '0')}.json.gz`, tables: [t], from: p * rows, rows });
+  jobs.unshift({ name: 'rest.json.gz', tables: small }); // 여행·후기·설정처럼 다시 구할 수 없는 작은 표부터
   await db.storage.from(BK).remove([`${dir}/manifest.json`]); // 같은 날 다시 할 때, 끝나기 전에는 다 된 것처럼 보이지 않게
   const counts: Record<string, number> = {}, files: { name: string; size: number }[] = [], total = jobs.length;
   await Promise.all([0, 1].map(async () => {
     for (let j; (j = jobs.shift());) {
-      let r: any, err = '';
+      let r: any, err = '', wait = 0;
       for (let n = 0; n < 3 && !r; n++) {
-        if (n) await new Promise((ok) => setTimeout(ok, 3000 * n));
+        if (n) await new Promise((ok) => setTimeout(ok, wait || 3000 * n));
+        wait = 0;
         try {
           const x = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/admin-api`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'backup_part', key, dir, ...j }) });
           const y = await x.json(); if (x.ok) r = y; else err = y.error ?? String(x.status);
-        } catch (e) { err = String((e as Error).message); }
+        } catch (e) {
+          err = String((e as Error).message);
+          // 호출 제한에 걸리면 얼마나 기다리라고 알려 줘요
+          const ms = Number((e as { retryAfterMs?: number }).retryAfterMs);
+          if (ms > 0) wait = Math.min(ms, 60_000) + 500;
+        }
       }
       if (!r) throw new Error(`${j.name}: ${err}`);
       files.push({ name: r.name, size: r.size });
@@ -459,7 +477,12 @@ Deno.serve(async (req) => {
   // ── 공개: 가입 · 로그인 ──
   if (a === 'daily_check') {
     if (!b.key || b.key !== await secretGet('cron')) return fail('forbidden', 403);
-    return json(await dailyCheck());
+    // 예약(pg_cron)은 답을 5초만 기다려요. 먼저 답하고, 1분 넘게 걸리는 일은 뒤에서 끝까지 해요
+    const p = dailyCheck().catch((e) => console.error('daily_check', (e as Error).message));
+    // deno-lint-ignore no-explicit-any
+    const rt = (globalThis as any).EdgeRuntime;
+    if (rt?.waitUntil) rt.waitUntil(p); else await p;
+    return json({ ok: true, started: true });
   }
   // 백업 조각 하나 (makeBackup 이 스스로 불러요)
   if (b.action === 'backup_part') {

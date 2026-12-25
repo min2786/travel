@@ -366,8 +366,25 @@ async function itemsFor(city: string, picked: any[]) {
   }
   return { items, dets };
 }
+// 상세를 받을지 정하는 데 필요한 칸만 읽어요 (본문은 묶을 때만 itemsFor 로 읽어요)
+async function needFor(picked: any[]) {
+  const ids: Record<string, string[]> = byLang(() => [] as string[]);
+  for (const g of picked) for (const l of LANGS) if (g.ids[l]) ids[l].push(g.ids[l]);
+  const items: Record<string, any> = {}, dets: Record<string, any> = {};
+  for (const l of LANGS) for (let i = 0; i < ids[l].length; i += 200) {
+    const part = ids[l].slice(i, i + 200);
+    const [a, b] = await Promise.all([
+      db.from('kto_list').select('content_id,contentid:item->>contentid,contenttypeid:item->>contenttypeid,modifiedtime:item->>modifiedtime,tel:item->>tel').eq('lang', l).in('content_id', part),
+      db.from('kto_detail').select('content_id,modified').eq('lang', l).in('content_id', part).not('data', 'is', null),
+    ]);
+    if (a.error || b.error) throw new Error('상세 읽기 실패: ' + (a.error ?? b.error)!.message);
+    for (const r of (a.data ?? []) as any[]) items[l + ':' + r.content_id] = r;
+    for (const r of (b.data ?? []) as any[]) dets[l + ':' + r.content_id] = r;
+  }
+  return { items, dets };
+}
 async function stepDetail(c: any) {
-  const { items, dets } = await itemsFor(c.city, c.picked ?? []);
+  const { items, dets } = await needFor(c.picked ?? []);
   let n = 0, skipped = false, zhLeft = 0;
   try {
     for (const g of c.picked ?? []) for (const l of LANGS) {
@@ -376,7 +393,7 @@ async function stepDetail(c: any) {
       const it = items[l + ':' + id];
       if (!it) continue;
       const d = dets[l + ':' + id];
-      if (d && d.data && d.modified === String(it.modifiedtime ?? '')) continue;
+      if (d && d.modified === String(it.modifiedtime ?? '')) continue;
       const zh = ZH.includes(l);
       if (nokey.has(SERVICES[l])) continue;
       if (full.has(SERVICES[l])) { if (zh) zhLeft++; else skipped = true; continue; }
@@ -471,17 +488,28 @@ Deno.serve(async (req) => {
   const done: string[] = [];
   let stop = '';
   try {
-    let q = db.from('kto_city').select('*').eq('enabled', true).order('ord');
+    // 먼저 가벼운 칸만 읽어요. 할 일이 있는 도시만 통째로 읽어요 (전에는 10분마다 다섯 도시 묶음 2.6MB 를 다 읽어서 전송량 한도를 넘겼어요, 2026-12-25)
+    let q = db.from('kto_city').select('city,phase,next_list_at,wait:cursor->>wait').eq('enabled', true).order('ord');
     if (body.city) q = q.eq('city', String(body.city));
     const { data: cities } = await q;
-    for (const c of cities ?? []) {
-      if (!CITIES[c.city]) continue;
+    for (const light of (cities ?? []) as any[]) {
+      if (!CITIES[light.city]) continue;
+      if (light.phase === 'done' && light.next_list_at && new Date(light.next_list_at) > new Date()) { done.push(light.city); continue; }
+      if (light.wait === kstDay()) { stop = '오늘 한도를 다 써서 내일 이어 받아요'; break; }
+      const { data: c, error: ce } = await db.from('kto_city').select('*').eq('city', light.city).maybeSingle();
+      if (ce || !c) { stop = '도시 읽기 실패: ' + (ce?.message ?? light.city); break; }
       try {
         await runCity(c);
         if (c.phase === 'done') done.push(c.city);
         else break;
       } catch (e) {
-        if (e instanceof Stop) { stop = e.message; if (/키 오류/.test(stop)) await saveCity(c.city, { note: stop }); break; }
+        if (e instanceof Stop) {
+          stop = e.message;
+          if (/키 오류/.test(stop)) await saveCity(c.city, { note: stop });
+          // 하루 한도가 찼으면 오늘은 다시 읽지 않게 날짜를 적어 둬요 (cursor 의 나머지는 이어 받을 자리라 그대로 둬요)
+          else if (/한도/.test(stop)) await saveCity(c.city, { cursor: { ...(c.cursor ?? {}), wait: kstDay() } });
+          break;
+        }
         const m = (e as Error).message;
         await saveCity(c.city, { note: m.slice(0, 300) });
         await log(c.city, '멈춤: ' + m.slice(0, 300));
