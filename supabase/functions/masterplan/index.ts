@@ -123,10 +123,22 @@ Deno.serve(async (req) => {
       return null;
     });
 
+    // 취향·광고 모듈은 서버만 읽는 값이에요 (service_role). 못 읽으면 지난 값, 그것도 없으면 이번만 빼고 짜요
+    const modules = await remember('engine_modules_live', async () => {
+      const own = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+      // deno-lint-ignore no-explicit-any
+      const { data, error } = await again<any>(() => own.rpc('engine_modules_live'));
+      if (error) throw new Error(error.message);
+      return data as unknown;
+    }).catch((e) => {
+      console.error('engine_modules_live: 취향·광고 없이 짜요', e);
+      return null;
+    });
+
     // 요청에 실려 온 config 는 버려요 (규칙 값은 관리자 사이트에서 공개한 것만)
     const { config: _drop, ...input } = body;
     // deno-lint-ignore no-explicit-any
-    return json(runMasterplan(input as any, rows, live));
+    return json(runMasterplan(input as any, rows, live, modules as any));
   } catch (e) {
     console.error(e);
     return json({ error: String((e as Error)?.message ?? e) }, 500);

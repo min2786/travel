@@ -733,13 +733,30 @@ textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
   .band.b5 .kpi:last-child,#dtApp .kpi:last-child{grid-column:1/-1;display:flex;align-items:baseline;gap:8px}
   .band.b5 .kpi:last-child>*,#dtApp .kpi:last-child>*{margin-top:0}
 }
+
+.md-s{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;gap:8px;align-items:center;margin-bottom:18px}.md-p{font-size:20px;font-weight:700;color:var(--ink-3)}
+.md-c{background:var(--paper);border:2px solid transparent;border-radius:var(--r-l);display:flex;flex-direction:column;height:100%;min-width:0}.md-c.on{border-color:var(--coral)}
+.md-o{border:0;background:none;text-align:left;cursor:pointer;padding:16px 16px 10px;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;align-items:center;flex:1;color:inherit;font:inherit}.md-o b{font-size:16px;align-self:end}.md-o>span:not(.md-i){font-size:13px;color:var(--ink-2);align-self:start;word-break:keep-all}
+.md-i{grid-row:1/3;width:44px;height:44px;border-radius:13px;background:var(--sea);display:grid;place-items:center}.md-c.on .md-i{background:var(--coral-wash);color:var(--coral)}.md-i svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.md-v{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 16px 12px;min-height:66px}.md-v small{display:block;font-size:12.5px;color:var(--ink-3)}.md-v strong{font-size:18px}
+.md-s .btn:disabled,.md-r .btn:disabled{background:var(--sea);color:var(--ink-3);cursor:default}
+.md-r{display:flex;gap:12px;align-items:end}.md-r .fld{flex:1;margin:0}.md-h{margin-top:12px}.md-h summary{cursor:pointer;font-weight:700;padding:8px 0}
+.md-eng .tg-top,.md-eng #mpfxp,.md-eng #mpgrp,.md-eng #mpreg,.md-per .mx-grid,.md-per #mpbar{display:none}
+.md-st{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--sea);border-radius:14px;padding:14px 16px}.md-st input{flex:1;min-width:160px;accent-color:var(--coral)}.md-st output{font-weight:800;min-width:44px;text-align:right}
+.md-t{font-size:15px;margin:20px 0 8px}.md-h2{font-size:18px;margin:26px 0 12px}.md-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0 28px}
+.md-sp{display:grid;grid-template-columns:20px minmax(0,1fr) 70px 38px;gap:10px;align-items:center;min-height:40px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}.md-sp input{width:18px;height:18px;accent-color:var(--coral)}.md-sp i{height:7px;border-radius:4px;background:var(--sea)}.md-sp u{display:block;height:100%;border-radius:4px;background:var(--s1)}.md-sp em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}.md-sp.off{color:var(--ink-3)}.md-sp.off u{background:var(--line-2)}
+.md-warn{background:#fff7e8;color:#8a5200}.md-ad{display:grid;grid-template-columns:minmax(150px,1.4fr) 1fr 1fr .7fr auto;gap:12px;align-items:end;border-top:1px solid var(--line);padding:14px 0}.md-ad .fld{margin:0}.md-an{align-self:center}
+.md-f{display:flex;gap:8px}.md-f select,.md-f input{border:1.5px solid var(--line-2);border-radius:12px;padding:10px 12px;font:inherit;background:#fff;min-width:0}.md-f input{flex:1}.md-q{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:9px 0;min-height:48px}.md-q small{color:var(--ink-3)}
+@media(max-width:1180px){.md-s{grid-template-columns:1fr 1fr;gap:12px}.md-p{display:none}.md-ad{grid-template-columns:1fr 1fr}.md-an{grid-column:1/-1}}
+@media(max-width:620px){.md-s{grid-template-columns:1fr}.md-r{flex-direction:column;align-items:stretch}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div class="tip" id="tip" role="status"></div>
+<script src="/modules.js"></script>
 <script>
-const API='https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/admin-api',APIP=API.replace('admin-api','admin-places'),APIS=API.replace('admin-api','admin-strategy');
+const API='https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/admin-api',APIP=API.replace('admin-api','admin-places'),APIS=API.replace('admin-api','admin-strategy'),APIM=API.replace('admin-api','admin-modules');
 const PUB='https://pmxvusgfgrkopwblrrpo.supabase.co/storage/v1/object/public/review-photos/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -749,6 +766,7 @@ const app=$('app');
 let token=sessionStorage.getItem('at')||'',me=null,tab='dash',pend=0;
 
 const IC={
+  masterplan:MODS.engine.i,
   dash:'<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>',
   ads:'<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/>',
   adsai:'<path d="M4 10v4h3l6 4V6L7 10z"/>',adsnear:'<path d="M4 10v4h3l6 4V6L7 10z"/>',
@@ -769,17 +787,17 @@ const IC={
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
 /* 현황은 뺐어요 (민 2026-12-17). 로고를 누르면 첫 메뉴(앱 관리)로 가요 */
-const TABS=[['dash','메인'],['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['strategy','전략수립'],['paidapi','유료 API 설정'],['upd','업데이트 기록'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','메인'],['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['paidapi','유료 API 설정'],['upd','업데이트 기록'],['masterplan','마스터플랜'],['person','개인화 모듈'],['strategy','취향 모듈'],['admod','광고 모듈'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 데이터·수정요청·오류 발송건은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
-const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',masterplan:'apps',strategy:'apps',paidapi:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
-const ENTRY={set:'alert'};
+const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',person:'masterplan',strategy:'masterplan',admod:'masterplan',paidapi:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
+const ENTRY={set:'alert',masterplan:'person'};
 let updNew=0,verNew=false;
 async function updCount(){try{updSet(await api('upd_count'))}catch{}}
 function updSet(j){if(j.unseen!==updNew||j.ver_new!==verNew){updNew=j.unseen;verNew=j.ver_new;drawNav();if(tab==='apps'||tab==='upd')document.querySelector('.gbar')&&($('main').querySelector('.gbar').outerHTML=gbar(tab))}}
 const NAV=()=>TABS.filter(([k])=>!PARENT[k]&&k!=='req');
 const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
-const SUBS={ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['masterplan','마스터플랜'],['strategy','전략수립'],['paidapi','유료 API 설정'],['apps:ver','앱 버전'],['upd','업데이트 기록'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
+const SUBS={masterplan:[['person','개인화 모듈'],['strategy','취향 모듈'],['admod','광고 모듈'],['masterplan','마스터플랜엔진']],ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['paidapi','유료 API 설정'],['apps:ver','앱 버전'],['upd','업데이트 기록'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
 const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
 const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}${v==='upd'&&updNew?` <i class="bd" aria-label="새 업데이트 ${updNew}건">${updNew}</i>`:''}${v==='apps:ver'&&verNew?' <i class="nw">NEW</i>':''}</button>`).join('')}</div>`};
 function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
@@ -865,9 +883,9 @@ async function fetchAgain(url,opt,read,step){
 }
 async function apiRaw(action,extra={},url=API,quiet){
   const step=LD&&!quiet&&LDN[action]?ldStep(LDN[action]):null;let r,j;
-  try{r=await fetchAgain(url,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})},url===APIP||LV_READ.has(action),step);
+  try{r=await fetchAgain(url,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})},url===APIP||LV_READ.has(action)||action==='mod_get',step);
     j=await r.json().catch(()=>({error:'서버 응답 오류'}))}finally{if(step)ldEnd(step,!!r?.ok)}
-  if(!r.ok){if(r.status===401&&token&&url===API&&!quiet)logout(true);const e=new Error(j.error||'오류');e.status=r.status;throw e}
+  if(!r.ok){if(r.status===401&&token&&(url===API||url===APIM)&&!quiet)logout(true);const e=new Error(j.error||'오류');e.status=r.status;throw e}
   if(!quiet&&url===API&&LV_READ.has(action))LV.seen[lvKey(action,extra)]=JSON.stringify(j);
   return j;
 }
@@ -999,13 +1017,13 @@ function labelTables(){
 const mob=()=>`<div class="mobtop"><div class="brand home" role="button" tabindex="0" title="첫 메뉴로" onclick="goHome()"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
 /* 제목: 하위 메뉴가 있는 묶음이면 위에 묶음 이름을 작게, 제목은 지금 보는 메뉴 이름 */
 const head=(t,s,k,r)=>{const g=k&&SUBS[top_(k)],c=g&&g.find(x=>x[0]===subKey(k));return `${mob()}${k?gbar(k):''}<div class="top"><div><h1>${c?c[1]:t}</h1>${s?`<p>${s}</p>`:''}</div>${r||''}</div>`};
-const TABF=()=>({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,strategy:strategyTab,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct});
+const TABF=()=>({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,person:masterplan,strategy:strategyTab,admod:adModTab,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct});
 async function show(k){
   lvStop();
   if(k==='req'||window._lastTab==='req')rqCount();window._lastTab=k;
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();dtClose();edClose();$('dtmodal')?.remove();
-  $('main').classList.toggle('wide',top_(k)==='apps');$('main').innerHTML=head(LBL(top_(k)),'',k)+ldOpen(k);gbarOn();const ld=LD;$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;$('main').oninput=null;
+  $('main').classList.toggle('wide',['apps','masterplan'].includes(top_(k)));$('main').innerHTML=head(LBL(top_(k)),'',k)+ldOpen(k);gbarOn();const ld=LD;$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;$('main').oninput=null;
   try{await TABF()[k]();ldClose(ld)}catch(e){ldClose(ld,true);if(tab===k)$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
 }
 /* ── 모든 탭 자동 동기화 ──
@@ -1034,8 +1052,8 @@ const LVT={
     what:g=>window._amv==='ver'?null:lvApps(g[0]),
     busy:()=>AMS.dirty.size||AMS.saving||[...$('main').querySelectorAll('[data-new]')].some(e=>e.value),
     drop:()=>{clearTimeout(amTimer);AMS.local={};AMS.dirty.clear();amBackup()}},
-  masterplan:{r:()=>MPS.srvOk?[['mp_cfg_get']]:[],what:g=>lvMp(g[0]),busy:()=>MPS.wait,
-    use:g=>{clearTimeout(mpTm);MPS.wait=false;MPS.srv=g[0];const b=lvMpCfg(g[0]);MPS.cfg=b?MP.mergeConfig(b):JSON.parse(JSON.stringify(MPS.def))}},
+...Object.fromEntries(['person','strategy','admod','masterplan'].map(k=>[k,{r:()=>MD.s?[['mod_get']]:[],what:g=>lvMod(g[0],k),busy:()=>modWaiting()||!!MD.busy||!!MD.note[modOf(k)],
+    use:g=>{for(const x in MD.tm){clearTimeout(MD.tm[x]);MD.tm[x]=0}modTake(g[0]);if(MPS.ready)MPS.cfg=modCfg()}}])),
 };
 const LV_READ=new Set(['badge','errlog_list','users','reviews','screens','paths','screen_issues','visits','stats','sup_list','tpl_list','pi_list','errors','list','upd_list','upd_count','backup_list','tg_status','accounts','paid_api_get','kto_status','api_usage','app_cfg_get','app_cfg_history','app_cfg_fetch_stats','app_cfg_deploys','mp_cfg_get','me','forecast','cf_usage','retention']);
 /* 화면 편집: 다른 곳에서 바뀐 항목 이름들. 내가 방금 저장한 값은 같으니 걸리지 않아요 */
@@ -1047,11 +1065,13 @@ function lvApps(j){
   }
   return out.length||(j.last?.version||0)!==(AMS.last?.version||0)?out:false;
 }
-const lvMpCfg=j=>j.draft?.config||j.live?.config||null;
-/* 마스터플랜: 임시본 값이 다르거나 새로 적용됐으면 바뀐 거예요 */
-function lvMp(j){
-  const b=lvMpCfg(j),ch=b?mpDiff(MP.mergeConfig(b),MPS.cfg):[];
-  return ch.length||(j.live?.version||0)!==(MPS.srv?.live?.version||0)?ch.map(c=>mpLbl(c.path)):false;
+/* 마스터플랜 모듈: 다른 곳에서 고쳤거나 새 버전·업데이트가 있으면 바뀐 거예요 */
+function lvMod(j,t){
+  if(!MD.s||MD.busy)return false;const out=[];
+  for(const k in MODS){const a=j.modules[k],b=MD.s[k];
+    if(a.live!==b.live||a.latest!==b.latest)out.push(MODS[k].n);
+    else if((k===modOf(t)||(k==='person'||k==='engine')&&(t==='person'||t==='masterplan'))&&!MD.tm[k]&&modCanon(a.draft?.payload??null)!==modCanon(b.draft?.payload??null))out.push(MODS[k].n)}
+  return out.length?out:false;
 }
 function lvStop(){clearTimeout(LV.tm);LV.dead=false;LV.k=null;LV.n++;LV.got=null;LV.typed=false;LV.at=0;LV.err='';$('lvwarn')?.remove()}
 /* 탭이 화면을 그릴 때마다 불러요: 이때 쓴 답을 기준으로 삼아요 */
@@ -1072,7 +1092,7 @@ async function lvTick(){
   LV.run=true;
   try{
     if(!document.hidden){
-      const n=LV.n,C=T.r(),g=await Promise.all(C.map(([a,x])=>apiRaw(a,x,API,true)));
+      const n=LV.n,C=T.r(),g=await Promise.all(C.map(([a,x])=>apiRaw(a,x,a==='mod_get'?APIM:API,true)));
       if(token&&LV.k===k&&LV.n===n&&C.length){
         LV.at=Date.now();LV.err='';
         const own=T.what?T.what(g):null;
@@ -1854,35 +1874,17 @@ async function mpBoot(){
     MPS.cfg=sv?.cfg?MP.mergeConfig(sv.cfg):JSON.parse(JSON.stringify(MPS.def));
     MPS.sc=sv?.sc||{city:'seoul',n:2,date:'2026-12-20',hot:'종로2가',lat:37.5704,lng:126.9876,ci:'15:00',co:'09:00',fa:'ICN',ft:'11:05',oa:'GMP',ot:'19:00',who:'couple',likes:['shop','food','sight'],expect:'',pace:1,move:'transit',avoid:[],areas:['11710','11215'],region:'jp'};
     MPS.excl=new Set(sv?.excl||[]);MPS.stay=sv?.stay||{};MPS.ready=true;
-    try{MPS.srv=await api('mp_cfg_get');MPS.srvOk=true;
-      const base=MPS.srv.draft?.config||MPS.srv.live?.config;if(base)MPS.cfg=MP.mergeConfig(base)}catch{MPS.srvOk=false}
+    await modLoad();if(MD.s)MPS.cfg=modCfg();
   }
 }
 const mpFlat=(o,p='',out={})=>{if(o&&typeof o==='object'&&!Array.isArray(o))for(const k of Object.keys(o))mpFlat(o[k],p?p+'.'+k:k,out);else out[p]=o;return out};
 function mpDiff(a,b){const x=mpFlat(a),y=mpFlat(b),r=[];for(const k of new Set([...Object.keys(x),...Object.keys(y)]))if(JSON.stringify(x[k]??null)!==JSON.stringify(y[k]??null))r.push({path:k,before:x[k]??null,after:y[k]??null});return r}
 const mpLbl=p=>{for(const g of MP_F)for(const it of g[2])if(it[0]===p)return it[1];return p};
 const mpV=v=>v===null||v===undefined?'-':typeof v==='object'?JSON.stringify(v).slice(0,80):String(v);
-function mpSrvDraw(){
-  const el=$('mpsrv');if(!el)return;
-  if(!MPS.srvOk){{const sb=$('mpstick');if(sb)sb.innerHTML='<div class="st">서버가 준비되지 않았어요<small>고친 값은 이 브라우저에만 저장돼요.</small></div>'}el.innerHTML='<div class="pan"><h2>서버 저장 · 실제 적용</h2><p class="sub">아직 서버가 준비되지 않았어요. 설정 표를 만들고 관리자 서버를 다시 올리면 켜져요. 그 전에는 고친 값이 이 브라우저에만 저장돼요.</p></div>';return}
-  const L=MPS.srv.live,rel=MPS.srv.releases||[];
-  const base=L?.config?MP.mergeConfig(L.config):MPS.def;
-  const ch=mpDiff(base,MPS.cfg);
-  const kind={publish:'적용',rollback:'되돌림'};
-  el.innerHTML=`<div class="pan"><h2>서버 저장 · 실제 적용</h2>
-   <p class="sub">위 시험 결과는 임시본이에요(자동으로 서버에 저장돼요). "실제 적용"을 눌러야 새 버전이 기록되고, 앱·서버 엔진은 가장 최근 적용본만 읽어요.</p>
-   <div class="stat"><span class="chip ${L?'approved':'pending'}">${L?`적용 중: v${L.version}`:'아직 적용한 적 없어요(기본값 사용)'}</span>${L?`<span class="chip">${fmtD(L.published_at)} · ${esc((L.published_by||'').split('@')[0])}</span>`:''}<span class="chip ${ch.length?'rejected':'approved'}">${ch.length?`적용 전 변경 ${ch.length}곳`:'임시본 = 적용본'}</span></div>
-   ${ch.length?`<div class="tw"><table><thead><tr><th>항목</th><th>지금 적용</th><th>임시본</th></tr></thead><tbody>${ch.slice(0,40).map(c=>`<tr><td data-label="항목">${esc(mpLbl(c.path))}</td><td data-label="지금 적용">${esc(mpV(c.before))}</td><td data-label="임시본"><b>${esc(mpV(c.after))}</b></td></tr>`).join('')}</tbody></table></div>${ch.length>40?`<p class="mut">…외 ${ch.length-40}곳</p>`:''}`:''}
-   <div class="row" style="align-items:end;margin-top:10px"><label class="fld" style="flex:2"><span>적용 메모 (왜 바꿨는지)</span><input id="mpnote" maxlength="200" placeholder="예: 쇼핑 점수를 올렸어요"></label>
-    <div class="links"><button class="btn p s" id="mppub" ${ch.length?'':'disabled'}>실제 적용하기</button><button class="btn g s" id="mpdisc" ${ch.length?'':'disabled'}>임시본 버리기</button></div></div><div id="mpsm" class="msg"></div>
-   <h3 style="font-size:15px;margin:16px 0 6px">적용 기록</h3>
-   ${rel.length?`<div class="tw"><table><thead><tr><th>버전</th><th>종류</th><th>언제 · 누가</th><th>바뀐 곳</th><th>메모</th><th></th></tr></thead><tbody>${rel.map(r=>`<tr><td data-label="버전">v${r.version}</td><td data-label="종류">${kind[r.kind]||r.kind}${r.rollback_of?` (v${r.rollback_of}로)`:''}</td><td data-label="언제 · 누가">${fmtD(r.published_at)} · ${esc((r.published_by||'').split('@')[0])}</td><td data-label="바뀐 곳">${(r.changes||[]).length}곳${(r.changes||[]).slice(0,3).map(c=>`<div class="mut" style="font-size:12px">${esc(mpLbl(c.path))}: ${esc(mpV(c.before))} → ${esc(mpV(c.after))}</div>`).join('')}</td><td data-label="메모">${esc(r.note||'')}</td><td>${L&&r.version===L.version?'<span class="chip approved">지금</span>':`<button class="btn g s" data-rb="${r.version}">이 버전으로 되돌리기</button> <button class="btn g s" data-rl="${r.version}">값 불러오기</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">아직 적용 기록이 없어요.</div>'}</div>`;
-  {const sb=$('mpstick');if(sb)sb.innerHTML=`<div class="st">${ch.length?`아직 적용하지 않은 변경 ${ch.length}곳`:'임시본 = 적용본 (바뀐 곳 없음)'}<small>${L?`지금 앱에는 v${L.version}이 적용돼 있어요 · ${fmtD(L.published_at)}`:'아직 적용한 적 없어요 (기본값 사용)'}</small></div><span class="sp"></span><button id="mxsrvbtn">${MPS.srvOpen?'변경 닫기':'변경 보기'}</button><button data-prox="mpdisc" ${ch.length?'':'disabled'}>임시본 버리기</button><button class="p" data-prox="mppub" ${ch.length?'':'disabled'}>실제 적용하기</button>`}
-}
-let mpTm;
-const mpSync=()=>{if(!MPS.srvOk)return;clearTimeout(mpTm);MPS.wait=true;mpTm=setTimeout(async()=>{const c=JSON.stringify(MPS.cfg);try{await api('mp_cfg_draft',{config:MPS.cfg});if(JSON.stringify(MPS.cfg)===c)MPS.wait=false}catch(e){const m=$('mpsm');if(m){m.className='msg err';m.textContent='임시본을 서버에 저장하지 못했어요: '+e.message}}},900)};
-async function mpSrvAct(f){const m=$('mpsm');try{const msg=await f();MPS.srv=await api('mp_cfg_get');await masterplan();if(msg)toastOk(msg)}catch(e){if(m){m.className='msg err';m.textContent=e.message}}}
-function mpSave(){tgSoon();mpSync();localStorage.setItem('mpdraft',JSON.stringify({cfg:MPS.cfg,sc:MPS.sc,excl:[...MPS.excl],stay:MPS.stay}))}
+/* 고친 설정을 개인화와 엔진으로 나눠서, 바뀐 쪽만 저장해요 */
+function mpSync(){if(!MD.s)return;for(const k of ['person','engine']){const d=MD.s[k].draft?.payload,b=modPart(d?MP.mergeConfig(d):MPS.def,k);if(MD.tm[k]||modCanon(modPart(MPS.cfg,k))!==modCanon(b))modSave(k)}}
+function mpKeep(){localStorage.setItem('mpdraft',JSON.stringify({cfg:MPS.cfg,sc:MPS.sc,excl:[...MPS.excl],stay:MPS.stay}))}
+function mpSave(){tgSoon();mpSync();mpKeep()}
 /* 같은 조건·같은 장소면 한 번 계산한 일정을 다시 써요 (서울은 한 번에 십몇 초 걸려요). 최근 8가지만 기억해요 */
 const mpMemo=new Map();let mpMemoPl=null;
 const mpKey=inp=>JSON.stringify({...inp,places:0});
@@ -1899,6 +1901,8 @@ function mpRun(rg){
   const hotel={name:c.hot+' 숙소',lat:+c.lat,lng:+c.lng,checkIn:mpM(c.ci),checkOut:mpM(c.co)};
   const inp={days:Array.from({length:c.n},()=>[c.city]),hotels:Array.from({length:c.n},()=>hotel),dates,fin:{airport:c.fa,at:mpM(c.ft)},fout:{airport:c.oa,at:mpM(c.ot)},
     taste:rg===undefined?mpTasteOf(c):{...mpTasteOf(c),region:rg||undefined},places:()=>pl,areas:c.areas.length?{[c.city]:c.areas}:{},config:MPS.cfg,excluded:[...MPS.excl],stayOver:MPS.stay};
+  // 취향·광고도 고치는 중인 값으로 시험해요
+  inp.boost=MP.tasteBoost({[c.city]:pl.map(p=>({id:p.id,name:p.name.ko,kind:p.kind,minor:p.minor}))},MD.w.taste||undefined,inp.taste);inp.ads=MP.adPlan(MD.w.ads||undefined,dates,new Date());
   const out={...mpPlan(inp,pl)};
   out.legacy=MPS.legacy&&rg===undefined?MP.buildCityPlans({...inp,taste:inp.taste}):null;out.pl=pl;out.dates=dates;return out;
 }
@@ -2289,14 +2293,15 @@ function tgDraw(){
 }
 let tgTm;const tgSoon=()=>{clearTimeout(tgTm);tgTm=setTimeout(tgDraw,60)};
 async function masterplan(){
-  await mpBoot();
+  const mk=tab;await mpBoot();if(tab!==mk||!['person','masterplan'].includes(mk))return;await modLoad();if(tab!==mk)return;
+  const eng=mk==='masterplan';if(eng)MPS.advOpen=true;
   const first=!$('mpres');
   const c=MPS.sc,regs=Object.keys(MPS.by),dis=MP.DISTRICTS[c.city]||[];
   const chip=(arr,cur,key)=>arr.map(([k,l])=>`<button class="btn g s ${cur.includes(k)?'on':''}" data-ch="${key}" data-v="${k}" style="${cur.includes(k)?'background:var(--ink);color:#fff':''}">${l}</button>`).join(' ');
   const sel=(id,opts,cur)=>`<select id="${id}" data-s="${id==='mp_city'?'city':id==='mp_n'?'n':id}">${opts.map(([k,l])=>`<option value="${k}" ${String(cur)===String(k)?'selected':''}>${l}</option>`).join('')}</select>`;
   const ap=Object.entries(MP_AP);
-  put('masterplan','앱 첫 화면의 질문과 선택지를 여기서 만들고, 선택지마다 "꼭 있어야 할 것 · 빼야 할 것 · 있으면 좋은 것"만 고르면, 엔진이 장소를 걸러서 하루 일정을 짜요.',`
-  <div class="mx tg">
+  put(mk,eng?'개인화·취향·광고 모듈의 점수에 시간, 이동, 영업시간을 맞춰 여행 전체를 짜요.':'앱 첫 화면의 질문과 선택지를 여기서 만들고, 선택지마다 "꼭 있어야 할 것 · 빼야 할 것 · 있으면 좋은 것"만 고르면, 엔진이 장소를 걸러서 하루 일정을 짜요.',`${modTop(eng?'engine':'person')}
+  <div class="mx tg ${eng?'md-eng':'md-per'}">
   <div class="tg-top"><section class="tg-pan" id="tgq"></section><section class="tg-pan" id="tged"></section></div>
   <section class="tg-pan tg-test" id="tgtest"></section>
   <div id="mpcond" style="display:${MPS.condOpen?'block':'none'};margin-top:14px">
@@ -2319,7 +2324,7 @@ async function masterplan(){
    ${dis.length?`<div class="fld"><span>가고 싶은 구역</span>${chip(dis.map(d=>[d.id,d.name.ko]),c.areas,'areas')}</div>`:''}
    <div class="links"><button class="btn g s" id="mpleg">${MPS.legacy?'지금 앱 방식 숨기기':'지금 앱 방식과 비교'}</button><button class="btn g s" id="mpexp">설정 내보내기(복사)</button><button class="btn g s" id="mpimp">설정 가져오기</button></div><div id="mpm" class="msg"></div></div>
   </div>
-  <details class="tg-adv" id="mpadv" ${MPS.advOpen?'open':''}><summary>고급 설정 · 점수 · 시간 · 이름 규칙 · 지역별 비교 · 디자인 서식</summary>
+  <details class="tg-adv" id="mpadv" ${MPS.advOpen?'open':''}><summary>${eng?'점수 · 시간 · 이름 규칙':'고급 설정 · 선택 효과 · 지역별 비교 · 디자인 서식'}</summary>
   <div class="mx-cond" id="mpbar"></div>
   <div class="mx-grid"><section class="mx-panel" id="mpres"></section><section class="mx-panel mx-side" id="mpside">${mpSide()}</section></div>
   <section class="mx-panel mx-wide" id="mpfxp">${mpEffectPanel()}</section>
@@ -2327,17 +2332,14 @@ async function masterplan(){
   <section class="mx-panel mx-wide" id="mpreg"></section>
   <div class="pan mx-wide"><h2>대표 조건 자동 점검</h2><p class="sub">일본 커플, 가족, 대만 친구, 영어권 혼자 같은 대표 여행 5가지를 지금 규칙 값으로 한꺼번에 돌려서 점심 빠짐, 마감 초과, 쇼핑 빠짐 같은 문제를 찾아요. AI 없이 규칙으로 계산해요.</p><button class="btn p s" id="mpchk">대표 조건 돌려 보기</button><div id="mpchkr">${mpCheckHtml()}</div></div>
   </details>
-  <div id="mpsrv" class="mx-wide" style="display:${MPS.srvOpen?'block':'none'}"></div>
-  <div class="mx-bottom" id="mpstick"></div>
   </div>`);
   if(first){
     $('tgq').innerHTML=tgQHtml();$('tged').innerHTML=tgEdHtml();
     $('tgtest').innerHTML=`<h2>이 손님이라면 어떻게 걸러질까요?</h2><p class="tsub" role="status">${esc(CITY[c.city]||c.city)} 장소 ${(MPS.by[c.city]||[]).length.toLocaleString()}곳으로 일정을 계산하고 있어요. 장소가 많으면 조금 걸려요.</p><div class="ldbar mv"><i></i></div>`;
     setTimeout(()=>{if($('mpres'))mpDraw()},50);
   }else{mpDraw();tgDraw()}
-  mpSrvDraw();
   const m=$('main');
-  const redraw=()=>{mpSave();mpDraw();mpSrvDraw()};
+  const redraw=()=>{mpSave();mpDraw()};
   const fxp=()=>setTimeout(()=>{const x=$('mpfxp');if(x)x.innerHTML=mpEffectPanel()},0);const grp=()=>setTimeout(()=>{const x=$('mpgrp');if(x)x.innerHTML=mpGroupPanel()},0);
   // 칸을 고친 채 버튼을 누르면, 칸의 change로 화면이 다시 그려져 그 버튼 누름이 사라졌어요. 누르는 동안 생긴 change는 누름이 끝난 뒤 처리해요.
   m.onpointerdown=()=>{MPS.ptr=true};
@@ -2384,7 +2386,6 @@ async function masterplan(){
     if(d.rt){const [k,i]=d.rt.split('|');const r=MPS.cfg[k][+i];if(r.off)delete r.off;else r.off=true;redraw();mpSideDraw();return}
     if(t.id==='mxradd'){MPS.moreOpen=true;mpSideDraw();const x=document.getElementById('ls-stayRules');if(x)x.scrollIntoView({behavior:'smooth',block:'center'});return}
     if(t.id==='mxfxall'){MPS.fxAll=!MPS.fxAll;fxp();return}
-    if(t.id==='mxsrvbtn'){MPS.srvOpen=!MPS.srvOpen;const x=$('mpsrv');x.style.display=MPS.srvOpen?'block':'none';t.textContent=MPS.srvOpen?'변경 닫기':'변경 보기';if(MPS.srvOpen)x.scrollIntoView({behavior:'smooth',block:'start'});return}
     if(t.id==='mpcondbtn'){MPS.condOpen=!MPS.condOpen;const x=$('mpcond');if(x)x.style.display=MPS.condOpen?'block':'none';t.textContent=MPS.condOpen?'조건 닫기':'조건 바꾸기';return}
     if(d.prox){const x=$(d.prox);if(x&&!x.disabled)x.click();return}
     if(d.sc){const x=document.querySelector(d.sc);if(x)x.scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -2415,10 +2416,6 @@ async function masterplan(){
     if(t.id==='mpall'){if(confirm('모든 규칙 값을 기본으로 되돌릴까요?')){MPS.cfg=JSON.parse(JSON.stringify(MPS.def));mpSave();masterplan()}return}
     if(d.la){mpGet(MPS.cfg,d.la).push(d.la==='whoRules'?{who:['couple'],pattern:'',score:-5,note:''}:d.la==='stayRules'?{pattern:'',minutes:60,note:''}:{pattern:'',score:-3,note:''});mpSave();masterplan();return}
     if(d.ld){mpGet(MPS.cfg,d.ld).splice(+d.i,1);mpSave();masterplan();return}
-    if(t.id==='mppub'){await mpSrvAct(async()=>{await api('mp_cfg_draft',{config:MPS.cfg});const j=await api('mp_cfg_publish',{note:$('mpnote').value.trim()});return 'v'+j.version+' 으로 적용했어요'});return}
-    if(t.id==='mpdisc'){if(!confirm('임시본을 버리고 지금 적용본으로 되돌릴까요?'))return;await mpSrvAct(async()=>{const j=await api('mp_cfg_discard');MPS.cfg=j.config?MP.mergeConfig(j.config):JSON.parse(JSON.stringify(MPS.def));mpSave()});return}
-    if(d.rb){if(!confirm('v'+d.rb+' 의 값으로 되돌려 새 버전으로 적용할까요? (기록은 남아요)'))return;await mpSrvAct(async()=>{await api('mp_cfg_rollback',{to:+d.rb,note:'v'+d.rb+' 으로 되돌림'});const g=await api('mp_cfg_get');MPS.cfg=MP.mergeConfig(g.live.config)});return}
-    if(d.rl){await mpSrvAct(async()=>{const j=await api('mp_cfg_release',{version:+d.rl});MPS.cfg=MP.mergeConfig(j.release.config);mpSave()});return}
     if(t.id==='mpleg'){MPS.legacy=!MPS.legacy;masterplan();return}
     if(t.id==='mpexp'){try{await navigator.clipboard.writeText(JSON.stringify({cfg:MPS.cfg,excl:[...MPS.excl],stay:MPS.stay}));$('mpm').className='msg ok';$('mpm').textContent='복사했어요'}catch{$('mpm').className='msg err';$('mpm').textContent='복사하지 못했어요'}return}
     if(t.id==='mpimp'){const x=prompt('내보낸 설정을 붙여 넣으세요');if(!x)return;try{const j=JSON.parse(x);MPS.cfg=MP.mergeConfig(j.cfg);MPS.excl=new Set(j.excl||[]);MPS.stay=j.stay||{};mpSave();masterplan()}catch{$('mpm').className='msg err';$('mpm').textContent='형식이 맞지 않아요'}return}
@@ -3523,12 +3520,15 @@ async function acct(){
   $('main').onclick=async e=>{const i=e.target.dataset.i;if(i){try{await api('account_set',{id:i,status:e.target.dataset.s});acct()}catch(x){alert(x.message)}}};
 }
 
+/* ── 취향 모듈 (전략수립에서 이름을 바꿨어요. 민 2026-12-25) ── */
 /* ── 전략수립 (민 2026-12-24): 여행자를 고르면 일정과 근거를 보여줘요. 숫자와 화면은 strategy.js 에 있어요 ── */
 async function strategyTab(){
+  await modLoad();if(tab!=='strategy')return;
   if(!window.STRAT)await ldRun('통계 자료',()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src='/strategy.js';e.onload=ok;e.onerror=()=>{e.remove();no(new Error('통계 파일을 못 불러왔어요. 새로고침해 주세요'))};document.head.appendChild(e)}));
   let miss=false;const d=await apiRaw('int',{},APIS,true).catch(()=>null);if(d?.int)STRAT.int(d.int);else miss=true;
   if(tab!=='strategy')return;
-  put('strategy','여행자를 고르면 모아 둔 자료로 하루 동선을 짜고, 왜 그렇게 짰는지 보여 줘요',(miss?'<p class="hint">내부용 숫자(많이 자는 동네, 음식, 이동 순서)를 못 불러와서 그 자료 없이 짰어요. 새로고침하면 다시 불러와요.</p>':'')+'<div id="strat"></div>');
+  put('strategy','많은 자료로 여행자의 취향을 배워서 장소마다 점수를 매겨요',modTop('taste')+tasteEdit()+(miss?'<p class="hint">내부용 숫자(많이 자는 동네, 음식, 이동 순서)를 못 불러와서 그 자료 없이 짰어요. 새로고침하면 다시 불러와요.</p>':'')+'<h2 class="md-h2">자료로 미리 보기</h2><div id="strat"></div>');
+  $('main').oninput=tasteIn;
   STRAT.mount($('strat'));
 }
 

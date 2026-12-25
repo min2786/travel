@@ -14,7 +14,7 @@ import type { DayPlan, Leg, Minutes, PlanStop, StopKind } from '../engine/types'
 import type { Localized } from '../i18n';
 import { areaTier } from '../lib/districts';
 import { buildCityPlans, cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
-import type { BoostMap } from './modules';
+import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
 import { parseHoursFor, tripDay } from './hours';
 import type { RelatedRank } from './related';
@@ -52,6 +52,8 @@ export interface MasterInput extends CityPlanInput {
   related?: RelatedRank;
   /** 취향·개인화·우리가 고른 곳을 합친 장소별 점수 (./modules 의 combineModules). 없으면 지금과 같아요 */
   boost?: BoostMap;
+  /** 날짜별 광고 장소와 상한 (./modules 의 adPlan). 없으면 광고가 없어요 */
+  ads?: AdPlan;
 }
 
 export interface TraceRow {
@@ -78,6 +80,8 @@ export interface MasterOut extends CityPlanOut {
   trace: DayTrace[];
   /** 마스터플랜이 못 짜서 기존 방식으로 넘겼는지 */
   fallback?: string;
+  /** 광고 점수를 받아 일정에 든 장소 id. 앱은 여기에 꼭 "광고"라고 보여 줘야 해요 */
+  ads?: string[];
 }
 
 export function buildMasterPlans(inp: MasterInput): MasterOut {
@@ -96,6 +100,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   const excluded = new Set(inp.excluded ?? []);
   const plans: DayPlan[] = [];
   const trace: DayTrace[] = [];
+  const adsUsed: string[] = [];
   // 같은 도시의 날끼리 이동 분 표를 함께 써요 (이동 방법과 규칙 값은 여행 안에서 같아요)
   const memos = new Map<string, LegMemo>();
   const memoOf = (city: string) => {
@@ -228,21 +233,39 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const toHotel = (pos?: [number, number]): Leg => (hotelCity !== city ? between(city, hotelCity) : legBetween(cfg, pos, hg, move));
     const apOut = apOf(outAp);
     const arriveBy = last ? (inp.fout ? inp.fout.at - cfg.day.airportBuffer : hm('16:30')) : undefined;
-    const cands = () =>
-      makeCands(inp.places(city), used, taste, cfg, day, (g) => {
+    const cands = (adOff: Set<string>) => {
+      const adDay = inp.ads?.days[d];
+      const boost: BoostMap = { ...inp.boost };
+      for (const [id, score] of Object.entries(adDay ?? {})) if (!adOff.has(id)) boost[id] = [...(boost[id] ?? []), { score, note: '광고' }];
+      return makeCands(inp.places(city), used, taste, cfg, day, (g) => {
         const t = areaTier(city, inp.areas?.[city], g);
         return t === 'in' ? cfg.weights.area : t === 'near' ? cfg.weights.areaNear : 0;
-      }, excluded, inp.stayOver, inp.boost);
+      }, excluded, inp.stayOver, boost);
+    };
+    /** 광고가 상한보다 많이 들면, 넘친 광고의 점수를 빼고 다시 짜요 */
+    const capped = (req: DayRequest) => {
+      const adOff = new Set<string>();
+      const room = inp.ads ? Math.max(0, Math.min(inp.ads.perDay, inp.ads.perTrip - adsUsed.length)) : 0;
+      if (!room) for (const id of Object.keys(inp.ads?.days[d] ?? {})) adOff.add(id);
+      for (;;) {
+        const r = planDay(cands(adOff), req, cfg);
+        const ads = r.picks.map((p) => p.c.p.id).filter((id) => inp.ads?.days[d]?.[id] != null && !adOff.has(id));
+        const over = [...ads].sort((a, b) => inp.ads!.days[d][b] - inp.ads!.days[d][a]).slice(room);
+        if (!over.length) return { r, ads };
+        for (const id of over) adOff.add(id);
+      }
+    };
     const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(city) };
     let bagsUsed: 'hotel' | 'carry' | undefined;
     let res;
+    let adsHere: string[];
     if (!last) {
       const req: DayRequest = {
         ...baseReq,
         deadline: cfg.day.end,
         finish: (pos) => ({ minutes: toHotel(pos).minutes }),
       };
-      res = planDay(cands(), req, cfg);
+      ({ r: res, ads: adsHere } = capped(req));
     } else {
       const viaHotel: DayRequest = {
         ...baseReq,
@@ -259,10 +282,11 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       };
       // 숙소가 다른 도시면 짐 찾으러 되돌아가지 않고 아침에 들고 나와요
       const modes = hotelCity !== city ? (['carry'] as const) : cfg.bags === 'auto' ? (['hotel', 'carry'] as const) : ([cfg.bags] as const);
-      const tries = modes.map((m) => ({ m, r: planDay(cands(), m === 'hotel' ? viaHotel : carry, cfg) }));
+      const tries = modes.map((m) => ({ m, ...capped(m === 'hotel' ? viaHotel : carry) }));
       const best = tries.sort((a, b) => b.r.score - a.r.score)[0];
       bagsUsed = best.m;
       res = best.r;
+      adsHere = best.ads;
     }
 
     // ---- 고른 장소를 일정에 놓기
@@ -274,6 +298,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         : leg;
     };
     // lug 에서 첫 장소까지 · 앞 정류장의 이동은 이미 airport→hotel 이 있어요 (ap 에서 lug 로)
+    adsUsed.push(...adsHere);
     for (const p of res.picks as Pick[]) {
       setLeg(p.leg);
       const pl = p.c.p;
@@ -353,5 +378,5 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     });
     trace.push({ day: d + 1, bags: bagsUsed, rows, score: res.score, slack: res.slack, notes: res.notes, issues });
   }
-  return { plans, content, geo, trace };
+  return { plans, content, geo, trace, ...(adsUsed.length ? { ads: adsUsed } : {}) };
 }

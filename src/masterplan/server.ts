@@ -5,10 +5,22 @@
  */
 import { parsePlace, type CityPlace } from '../lib/cityCore';
 import { buildMasterPlans, type MasterInput, type MasterOut } from './index';
+import { adPlan, tasteBoost, type AdsPayload, type TastePayload } from './modules';
 import { relatedRank } from './related';
 
 /** 요청 본문: MasterInput 에서 함수(places·cityName·related)를 뺀 것 */
-export type MasterRequest = Omit<MasterInput, 'places' | 'cityName' | 'related'> & { trace?: boolean };
+export type MasterRequest = Omit<MasterInput, 'places' | 'cityName' | 'related' | 'boost' | 'ads'> & {
+  trace?: boolean;
+  /** 앱이 "광고" 표시를 보여 줄 수 있어요. 이 값이 없는(옛) 앱에는 광고를 넣지 않아요 */
+  adLabel?: boolean;
+};
+/** 서버만 읽는 모듈 (engine_modules_live). 개인화·엔진 규칙은 live 로 따로 와요 */
+export interface LiveModules {
+  taste?: { version: number; payload: TastePayload };
+  ads?: { version: number; payload: AdsPayload };
+  person?: { version: number };
+  engine?: { version: number };
+}
 
 export interface MasterResponse {
   plans: MasterOut['plans'];
@@ -18,6 +30,10 @@ export interface MasterResponse {
   trace?: MasterOut['trace'];
   /** 도시마다 쓴 장소 수 (0 이면 그 도시 자료가 없어요) */
   counts: Record<string, number>;
+  /** 광고로 들어간 장소 id (앱이 "광고"라고 보여 줘요) */
+  ads?: string[];
+  /** 이 일정에 쓴 모듈 버전 */
+  modules?: Record<string, number>;
 }
 
 /** 요청에 나온 도시 (중복 없이, 이상한 이름은 버려요) */
@@ -33,16 +49,22 @@ export function citiesOf(req: { days?: unknown }): string[] {
  * rows: 도시 id → places 표 행 (id,kind,name,lat,lng,curators,editor_pick,detail).
  * live: 관리자 사이트에서 공개한 규칙 값 (engine_config_live). 요청에 config 가 있어도 서버 값이 우선이에요.
  */
-export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]>, live?: unknown): MasterResponse {
+export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]>, live?: unknown, modules?: LiveModules | null, now = new Date()): MasterResponse {
   const packs: Record<string, CityPlace[]> = {};
   for (const [city, list] of Object.entries(rows))
     packs[city] = (Array.isArray(list) ? list : []).map(parsePlace).filter((p): p is CityPlace => !!p);
-  const { trace, ...input } = req;
+  // 요청에 실려 온 점수·광고는 버려요 (서버 값만 써요)
+  const { trace, adLabel, boost: _b, ads: _a, ...input } = req as MasterRequest & { boost?: unknown; ads?: unknown };
+  const flat = Object.fromEntries(
+    Object.entries(packs).map(([c, list]) => [c, list.map((p) => ({ id: p.id, name: p.name.ko, kind: p.kind, minor: p.minor }))]),
+  );
   const out = buildMasterPlans({
     ...input,
     config: (live && typeof live === 'object' ? (live as MasterInput['config']) : undefined) ?? undefined,
     places: (city) => packs[city] ?? [],
     related: relatedRank,
+    boost: tasteBoost(flat, modules?.taste?.payload, input.taste),
+    ads: adLabel === true ? adPlan(modules?.ads?.payload, input.dates, now) : undefined,
   });
   // 앱은 받아 둔 도시 자료에서 카드 글·좌표를 찾지만, 서버 응답은 그것만으로 그릴 수 있게 일정에 나온 장소 것을 같이 실어요
   const byId = new Map<string, CityPlace>();
@@ -62,7 +84,10 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
     content,
     geo,
     ...(out.fallback ? { fallback: out.fallback } : {}),
-    ...(trace ? { trace: out.trace } : {}),
+    // 취향·광고 점수는 회사 안에서만 보는 값이라 이유 글에서 숫자를 빼요
+    ...(trace ? { trace: out.trace.map((d) => ({ ...d, rows: d.rows.map((r) => ({ ...r, why: r.why.map((w) => w.replace(/^(취향 모듈|광고) .*$/, '$1')) })) })) } : {}),
+    ...(out.ads?.length ? { ads: out.ads } : {}),
+    ...(modules && Object.keys(modules).length ? { modules: Object.fromEntries(Object.entries(modules).map(([k, v]) => [k, v.version])) } : {}),
     counts: Object.fromEntries(Object.entries(packs).map(([c, p]) => [c, p.length])),
   };
 }

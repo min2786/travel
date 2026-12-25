@@ -69,3 +69,78 @@ export function combineModules(
   }
   return out;
 }
+
+/** 취향 모듈에 담기는 내용 (engine_module_releases, module = 'taste') */
+export interface TastePayload {
+  /** 갈 확률 1 이 몇 점인지 */
+  strength: number;
+  /** 점수를 주지 않을 장소 (조사 장소 이름) */
+  off?: string[];
+  cities: Record<
+    string,
+    {
+      /** 조사 장소 이름 → 점수를 받을 앱 장소 이름들 */
+      spots: { name: string; give: string[] }[];
+      /** 여행자 지역(all · jp · tw · zh · en) → 가장 기대하는 것(any · food · shop …) → 장소 순서대로 갈 확률 */
+      prob: Record<string, Record<string, number[]>>;
+    }
+  >;
+}
+export interface TravelerHint {
+  region?: string | null;
+  expect?: string | null;
+}
+
+/** 이 여행자가 장소마다 갈 확률. 모르는 지역·선택이면 전체 값을 써요 */
+export function tasteProb(p: TastePayload, city: string, t: TravelerHint): Record<string, number> {
+  const c = p.cities?.[city];
+  const by = c?.prob?.[t.region ?? 'all'] ?? c?.prob?.all;
+  const row = by?.[t.expect ?? 'any'] ?? by?.any;
+  const out: Record<string, number> = {};
+  if (!c || !row) return out;
+  const off = new Set(p.off ?? []);
+  c.spots.forEach((s, i) => {
+    if (off.has(s.name)) return;
+    for (const n of s.give) out[n] = Math.max(out[n] ?? 0, row[i] ?? 0);
+  });
+  return out;
+}
+
+/** 취향 모듈의 점수를 도시마다 만들어요 */
+export function tasteBoost(packs: Record<string, ModulePlace[]>, p: TastePayload | undefined, t: TravelerHint): BoostMap | undefined {
+  if (!p?.strength) return undefined;
+  const w: ModuleWeights = { taste: [p.strength, p.strength], local: {}, minorBack: {} };
+  const out: BoostMap = {};
+  for (const [city, places] of Object.entries(packs)) Object.assign(out, combineModules(places, { taste: { version: '', prob: tasteProb(p, city, t) } }, w));
+  return out;
+}
+
+/** 광고 모듈에 담기는 내용 (module = 'ads') */
+export interface AdsPayload {
+  on: boolean;
+  perDay: number;
+  perTrip: number;
+  items: { place: string; name?: string; score: number; from: string; to: string; off?: boolean }[];
+}
+/** 날짜별로 점수를 받는 광고 장소. 하루·여행 전체 상한은 엔진이 지켜요 */
+export interface AdPlan {
+  perDay: number;
+  perTrip: number;
+  days: Record<string, number>[];
+}
+
+/** 여행 날짜('MM.DD')에 기간이 맞는 광고만 골라요. 해가 없어서 오늘 뒤로 가장 가까운 날로 봐요 */
+export function adPlan(p: AdsPayload | undefined, dates: string[] | undefined, now: Date): AdPlan | undefined {
+  if (!p?.on || !dates?.length || !p.perDay || !p.perTrip) return undefined;
+  const today = new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0, 10);
+  const days = dates.map((d) => {
+    const m = /^(\d{1,2})\.(\d{1,2})$/.exec(d ?? '');
+    if (!m) return {};
+    const md = `${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+    const y = +today.slice(0, 4);
+    // 이미 시작한 여행은 어제·그제 날짜일 수 있어요 (두 달 안쪽의 지난 날은 올해로 봐요)
+    const iso = Date.parse(`${y}-${md}`) < Date.parse(today) - 60 * 864e5 ? `${y + 1}-${md}` : `${y}-${md}`;
+    return Object.fromEntries(p.items.filter((x) => !x.off && x.from <= iso && iso <= x.to).map((x) => [x.place, x.score]));
+  });
+  return days.some((d) => Object.keys(d).length) ? { perDay: p.perDay, perTrip: p.perTrip, days } : undefined;
+}
