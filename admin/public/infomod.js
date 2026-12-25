@@ -63,7 +63,42 @@ function infPlaces(){
    <div class="tw"><table class="inf-t"><thead><tr><th>도시</th>${INF_K.map(x=>`<th>${x[1]}</th>`).join('')}<th>앱에 보이는 곳</th><th>마지막으로 바뀐 때</th></tr></thead><tbody>${MC_C.map(c=>`<tr><td data-label="도시"><b>${CITY[c]}</b></td>${INF_K.map(([k,l])=>cell(c,k,l)).join('')}<td data-label="앱에 보이는 곳" class="num">${K?.app_total?.[c]?.toLocaleString()??'-'}</td><td data-label="마지막으로 바뀐 때">${at[c]?fmtD(at[c]):'-'}</td></tr>`).join('')}</tbody></table></div>
    ${src.length?`<h3 class="md-t">장소를 가져온 곳 ${src.length}가지</h3><div class="tw"><table class="inf-t"><thead><tr><th>자료</th><th>앱에 든 곳</th><th>마지막으로 받은 날</th></tr></thead><tbody>${show.map(s=>`<tr><td data-label="자료"><b>${esc(s.name)}</b><small>${esc((s.note||'').slice(0,60))}</small></td><td data-label="앱에 든 곳" class="num">${sum(s).toLocaleString()}</td><td data-label="마지막으로 받은 날">${infDay(new Date(Date.parse(s.updated_at)+9*36e5).toISOString())}</td></tr>`).join('')}</tbody></table></div>${src.length>8?`<button class="btn g s" data-infb="all">${INFO.all?'줄여 보기':`모두 보기 (${src.length})`}</button>`:''}`:`<p class="hint">${INFO.kErr?'가져온 곳 목록을 못 불러왔어요.':'가져온 곳 목록을 불러오는 중이에요.'}</p>`}</div>`;
 }
-const infHtml=()=>MD.w.info?infTraffic()+infCity()+infPlaces()+(window.INFO_SRC?infCatalog():''):`<div class="pan"><p class="sub" style="margin:0">교통정보를 못 불러왔어요${MD.err?': '+esc(MD.err):''}</p></div>`;
+/* 넣은 자료와 더 넣을 자료 (2026-12-25 조사). s: on 넣음 · go 바로 넣을 수 있음 · ask 공공데이터포털 활용신청이 먼저 */
+const INF_U='https://www.data.go.kr/data/';
+const INFO_SRC=[
+ ['교통',[
+  ['on','도시 사이 열차·시외버스 시간표','도시를 옮기는 날의 도착 시각을 맞춰요',INF_U+'15098552/openapi.do'],
+  ['on','공개된 도로 속도','택시 시간을 요일과 시간대마다 다르게 봐요',''],
+  ['go','지하철 열차 시각표와 역 자료','거리 어림 대신 역 사이 실제 시간을 써요. 첫차와 막차도 알아요',INF_U+'15093878/fileData.do'],
+  ['go','경주 시내버스 노선별 간격','노선마다 35분에서 100분까지 다른 기다림을 넣어요',INF_U+'15179692/fileData.do'],
+  ['ask','부산 지하철 역간 시간·시각표','갈아탈 때 실제보다 짧게 잡는 것을 고쳐요',INF_U+'15158989/openapi.do'],
+  ['ask','대구 지하철 시각표','첫차, 막차, 낮 간격을 새 시간표로 맞춰요',INF_U+'15133855/openapi.do'],
+  ['ask','서울 지하철 알림','역이 무정차이거나 늦어지면 옆 역이나 다른 노선으로 바꿔요',INF_U+'15144070/openapi.do']]],
+ ['공항',[
+  ['ask','인천공항 입국장 붐빔','도착하는 날 심사 대기를 시간대에 맞춰 늘리거나 줄여요',INF_U+'15095061/openapi.do'],
+  ['ask','인천공항 출국장 붐빔','돌아가는 날 공항에 갈 시각을 붐비는 만큼 앞당겨요',INF_U+'15148225/openapi.do'],
+  ['ask','김포·김해·대구공항 걸리는 시간','공항마다 다른 여유 시간을 써요',INF_U+'15158950/openapi.do'],
+  ['ask','인천공항 버스','숙소 앞까지 바로 가는 버스와 막차를 알려 줘요',INF_U+'15095045/openapi.do']]],
+ ['날짜와 날씨',[
+  ['on','공휴일과 대체공휴일','쉬는 날이 공휴일과 겹치는 곳을 맞게 판단해요','https://astro.kasi.re.kr/kor/life/post/calendarData'],
+  ['on','해 지는 시각','야경과 전망대에 갈 시각을 도시마다 맞춰요',''],
+  ['ask','11일치 날씨 예보','지금은 3일치만 봐요. 비 오는 날에 실내를 먼저 넣어요',INF_U+'15059468/openapi.do'],
+  ['ask','태풍·호우·폭염 특보','위험한 날에는 산, 바다, 케이블카를 빼요',INF_U+'15000415/openapi.do'],
+  ['go','벚꽃과 단풍이 피는 날','꽃과 단풍 명소를 좋은 날에 넣어요',INF_U+'15150373/fileData.do']]],
+ ['상점과 가게',[
+  ['on','궁과 박물관의 쉬는 날','쉬는 날에는 일정에 넣지 않아요','https://royal.khs.go.kr/ROYAL/contents/R702000000.do'],
+  ['go','서울 식당 인허가','문 닫은 가게를 찾아요','https://data.seoul.go.kr/dataList/OA-16094/S/1/datasetView.do'],
+  ['ask','전국 식당 인허가','부산, 대구, 경주에서도 문 닫은 가게를 찾아요',INF_U+'15154916/openapi.do'],
+  ['ask','경주 음식점과 카페','경주에서 시간을 모르는 식당을 채워요',INF_U+'15114465/openapi.do'],
+  ['ask','관광공사 상세 정보','시간과 쉬는 날을 모르는 볼거리를 채워요',INF_U+'15101578/openapi.do'],
+  ['ask','역 물품보관함 빈칸','첫날과 마지막 날 짐 맡길 역을 정해요',INF_U+'15142469/openapi.do']]]];
+const INF_S={on:['approved','넣었어요'],go:['pending','바로 넣을 수 있어요'],ask:['','신청이 먼저예요']};
+function infCatalog(){
+  const all=INFO_SRC.flatMap(g=>g[1]),n=k=>all.filter(x=>x[0]===k).length;
+  return `<div class="pan"><h2>자료 목록</h2><p class="sub">넣은 자료 ${n('on')}가지, 바로 넣을 수 있는 자료 ${n('go')}가지, 공공데이터포털에서 활용신청을 먼저 해야 하는 자료 ${n('ask')}가지예요.</p>
+   <div class="tw"><table class="inf-t"><thead><tr><th>자료</th><th>일정이 어떻게 달라지나</th><th>상태</th></tr></thead>${INFO_SRC.map(([t,l])=>`<tbody><tr class="inf-g"><th colspan="3" scope="rowgroup">${t}</th></tr>${l.map(([s,name,why,u])=>`<tr><td data-label="자료">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(name)}</a>`:`<b>${esc(name)}</b>`}</td><td data-label="달라지는 것">${esc(why)}</td><td data-label="상태"><span class="chip ${INF_S[s][0]}">${INF_S[s][1]}</span></td></tr>`).join('')}</tbody>`).join('')}</table></div></div>`;
+}
+const infHtml=()=>MD.w.info?infTraffic()+infCity()+infPlaces()+infCatalog():`<div class="pan"><p class="sub" style="margin:0">교통정보를 못 불러왔어요${MD.err?': '+esc(MD.err):''}</p></div>`;
 function infDraw(){
   const e=$('mdinfo');if(!e||tab!=='infomod')return;const a=document.activeElement?.dataset,q=a?.inf?`[data-inf="${a.inf}"]`:a?.inft?`[data-inft="${a.inft}"]`:a?.infs?`[data-infs="${a.infs}"]`:a?.infb?`[data-infb="${a.infb}"]`:'';
   e.innerHTML=infHtml();if(q)e.querySelector(q)?.focus({preventScroll:true});
