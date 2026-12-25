@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { computeTimeline, fmt, hm } from '../../engine';
 import type { CityPlace } from '../../lib/cityCore';
-import { chance, makeCands } from '../day';
+import { chance, makeCands, riskKind, tellsRest } from '../day';
+import { markShut } from '../hours';
 import { MENU_RULES, menuOf } from '../menus';
 import { buildMasterPlans, DEFAULT_CONFIG, mergeConfig, parseHoursFor, tripDay, type MasterInput } from '../index';
 
@@ -430,5 +431,32 @@ describe('같은 메뉴를 되풀이하지 않기', () => {
   it('묶음은 31개까지고, 규칙 값에는 들어 있지 않아요 (관리자 사이트 저장이 모르는 칸을 거절해요)', () => {
     assert.ok(MENU_RULES.length <= 31);
     assert.ok(!('menuRules' in DEFAULT_CONFIG));
+  });
+});
+
+describe('쉬는 날과 머무는 시간 (2026-12-25)', () => {
+  const now = new Date(Date.UTC(2026, 11, 24));
+  const shut = (t: string, md: string) => !!parseHoursFor(t, tripDay(md, now)).closed;
+  it("'휴무' 라는 말 없이 적힌 쉬는 요일도 읽어요", () => {
+    for (const t of ['10:00~18:00 / 월요일, 1월 1일', '09:00 ~ 18:00 / 공휴일을 제외한 매주 월요일, 1월 1일']) assert.deepEqual(['12.27', '12.28', '12.29'].map((d) => shut(t, d)), [false, true, false], t);
+  });
+  it('여는 요일이나 시각이 적힌 글은 건드리지 않아요', () => {
+    for (const t of ['평일 10:00~18:00 / 토요일 10:00~15:00', '월요일~금요일 10:00~18:00', '10:00~18:00 / 월요일 휴무', '10:00~18:00 / 매일 영업', '상시 개방']) assert.equal(markShut(t), t);
+  });
+  const mk = (over: object, hours?: string, name = '어떤 식당') => makeCands([P('x', 'eat', name, 127, 37.5, hours)], new Set(), { expect: null, likes: [], pace: 1 }, mergeConfig(over), tripDay('12.27', now), () => 0)[0];
+  it('쉬는 날을 모르는 식당은 일요일에 점수를 빼고, 아는 식당은 안 빼요', () => {
+    const none = { restRisk: { score: 0, rate: {} } };
+    assert.ok(Math.abs(mk(none).base - mk({}).base - 2.15) < 1e-9);
+    assert.equal(mk({}, '11:00~21:00 / 연중무휴').base, mk(none, '11:00~21:00 / 연중무휴').base);
+    assert.ok(tellsRest('10:00~18:00 / 월요일, 1월 1일') && !tellsRest('10:00~18:00') && !tellsRest(undefined));
+    assert.deepEqual([riskKind('must', '시립미술관'), riskKind('must', '중앙공원'), riskKind('must', '경복궁'), riskKind('eat', '박물관 식당')], ['hall', 'open', 'must', 'eat']);
+  });
+  it('놀이공원은 오래 머문다고 점수를 다 받지 않아요', () => {
+    const base = (over: object) => makeCands([P('x', 'must', '롯데월드 어드벤처', 127, 37.5, '10:00~21:00 / 연중무휴')], new Set(), { expect: null, likes: [], pace: 1 }, mergeConfig(over), tripDay('12.27', now), () => 0)[0];
+    assert.equal(base({}).stay, 180);
+    assert.ok(Math.abs(base({ fairStay: 0 }).base - base({}).base - (180 - 70) * 0.08 * 0.7) < 1e-9);
+  });
+  it('규칙 값에는 들어 있지 않아요 (관리자 사이트 저장이 모르는 칸을 거절해요)', () => {
+    for (const k of ['stayPlace', 'fairStay', 'restRisk']) assert.ok(!(k in DEFAULT_CONFIG), k);
   });
 });

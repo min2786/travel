@@ -112,6 +112,13 @@ export interface MasterConfig {
   stay: { must: number; eat: number; cafe: number; shop: number };
   /** 이름·종류에 이 글이 있으면 머무는 시간을 바꿔요 (위에서부터 먼저 맞는 것) */
   stayRules: { pattern: string; minutes: number; note: string; off?: boolean }[];
+  // 아래 셋은 facts.ts 의 값을 써요. 관리자 사이트는 모르는 칸을 저장하지 않아서 DEFAULT_CONFIG 에는 넣지 않아요 (시험할 때만 여기로 바꿔요)
+  /** 장소 이름(한국어) → 조사에서 실제로 머문 분. stayRules 보다 먼저 봐요 */
+  stayPlace?: Record<string, number>;
+  /** 오래 머무는 곳에 저절로 더 붙는 점수(fillPerMin)를 얼마나 뺄지. 0 = 안 뺌, 1 = 모두 뺌 */
+  fairStay?: number;
+  /** 쉬는 날을 모르는 곳: 종류(must 볼거리, hall 전시관, open 거리·공원, eat, cafe, shop) → 요일마다 닫혀 있을 비율(일~토). 비율 × 이 점수만큼 빼요 */
+  restRisk?: { score: number; rate: Record<string, number[]> };
   /** 누구와 가는지에 따라 이름에 이 글이 든 장소의 점수를 바꿔요 (+ 더 먼저, − 덜) */
   whoRules: { who: string[]; pattern: string; score: number; note: string; off?: boolean }[];
   /** 이름에 이 글이 든 장소의 점수를 바꿔요 (브랜드 단독 매장처럼 여행지로 약한 곳) */

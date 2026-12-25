@@ -163,6 +163,26 @@ interface Shuts {
   /** 그 다음 날 쉬어요 */
   nextDay: boolean;
 }
+/**
+ * 공공 자료에는 "10:00~18:00 / 월요일, 1월 1일" 처럼 '휴무' 라는 말 없이 쉬는 날만 적은 곳이 많아요.
+ * 시간이 먼저 나오고, 그 뒤 토막이 요일로 시작하고 시각이 하나도 없으면 쉬는 날로 읽어요.
+ */
+const BARE = /^\s*[-*※]*\s*(?:공휴일[을를]?\s*제외한\s*)?(?:1월\s*1일\s*,\s*)?(?:매주\s*)?[일월화수목금토](?:요일)?(?![가-힣])/;
+export function markShut(text: string): string {
+  if (!/\d\s*:\s*\d{2}|\d\s*시/.test(text)) return text;
+  const seg = text.split(/(\s\/\s|[\r\n]+)/);
+  let seen = false;
+  for (let i = 0; i < seg.length; i += 2) {
+    const s = seg[i];
+    if (/\d\s*:\s*\d{2}|\d\s*시(?!\D*[휴관])/.test(s)) seen = true;
+    else if (seen && BARE.test(s) && !/휴[무관궁점업]|영업|운영\s*(?:합니다|해요)|상담|예약/.test(s.replace(/\([^)]*\)/g, '').replace(COND, ''))) {
+      // 괄호 안 "공휴일이면 다음 날 쉬어요" 안내는 그대로 두고, 맨 앞 토막에만 말을 붙여요
+      const m = /^([^(※]*?)(\s*(?:\(|※|월요일이\s*(?:공휴일|휴일)).*)?$/s.exec(s);
+      seg[i] = m ? `${m[1].trimEnd()} 휴무${m[2] ? ' ' + m[2] : ''}` : s + ' 휴무';
+    }
+  }
+  return seg.join('');
+}
 function shutsOf(text: string): Shuts {
   const m = text.match(/(\d{4})\.(\d{1,2})\.(\d{1,2})\s*~\s*(\d{4})\.(\d{1,2})\.(\d{1,2})\s*(?:임시\s*)?휴[관무]/);
   let off: Shuts['off'];
@@ -285,9 +305,20 @@ function hoursOn(text: string, day: PlanDay): OpeningHours | undefined {
   return readHours(text);
 }
 
+const MARKED = new Map<string, string>();
+function marked(t: string): string {
+  let m = MARKED.get(t);
+  if (m === undefined) {
+    if (MARKED.size > 20000) MARKED.clear();
+    MARKED.set(t, (m = markShut(t)));
+  }
+  return m;
+}
+
 /** 그 날의 영업시간. 요일만 알 때는 숫자(0 = 일요일)로 넣어도 돼요 */
 export function parseHoursFor(text: string | undefined, day: number | PlanDay): DayHours {
   if (!text) return {};
+  text = marked(text);
   const x = typeof day === 'number' ? { wd: day } : day;
   // 같은 글을 같은 날로 여러 번 읽어요 (여러 날 × 장소 수천 곳). 읽은 것을 기억해 서버 계산을 줄여요
   let r = READ.get(text);

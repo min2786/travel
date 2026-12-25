@@ -10,6 +10,7 @@ import { parseHoursFor, sunset, type PlanDay } from './hours';
 import type { Near as Stations } from './transit';
 import type { Moves } from './transport';
 import type { MasterConfig } from './config';
+import { FAIR_STAY, REST_RISK, STAY_PLACE } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES, menuOf } from './menus';
 import { TAG_DEFS, PLACE_MTAGS } from './tags';
@@ -83,7 +84,14 @@ export interface Cand {
   /** 자연 장소: 이 시각(분)보다 늦게 도착하면 어두워서 자연 점수(lightLoss)를 도로 빼요 */
   darkAt?: Minutes;
   lightLoss?: number;
+  /** 쉬는 날을 모를 때 요일마다 빼는 점수 */
+  risk?: number[];
 }
+/** 쉬는 날(또는 여는 요일)을 알 수 있는 글인지 */
+export const tellsRest = (t?: string) => !!t && /휴[무관궁점업]|무휴|매일|상시|24\s*시간|[일월화수목금토](?:요일)?\s*[~\-–]\s*[일월화수목금토]|\/\s*-?\s*(?:매주\s*)?[일월화수목금토]요일/.test(t);
+/** 닫는 비율을 볼 종류: 볼거리는 전시관(hall)과 늘 열린 곳(open)을 따로 봐요 */
+export const riskKind = (kind: string, name: string) =>
+  kind !== 'must' ? kind : /박물관|미술관|기념관|전시관|문화관|역사관|도서관|아트센터|갤러리|과학관|문학관|체험관/.test(name) ? 'hall' : /공원|해변|해수욕장|거리|골목|마을|산$|호$|다리|항$|길$|전망대/.test(name) ? 'open' : 'must';
 
 export interface Pick {
   c: Cand;
@@ -141,9 +149,14 @@ export interface Scored extends Cand {
 export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, day: number | PlanDay): Cand[] {
   const sun = sunset(day, places.find((p) => p.geo)?.geo);
   const out: Cand[] = [];
-  for (const { p, cat, base, parts, stay, stayNote, menu, light, lightLoss } of all)
-    if (!used.has(p.id))
+  const wd = typeof day === 'number' ? day : day.wd;
+  for (const { p, cat, base: b0, parts: p0, stay, stayNote, menu, light, lightLoss, risk } of all)
+    if (!used.has(p.id)) {
+      const cut = risk?.[wd] ?? 0;
+      const base = b0 - cut;
+      const parts = cut >= 0.05 ? [...p0, `쉬는 날을 몰라요 −${cut.toFixed(1)}`] : p0;
       out.push({ p, cat, base, parts, stay, stayNote, day, hours: undefined, closed: false, menu, duskAt: light === 'dusk' ? sun + DUSK_MIN : undefined, darkAt: light === 'dark' ? sun - DUSK_MIN : undefined, lightLoss });
+    }
   return out;
 }
 /** 그날의 영업시간을 읽어 둬요 (한 번만). 점수가 낮아 볼 일이 없는 곳까지 읽지 않으려고 따로 뒀어요 */
@@ -178,6 +191,11 @@ export function scoreCands(
   const out: Scored[] = [];
   const lay = layer(cfg, taste);
   const tr = tagRule(cfg, taste);
+  const stayPlace = cfg.stayPlace ?? STAY_PLACE;
+  const fairStay = cfg.fairStay ?? FAIR_STAY;
+  const rest = cfg.restRisk ?? REST_RISK;
+  const riskOf: Record<string, number[]> = {};
+  for (const k in rest.rate) riskOf[k] = rest.rate[k].map((v) => v * rest.score);
   const tname = (id: string) => (cfg.tags?.length ? cfg.tags : TAG_DEFS).find((t) => t.id === id)?.ko ?? id;
   const hasMust: Record<string, number> = {};
   if (tr.must.length)
@@ -277,15 +295,32 @@ export function scoreCands(
       s += ab;
       parts.push(`${ab >= w.area ? '고른 지역구 안' : '고른 지역구 옆 구'} +${ab}`);
     }
-    let stay = cfg.stay[p.kind as 'must' | 'eat' | 'cafe' | 'shop'] ?? 50;
+    const usual = cfg.stay[p.kind as 'must' | 'eat' | 'cafe' | 'shop'] ?? 50;
+    let stay = usual;
     let stayNote: string | undefined;
     const name = `${p.name.ko} ${p.name.ja}`;
+    const known = cat !== 'eat' ? stayPlace[p.name.ko] : undefined;
     for (const r of cfg.stayRules) {
       if (!r.off && rx(r.pattern).test(name) && cat !== 'eat') {
         stay = r.minutes;
         stayNote = r.note;
         break;
       }
+    }
+    if (fairStay && cat !== 'eat' && stay > usual) {
+      const more = (stay - usual) * w.fillPerMin * fairStay;
+      s -= more;
+      parts.push(`머무는 시간이 길어 붙는 점수를 뺌 −${more.toFixed(1)}`);
+    }
+    if (known) {
+      // 오래 머무는 곳이라고 더 좋은 곳은 아니라서, 늘어난 시간만큼 붙는 점수(fillPerMin)는 도로 빼요
+      const more = Math.max(0, known - stay) * w.fillPerMin;
+      if (more) {
+        s -= more;
+        parts.push(`머무는 시간이 길어 붙는 점수를 뺌 −${more.toFixed(1)}`);
+      }
+      stay = known;
+      stayNote = '조사에서 머문 시간';
     }
     if (lay.stayMul !== 1 && cat !== 'eat') {
       stay = Math.max(10, Math.round(stay * lay.stayMul));
@@ -296,7 +331,8 @@ export function scoreCands(
       stayNote = '직접 정한 시간';
     }
     const menu = cat === 'eat' && w.sameMenu ? menuOf(p) : -1;
-    out.push({ p, cat, base: s, parts, stay, stayNote, closed: false, menu: menu < 0 ? 0 : 1 << menu, ...(dark ? { light: 'dusk', lightLoss: dark + w.likeTag } : liked.includes('nature') && !mt.includes('night') ? { light: 'dark', lightLoss: w.likeTag } : {}) });
+    const risk = tellsRest(p.info?.hours?.ko ?? p.info?.hours?.ja) ? undefined : riskOf[riskKind(p.kind, p.name.ko)];
+    out.push({ p, cat, base: s, parts, stay, stayNote, risk, closed: false, menu: menu < 0 ? 0 : 1 << menu, ...(dark ? { light: 'dusk', lightLoss: dark + w.likeTag } : liked.includes('nature') && !mt.includes('night') ? { light: 'dark', lightLoss: w.likeTag } : {}) });
   }
   return out;
 }
