@@ -1,5 +1,7 @@
 /** 모듈별 버전: 고치기 → 새 버전으로 저장 → 엔진에 업데이트 · 되돌리기 (민 2026-12-25). DB 만 밖에서 받아서 따로 시험할 수 있어요 */
-export const MODULES = ['person', 'taste', 'ads', 'engine'] as const;
+import { AUTO, checkTraffic, SETTINGS, sync, type Ask, type Check, type Settings, type Traffic } from './traffic.ts';
+
+export const MODULES = ['person', 'taste', 'ads', 'info', 'engine'] as const;
 export type Module = (typeof MODULES)[number];
 const KEYS: Record<'person' | 'engine', string[]> = {
   person: ['groups', 'designs', 'cond', 'tags', 'profiles'],
@@ -31,6 +33,7 @@ export function check(module: Module, p: Any): string | null {
   if (!isObj(p)) return '내용의 모양이 올바르지 않아요';
   if (JSON.stringify(p).length > 200_000) return '내용이 너무 커요';
   if (!shapeOk(p)) return '숫자나 목록이 올바르지 않아요';
+  if (module === 'info') return checkTraffic(p);
   if (module === 'taste') {
     if (!between(p.strength, 0, 40)) return '세기는 0에서 40 사이여야 해요';
     if (p.off !== undefined && !(Array.isArray(p.off) && p.off.every((x: unknown) => typeof x === 'string'))) return '끈 장소 목록이 올바르지 않아요';
@@ -86,8 +89,47 @@ export interface Store {
   addRelease(r: { module: Module; version: number; payload: Any; note: string | null; created_by: string }): Promise<void>;
   applied(m: Module): Promise<{ version: number; kind: string; applied_by: string; applied_at: string }[]>;
   apply(r: { module: Module; version: number; kind: 'update' | 'rollback'; applied_by: string }): Promise<void>;
+  /** 정보 모듈: 얼마나 자주 받을지, 받은 기록 */
+  infoSettings(): Promise<Settings | null>;
+  saveInfoSettings(x: Settings, by: string): Promise<void>;
+  infoChecks(): Promise<Check[]>;
+  addInfoCheck(c: Omit<Check, 'at'>): Promise<void>;
+  /** 정부 시간표에 묻는 함수. 키가 없으면 null */
+  ask: Ask | null;
 }
 export class Bad extends Error {}
+
+/** 교통정보를 새로 받아 지금 버전과 견줘요. 고치던 임시본이 따로 있으면 그대로 두고, 없으면 새 버전에 맞춰요 */
+export const infoSync = (s: Store, by: string, now?: Date) =>
+  sync(
+    {
+      settings: async () => (await s.infoSettings()) ?? SETTINGS,
+      checks: () => s.infoChecks(),
+      addCheck: (c) => s.addInfoCheck(c),
+      live: async () => {
+        const v = (await s.applied('info'))[0]?.version;
+        const r = v ? await s.release('info', v) : null;
+        return v && r ? { version: v, payload: r.payload as Traffic } : null;
+      },
+      release: async (payload, note, created_by) => {
+        const top = (await s.releases('info'))[0]?.version ?? 0;
+        const last = top ? (await s.release('info', top))?.payload : null;
+        // 받을 때마다 같은 내용으로 버전이 늘지 않게, 아직 안 넣은 새 버전과 숫자가 같으면 그 버전을 써요
+        if (last && canon({ ...last, asOf: '' }) === canon({ ...payload, asOf: '' })) return top;
+        const d = await s.draft('info');
+        await s.addRelease({ module: 'info', version: top + 1, payload, note, created_by });
+        if (!d || (last && canon(d.payload) === canon(last))) await s.saveDraft('info', payload, created_by);
+        return top + 1;
+      },
+      apply: async (version, applied_by) => {
+        if ((await s.applied('info'))[0]?.version !== version) await s.apply({ module: 'info', version, kind: 'update', applied_by });
+      },
+      ask: s.ask,
+    },
+    by,
+    now,
+  );
+export { AUTO };
 
 export async function handle(s: Store, action: string, b: Record<string, Any>, actor: string): Promise<unknown> {
   if (action === 'mod_get') {
@@ -99,8 +141,16 @@ export async function handle(s: Store, action: string, b: Record<string, Any>, a
       const now = !live ? null : live === top ? latest : (await s.release(m, live))?.payload; // 앱에 들어간 내용 (고친 뒤와 견줘요)
       return [m, { draft, releases, applied, live, now, latest: top, changed: !!draft && canon(draft.payload) !== canon(latest) }];
     };
-    return { modules: Object.fromEntries(await Promise.all(MODULES.map(one))) };
+    const [modules, settings, checks] = await Promise.all([Promise.all(MODULES.map(one)), s.infoSettings(), s.infoChecks()]);
+    return { modules: Object.fromEntries(modules), info: { settings: settings ?? SETTINGS, checks } };
   }
+  if (action === 'info_set') {
+    const x = { every: b.every, apply: b.apply } as Settings;
+    if (!['week', 'month', 'off'].includes(x.every) || !['small', 'ask'].includes(x.apply)) throw new Bad('자동 업데이트 설정을 확인해 주세요');
+    await s.saveInfoSettings(x, actor);
+    return { ok: true };
+  }
+  if (action === 'info_sync') return { ok: true, check: await infoSync(s, actor) };
   const m = b.module as Module;
   if (!MODULES.includes(m)) throw new Bad('모듈을 확인해 주세요');
   if (action === 'mod_draft') {

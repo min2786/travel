@@ -7,20 +7,24 @@ const MC_T={seoul:['ICN',MC_H('명동 숙소',37.5636,126.9838)],busan:['PUS',MC
 /* 답 → 추천 꼬리표. 버튼을 누르면 "있으면 좋아요"에 넣어요 */
 const MC_FIX={'like:kpop':['celeb'],'like:night':['night'],'like:nature':['nature'],'like:market':['market']};
 const mcTrip=(c,{seed,...t})=>{const [ap,h]=MC_T[c];return{seed,days:[[c],[c],[c]],dates:['1.13','1.14','1.15'],fin:{airport:ap,at:665},fout:{airport:ap,at:1140},hotels:[h,h],areas:{},taste:{who:'friends',expect:'sight',likes:['food','sight'],pace:1,avoid:[],move:'transit',picks:[],region:null,...t}}};
+/* 정보 모듈: 첫날 다음에 이웃 도시로 옮기는 여행 */
+const MC_N={seoul:'busan',busan:'gyeongju',daegu:'busan',gyeongju:'busan'};
+const mcMove=(c,to,t)=>{const a=mcTrip(c,t),b=mcTrip(to,t);return {...a,days:[[c],[to],[to]],hotels:[a.hotels[0],b.hotels[0]],fout:b.fout}};
 const MC_16=['solo','friends','couple','family'].flatMap(who=>['sight','food','shop','local'].map(expect=>({who,expect})));
 const MC_2=[{who:'couple',expect:'sight',likes:['food']},{who:'family',expect:'food',likes:['sight']}];
 
 /* ── 비교할 두 상태: 지금 앱 · 이 모듈을 업데이트했을 때 ── */
 function mcState(k){
   const now=x=>MD.s?.[x]?.now||null,live={...modPart(MP.mergeConfig({...(now('engine')||{}),...(now('person')||{})}),'person'),...modPart(MP.mergeConfig(now('engine')||{}),'engine')};
-  const o={cfg:live,taste:now('taste'),ads:now('ads')};
+  const o={cfg:live,taste:now('taste'),ads:now('ads'),transport:now('info')||MP.DEFAULT_TRANSPORT};
   if(k==='person'||k==='all')o.cfg={...o.cfg,...modPart(MPS.cfg,'person')};
   if(k==='engine_only'||k==='all')o.cfg={...o.cfg,...modPart(MPS.cfg,'engine')};
   if(k==='taste'||k==='all')o.taste=MD.w.taste;
   if(k==='ads'||k==='all')o.ads=MD.w.ads;
+  if(k==='info'||k==='all')o.transport=MD.w.info||o.transport;
   // 시험 여행은 날짜가 정해져 있어서, 켜 둔 광고는 기간과 상관없이 넣어 봐요
   if(o.ads)o.ads={...o.ads,items:o.ads.items.map(x=>({...x,from:'2000-01-01',to:'2099-12-31'}))};
-  o.cfg=modCopy(o.cfg);o.taste=o.taste&&modCopy(o.taste);return o;
+  o.cfg=modCopy(o.cfg);o.taste=o.taste&&modCopy(o.taste);o.transport=modCopy(o.transport);return o;
 }
 /* 이 여행의 결과에 쓰이는 값만 남겨요. 상관없는 답을 고치면 다시 안 짜도 돼요 */
 function mcSlim(cfg,t){
@@ -37,12 +41,13 @@ function mcWorkers(){
 }
 function mcPump(){
   for(const w of MC.ws||[]){if(w.job||!MC.q.length)continue;const j=w.job=MC.q.shift();
-    w.postMessage({id:++MC.n,...j.d,places:w.has.has(j.d.city)?undefined:MPS.by[j.d.city]||[]});w.has.add(j.d.city)}
+    const c=[...new Set(j.d.trip.days.flat())].filter(x=>!w.has.has(x));
+    w.postMessage({id:++MC.n,...j.d,places:Object.fromEntries(c.map(x=>[x,MPS.by[x]||[]]))});c.forEach(x=>w.has.add(x))}
 }
 function mcOne(s,city,t){
-  const trip=mcTrip(city,t),cfg=mcSlim(s.cfg,trip.taste),ads=s.ads?.on&&s.ads.items.some(x=>!x.off)?s.ads:null,taste=s.taste?.strength&&s.taste.cities?.[city]?{...s.taste,cities:{[city]:s.taste.cities[city]}}:null;
-  const key=modCanon([city,trip.seed||'',trip.taste,cfg,taste,ads]);
-  if(!MC.memo.has(key)){if(MC.memo.size>3000)MC.memo.clear();const p=new Promise((ok,no)=>MC.q.push({key,ok,no,d:{city,trip,cfg,taste,ads}}));p.catch(()=>{});MC.memo.set(key,p)}
+  const {to,...ans}=t,trip=to?mcMove(city,to,ans):mcTrip(city,ans),cfg=mcSlim(s.cfg,trip.taste),ads=s.ads?.on&&s.ads.items.some(x=>!x.off)?s.ads:null,taste=s.taste?.strength&&s.taste.cities?.[city]?{...s.taste,cities:{[city]:s.taste.cities[city]}}:null;
+  const key=modCanon([city,to||'',trip.seed||'',trip.taste,cfg,taste,ads,s.transport]);
+  if(!MC.memo.has(key)){if(MC.memo.size>3000)MC.memo.clear();const p=new Promise((ok,no)=>MC.q.push({key,ok,no,d:{trip,cfg,taste,ads,transport:s.transport}}));p.catch(()=>{});MC.memo.set(key,p)}
   return MC.memo.get(key);
 }
 const mcMany=(s,c,ts)=>{const p=Promise.all(ts.map(t=>mcOne(s,c,t)));mcPump();return p};
@@ -64,6 +69,11 @@ async function mcSame(s,c){
   const R=(await mcMany(s,c,Array.from({length:6},(_,i)=>({...MC_2[0],seed:'t'+i})))).map(r=>new Set(r.ids));let sum=0,n=0;
   for(let i=0;i<6;i++)for(let j=0;j<i;j++){sum+=[...R[i]].filter(x=>R[j].has(x)).length/Math.max(1,(R[i].size+R[j].size)/2);n++}
   return sum/n*100;
+}
+/* 정보: 한 도시 여행 8개와 도시를 옮기는 여행 8개 */
+async function mcI(s,c){
+  const T=MC_16.filter((_,i)=>i%2===0),[a,b]=await Promise.all([mcMany(s,c,T),mcMany(s,c,T.map(t=>({...t,to:MC_N[c]})))]),av=(l,f)=>l.reduce((x,r)=>x+f(r),0)/l.length;
+  return {air:av(a,r=>r.air),hop:av(b,r=>r.hop),n:av([...a,...b],r=>r.ids.length/3),meal:[...a,...b].reduce((x,r)=>x+r.meal,0),late:[...a,...b].reduce((x,r)=>x+r.late,0)};
 }
 const mcE=async(s,c)=>{const [o,same]=await Promise.all([mcA(s,c),mcSame(s,c)]);return {...o,same}};
 /* 질문마다 답을 하나씩 바꿔 보고, 같은 일정이 나오는 답끼리 묶어요 */
@@ -116,10 +126,10 @@ async function mcRun(){
   await mpBoot();await modLoad();if(g!==MC.gen)return;
   mcWorkers();for(const j of MC.q)MC.memo.delete(j.key);MC.q=[];
   const k=modOf(tab),live=mcState(''),c=MC.city,K=k==='engine'?'all':k,cur=mcState(K),ok=()=>g===MC.gen;if(!k)return;
-  const f=k==='person'?mcB:k==='engine'?mcE:mcA,both=await Promise.all([f(cur,c),f(live,c)]);if(!ok())return;
+  const f=k==='person'?mcB:k==='engine'?mcE:k==='info'?mcI:mcA,both=await Promise.all([f(cur,c),f(live,c)]);if(!ok())return;
   MC.res[k]={c,cur:both[0],now:both[1]};MC.busy=false;mcDraw();
   const all=async(s,f,cs=MC_C)=>Object.fromEntries(await Promise.all(cs.map(async x=>[x,await f(s,x)])));
-  const jobs={taste:async()=>mcTasteIss(),person:async()=>mcPersonIss(await all(mcState('person'),mcB)),
+  const jobs={taste:async()=>mcTasteIss(),info:async()=>mcInfoIss(),person:async()=>mcPersonIss(await all(mcState('person'),mcB)),
     ads:async()=>mcAdsIss(MD.w.ads?.on?await all(mcState('ads'),mcA,MC_C.filter(c=>MD.w.ads.items.some(x=>!x.off&&mcById(c).has(x.place)))):{}),
     engine:async()=>{const A=await all(mcState('all'),mcA);if(ok())MC.A=A;return mcEngineIss(A)}};
   for(const m of [k,...Object.keys(jobs).filter(x=>x!==k)]){const r=await jobs[m]();if(!ok())return;MC.iss[m]=r;mcDraw();modDraw()}
@@ -133,16 +143,17 @@ function mcTiles(k,r){
   if(k==='person')return a.map(q=>{const o=b.find(x=>x.g.id===q.g.id);return [q.g.title.ko||q.g.id,` / ${q.n}가지`,q.kinds,o?.kinds??null,1]});
   if(k==='taste')return [['여행자가 많이 가는 곳','곳',a.fit,b.fit,1,1],['늘 나오는 곳','곳',a.always.length,b.always.length,-1],['하루 이동','분',a.move,b.move,-1]];
   if(k==='ads'){const n=x=>Object.values(x.ads).reduce((s,v)=>s+v,0);return [['광고가 들어간 횟수','번',n(a),n(b),1,0,['늘어나요','줄어들어요']],['하루 이동','분',a.move,b.move,-1],['식사를 못 넣음','번',a.meal,b.meal,-1]]}
+  if(k==='info')return [['공항 오가는 시간','분',a.air,b.air,-1,0,['짧아져요','길어져요']],[`${CITY[MC.city]}에서 ${CITY[MC_N[MC.city]]} 가는 시간`,'분',a.hop,b.hop,-1,0,['짧아져요','길어져요']],['하루에 들르는 곳','곳',a.n,b.n,1,1,['늘어나요','줄어들어요']],['식사를 못 넣음','번',a.meal,b.meal,-1],['비행기 시간에 늦음','번',a.late,b.late,-1]];
   return [['여행자가 많이 가는 곳','곳',a.fit,b.fit,1,1],['답이 같을 때 겹침','%',a.same,b.same,-1],['늘 나오는 곳','곳',a.always.length,b.always.length,-1],['하루 이동','분',a.move,b.move,-1],['문 열기 전 도착','번',a.early,b.early,-1],['영업시간 모름','%',a.noh/a.rows*100,b.noh/b.rows*100,-1]];
 }
-const MC_S={person:'질문마다 답을 바꿨을 때 서로 다른 일정이 몇 가지 나오는지예요.',taste:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요.',ads:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요.',engine:'고친 모듈을 모두 업데이트했을 때 시험 여행 16개의 예상 결과예요. 겹침은 답이 같은 여행자 6명으로 재고, 앱이 여행 번호를 보낼 때의 숫자예요. 번호를 안 보내는 지금 앱은 답이 같으면 일정도 같아요.'};
+const MC_S={person:'질문마다 답을 바꿨을 때 서로 다른 일정이 몇 가지 나오는지예요.',taste:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요.',ads:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요.',info:'이 모듈만 업데이트했을 때 시험 여행 16개의 예상 결과예요. 반은 한 도시만, 반은 이웃 도시로 옮기는 여행이에요.',engine:'고친 모듈을 모두 업데이트했을 때 시험 여행 16개의 예상 결과예요. 겹침은 답이 같은 여행자 6명으로 재고, 앱이 여행 번호를 보낼 때의 숫자예요. 번호를 안 보내는 지금 앱은 답이 같으면 일정도 같아요.'};
 function mcDraw(){
   const bar=$('mcbar');if(!bar)return;const k=bar.dataset.k,r=MC.res[k],has=r&&r.c===MC.city,foc=document.activeElement?.dataset?.mcc;
   bar.innerHTML=`<div class="mc-h"><h2>고치면 이렇게 바뀌어요</h2><div class="mc-seg" role="group" aria-label="도시">${MC_C.map(c=>`<button data-mcc="${c}" aria-pressed="${c===MC.city}">${CITY[c]}</button>`).join('')}</div><span class="mc-w" role="status">${MC.err?'다시 재지 못했어요: '+esc(MC.err):MC.busy?'다시 재는 중':'다 쟀어요'}</span></div>
    ${has?`<div class="mc-t ${MC.busy?'old':''}">${mcTiles(k,r).map(([n,u,v,o,dir,d,w=['좋아져요','나빠져요']])=>{const A=mcNum(v,d),B=o==null?null:mcNum(o,d),s=B!==null&&A!==B,good=(v-o)*dir>0;return `<div class="${s?good?'up':'dn':''}"><span>${esc(n)}</span><p><b class="num">${A}</b>${u}</p><small>${B===null?'새 질문':s?`지금 앱 ${B}, ${w[good?0:1]}`:'지금 앱과 같아요'}</small></div>`}).join('')}</div>`:`<div class="mc-t"><p class="mc-e">${MC.err?'':'엔진으로 시험 여행을 짜고 있어요'}</p></div>`}`;
   if(foc)bar.querySelector(`[data-mcc="${foc}"]`)?.focus({preventScroll:true});
   const L=$('mciss');if(!L)return;const I=MC.iss[k],row=(x,i)=>`<li><div><b>${esc(x.t)}</b>${x.c.length?`<span class="mc-ct">${x.c.map(c=>CITY[c]).join(', ')}</span>`:''}${x.d?`<p>${esc(x.d)}</p>`:''}</div>${x.fix?.length?`<button class="btn p s" data-mcf="${i}">추천대로 고치기</button>`:''}</li>`;
-  const oth=k==='engine'?['person','taste','ads'].map(m=>[m,MC.iss[m]]):[];
+  const oth=k==='engine'?['person','taste','ads','info'].map(m=>[m,MC.iss[m]]):[];
   L.innerHTML=`<h2>${k==='engine'?'최종으로 남는 부족한 점':'부족한 점'}${I?` ${I.length}가지`:''}</h2><p class="sub">${MC_S[k]}${k==='person'?' 시험 여행자 2명으로 재요.':''}</p>
    ${MC.undo&&k==='person'?'<div class="mc-u" role="status">추천대로 고쳤어요. 위 숫자가 바뀌었는지 보고, 마음에 들면 새 버전으로 저장해 주세요. <button class="btn g s" data-mcu>되돌리기</button></div>':''}
    ${I?I.length?`<ul class="mc-l">${I.map(row).join('')}</ul>`:'<p class="mc-e">지금은 부족한 점이 없어요.</p>':'<p class="mc-e">네 도시를 살펴보고 있어요</p>'}

@@ -80,6 +80,7 @@ function fake() {
     release: async (m: Module, v: number) => rel.find((x) => x.module === m && x.version === v) ?? null,
     releases: async (m: Module) => of(rel, m), addRelease: async (r: never) => void rel.push(r),
     applied: async (m: Module) => of(app, m), apply: async (r: never) => void app.push(r),
+    infoSettings: async () => null, infoChecks: async () => [], ask: null,
   } as unknown as Store;
   return s;
 }

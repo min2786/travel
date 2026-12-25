@@ -2,15 +2,15 @@
 importScripts('/masterplan.js');
 const PL={};
 onmessage=e=>{
-  const {id,city,places,cfg,taste,ads,trip}=e.data;
-  if(places)PL[city]=places;
+  const {id,places,cfg,taste,ads,trip,transport}=e.data;
+  Object.assign(PL,places);
   try{
-    const pl=PL[city],inp={...trip,places:()=>pl,config:cfg};
-    inp.boost=MP.tasteBoost({[city]:pl.map(p=>({id:p.id,name:p.name.ko,kind:p.kind,minor:p.minor}))},taste||undefined,trip.taste);
+    const cs=[...new Set(trip.days.flat())],inp={...trip,places:c=>PL[c]||[],config:cfg,transport};
+    inp.boost=MP.tasteBoost(Object.fromEntries(cs.map(c=>[c,PL[c].map(p=>({id:p.id,name:p.name.ko,kind:p.kind,minor:p.minor}))])),taste||undefined,trip.taste);
     inp.ads=MP.adPlan(ads||undefined,trip.dates,new Date());
-    const o=MP.buildMasterPlans(inp),r={ids:[],move:0,meal:0,early:0,ads:o.ads||[]};
-    o.trace.forEach((t,i)=>{r.meal+=t.notes.length;r.early+=t.issues.length;for(const x of t.rows)r.ids.push(x.id);
-      const S=o.plans[i].stops;S.forEach((s,j)=>{if(s.id!=='ap'&&S[j+1]?.id!=='fly')r.move+=s.legToNext?.minutes||0})});
+    const o=MP.buildMasterPlans(inp),r={ids:[],move:0,meal:0,early:0,air:0,hop:0,late:0,ads:o.ads||[]};
+    o.trace.forEach((t,i)=>{r.meal+=t.notes.length;r.early+=t.issues.length;r.late+=t.issues.filter(x=>x.includes('late_for_deadline')).length;for(const x of t.rows)r.ids.push(x.id);
+      const S=o.plans[i].stops;S.forEach((s,j)=>{const l=s.legToNext;if(!l)return;if(s.id==='ap'||S[j+1]?.id==='fly')r.air+=l.minutes;else{r.move+=l.minutes;if(l.mode==='train'||l.art==='limo')r.hop+=l.minutes}})});
     postMessage({id,r});
   }catch(x){postMessage({id,err:String(x?.message||x)})}
 };

@@ -1,7 +1,9 @@
-// 관리자 사이트 "마스터플랜" 메뉴의 모듈별 버전 (개인화 · 취향 · 광고 · 엔진 규칙). 하는 일은 logic.ts 에 있어요.
+// 관리자 사이트 "마스터플랜" 메뉴의 모듈별 버전 (개인화 · 취향 · 광고 · 정보 · 엔진 규칙). 하는 일은 logic.ts 와 traffic.ts 에 있어요.
 // 로그인 확인은 admin-strategy 와 같은 방식이에요.
+// 예약 작업(pg_cron)은 { action: 'info_auto' } 로 불러요. 로그인 없이 불려도, 정한 때가 안 됐으면 아무것도 안 하고 끝나요 (fx-update 와 같은 방식).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { Bad, handle, type Module, type Store } from './logic.ts';
+import { AUTO, Bad, handle, infoSync, type Module, type Store } from './logic.ts';
+import { askGov, type Check, type Settings } from './traffic.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const CORS = {
@@ -47,17 +49,35 @@ const store: Store = {
   apply: async (r) => {
     ok(await db.from('engine_module_applied').insert(r));
   },
+  infoSettings: async () => ok<Settings | null>(await db.from('engine_info_settings').select('every,apply').eq('id', 1).maybeSingle()),
+  saveInfoSettings: async (x, by) => {
+    ok(await db.from('engine_info_settings').upsert({ id: 1, every: x.every, apply: x.apply, updated_by: by, updated_at: new Date().toISOString() }));
+  },
+  infoChecks: async () => ok<Check[]>(await db.from('engine_info_checks').select('at,by,result,as_of,version,diff,fails').order('id', { ascending: false }).limit(20)),
+  addInfoCheck: async (c) => {
+    ok(await db.from('engine_info_checks').insert(c));
+  },
+  ask: Deno.env.get('DATA_GO_KR_KEY') ? askGov(Deno.env.get('DATA_GO_KR_KEY')!) : null,
 };
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return fail('POST only', 405);
+  const b = await req.json().catch(() => null);
+  if (!b || typeof b !== 'object') return fail('bad json');
+  if (b.action === 'info_auto') {
+    try {
+      const c = await infoSync(store, AUTO);
+      return json({ ok: true, result: c?.result ?? 'skip' });
+    } catch (e) {
+      console.error('info_auto:', e);
+      return fail('처리하지 못했어요', 500);
+    }
+  }
   const id = await verify((req.headers.get('x-admin-token') ?? '').trim());
   if (!id) return fail('로그인이 필요해요', 401);
   const { data: me } = await db.from('admin_accounts').select('email,status,must_change').eq('id', id).maybeSingle();
   if (me?.status !== 'approved' || me.must_change) return fail('권한이 없어요', 403);
-  const b = await req.json().catch(() => null);
-  if (!b || typeof b !== 'object') return fail('bad json');
   try {
     return json(await handle(store, String(b.action ?? ''), b, String(me.email)));
   } catch (e) {

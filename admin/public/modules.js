@@ -1,9 +1,10 @@
-/* 마스터플랜 모듈 (민 2026-12-25): 개인화 · 취향 · 광고 · 엔진을 따로 고치고, 따로 버전을 저장하고, 따로 엔진에 업데이트해요.
+/* 마스터플랜 모듈 (민 2026-12-25): 개인화 · 취향 · 광고 · 정보 · 엔진을 따로 고치고, 따로 버전을 저장하고, 따로 엔진에 업데이트해요.
    서버는 admin-modules 함수예요. 이 파일은 로그인 없이도 주소로 열려요. 회사 안에서만 보는 숫자를 적지 않아요. */
 const MODS={
   person:{tab:'person',n:'개인화 모듈',d:'이 사람은 무엇을 더 좋아하나',i:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'},
   taste:{tab:'strategy',n:'취향 모듈',d:'이런 여행자는 보통 무엇을 좋아하나',i:'<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'},
   ads:{tab:'admod',n:'광고 모듈',d:'광고 장소를 일정에 자연스럽게',i:'<path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5a4 4 0 0 1 0 5"/>'},
+  info:{tab:'infomod',n:'정보 모듈',d:'교통, 상점, 가게의 사실 자료',i:'<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 16h7"/>'},
   engine:{tab:'masterplan',n:'마스터플랜엔진',d:'점수를 모아 여행 전체를 짜요',i:'<path d="M5 6h9a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h10"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="20" r="1.6"/>'},
 };
 const MOD_PERSON=['groups','designs','cond','tags','profiles'];
@@ -20,10 +21,12 @@ async function modLoad(fresh){
   try{const j=await apiRaw('mod_get',{},APIM,!!fresh);modTake(j)}catch(e){if(e.status===401)throw e;MD.s=null;MD.err=e.message}
 }
 function modTake(j){
-  MD.s=j.modules;MD.err='';
+  MD.s=j.modules;MD.err='';if(j.info)INFO.s=j.info;
   for(const k of ['taste','ads'])if(!MD.tm[k])MD.w[k]=MD.s[k].draft?.payload?modCopy(MD.s[k].draft.payload):k==='ads'?modCopy(ADS0):null;
+  // 저장한 교통정보가 없으면 엔진에 들어 있는 값에서 시작해요
+  if(!MD.tm.info&&window.MP){const p=MD.s.info?.draft?.payload||MD.s.info?.now||MP.DEFAULT_TRANSPORT;MD.w.info=modCopy(p)}
 }
-const modWork=k=>k==='taste'||k==='ads'?MD.w[k]:window.MP&&MPS.ready?modPart(MPS.cfg,k):null;
+const modWork=k=>k==='taste'||k==='ads'||k==='info'?MD.w[k]:window.MP&&MPS.ready?modPart(MPS.cfg,k):null;
 /* 고친 값을 조금 뒤에 서버 임시본으로 저장해요. 엔진에는 아직 안 들어가요 */
 function modSave(k){
   if(!MD.s)return;clearTimeout(MD.tm[k]);
@@ -42,14 +45,14 @@ const modWaiting=()=>Object.values(MD.tm).some(Boolean);
 async function modAct(k,f){
   if(MD.busy)return;MD.busy=k;MD.msg=null;modDraw();
   try{const t=await f();await modLoad(true);MD.msg={k,t}}catch(e){MD.msg={k,t:e.message,e:1}}
-  MD.busy='';modDraw();mcSoon(0);
+  MD.busy='';modDraw();if(k==='info')infDraw();mcSoon(0);
 }
 const modWho=x=>esc((x||'').split('@')[0]);
 function modStrip(cur){
   const card=k=>{const M=MODS[k],S=MD.s?.[k],live=S?.live,up=S?.latest&&S.latest>(live||0);
     return `<div class="md-c ${k===cur?'on':''}"><button class="md-o" data-g="${M.tab}" ${k===cur?'aria-current="page"':''}><span class="md-i"><svg viewBox="0 0 24 24" aria-hidden="true">${M.i}</svg></span><b>${M.n}${mcBadge(k)}</b><span>${M.d}</span></button>
-      <div class="md-v"><div><small>앱에 들어간 버전</small><strong>${!S?'확인 못 함':live?'v'+live:k==='engine'||k==='person'?'기본값':'없음'}</strong></div>${up?`<button class="btn p s" data-mod="apply|${k}|${S.latest}" ${MD.busy?'disabled':''}>v${S.latest} 업데이트</button>`:S?`<span class="chip ${live?'approved':''}">${live?'최신이에요':'새 버전 없음'}</span>`:''}</div></div>`};
-  return `<div class="md-s">${['person','taste','ads'].map(card).join('<span class="md-p" aria-hidden="true">+</span>')}<span class="md-p" aria-hidden="true">→</span>${card('engine')}</div>`;
+      <div class="md-v"><div><small>앱에 들어간 버전</small><strong>${!S?'확인 못 함':live?'v'+live:k==='engine'||k==='person'||k==='info'?'기본값':'없음'}</strong></div>${up?`<button class="btn p s" data-mod="apply|${k}|${S.latest}" ${MD.busy?'disabled':''}>v${S.latest} 업데이트</button>`:S?`<span class="chip ${live?'approved':''}">${live?'최신이에요':'새 버전 없음'}</span>`:''}</div></div>`};
+  return `<div class="md-s">${['person','taste','ads','info'].map(card).join('<span class="md-p" aria-hidden="true">+</span>')}<span class="md-p" aria-hidden="true">→</span>${card('engine')}</div>`;
 }
 function modPanel(k){
   const M=MODS[k],S=MD.s?.[k],m=MD.msg?.k===k?`<div class="msg ${MD.msg.e?'err':'ok'}" role="status">${esc(MD.msg.t)}</div>`:'<div class="msg" role="status"></div>';
