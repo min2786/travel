@@ -77,6 +77,8 @@ export interface MasterConfig {
     /** 여행마다 다르게 고르기: 여행 번호가 있을 때 식당·카페·쇼핑에 장소마다 0~이 점수를 더해요 (번호가 같으면 늘 같은 점수). 볼거리는 varySee */
     vary?: number;
     varySee?: number;
+    /** 같은 메뉴(menus.ts 의 같은 묶음)를 여행 안에서 또 먹을 때 감점. 0 이면 안 봐요 */
+    sameMenu?: number;
     /** 고른 지역구 안 */
     area: number;
     /** 고른 지역구와 맞닿은 구 (고른 구에 모자라면 옆 구부터) */
@@ -181,6 +183,7 @@ export const DEFAULT_CONFIG: MasterConfig = {
     minor: 6,
     vary: 4,
     varySee: 2,
+    sameMenu: 12,
     area: 8,
     areaNear: 4,
     likeTag: 3,

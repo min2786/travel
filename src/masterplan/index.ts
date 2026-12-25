@@ -105,6 +105,8 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   const plans: DayPlan[] = [];
   const trace: DayTrace[] = [];
   const adsUsed: string[] = [];
+  /** 앞선 날에 먹은 메뉴 묶음 */
+  let menus = 0;
   // 같은 도시의 날끼리 이동 분 표를 함께 써요 (이동 방법과 규칙 값은 여행 안에서 같아요)
   const memos = new Map<string, LegMemo>();
   const memoOf = (city: string) => {
@@ -259,7 +261,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         for (const id of over) adOff.add(id);
       }
     };
-    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(city) };
+    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(city), menus };
     let bagsUsed: 'hotel' | 'carry' | undefined;
     let res;
     let adsHere: string[];
@@ -309,6 +311,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       stops.push({ id: pl.id, kind: pl.kind as StopKind, stayMin: p.c.stay, ...(p.c.hours ? { hours: p.c.hours } : {}) });
       prevStop = stops[stops.length - 1];
       used.add(pl.id);
+      menus |= p.c.menu ?? 0;
       if (!pl.content) {
         content[pl.id] = { name: pl.name, note: pl.info?.desc ?? L('', ''), stamp: L('行った！', '다녀옴!'), stampColor: '#d0461e' };
       }

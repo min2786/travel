@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { computeTimeline, fmt, hm } from '../../engine';
 import type { CityPlace } from '../../lib/cityCore';
 import { chance, makeCands } from '../day';
+import { MENU_RULES, menuOf } from '../menus';
 import { buildMasterPlans, DEFAULT_CONFIG, mergeConfig, parseHoursFor, tripDay, type MasterInput } from '../index';
 
 /** 종로 숙소 · 송파/잠실 · 광진 건대 근처를 흉내 낸 작은 자료 (서버 없이 돌아요) */
@@ -326,5 +327,48 @@ describe('여행마다 다르게', () => {
       const d = c.base - base[i].base;
       assert.ok(d >= 0 && d < (c.cat === 'see' ? w.varySee! : w.vary!), `${d}`);
     });
+  });
+});
+
+describe('같은 메뉴를 되풀이하지 않기', () => {
+  const E = (id: string, ko: string, lng: number, lat: number, curators = 0) => P(id, 'eat', ko, lng, lat, '11:00~21:30', curators);
+  const see = PLACES.filter((p) => p.kind !== 'eat');
+  const eats = [E('g1', '첫째 갈비', 127.1, 37.511, 30), E('g2', '둘째 숯불갈비', 127.1002, 37.5111, 30), E('g3', '셋째 한우구이', 127.0999, 37.5112, 30), E('n1', '잠실 칼국수', 127.1001, 37.5113), E('n2', '잠실 냉면', 127.1003, 37.5114), E('n3', '잠실 순대국', 127.1004, 37.5115)];
+  const plan = (places: CityPlace[], sameMenu?: number) =>
+    buildMasterPlans(input({ days: [['seoul'], ['seoul'], ['seoul']], dates: ['12.21', '12.22', '12.23'], hotels: [hotel, hotel, hotel], places: () => places, ...(sameMenu === undefined ? {} : { config: { weights: { sameMenu } } }) }));
+  const meals = (o: ReturnType<typeof plan>) => o.trace.flatMap((d) => d.rows.filter((r) => r.kind === 'eat').map((r) => places0.find((p) => p.id === r.id)!));
+  const places0 = [...see, ...eats];
+  it('이름 · 메뉴 · 설명에서 먼저 나온 말로 묶어요', () => {
+    const id = (ko: string, price?: string, desc = '') =>
+      MENU_RULES[menuOf({ id: 'x', kind: 'eat', name: { ja: ko, ko }, info: { desc: { ja: desc, ko: desc }, reviews: [], ...(price ? { price: { ja: price, ko: price } } : {}) } } as CityPlace)]?.id;
+    assert.equal(id('참맛순대국'), 'soup');
+    assert.equal(id('갈비탕집'), 'soup');
+    assert.equal(id('김유순대구뽈찜', undefined, '아귀찜 전문점이에요.'), 'sea');
+    assert.equal(id('푸라닭치킨 부산초량점'), 'fry');
+    assert.equal(id('경주대게닭강정'), 'fry');
+    assert.equal(id('찬양집', undefined, '50년 전통의 해물칼국수 전문점이에요.'), 'noodle');
+    assert.equal(id('봉산찜갈비'), 'bbq');
+    assert.equal(id('우래옥', undefined, '평양냉면과 불고기를 먹는 곳이에요.'), 'cold');
+    assert.equal(id('할매집', '칼국수 8,000원 / 수육 20,000원'), 'noodle');
+    assert.equal(id('대구 따로국밥'), 'soup');
+    assert.equal(id('송학', undefined, '종로구에 있는 한식당이에요.'), undefined);
+  });
+  it('켜면 여행 안에서 메뉴가 겹치지 않고, 식사도 빠지지 않아요', () => {
+    const off = meals(plan(places0, 0)).map((p) => menuOf(p));
+    const on = meals(plan(places0, 12)).map((p) => menuOf(p));
+    assert.ok(new Set(off).size < off.length, '끄면 갈비가 겹쳐요');
+    assert.equal(new Set(on).size, on.length);
+    assert.equal(on.length, off.length);
+  });
+  it('다른 메뉴가 없으면 굶기지 않고 같은 메뉴라도 넣어요', () => {
+    const only = [...see, ...eats.slice(0, 3)];
+    assert.equal(meals(plan(only, 12)).length, meals(plan(only, 0)).length);
+  });
+  it('따로 고치지 않으면 켜져 있어요', () => {
+    assert.deepEqual(plan(places0), plan(places0, 12));
+  });
+  it('묶음은 31개까지고, 규칙 값에는 들어 있지 않아요 (관리자 사이트 저장이 모르는 칸을 거절해요)', () => {
+    assert.ok(MENU_RULES.length <= 31);
+    assert.ok(!('menuRules' in DEFAULT_CONFIG));
   });
 });

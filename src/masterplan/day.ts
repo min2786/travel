@@ -9,6 +9,7 @@ import type { CityPlace } from '../lib/cityCore';
 import { parseHoursFor, type PlanDay } from './hours';
 import type { MasterConfig } from './config';
 import { layer, rx, scoreFor, tagRule } from './profiles';
+import { MENU_RULES, menuOf } from './menus';
 import { TAG_DEFS, PLACE_MTAGS } from './tags';
 import type { RelatedRank } from './related';
 
@@ -70,6 +71,8 @@ export interface Cand {
   stayNote?: string;
   hours?: OpeningHours;
   closed: boolean;
+  /** 메뉴 묶음 (MENU_RULES 자리의 비트 · 모르거나 안 볼 때는 0) */
+  menu?: number;
 }
 
 export interface Pick {
@@ -226,7 +229,8 @@ export function makeCands(
       stayNote = '직접 정한 시간';
     }
     const dh = parseHoursFor(p.info?.hours?.ko ?? p.info?.hours?.ja, day);
-    out.push({ p, cat, base: s, parts, stay, stayNote, hours: dh.hours, closed: !!dh.closed });
+    const menu = cat === 'eat' && w.sameMenu ? menuOf(p) : -1;
+    out.push({ p, cat, base: s, parts, stay, stayNote, hours: dh.hours, closed: !!dh.closed, menu: menu < 0 ? 0 : 1 << menu });
   }
   return out;
 }
@@ -266,6 +270,8 @@ export interface DayRequest {
   mealCheck?: boolean;
   /** 여러 날 함께 쓰는 이동 분 표. 없으면 하루 안에서만 기억해요 (결과는 같아요) */
   memo?: LegMemo;
+  /** 앞선 날에 이미 먹은 메뉴 묶음 (Cand.menu 를 합친 값) */
+  menus?: number;
 }
 
 export interface DayResult {
@@ -287,6 +293,8 @@ interface State {
   cafes: number;
   /** 오늘 넣은 종류 (CAT_BIT 를 더한 값) */
   cats: number;
+  /** 이 여행에서 지금까지 먹은 메뉴 묶음 */
+  menus: number;
   /** 오늘 넣은 곳의 칸 번호 (picks 와 같은 순서) */
   cols: number[];
   stayTotal: number;
@@ -338,6 +346,8 @@ interface Sweep {
   // ---- 후보마다 (하루 동안 그대로)
   /** 종류 번호 (CATS 순서) */
   catIx: Uint8Array;
+  /** 메뉴 묶음 (Cand.menu) */
+  menuBit: Int32Array;
   bases: Float64Array;
   stays: Float64Array;
   /** 영업시간 (없으면 NaN: 비교가 늘 거짓이라 "제한 없음"과 같아요) */
@@ -357,6 +367,7 @@ interface Sweep {
   meal: number;
   repeatKind: number;
   newCat: number;
+  sameMenu: number;
   maxWait: number;
   lunch0: number;
   lunch1: number;
@@ -370,6 +381,7 @@ interface Sweep {
   score: number;
   stayTotal: number;
   cats: number;
+  menus: number;
   /** 같은 종류가 연달아 나오는지 볼 종류 번호 (없으면 -1) */
   repCat: number;
   cafeFull: boolean;
@@ -397,7 +409,7 @@ function sweep(k: Sweep, list: Int32Array, mins: Float64Array, cutoff: number, c
   const { catIx, bases, stays, opens, lastIns, closes, rests, bound, canStop } = k;
   const { tpm, fpm, target, meal, repeatKind, newCat, maxWait, lunch0, lunch1, dinner0, dinner1, deadline } = k;
   const { t, score, stayTotal, repCat, cafeFull, lunch, dinner, relAt, relVal, mark } = k;
-  const { outIx, outStart, outScore, outPart, outMeal } = k;
+  const { outIx, outStart, outScore, outPart, outMeal, menuBit, menus, sameMenu } = k;
   // 오늘 아직 안 넣은 좋아하는 종류
   const firstMask = k.likedMask & ~k.cats;
   const sBase = score + fpm * Math.min(stayTotal, target);
@@ -429,6 +441,7 @@ function sweep(k: Sweep, list: Int32Array, mins: Float64Array, cutoff: number, c
       if (!inL && !inD) continue;
       mealKind = inL ? 1 : 2;
       sc += meal;
+      if (menuBit[i] & menus) sc -= sameMenu;
     }
     if (ci === repCat) sc -= repeatKind;
     if (relAt[i] === mark && relVal[i] > 0) sc += relVal[i];
@@ -494,6 +507,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     const why = [...c.parts];
     if (leg.minutes) why.push(`이동 ${leg.minutes}분 −${(w.travelPerMin * leg.minutes).toFixed(1)}`);
     if (d.mealKind) why.push(`${d.mealKind === 'lunch' ? '점심' : '저녁'} 시간 식당 +${w.meal}`);
+    if (w.sameMenu && c.menu && c.menu & s.menus) why.push(`이 여행에서 이미 먹은 메뉴(${MENU_RULES[31 - Math.clz32(c.menu)]?.ko}) −${w.sameMenu}`);
     if (d.repeat) why.push(`같은 종류 연속 −${w.repeatKind}`);
     if (d.rel > 0) why.push(`한국인 이동 연관(${d.relName} ${d.relRank}위) +${d.rel.toFixed(1)}`);
     if (d.firstLiked) why.push(`오늘 처음 넣는 좋아하는 종류 +${w.newCat}`);
@@ -508,12 +522,13 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       dinner: s.dinner || d.mealKind === 'dinner',
       cafes: s.cafes + (c.cat === 'cafe' ? 1 : 0),
       cats: s.cats | CAT_BIT[c.cat],
+      menus: s.menus | (c.menu ?? 0),
       cols: [...s.cols, d.i],
       stayTotal: s.stayTotal + c.stay,
     };
   };
 
-  let beam: State[] = [{ t: req.start, pos: req.startPos, picks: [], score: 0, lunch: false, dinner: false, cafes: 0, cats: 0, cols: [], stayTotal: 0 }];
+  let beam: State[] = [{ t: req.start, pos: req.startPos, picks: [], score: 0, lunch: false, dinner: false, cafes: 0, cats: 0, menus: req.menus ?? 0, cols: [], stayTotal: 0 }];
   const finals: State[] = [...beam];
   // 장소가 많아도 가볍게 (결과는 그대로). 후보마다 변하지 않는 값은 숫자 배열에 미리 담아 두고 점수 · 시간을 그 배열로만 계산해요.
   // 다음 한 곳은 "가장 좋은 beam 개"만 들고 있어서 순위에 못 드는 후보는 만들지도 않아요
@@ -550,6 +565,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   });
   const k: Sweep = {
     catIx: new Uint8Array(size),
+    menuBit: new Int32Array(size),
     bases: new Float64Array(size),
     stays: new Float64Array(size),
     opens: new Float64Array(size),
@@ -564,6 +580,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     meal: w.meal,
     repeatKind: w.repeatKind,
     newCat: w.newCat,
+    sameMenu: w.sameMenu ?? 0,
     maxWait: cfg.search.maxWait,
     lunch0: cfg.meals.lunch[0],
     lunch1: cfg.meals.lunch[1],
@@ -575,6 +592,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     score: 0,
     stayTotal: 0,
     cats: 0,
+    menus: 0,
     repCat: -1,
     cafeFull: false,
     lunch: false,
@@ -588,7 +606,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     outPart: new Float64Array(size),
     outMeal: new Uint8Array(size),
   };
-  const { catIx, bases, stays, opens, lastIns, closes, rests, bound, relAt, relVal, outIx, outStart, outScore, outPart, outMeal } = k;
+  const { catIx, menuBit, bases, stays, opens, lastIns, closes, rests, bound, relAt, relVal, outIx, outStart, outScore, outPart, outMeal } = k;
   const hasGeo = new Uint8Array(size);
   const lngs = new Float64Array(size);
   const lats = new Float64Array(size);
@@ -609,6 +627,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     ordOf[i] = k;
     catIx[i] = ci;
     bases[i] = c.base;
+    menuBit[i] = c.menu ?? 0;
     stays[i] = c.stay;
     opens[i] = c.hours?.open ?? NaN;
     lastIns[i] = c.hours?.lastEntry ?? NaN;
@@ -618,7 +637,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     bound[i] =
       c.base +
       Math.max(0, ci === 0 ? w.meal : likedCat[ci] ? w.newCat : 0) +
-      (ci === 0 ? 0 : Math.max(0, -w.repeatKind)) +
+      (ci === 0 ? Math.max(0, -(w.sameMenu ?? 0)) : Math.max(0, -w.repeatKind)) +
       (known ? Math.max(0, relMax) : 0) +
       fpm * Math.max(0, c.stay) +
       1e-6;
@@ -747,6 +766,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       k.score = s.score;
       k.stayTotal = s.stayTotal;
       k.cats = sCats;
+      k.menus = s.menus;
       // 같은 종류가 연달아 나오는지 (식당은 안 봐요)
       k.repCat = prev && prev.c.cat !== 'eat' ? CATS.indexOf(prev.c.cat) : -1;
       k.cafeFull = s.cafes >= cfg.search.cafeMax;
