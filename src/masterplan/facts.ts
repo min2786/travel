@@ -238,7 +238,7 @@ export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
   'sk-3487744': [990, undefined, 15], // 서울달
   'se-seoultower': [1020, undefined, 45], // 서울타워는 해가 진 뒤
   'sv-50161': [1080], // 을지로 노가리 골목
-  'kto-781031': [900, undefined, 30], // 홍대
+  'kto-781031': [900, undefined, 44], // 홍대
   'kto-2650046': [750, undefined, 14], // 익선동
   'kto-987720': [750, undefined, 12], // 가로수길
   'kto-128553': [660], // 쌈지길
@@ -256,7 +256,7 @@ export const LUNCH_MARKET = /^(광장|통인)시장/;
  * 서울에서 이틀 넘게 있으면 전망은 한 번 보게 (남산타워가 쉬는 1~3월에는 서울스카이나 서울달로).
  * night: 저녁 뒤에 갈 때 더하는 점수 · day: 낮 일정에서 · like: 야경을 골랐으면 더 · far: 이만큼(분) 더 멀어도 · near: 야경을 안 골랐으면 far 대신 이만큼 · km·other: 숙소가 남산에서 이만큼 안이고 남산타워가 여는 날이 남았으면 다른 전망은 이만큼만 · dark: 야경을 골랐으면 이 시각까지는 머물게 · last: 떠나기 전날까지 못 봤으면 낮에라도 더
  */
-export const VIEW: { at: Record<string, string[]>; night: number; day: number; like: number; far: number; last: number; km: number; other: number; near: number; dark: number } = { at: { seoul: ['se-seoultower', 'kto-2492348', 'sk-3487744'] }, night: 9, day: 4, like: 9, far: 16, last: 9, km: 6.5, other: 0.25, near: 4, dark: 1060 };
+export const VIEW: { at: Record<string, string[]>; night: number; day: number; like: number; far: number; last: number; km: number; other: number; near: number; dark: number } = { at: { seoul: ['se-seoultower', 'kto-2492348', 'sk-3487744'] }, night: 9, day: 4, like: 15, far: 20, last: 9, km: 6.5, other: 0.25, near: 4, dark: 1060 };
 export const NIGHT_ONLY = ['se-seoultower'];
 export const OFF_HOUR = { score: 5, dark: 9, winter: 11, cold: 16, river: 15, early: 70, nightOnly: 60, warmFrom: 930 };
 
@@ -265,6 +265,12 @@ export const TURN_BACK = { km: 1.6, min: 12, score: 8 };
 /** 한 번에 leg 분 넘게 가면 넘은 1분마다, 하루 이동이 day 분을 넘으면 넘은 1분마다 더 빼는 점수 */
 /** 볼거리가 넓게 흩어진 곳: 이동 1분마다 빼는 점수에 곱하는 값 · 긴 이동(legPer)과 하루 이동(dayPer)에서 더 빼는 점수 */
 export const WIDE = { cities: ['jeju', 'gyeonggi', 'gyeongju'], travel: 0.5, legPer: 0.04, dayPer: 0.1 };
+/** 하루 이동을 숙소로 돌아가는 길까지 더해서 free 분을 넘으면 1분마다 per 를 빼요 · night: 저녁 뒤 한 곳을 더해 이만큼을 넘으면 안 가요 (야경을 골랐으면 nightLike) */
+export const HOME_MOVE = { free: 110, per: 0.4, night: 150, nightLike: 190 };
+/** 저녁 늦게(from 뒤) 카페·가게 하나 보러 min 분 넘게 가지 않아요 */
+export const LATE_SHOP = { from: 1170, min: 15 };
+/** 짐을 든 채로 한 곳 넘게 다니면 한 곳마다 더 빼는 점수 (숙소에 맡겼다 찾는 쪽으로) */
+export const CARRY_STOP = 16;
 export const FAR_MOVE = { leg: 30, legPer: 0.35, day: 75, dayPer: 1.2 };
 /** 밤에 도착한 첫날: 이 시각(분) 뒤에 시작하면 저녁 식사와 마치는 시각을 늦춰요 · far: 이동 감점을 이만큼 곱해 숙소 가까이에서 */
 export const LATE_FIRST = { from: 1110, dinner: 1290, end: 1360, stops: 2, far: 2.5 };
@@ -420,6 +426,8 @@ export const LONG_SEE: Record<string, { id: string; days: number; x: number; lik
     { id: 'se-seoultower', days: 2, x: 0.6 },
     { id: 'kto-781031', days: 2, x: 1 },
     { id: 'sk-2930901', days: 4, x: 0.6 },
+    { id: 'kto-781031', days: 2, x: 2.2, like: 'kpop' },
+    { id: 'sk-2930901', days: 3, x: 0.8, like: 'kpop' },
     { id: 'se-changdeokgung', days: 3, x: 0.9, like: 'sight' },
     { id: 'kto-128611', days: 3, x: 0.7, like: 'nature' },
     { id: 'kto-1059479', days: 4, x: 0.7, like: 'nature' },

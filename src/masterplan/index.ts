@@ -17,7 +17,7 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { VIEW, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
+import { VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { COURSE, coursesOf, type Course } from './courses';
 import { cityAt, dayKind, tripDay, parseHoursFor } from './hours';
@@ -472,7 +472,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       const known = (cfg.search.landmark ?? 1) * (here >= LANDMARK.days || here < n || LANDMARK_ONE.includes(city) ? LANDMARK.full : 0);
       const first = n <= LANDMARK.short ? (FIRST[city] ?? []) : [];
       const [first0, , , first1] = FIRST[city] ?? [];
-      const few = here < n && here <= 4 ? (cfg.search.few ?? FEW_DAYS) : 0;
+      const few = here < n && here <= 4 ? (cfg.search.few ?? FEW_DAYS) : n <= LANDMARK.short ? (cfg.search.few ?? FEW_DAYS) * 0.4 : 0;
       if (known) for (const [id, x] of Object.entries(LANDMARKS[city] ?? {})) boost[id] = [...(boost[id] ?? []), { score: known * x * (first.includes(id) ? LANDMARK.more : 1) + (first.includes(id) || here <= 4 ? ((cfg.search.palace ?? 12) + few) * (id === first0 ? 1 : id === first1 ? 0.6 : 0) : 0), note: LANDMARK.note }];
       if (known && here < n && here <= 2) for (const [id, x] of Object.entries(FEW_SEE[city] ?? {})) boost[id] = [...(boost[id] ?? []), { score: x * (cfg.search.fewSee ?? 1), note: '짧게 들러도 볼 곳' }];
       // 대표 명소가 이 날 쉬면 대신 갈 곳을 챙겨요
@@ -658,7 +658,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const dayCfg: MasterConfig = lateIn ? { ...base, weights: { ...base.weights, travelPerMin: base.weights.travelPerMin * LATE_FIRST.far }, meals: { ...base.meals, dinner: [base.meals.dinner[0], LATE_FIRST.dinner] } } : d === 0 && !last && (cfg.search.tour ?? 1) > 0 && startT >= LATE_LUNCH.from && startT <= LATE_LUNCH.to ? { ...base, meals: { ...base.meals, lunch: [base.meals.lunch[0], LATE_LUNCH.end] } } : base;
     /** 마지막 도시를 짜고 하루를 끝내요 (밤 숙소로, 마지막 날은 공항으로) */
     const finishDay = (more: Partial<DayRequest> = {}, before: Part[] = [], use = cfg): Part => {
-      if (!last) return { city: endCity, ...capped({ ...baseReq, ...more, deadline, finish: (pos) => ({ minutes: toHotel(pos).minutes }) }, endCity, before, use) };
+      if (!last) return { city: endCity, ...capped({ ...baseReq, ...more, deadline, bed: !WIDE.cities.includes(endCity) && !before.length, finish: (pos) => ({ minutes: toHotel(pos).minutes }) }, endCity, before, use) };
       const viaHotel: DayRequest = {
         ...baseReq,
         ...more,
@@ -771,6 +771,9 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
           const reach = view ? Math.max(s?.far ?? 0, taste.likes.includes('night') ? VIEW.far : VIEW.near) : (s?.far ?? 0);
           const far = easy ? Math.min(NIGHT_EASY.far, reach) : reach;
           if (go > (easy ? NIGHT_EASY.leg : NIGHT_OUT.leg) + far || bed > NIGHT_OUT.bed + far || go + bed - toHotel(here).minutes > (easy ? NIGHT_EASY.detour : NIGHT_OUT.detour) + far) continue;
+          // 하루 이동이 너무 길어지면 여기까지
+          if (c.p.id !== must && !WIDE.cities.includes(endCity) && parts.length === 1 && parts[0].r.picks.reduce((a, x) => a + (x.leg?.minutes ?? 0), 0) + go + bed > (taste.likes.includes('night') ? HOME_MOVE.nightLike : HOME_MOVE.night)) continue;
+          if (sit && go > LATE_SHOP.min) continue;
           pool.push({ ...c, cat: 'see', base: view + (s?.x ?? (sit ? Math.max(-2, Math.min(3, c.base / 6)) : 2)) + (c.p.id === must ? courseOn * COURSE.night : 0) + NIGHT_OUT.score + (inp.seed ? chance(inp.seed, 'night' + c.p.id) * NIGHT_OUT.vary : 0), stay: s?.stay ?? Math.min(c.stay, 70), menu: 0, kin: 0, theme: 0, darkAt: undefined, parts: [...c.parts, '저녁 먹고 한 곳 더'] });
         }
         // 야경을 골랐으면 갈 밤 볼거리가 있는 한 카페로 때우지 않아요

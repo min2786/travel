@@ -10,7 +10,7 @@ import { parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
-import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK, LUNCH_MARKET } from './facts';
+import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, HOME_MOVE, LATE_SHOP, CARRY_STOP, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK, LUNCH_MARKET } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
 import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, GUIDE, type Guide, type TagInfo } from './placeTags';
@@ -619,6 +619,8 @@ export interface DayRequest {
   finish: (pos: Geo) => { minutes: number } | undefined;
   /** 끝 과정에서 짐을 들고 다니는 경우 */
   carry?: boolean;
+  /** 마무리가 그날 밤 숙소로 가는 길인지 */
+  bed?: boolean;
   taste: DayTaste;
   weekday: number;
   /** 한국인이 이어서 많이 가는 순서(연관 관광지) 점수. 없으면 안 써요 */
@@ -1017,12 +1019,14 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   const needLunch = !had && needMeal(cfg.meals.lunch, req.start, lastFree);
   const needDinner = !had && (!!req.dinnerFirst || needMeal(cfg.meals.dinner, req.start, lastFree));
   const likedCats = had ? [] : likedCatsOf(req.taste);
+  const homePer = cfg.search.homePer ?? HOME_MOVE.per * (cfg.search.tour ?? 1);
   const finalScore = (s: State) => {
     let x = s.score + w.fillPerMin * Math.min(s.stayTotal, target);
     if (needLunch && !s.lunch) x -= w.missingMeal;
     if (needDinner && !s.dinner) x -= w.missingMeal;
     for (const cat of likedCats) if (!(s.cats & CAT_BIT[cat])) x -= w.missingCat;
-    if (req.carry) x -= w.carryBags + (s.picks.length ? (cfg.search.tour ?? 1) * CARRY_MORE : 0);
+    if (req.carry) x -= w.carryBags + (s.picks.length ? (cfg.search.tour ?? 1) * (CARRY_MORE + CARRY_STOP * (s.picks.length - 1)) : 0);
+    if (req.bed && homePer && s.picks.length) x -= homePer * Math.max(0, s.moved + (tail(s.pos) ?? 0) - HOME_MOVE.free);
     return x;
   };
 
@@ -1438,6 +1442,8 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   // 식사를 놓친 감점은 마지막 채점에서도 빼지만, 묶음을 추릴 때 안 보면 구경만 채운 일정이 저녁을 넣은 일정을 밀어내요
   const missOn = cfg.search.miss ?? 1;
   const fit = cfg.search.tour ?? 1;
+  const catCafe = CATS.indexOf('cafe');
+  const catShop = CATS.indexOf('shop');
   const turnOn = cfg.search.turn ?? TURN_BACK.score;
   for (let step = 0; step < maxStops; step++) {
     heap.length = 0;
@@ -1515,6 +1521,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
           rest = rests[i] = r == null ? Infinity : r;
         }
         if (rest === Infinity || end + rest > req.deadline) continue;
+        if (fit && (ci === catCafe || ci === catShop) && start >= LATE_SHOP.from && mins[i] > LATE_SHOP.min) continue;
         // 오늘 이미 넣은 곳
         for (let q = 0; q < np; q++) if (placeKey(picks[q].c.p.id) === placeKey(c.p.id)) continue scan;
         // 바로 옆(같은 건물·같은 몰)에 같은 종류를 또 넣지 않아요
