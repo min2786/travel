@@ -92,8 +92,8 @@ describe('택시 시간 (도시 · 요일 · 시간대)', () => {
     assert.ok(taxi('seoul', '01.13', 13) > taxi('gyeongju', '01.13', 13));
   });
   it('모르는 도시는 엔진 설정의 값을 써요', () => {
-    assert.equal(movesOf(T, 'jeju', 0), undefined);
-    assert.equal(legBetween(DEFAULT_CONFIG, A, B, 'taxi').minutes, taxi('jeju', '01.13', 18));
+    assert.equal(movesOf(T, 'daejeon', 0), undefined);
+    assert.equal(legBetween(DEFAULT_CONFIG, A, B, 'taxi').minutes, taxi('daejeon', '01.13', 18));
   });
   it('일정을 짤 때 쓴 시간과 화면에 보이는 이동 시간이 같아요', () => {
     // 장소가 멀리 흩어진 가짜 도시라, 먼 이동 감점은 약하게 두고 시간 셈만 봐요

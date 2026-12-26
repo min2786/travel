@@ -25,6 +25,9 @@ const CITY_WORDS: Record<string, string[]> = {
   daegu: ['대구'],
   busan: ['부산'],
   gyeongju: ['경주'],
+  jeju: ['제주'],
+  // '경기장'에 걸리지 않게 도 이름을 다 적어요
+  gyeonggi: ['경기도'],
   daejeon: ['대전'],
 };
 

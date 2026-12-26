@@ -86,6 +86,8 @@ const CITY_NAME: Record<string, Localized> = {
   gyeongju: { ja: '慶州', ko: '경주' },
   seoul: { ja: 'ソウル', ko: '서울' },
   daejeon: { ja: '大田', ko: '대전' },
+  jeju: { ja: '済州', ko: '제주' },
+  gyeonggi: { ja: '京畿道', ko: '경기도' },
 };
 
 export const cityLabel = (c: string): Localized => CITY_NAME[c] ?? { ja: c, ko: c };
@@ -96,6 +98,7 @@ const AIRPORT: Record<string, { city: string; name: Localized; geo: [number, num
   PUS: { city: 'busan', name: { ja: '金海国際空港', ko: '김해국제공항' }, geo: [128.9382, 35.1795] },
   ICN: { city: 'seoul', name: { ja: '仁川国際空港', ko: '인천국제공항' }, geo: [126.4407, 37.4602] },
   GMP: { city: 'seoul', name: { ja: '金浦国際空港', ko: '김포국제공항' }, geo: [126.7942, 37.5587] },
+  CJU: { city: 'jeju', name: { ja: '済州国際空港', ko: '제주국제공항' }, geo: [126.4929, 33.507] },
 };
 /** 도시 → 기본 국제선 공항 */
 export const CITY_AIRPORT: Record<string, string> = {
@@ -104,6 +107,8 @@ export const CITY_AIRPORT: Record<string, string> = {
   gyeongju: 'PUS',
   seoul: 'ICN',
   daejeon: 'ICN',
+  jeju: 'CJU',
+  gyeonggi: 'ICN',
 };
 
 /* ---------- 도시 사이 이동 (기차·버스, 문앞~문앞 어림 분) ---------- */
@@ -118,13 +123,25 @@ const INTER: Record<string, number> = {
   'daegu-daejeon': 90,
   'busan-daejeon': 150,
   'daejeon-gyeongju': 140,
+  // 경기도는 수원역에서 어림. 제주는 비행기라 엔진(flyRide)이 따로 재고, 여기 값은 문에서 문까지 어림이에요
+  'gyeonggi-seoul': 60,
+  'daejeon-gyeonggi': 90,
+  'daegu-gyeonggi': 150,
+  'gyeonggi-gyeongju': 180,
+  'busan-gyeonggi': 190,
+  'gyeonggi-jeju': 230,
+  'jeju-seoul': 210,
+  'busan-jeju': 200,
+  'daegu-jeju': 190,
+  'gyeongju-jeju': 250,
+  'daejeon-jeju': 260,
 };
 export function interMin(a: string, b: string): number {
   if (a === b) return 0;
   return INTER[[a, b].sort().join('-')] ?? 120;
 }
 /** 공항 → 같은 도시 시내 (또는 시내 → 공항) 어림 분 */
-const AIRPORT_IN: Record<string, number> = { TAE: 25, PUS: 40, ICN: 70, GMP: 45 };
+const AIRPORT_IN: Record<string, number> = { TAE: 25, PUS: 40, ICN: 70, GMP: 45, CJU: 25 };
 
 /* ---------- 영업시간 글 읽기 ---------- */
 /** "10:00~22:00 (발권 21:30까지) · 연중무휴" → open/close/lastEntry. "24시간"·"상시" → 제한 없음 */
@@ -158,7 +175,7 @@ function km(a?: [number, number], b?: [number, number]) {
 }
 const walkMin = (m: number) => Math.max(1, Math.round((m * 1.3) / 70));
 /** 지하철이 없는 도시 (먼 거리도 버스로 안내해요) */
-export const hasSubway = (city?: string) => city !== 'gyeongju';
+export const hasSubway = (city?: string) => city !== 'gyeongju' && city !== 'jeju';
 /** 같은 도시 안 이동: 가까우면 걷고, 아니면 취향(대중교통 먼저 · 택시 · 걷기)대로 */
 export function cityLeg(a: [number, number] | undefined, b: [number, number] | undefined, move: PlanTaste['move'], city?: string): Leg {
   const d = km(a, b);

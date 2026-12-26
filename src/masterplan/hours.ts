@@ -34,9 +34,10 @@ const SUNSETS: Record<string, number[]> = {
   busan: [1054, 1086, 1111, 1136, 1160, 1179, 1179, 1153, 1111, 1069, 1039, 1033],
   daegu: [1054, 1087, 1113, 1138, 1163, 1183, 1182, 1156, 1114, 1070, 1039, 1033],
   gyeongju: [1052, 1084, 1110, 1136, 1161, 1181, 1180, 1154, 1111, 1068, 1037, 1031],
+  jeju: [1068, 1097, 1120, 1143, 1166, 1185, 1184, 1159, 1118, 1077, 1050, 1048],
 };
 /** 장소가 어느 도시인지는 위도와 경도로 봐요 */
-export const cityAt = (geo?: [number, number]) => (!geo || geo[1] > 36.6 ? 'seoul' : geo[1] < 35.45 ? 'busan' : geo[0] < 128.95 ? 'daegu' : 'gyeongju');
+export const cityAt = (geo?: [number, number]) => (!geo || geo[1] > 36.6 ? 'seoul' : geo[1] < 34 ? 'jeju' : geo[1] < 35.45 ? 'busan' : geo[0] < 128.95 ? 'daegu' : 'gyeongju');
 export function sunset(day: number | PlanDay, geo?: [number, number]): number {
   const SUNSET = SUNSETS[cityAt(geo)];
   const t = typeof day === 'number' ? undefined : day.date;

@@ -1,6 +1,6 @@
 /**
  * 날씨·미세먼지 (공공데이터, 무료). 민 2026-12-20.
- * 입력 { city: 'seoul'|'daegu'|'busan'|'gyeongju'|'daejeon' }
+ * 입력 { city: 'seoul'|'daegu'|'busan'|'gyeongju'|'daejeon'|'jeju'|'gyeonggi' }
  * 출력 { ok, days: [{ date:'YYYY-MM-DD', tmin?, tmax?, pop?, sky?: 1|3|4, pty?: 0~4 }], air?: { pm10?, pm25?, time? } }
  *   - now?: { pty: 0~7, temp?, at:'HH:mm' } 지금 날씨 (기상청 초단기실황, 10분 캐시). 못 받으면 빠져요. pty: 0 없음 1 비 2 비/눈 3 눈 5 빗방울 6 빗방울·눈날림 7 눈날림
  *   - 날씨: 기상청_단기예보 조회서비스 (공공누리 제1유형, 출처 표시). 오늘부터 약 3일.
@@ -24,6 +24,9 @@ const CITY: Record<string, { nx: number; ny: number; sido: string }> = {
   daegu: { nx: 89, ny: 90, sido: '대구' },
   busan: { nx: 98, ny: 76, sido: '부산' },
   gyeongju: { nx: 100, ny: 91, sido: '경북' },
+  jeju: { nx: 52, ny: 38, sido: '제주' },
+  // 경기도는 수원
+  gyeonggi: { nx: 60, ny: 121, sido: '경기' },
   daejeon: { nx: 67, ny: 100, sido: '대전' },
 };
 
