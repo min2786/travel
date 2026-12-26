@@ -10,7 +10,7 @@ import { parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
-import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK } from './facts';
+import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, MINOR_SIDE, CAFE_FULL, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
 import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, type TagInfo } from './placeTags';
@@ -250,7 +250,7 @@ export const addTheme = (had: number, theme = 0) => (theme && themeHad(had, them
 const themeHad = (had: number, theme: number) => (had >>> (4 * (theme - 1))) & 15;
 /** 한 곳에서 가장 오래 머무는 시간까지 남은 분 (식사 때를 기다리며 더 머물 때) */
 const moreOf = (c: Cand, cfg: MasterConfig) =>
-  Math.max(0, Math.floor(Math.min(LINGER(cfg), c.stay * (c.stay <= STAY_MORE.small && STAY_PLACE[c.p.name.ko] ? STAY_MORE.smallRatio : (cfg.search.stayMore ?? STAY_MORE.ratio)), Math.max(STAY_MORE.least, (cfg.search.stayTop ?? STAY_MORE.top) - c.stay))));
+  Math.max(0, Math.floor(Math.min(LINGER(cfg), c.stay * ((STAY_PLACE[c.p.name.ko] ?? 999) <= STAY_MORE.small || (c.p.minor && c.cat !== 'eat') ? STAY_MORE.smallRatio : (cfg.search.stayMore ?? STAY_MORE.ratio)), Math.max(STAY_MORE.least, (cfg.search.stayTop ?? STAY_MORE.top) - c.stay))));
 const isMarket = (p: CityPlace) => p.kind !== 'eat' && p.kind !== 'cafe' && /시장$/.test(p.name.ko);
 /** 그날의 영업시간을 읽어 둬요 (한 번만). 점수가 낮아 볼 일이 없는 곳까지 읽지 않으려고 따로 뒀어요 */
 export function readDay(c: Cand): void {
@@ -463,8 +463,14 @@ export function scoreCands(
       stay = known;
       stayNote = '조사에서 머문 시간';
     }
+    // 덜 알려진 작은 곳은 잠깐만
+    const tiny = p.minor && !known && (cfg.search.tour ?? 1) && (cat === 'see' || cat === 'shop') ? MINOR_SIDE[cat] : 0;
+    if (tiny && stay > tiny) {
+      stay = tiny;
+      stayNote = '작은 곳이라 짧게';
+    }
     if (lay.stayMul !== 1 && cat !== 'eat') {
-      stay = Math.max(10, Math.round(stay * lay.stayMul));
+      stay = Math.max(10, Math.round(stay * ((known && known <= STAY_MORE.small) || tiny ? Math.min(STAY_MORE.slow, lay.stayMul) : lay.stayMul)));
       stayNote = `${stayNote ? stayNote + ' · ' : ''}선택에 따라 ×${lay.stayMul.toFixed(2)}`;
     }
     if (stayOver[p.id] != null) {
@@ -503,6 +509,11 @@ export function scoreCands(
     if (pass) {
       s -= pass;
       parts.push(`지나가며 보는 곳 −${pass}`);
+    }
+    if (p.minor && fit && (cat === 'see' || cat === 'shop')) {
+      const x = fit * MINOR_SIDE.cut * (mt.includes('hot') ? 0.5 : 1);
+      s -= x;
+      parts.push(`일부러 갈 만큼 알려진 곳은 아님 −${x}`);
     }
     const side = SIDE_PLACES[p.name.ko];
     if (side && fit && !(side.unless && (taste.who === side.unless || taste.likes.includes(side.unless)))) {
@@ -1477,6 +1488,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
             else if (since < EAT_MARKET.gap) full = fit * (req.taste.likes.includes('market') ? EAT_MARKET.liked : EAT_MARKET.score);
             break;
           }
+        if (fit && ci === 0 && prev && prev.c.cat === 'cafe' && start - prev.end < CAFE_FULL.gap) full += fit * CAFE_FULL.score;
         if (turn || full) {
           part -= turn + full;
           if (heap.length >= width && !(part > cutoff || (part === cutoff && seq < heap[0].seq))) continue;
