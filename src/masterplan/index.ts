@@ -17,7 +17,7 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
+import { VIEW, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { COURSE, coursesOf, type Course } from './courses';
 import { cityAt, dayKind, tripDay, parseHoursFor } from './hours';
@@ -234,6 +234,8 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     hitMemo.set(city, out);
     return out;
   };
+  const viewOn = (cfg.search.view ?? 1) * (cfg.search.tour ?? 1);
+  const viewSeen = (city: string) => !!VIEW.at[city]?.some((id) => used.has(placeKey(id))) || !VIEW.at[city];
   const hotelName = (k: number): Localized => {
     const h = hotelOf(k);
     if (h?.name) return { ja: h.name, ko: h.name };
@@ -489,6 +491,17 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       // 떠날 날이 다가오는데 아직 못 본 대표 명소
       const left = routes.slice(d).filter((r) => r.includes(city)).length;
       const soon = here > 1 ? (cfg.search.tour ?? 1) * (CATCH_UP[left] ?? 0) : 0;
+      // 전망을 아직 못 봤으면
+      if (viewOn && here >= 2 && !viewSeen(city))
+        for (const c of list) {
+          if (!VIEW.at[city].includes(c.p.id)) continue;
+          const eve = d >= n - 2;
+          const x = viewOn * (VIEW.day + (taste.likes.includes('night') ? VIEW.like : 0) + (eve ? VIEW.last : 0));
+          c.base += x;
+          if (eve && !NIGHT_ONLY.includes(c.p.id)) c.lightLoss = 0;
+          else if (c.lightLoss) c.lightLoss += x;
+          c.parts = [...c.parts, `전망을 아직 못 봐서 +${x}`];
+        }
       if (route.length === 1) zoneOf(city, all);
       const course = route.length === 1 ? courses.get(city) : undefined;
       const today = course?.get(d)?.course.core;
@@ -735,9 +748,11 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
           const bar = c.p.kind === 'eat' || BAR.test(`${c.p.name.ko} ${c.p.info?.desc?.ko ?? ''}`);
           if (bar && (bars >= NIGHT_BAR.max || go > NIGHT_BAR.leg)) continue;
           const easy = nights === NIGHT_EASY && c.p.id !== must;
-          const far = easy ? Math.min(NIGHT_EASY.far, s?.far ?? 0) : (s?.far ?? 0);
+          const view = viewOn && VIEW.at[endCity]?.includes(c.p.id) && !viewSeen(endCity) && !parts.some((x) => x.r.picks.some((y) => VIEW.at[endCity].includes(y.c.p.id))) ? VIEW.night + (taste.likes.includes('night') ? VIEW.like : 0) : 0;
+          const reach = view ? Math.max(s?.far ?? 0, VIEW.far) : (s?.far ?? 0);
+          const far = easy ? Math.min(NIGHT_EASY.far, reach) : reach;
           if (go > (easy ? NIGHT_EASY.leg : NIGHT_OUT.leg) + far || bed > NIGHT_OUT.bed + far || go + bed - toHotel(here).minutes > (easy ? NIGHT_EASY.detour : NIGHT_OUT.detour) + far) continue;
-          pool.push({ ...c, cat: 'see', base: (s?.x ?? (sit ? Math.max(-2, Math.min(3, c.base / 6)) : 2)) + (c.p.id === must ? courseOn * COURSE.night : 0) + NIGHT_OUT.score + (inp.seed ? chance(inp.seed, 'night' + c.p.id) * NIGHT_OUT.vary : 0), stay: s?.stay ?? Math.min(c.stay, 70), menu: 0, kin: 0, theme: 0, darkAt: undefined, parts: [...c.parts, '저녁 먹고 한 곳 더'] });
+          pool.push({ ...c, cat: 'see', base: view + (s?.x ?? (sit ? Math.max(-2, Math.min(3, c.base / 6)) : 2)) + (c.p.id === must ? courseOn * COURSE.night : 0) + NIGHT_OUT.score + (inp.seed ? chance(inp.seed, 'night' + c.p.id) * NIGHT_OUT.vary : 0), stay: s?.stay ?? Math.min(c.stay, 70), menu: 0, kin: 0, theme: 0, darkAt: undefined, parts: [...c.parts, '저녁 먹고 한 곳 더'] });
         }
         // 야경을 골랐으면 갈 밤 볼거리가 있는 한 카페로 때우지 않아요
         const views = taste.likes.includes('night') ? pool.filter((c) => c.p.kind !== 'cafe') : [];

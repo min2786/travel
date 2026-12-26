@@ -231,7 +231,7 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
       const eve = (GOOD_HOURS[p.id]?.[0] ?? 0) >= 960; // 노을·야경을 보러 가는 곳은 겨울에도 해 질 무렵에
       if (light && fit && winter > 0 && park && !eve) {
         offHour = true;
-        duskAt = undefined;
+        duskAt = winter >= 1 ? OFF_HOUR.warmFrom : undefined; // 한겨울 공원은 볕이 드는 오후에
         darkAt = sun - OFF_HOUR.early;
         loss = fit * OFF_HOUR.cold;
       }
