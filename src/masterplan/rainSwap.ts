@@ -91,7 +91,12 @@ export function rainSwap(inp: Input, req: SwapReq): SwapOut {
   const day = tripDay(inp.date);
   const memo = new Map<string, Moves | undefined>();
   /** 가는 곳이 있는 도시와 그 도시의 이동 값 */
-  const cityOf = (g: LL) => (cities.length > 1 ? cityAt(g) : cities[0]);
+  const cityOf = (g: LL) => {
+    if (cities.length < 2) return cities[0];
+    const c = cityAt(g);
+    // 좌표만으로는 경기도와 서울을 나누지 못해요. 이 하루에 없는 도시로 나오면 경기도로 봐요
+    return c === 'seoul' && !cities.includes(c) && cities.includes('gyeonggi') ? 'gyeonggi' : c;
+  };
   const movesTo = (g: LL) => {
     const c = cityOf(g);
     if (!memo.has(c)) memo.set(c, movesOf(inp.transport ?? DEFAULT_TRANSPORT, c, dayKind(day), cfg.travel.walkMinPerKm));

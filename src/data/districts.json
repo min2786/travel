@@ -65,6 +65,31 @@
       {"id":"gj-angang","name":{"ko":"안강·양동마을","ja":"安康・良洞村","en":"Angang · Yangdong Village","zh-Hans":"安康・良洞村","zh-Hant":"安康・良洞村"},"kana":"アンガン","short":{"ko":"안강","ja":"安康","en":"Angang","zh-Hans":"安康","zh-Hant":"安康"}},
       {"id":"gj-west","name":{"ko":"서부 (건천·산내)","ja":"西部 (乾川・山内)","en":"West (Geoncheon)","zh-Hans":"西部（乾川）","zh-Hant":"西部（乾川）"},"short":{"ko":"서부","ja":"西部","en":"West","zh-Hans":"西部","zh-Hant":"西部"}},
       {"id":"gj-south","name":{"ko":"남부 (내남·외동)","ja":"南部 (内南・外東)","en":"South (Naenam)","zh-Hans":"南部（内南）","zh-Hant":"南部（內南）"},"short":{"ko":"남부","ja":"南部","en":"South","zh-Hans":"南部","zh-Hant":"南部"}}
+    ],
+    "jeju": [
+      {"id":"jj-city","name":{"ko":"제주시 시내·공항","ja":"済州市内・空港","en":"Jeju City · Airport","zh-Hans":"济州市区・机场","zh-Hant":"濟州市區・機場"},"short":{"ko":"제주시","ja":"済州市","en":"Jeju City","zh-Hans":"济州市","zh-Hant":"濟州市"}},
+      {"id":"jj-aewol","name":{"ko":"애월·한림","ja":"涯月・翰林","en":"Aewol · Hallim","zh-Hans":"涯月・翰林","zh-Hant":"涯月・翰林"}},
+      {"id":"jj-west","name":{"ko":"한경·대정","ja":"翰京・大静","en":"Hangyeong · Daejeong","zh-Hans":"翰京・大静","zh-Hant":"翰京・大靜"}},
+      {"id":"jj-jungmun","name":{"ko":"중문·안덕","ja":"中文・安徳","en":"Jungmun · Andeok","zh-Hans":"中文・安德","zh-Hant":"中文・安德"}},
+      {"id":"jj-seogwipo","name":{"ko":"서귀포 시내·남원","ja":"西帰浦市内・南元","en":"Seogwipo · Namwon","zh-Hans":"西归浦市区・南元","zh-Hant":"西歸浦市區・南元"},"short":{"ko":"서귀포","ja":"西帰浦","en":"Seogwipo","zh-Hans":"西归浦","zh-Hant":"西歸浦"}},
+      {"id":"jj-east","name":{"ko":"조천·구좌·우도","ja":"朝天・旧左・牛島","en":"Jocheon · Gujwa · Udo","zh-Hans":"朝天・旧左・牛岛","zh-Hant":"朝天・舊左・牛島"},"short":{"ko":"조천·구좌","ja":"朝天・旧左","en":"Jocheon · Gujwa","zh-Hans":"朝天・旧左","zh-Hant":"朝天・舊左"}},
+      {"id":"jj-seongsan","name":{"ko":"성산·표선","ja":"城山・表善","en":"Seongsan · Pyoseon","zh-Hans":"城山・表善","zh-Hant":"城山・表善"}}
+    ],
+    "gyeonggi": [
+      {"id":"gg-suwon","name":{"ko":"수원·화성·오산","ja":"水原・華城・烏山","en":"Suwon · Hwaseong · Osan","zh-Hans":"水原・华城・乌山","zh-Hant":"水原・華城・烏山"},"short":{"ko":"수원","ja":"水原","en":"Suwon","zh-Hans":"水原","zh-Hant":"水原"}},
+      {"id":"gg-yongin","name":{"ko":"용인","ja":"龍仁","en":"Yongin","zh-Hans":"龙仁","zh-Hant":"龍仁"}},
+      {"id":"gg-goyang","name":{"ko":"고양·파주","ja":"高陽・坡州","en":"Goyang · Paju","zh-Hans":"高阳・坡州","zh-Hant":"高陽・坡州"}},
+      {"id":"gg-seongnam","name":{"ko":"성남·하남·광주","ja":"城南・河南・広州","en":"Seongnam · Hanam · Gwangju","zh-Hans":"城南・河南・广州","zh-Hant":"城南・河南・廣州"},"short":{"ko":"성남","ja":"城南","en":"Seongnam","zh-Hans":"城南","zh-Hant":"城南"}},
+      {"id":"gg-gapyeong","name":{"ko":"가평·양평","ja":"加平・楊平","en":"Gapyeong · Yangpyeong","zh-Hans":"加平・杨平","zh-Hant":"加平・楊平"}},
+      {"id":"gg-pocheon","name":{"ko":"포천·연천","ja":"抱川・漣川","en":"Pocheon · Yeoncheon","zh-Hans":"抱川・涟川","zh-Hant":"抱川・漣川"}},
+      {"id":"gg-icheon","name":{"ko":"이천·여주","ja":"利川・驪州","en":"Icheon · Yeoju","zh-Hans":"利川・骊州","zh-Hant":"利川・驪州"}},
+      {"id":"gg-bucheon","name":{"ko":"부천·광명·시흥","ja":"富川・光明・始興","en":"Bucheon · Gwangmyeong · Siheung","zh-Hans":"富川・光明・始兴","zh-Hant":"富川・光明・始興"},"short":{"ko":"부천·광명","ja":"富川・光明","en":"Bucheon","zh-Hans":"富川・光明","zh-Hant":"富川・光明"}},
+      {"id":"gg-anyang","name":{"ko":"안양·과천·군포·의왕","ja":"安養・果川・軍浦・義王","en":"Anyang · Gwacheon · Gunpo · Uiwang","zh-Hans":"安养・果川・军浦・义王","zh-Hant":"安養・果川・軍浦・義王"},"short":{"ko":"안양","ja":"安養","en":"Anyang","zh-Hans":"安养","zh-Hant":"安養"}},
+      {"id":"gg-ansan","name":{"ko":"안산","ja":"安山","en":"Ansan","zh-Hans":"安山","zh-Hant":"安山"}},
+      {"id":"gg-namyangju","name":{"ko":"남양주·구리","ja":"南楊州・九里","en":"Namyangju · Guri","zh-Hans":"南杨州・九里","zh-Hant":"南楊州・九里"},"short":{"ko":"남양주","ja":"南楊州","en":"Namyangju","zh-Hans":"南杨州","zh-Hant":"南楊州"}},
+      {"id":"gg-north","name":{"ko":"의정부·양주·동두천","ja":"議政府・楊州・東豆川","en":"Uijeongbu · Yangju · Dongducheon","zh-Hans":"议政府・杨州・东豆川","zh-Hant":"議政府・楊州・東豆川"},"short":{"ko":"의정부","ja":"議政府","en":"Uijeongbu","zh-Hans":"议政府","zh-Hant":"議政府"}},
+      {"id":"gg-anseong","name":{"ko":"평택·안성","ja":"平沢・安城","en":"Pyeongtaek · Anseong","zh-Hans":"平泽・安城","zh-Hant":"平澤・安城"}},
+      {"id":"gg-gimpo","name":{"ko":"김포","ja":"金浦","en":"Gimpo","zh-Hans":"金浦","zh-Hant":"金浦"}}
     ]
   },
   "landmarks": {
@@ -111,6 +136,26 @@
       {"id":"bomun","art":"park","kind":"sight","name":{"ko":"보문호","ja":"普門湖","en":"Bomun Lake","zh-Hans":"普门湖","zh-Hant":"普門湖"},"lat":35.843,"lng":129.29},
       {"id":"munmu","art":"sea","kind":"sight","name":{"ko":"문무대왕릉","ja":"文武大王陵","en":"Tomb of King Munmu","zh-Hans":"文武大王陵","zh-Hant":"文武大王陵"},"lat":35.7417,"lng":129.479},
       {"id":"yangdong","art":"hanok","kind":"sight","name":{"ko":"양동마을","ja":"良洞村","en":"Yangdong Village","zh-Hans":"良洞村","zh-Hant":"良洞村"},"lat":35.999,"lng":129.257}
+    ],
+    "jeju": [
+      {"id":"cju","art":"plane","kind":"airport","name":{"ko":"제주국제공항","ja":"済州国際空港","en":"Jeju Int’l Airport","zh-Hans":"济州国际机场","zh-Hant":"濟州國際機場"},"lat":33.507,"lng":126.4929},
+      {"id":"hallasan","art":"mountain","kind":"sight","name":{"ko":"한라산","ja":"漢拏山","en":"Hallasan","zh-Hans":"汉拿山","zh-Hant":"漢拏山"},"lat":33.3617,"lng":126.5292},
+      {"id":"seongsan","art":"mountain","kind":"sight","name":{"ko":"성산일출봉","ja":"城山日出峰","en":"Seongsan Ilchulbong","zh-Hans":"城山日出峰","zh-Hant":"城山日出峰"},"lat":33.4581,"lng":126.9425},
+      {"id":"hyeopjae","art":"sea","kind":"sight","name":{"ko":"협재해수욕장","ja":"挟才海水浴場","en":"Hyeopjae Beach","zh-Hans":"挟才海水浴场","zh-Hant":"挾才海水浴場"},"lat":33.394,"lng":126.2397},
+      {"id":"jungmunb","art":"sea","kind":"sight","name":{"ko":"중문색달해수욕장","ja":"中文セクダル海水浴場","en":"Jungmun Beach","zh-Hans":"中文穑达海水浴场","zh-Hant":"中文穡達海水浴場"},"lat":33.245,"lng":126.4117},
+      {"id":"dongmun","art":"market","kind":"sight","name":{"ko":"동문시장","ja":"東門市場","en":"Dongmun Market","zh-Hans":"东门市场","zh-Hant":"東門市場"},"lat":33.5116,"lng":126.526},
+      {"id":"cheonjiyeon","art":"park","kind":"sight","name":{"ko":"천지연폭포","ja":"天地淵瀑布","en":"Cheonjiyeon Falls","zh-Hans":"天地渊瀑布","zh-Hant":"天地淵瀑布"},"lat":33.247,"lng":126.5544},
+      {"id":"udo","art":"sea","kind":"sight","name":{"ko":"우도","ja":"牛島","en":"Udo Island","zh-Hans":"牛岛","zh-Hant":"牛島"},"lat":33.506,"lng":126.954}
+    ],
+    "gyeonggi": [
+      {"id":"suwonst","art":"train","kind":"station","name":{"ko":"수원역","ja":"水原駅","en":"Suwon Station","zh-Hans":"水原站","zh-Hant":"水原站"},"lat":37.2659,"lng":127.0002},
+      {"id":"hwaseong","art":"palace","kind":"sight","name":{"ko":"수원 화성","ja":"水原華城","en":"Suwon Hwaseong","zh-Hans":"水原华城","zh-Hant":"水原華城"},"lat":37.287,"lng":127.014},
+      {"id":"everland","art":"park","kind":"sight","name":{"ko":"에버랜드","ja":"エバーランド","en":"Everland","zh-Hans":"爱宝乐园","zh-Hant":"愛寶樂園"},"lat":37.294,"lng":127.2026},
+      {"id":"minsok","art":"hanok","kind":"sight","name":{"ko":"한국민속촌","ja":"韓国民俗村","en":"Korean Folk Village","zh-Hans":"韩国民俗村","zh-Hant":"韓國民俗村"},"lat":37.259,"lng":127.118},
+      {"id":"imjingak","art":"tower","kind":"sight","name":{"ko":"임진각","ja":"臨津閣","en":"Imjingak","zh-Hans":"临津阁","zh-Hant":"臨津閣"},"lat":37.8895,"lng":126.74},
+      {"id":"morning","art":"park","kind":"sight","name":{"ko":"아침고요수목원","ja":"朝の静けさ樹木園","en":"Garden of Morning Calm","zh-Hans":"晨静树木园","zh-Hant":"晨靜樹木園"},"lat":37.744,"lng":127.3525},
+      {"id":"namhan","art":"mountain","kind":"sight","name":{"ko":"남한산성","ja":"南漢山城","en":"Namhansanseong","zh-Hans":"南汉山城","zh-Hant":"南漢山城"},"lat":37.479,"lng":127.181},
+      {"id":"artvalley","art":"park","kind":"sight","name":{"ko":"포천아트밸리","ja":"抱川アートバレー","en":"Pocheon Art Valley","zh-Hans":"抱川艺术谷","zh-Hant":"抱川藝術谷"},"lat":37.925,"lng":127.237}
     ]
   },
   "focus": {

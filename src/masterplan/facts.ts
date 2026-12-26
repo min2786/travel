@@ -72,6 +72,10 @@ export const LANDMARK = { days: 2, full: 5, short: 3, more: 1.8, note: '처음 �
 export const LANDMARKS: Record<string, Record<string, number>> = {
   // 경복궁 · 명동 · 남산 서울타워 · 북촌 · 홍대 · 광장시장 · 성수
   seoul: { 'se-gyeongbokgung': 1, 'sk-264311': 1, 'se-seoultower': 1.8, 'se-bukchon': 1, 'kto-781031': 1, 'se-gwangjangmarket': 1.4, 'sk-2930901': 1.2 },
+  // 성산일출봉 · 협재해수욕장 · 오설록 티뮤지엄 · 천지연폭포 · 섭지코지 · 비자림 · 동문시장 (섬이 넓어서 멀리 있는 곳일수록 더 줘야 하루가 시내에만 머물지 않아요)
+  jeju: { 'kj-126435': 4.5, 'kj-127490': 4, 'kj-2660802': 3, 'kj-126438': 3.5, 'kj-127813': 2, 'kj-126472': 2, 'kj-1013246': 1.2 },
+  // 수원 화성 · 화성행궁 · 한국민속촌 · 에버랜드 · 헤이리 · 임진각 · 아침고요수목원
+  gyeonggi: { 'kg-125555': 1.6, 'kg-129437': 1.4, 'kg-125578': 2, 'kg-127797': 2.4, 'kg-128168': 2.4, 'kg-127548': 1.4, 'kg-126668': 2.4 },
 };
 
 /** 비슷한 곳: 여행 안에서 free 곳까지는 그대로, 넘으면 넘은 수 × cut 을 빼요 (like 를 골랐으면 free 가 하나 늘어요) */
@@ -134,7 +138,7 @@ export const SEASON_ONLY: Record<string, [number, number]> = {
 // ---- 여행자가 기대하는 것 (민 2026-12-26: 방문자 채점 4점까지 "수정하고 돌리고를 반복해")
 
 /** 짧은 여행에서 먼저 볼 대표 명소 */
-export const FIRST: Record<string, string[]> = { seoul: ['se-gyeongbokgung', 'sk-264311', 'se-seoultower', 'se-bukchon'] };
+export const FIRST: Record<string, string[]> = { seoul: ['se-gyeongbokgung', 'sk-264311', 'se-seoultower', 'se-bukchon'], jeju: ['kj-126435', 'kj-1013246'], gyeonggi: ['kg-125555', 'kg-129437'] };
 /** 고른 취향 → 그 취향이면 기대하는 곳에 더하는 점수 */
 export const LIKE_PLACES: Record<string, Record<string, Record<string, number>>> = {
   seoul: {
@@ -179,6 +183,8 @@ export const OFF_HOUR = { score: 5, dark: 9, winter: 3 };
 export const TURN_BACK = { km: 1.6, min: 12, score: 8 };
 /** 한 번에 leg 분 넘게 가면 넘은 1분마다, 하루 이동이 day 분을 넘으면 넘은 1분마다 더 빼는 점수 */
 export const FAR_MOVE = { leg: 30, legPer: 0.18, day: 80, dayPer: 0.4 };
+/** 볼거리가 넓게 흩어진 곳: 이동 1분마다 빼는 점수에 곱하는 값 · 긴 이동(legPer)과 하루 이동(dayPer)에서 더 빼는 점수 */
+export const WIDE = { cities: ['jeju', 'gyeonggi'], travel: 0.5, legPer: 0.04, dayPer: 0.1 };
 /** 밤에 도착한 첫날: 이 시각(분) 뒤에 시작하면 저녁 식사와 마치는 시각을 늦춰요 */
 export const LATE_FIRST = { from: 1110, dinner: 1290, end: 1360, stops: 2 };
 

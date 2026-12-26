@@ -17,13 +17,13 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, WAKE, NIGHTS, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, LATE_FIRST } from './facts';
+import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, WAKE, NIGHTS, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, LATE_FIRST } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { cityAt, dayKind, tripDay } from './hours';
 import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
 import type { TagInfo } from './placeTags';
-import { airRide, cityRide, DEFAULT_TRANSPORT, movesOf, type LL, type Moves, type Ride, type TransportInfo } from './transport';
+import { acrossMin, airRide, cityRide, flyFromAirport, flyRide, DEFAULT_TRANSPORT, movesOf, type LL, type Moves, type Ride, type TransportInfo } from './transport';
 import { chance, dayMiss, rainCut, keepLegs, legBetween, feltBetween, candsOn, placeKey, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, addTheme, planDay, kmBetween, mtagsOf, type Cand, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
@@ -37,10 +37,11 @@ const AIRPORT: Record<string, { city: string; name: Localized; geo: [number, num
   PUS: { city: 'busan', name: { ja: '金海国際空港', ko: '김해국제공항' }, geo: [128.9382, 35.1795] },
   ICN: { city: 'seoul', name: { ja: '仁川国際空港', ko: '인천국제공항' }, geo: [126.4407, 37.4602] },
   GMP: { city: 'seoul', name: { ja: '金浦国際空港', ko: '김포국제공항' }, geo: [126.7942, 37.5587] },
+  CJU: { city: 'jeju', name: { ja: '済州国際空港', ko: '제주국제공항' }, geo: [126.4929, 33.507] },
 };
-const CITY_AIRPORT: Record<string, string> = { daegu: 'TAE', busan: 'PUS', gyeongju: 'PUS', seoul: 'ICN', daejeon: 'ICN' };
+const CITY_AIRPORT: Record<string, string> = { daegu: 'TAE', busan: 'PUS', gyeongju: 'PUS', seoul: 'ICN', daejeon: 'ICN', jeju: 'CJU', gyeonggi: 'ICN' };
 /** 도시마다 대표 역·터미널 (숙소가 어느 도시에 있는지 볼 때, 교통정보에 없는 길일 때 써요) */
-const HUB: Record<string, [number, number]> = { gyeongju: [129.2057, 35.8396], daejeon: [127.4343, 36.3323], daegu: [128.6286, 35.8794], busan: [129.0415, 35.1151], seoul: [126.9707, 37.5547] };
+const HUB: Record<string, [number, number]> = { gyeongju: [129.2057, 35.8396], daejeon: [127.4343, 36.3323], daegu: [128.6286, 35.8794], busan: [129.0415, 35.1151], seoul: [126.9707, 37.5547], jeju: [126.4929, 33.507], gyeonggi: [127.0002, 37.2659] };
 /** 하루에 도시가 여러 곳일 때 도시를 떠나는 때 (쓸 수 있는 시간 가운데 몇 할이 지났을 때). 다 짜 보고 가장 좋은 것을 써요 */
 const SPLITS: Record<number, number[][]> = {
   2: [[0.5], [0.4], [0.6]],
@@ -193,20 +194,28 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const own = lastOf(k);
     const g = ll(hotelOf(k));
     if (!g || !HUB[own]) return own;
-    return Object.keys(HUB).reduce((a, b) => (kmBetween(g, HUB[b])! < kmBetween(g, HUB[a])! ? b : a), own);
+    // 경기도는 서울과 붙어 있어서, 여행에 경기도가 있을 때만 견줘요 (서울 여행의 분당 숙소는 서울로 봐요)
+    return Object.keys(HUB).filter((c) => c !== 'gyeonggi' || routes.some((r) => r.includes(c))).reduce((a, b) => (kmBetween(g, HUB[b])! < kmBetween(g, HUB[a])! ? b : a), own);
   };
   const info = inp.transport ?? DEFAULT_TRANSPORT;
   /** 이 도시의 이동 값 (kind = 요일 묶음, 모르면 평일) */
   const movesMemo = new Map<string, Moves | undefined>();
   const movesAt = (city: string, kind = 0) => {
     const key = `${city} ${kind}`;
-    if (!movesMemo.has(key)) movesMemo.set(key, movesOf(info, city, kind, cfg.travel.walkMinPerKm));
+    if (!movesMemo.has(key)) movesMemo.set(key, movesOf(info.local?.[city] ? info : DEFAULT_TRANSPORT, city, kind, cfg.travel.walkMinPerKm));
     return movesMemo.get(key);
   };
   const inCity = (a: LL, b: LL) => legBetween(cfg, a, b, move, movesAt(cityAt(b))).minutes;
+  /** 서울과 경기도 사이는 역을 거치지 않고 도시 안에서처럼 지하철·버스로 가요 */
+  const nextDoor = (a: string, b: string, from?: LL, to?: LL): (Partial<Ride> & Pick<Ride, 'leg' | 'after'>) | undefined => {
+    if ([a, b].sort().join('-') !== 'gyeonggi-seoul') return undefined;
+    const s = from ?? HUB[a];
+    const e = to ?? HUB[b];
+    return { leg: { mode: move === 'taxi' ? 'taxi' : 'subway', minutes: acrossMin(s, e, move === 'taxi') }, at: e, after: 0 };
+  };
   /** 도시 사이 이동: 떠나는 곳에서 내리는 역·터미널까지. 교통정보에 없는 길은 어림 값으로 봐요 */
   const between = (a: string, b: string, from?: LL, to?: LL): Partial<Ride> & Pick<Ride, 'leg' | 'after'> =>
-    cityRide(info, a, b, from, to, inCity) ?? { leg: { mode: 'train', minutes: interMin(a, b), art: 'train' }, at: HUB[b], after: to && HUB[b] ? inCity(HUB[b], to) : 0 };
+    flyRide(a, b, from, to, inCity) ?? cityRide(info, a, b, from, to, inCity) ?? nextDoor(a, b, from, to) ?? { leg: { mode: 'train', minutes: interMin(a, b), art: 'train' }, at: HUB[b], after: to && HUB[b] ? inCity(HUB[b], to) : 0 };
   /** 내려서 갈 곳까지 합친 이동 */
   const door = (r: Pick<Ride, 'leg' | 'after'>): Leg => ({ ...r.leg, minutes: r.leg.minutes + r.after });
   const hotelName = (k: number): Localized => {
@@ -217,8 +226,13 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   };
   /** 공항과 도시 사이 이동 (가는 길과 오는 길이 같은 값) */
   const airTo = (code: string, city: string, to?: LL): Partial<Ride> & Pick<Ride, 'leg' | 'after'> => {
-    const r = airRide(info, code, city, to, inCity, move === 'taxi');
+    const r = flyFromAirport(code, city, to, inCity) ?? airRide(info, code, city, to, inCity, move === 'taxi');
     if (r) return r;
+    const air = AIRPORT[code];
+    if (city === 'gyeonggi' && air?.city === 'seoul') {
+      const e = to ?? HUB[city];
+      return { leg: { mode: move === 'taxi' ? 'taxi' : 'bus', minutes: acrossMin(air.geo, e, move === 'taxi') }, at: e, after: 0 };
+    }
     // 교통정보에 없는 공항·도시: 설정의 어림 값
     const apCity = AIRPORT[code]?.city;
     if (apCity && apCity !== city) return { leg: { mode: 'train', minutes: interMin(city, apCity) + (cfg.airportMin[code] ?? 40) - 15, art: 'train' }, at: HUB[city], after: 0 };
@@ -234,6 +248,13 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     let v = outMins.get(key);
     if (v === undefined) outMins.set(key, (v = airportIn(outAp, city, pos).minutes));
     return v;
+  };
+
+  /** 볼거리가 멀리 떨어져 있는 곳(제주·경기)에서 하루를 다 보내는 날은 먼 길을 덜 꺼려요 */
+  const wideCfg: MasterConfig = {
+    ...cfg,
+    weights: { ...cfg.weights, travelPerMin: cfg.weights.travelPerMin * WIDE.travel },
+    search: { ...cfg.search, legPer: WIDE.legPer, dayPer: WIDE.dayPer },
   };
 
   /** 지하철이 없는 도시 안에서는 버스로 안내해요 */
@@ -500,7 +521,8 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const lateIn = d === 0 && !last && startT >= LATE_FIRST.from && (cfg.search.tour ?? 1) > 0;
     const deadline = last ? arriveBy! : lateIn ? Math.max(dayEnd, LATE_FIRST.end) : dayEnd;
     /** 밤에 도착한 첫날은 저녁을 늦게라도 먹어요 */
-    const dayCfg: MasterConfig = lateIn ? { ...cfg, meals: { ...cfg.meals, dinner: [cfg.meals.dinner[0], LATE_FIRST.dinner] } } : cfg;
+    const base = route.length === 1 && WIDE.cities.includes(city) ? wideCfg : cfg;
+    const dayCfg: MasterConfig = lateIn ? { ...base, meals: { ...base.meals, dinner: [base.meals.dinner[0], LATE_FIRST.dinner] } } : base;
     /** 마지막 도시를 짜고 하루를 끝내요 (밤 숙소로, 마지막 날은 공항으로) */
     const finishDay = (more: Partial<DayRequest> = {}, before: Part[] = [], use = cfg): Part => {
       if (!last) return { city: endCity, ...capped({ ...baseReq, ...more, deadline, finish: (pos) => ({ minutes: toHotel(pos).minutes }) }, endCity, before, use) };

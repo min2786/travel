@@ -45,6 +45,8 @@ const CENTER: Record<string, LL> = {
   busan: STOPS.seomyeon.geo,
   daegu: [128.594, 35.869],
   gyeongju: [129.2119, 35.8373],
+  jeju: [126.5219, 33.5113],
+  gyeonggi: [127.0142, 37.2851],
 };
 
 export interface Hop {
@@ -238,11 +240,14 @@ export const DEFAULT_TRANSPORT: TransportInfo = {
       ],
     },
     gyeongju: { taxi: [7, 2.2], bus: [16.8, 2.94] },
+    // 제주·경기는 잰 자료가 없어서 어림이에요: 공항에서 중문(직선 30km) 차로 50분·버스로 70분, 성산(42km) 차로 1시간·버스로 90분쯤
+    jeju: { taxi: [8, 1.3], bus: [20, 1.7] },
+    gyeonggi: { taxi: [8, 1.4], bus: [14, 2.2] },
   },
 };
 
 /** 공항 위치 (택시로 먼 길을 갈 때 거리로 재요) */
-const AIR_GEO: Record<string, LL> = { ICN: [126.4407, 37.4602], GMP: [126.7942, 37.5587], PUS: [128.9382, 35.1795], TAE: [128.6589, 35.8941] };
+const AIR_GEO: Record<string, LL> = { ICN: [126.4407, 37.4602], GMP: [126.7942, 37.5587], PUS: [128.9382, 35.1795], TAE: [128.6589, 35.8941], CJU: [126.4929, 33.507] };
 const km = (a: LL, b: LL) => {
   const r = (d: number) => (d * Math.PI) / 180;
   const h = Math.sin(r(b[1] - a[1]) / 2) ** 2 + Math.cos(r(a[1])) * Math.cos(r(b[1])) * Math.sin(r(b[0] - a[0]) / 2) ** 2;
@@ -301,6 +306,37 @@ export function airRide(info: TransportInfo, code: string, city: string, to: LL 
     }
   }
   return quickest(out);
+}
+
+/** 서울과 경기도를 오갈 때 걸리는 분 (직선 거리로 어림: 서울 한가운데에서 수원 30km 가 전철로 65분, 차로 50분쯤) */
+export const acrossMin = (a: LL, b: LL, taxi = false) => Math.round(taxi ? 14 + 1.2 * km(a, b) : 25 + 1.35 * km(a, b));
+
+/** 제주로 갈 때 타는 공항 (도시마다 가까운 곳) */
+const JEJU_FROM: Record<string, string> = { seoul: 'GMP', gyeonggi: 'GMP', daejeon: 'GMP', busan: 'PUS', gyeongju: 'PUS', daegu: 'TAE' };
+/** 국내선: 한 시간 앞서 가서, 65분 날고, 내려서 나오는 데 20분 (시간표를 모두 잰 값이 아니라 어림) */
+export const FLY = { wait: 60, air: 65, out: 20 };
+/**
+ * 제주와 육지 사이는 비행기로만 가요. a·b 가운데 하나가 제주일 때만 답해요.
+ * 앱의 이동 종류에 비행기가 없어서 mode 는 train 으로 두고 그림 이름만 plane 이에요 (옛 앱은 기차로 보여 줘요).
+ */
+export function flyRide(a: string, b: string, from: LL | undefined, to: LL | undefined, local: Local): Ride | undefined {
+  if ((a === 'jeju') === (b === 'jeju')) return undefined;
+  const near = JEJU_FROM[a === 'jeju' ? b : a] ?? 'GMP';
+  const port = AIR_GEO[near];
+  const [up, down] = a === 'jeju' ? [AIR_GEO.CJU, port] : [port, AIR_GEO.CJU];
+  const go = from ?? CENTER[a] ?? up;
+  // 경기도와 서울처럼 넓은 곳은 역 자료로 재면 너무 길게 나와서 거리로 재요
+  const ride = (x: LL, y: LL) => (near === 'GMP' && km(x, y) > 20 ? acrossMin(x, y) : local(x, y));
+  return { leg: { mode: 'train', minutes: ride(go, up) + FLY.wait + FLY.air + FLY.out, art: 'plane' }, at: down, after: ride(down, to ?? CENTER[b] ?? down) };
+}
+/** 국제선 공항(code)과 도시 사이에 국내선을 타야 할 때 (제주로 가거나 제주공항으로 돌아올 때) */
+export function flyFromAirport(code: string, city: string, to: LL | undefined, local: Local): Ride | undefined {
+  if ((code === 'CJU') === (city === 'jeju')) return undefined;
+  const g = AIR_GEO[code];
+  const r = code === 'CJU' ? flyRide('jeju', city, g, to, local) : flyRide('seoul', 'jeju', g, to, local);
+  if (!r || !g) return undefined;
+  // 인천에서는 김포로 옮겨 가고, 김포·김해·대구는 그 공항에서 바로 타요
+  return code === 'ICN' || code === 'CJU' ? r : { ...r, leg: { ...r.leg, minutes: FLY.wait + FLY.air + FLY.out } };
 }
 
 /** 관리자 사이트와 서버에서 쓰는 검사: 엔진이 깨지지 않는 모양인지. 괜찮으면 null */
