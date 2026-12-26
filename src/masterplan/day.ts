@@ -10,7 +10,7 @@ import { parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
-import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK } from './facts';
+import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK, LUNCH_MARKET } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
 import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, type TagInfo } from './placeTags';
@@ -227,7 +227,7 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
       if (light && fit && winter > 0 && park) {
         offHour = true;
         duskAt = undefined;
-        darkAt = sun;
+        darkAt = sun - OFF_HOUR.early;
         loss = fit * OFF_HOUR.cold;
       }
       if (!light && fit && cat !== 'eat' && cat !== 'cafe') {
@@ -1232,7 +1232,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     darkAt[i] = c.darkAt ?? NaN;
     lightLoss[i] = c.lightLoss ?? 0;
     if (c.ours) ours[i] = 1;
-    const feed = !!c.bites && (cfg.search.tour ?? 1) > 0 && (cfg.search.marketLunch ?? 1) > 0 && !req.taste.avoid?.length;
+    const feed = !!c.bites && LUNCH_MARKET.test(c.p.name.ko) && (cfg.search.tour ?? 1) > 0 && (cfg.search.marketLunch ?? 1) > 0 && !req.taste.avoid?.length;
     if (feed) k0.feeds[i] = 1;
     stays[i] = c.stay;
     const known = !!relMax && (relNo ? relNo((relIds[i] ??= req.related!.id!(c.p.name.ko) ?? -1)) : (req.related!.known?.(c.p.name.ko) ?? true));

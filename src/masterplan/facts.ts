@@ -56,6 +56,16 @@ export const STAY_PLACE: Record<string, number> = {
   청담패션거리: 45,
   대학로: 60,
   '신사동 가로수길': 60,
+  // 다섯째 채점: 성수·홍대는 70분만 보고 떠나고, 백화점은 두 시간씩 있었어요
+  '성수동 카페거리': 95,
+  홍대: 95,
+  '롯데백화점 본점': 60,
+  '신세계백화점 본점 더 리저브': 50,
+  '현대아울렛 동대문점': 60,
+  '장충동 족발 골목': 40,
+  코엑스: 50,
+  '스타필드 코엑스몰': 70,
+  이태원포스트: 30,
 };
 
 /**
@@ -132,7 +142,7 @@ export const MEAL_PLACE = /식당|레스토랑|한식|정식|밥|국수|면 |고
 /** 영업시간이 적혀 있지 않은 시장은 이 시간에만 가요 (일정에 영업시간으로 보여 주지는 않아요) */
 export const MARKET_GUESS = { open: 540, close: 1080 };
 /** 앞날에 간 동네(km 안)를 또 가면 빼는 점수. 숙소 둘레(hotelKm)는 빼지 않아요 */
-export const AGAIN = { score: 2, km: 0.8, hotelKm: 2.5 };
+export const AGAIN = { score: 3, km: 0.8, hotelKm: 2.5 };
 
 /** 날마다 갈 동네를 먼저 정했을 때: 오늘 동네에 더하는 점수 · 뒷날에 갈 동네를 오늘 가면 빼는 점수 */
 export const ZONE_SCORE = { own: 3, hold: 5 };
@@ -176,7 +186,7 @@ export const LIKE_PLACES: Record<string, Record<string, Record<string, number>>>
   },
 };
 /** 지나가며 보는 곳: 이것만 보고 옆의 궁궐은 안 들르는 일이 많아서 빼는 점수 */
-export const PASS_BY: Record<string, number> = { 광화문광장: 2.5, '덕수궁 돌담길': 2.5, '청와대 앞길': 2.5, '열린송현 녹지광장': 2.5, '장충동 족발 골목': 4 };
+export const PASS_BY: Record<string, number> = { 광화문광장: 2.5, '덕수궁 돌담길': 2.5, '청와대 앞길': 2.5, '열린송현 녹지광장': 2.5, '장충동 족발 골목': 12 };
 
 /** 메뉴 묶음(menus.ts · placeTags.ts 의 번호) → 처음 온 여행자가 기대하는 만큼 더하거나 빼는 점수 */
 export const TOUR_MENU: Record<number, number> = {
@@ -205,9 +215,11 @@ export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
   'kto-2499807': [undefined, 1110], // 망원시장
   'sk-2761544': [undefined, 1050], // 해방촌마을
 };
-/** score: 위 시각을 벗어날 때 · dark: 야경 태그가 없는 바깥 볼거리를 해가 진 뒤에 갈 때 · winter: 12~2월의 공원 · river: 12~2월의 한강 · nightOnly: 하루를 다 쓰는 날에 밤에 볼 곳(NIGHT_ONLY)을 낮에 갈 때 */
+/** score: 위 시각을 벗어날 때 · dark: 야경 태그가 없는 바깥 볼거리를 해가 진 뒤에 갈 때 · winter: 12~2월의 공원 · river: 12~2월의 한강 · early: 겨울 공원은 해 지기 이만큼(분) 전에는 도착해야 · nightOnly: 하루를 다 쓰는 날에 밤에 볼 곳(NIGHT_ONLY)을 낮에 갈 때 */
+/** 점심때 가면 끼니로 치는 시장 (남대문·망원은 앉아 먹을 곳을 따로 찾아야 해서 빼요) */
+export const LUNCH_MARKET = /^(광장|통인)시장/;
 export const NIGHT_ONLY = ['se-seoultower'];
-export const OFF_HOUR = { score: 5, dark: 9, winter: 3, cold: 16, river: 12, nightOnly: 60 };
+export const OFF_HOUR = { score: 5, dark: 9, winter: 3, cold: 16, river: 12, early: 70, nightOnly: 60 };
 
 /** 왔던 동네(km 안)로 min 분 넘게 걸려 되돌아가면 빼는 점수 */
 export const TURN_BACK = { km: 1.6, min: 12, score: 8 };
@@ -232,14 +244,15 @@ export const SIDE_PLACES: Record<string, { cut: number; unless?: string }> = {
   // 여럿이 가는 코스·모임 집
   '롯데월드 아쿠아리움': { cut: 8, unless: 'family' },
   설가온: { cut: 5, unless: 'family' }, 일품당프리미엄: { cut: 5, unless: 'family' },
-  파피어프로스트: { cut: 6 }, 아원공방: { cut: 5 }, 심산기념문화센터: { cut: 6 }, '서울 중앙시장': { cut: 4 }, 부암동: { cut: 3 }, 서울풍물시장: { cut: 5 }, 세계장신구박물관: { cut: 8 }, 배재학당역사박물관: { cut: 5 }, 한양도성박물관: { cut: 5 },
+  파피어프로스트: { cut: 9 }, 아원공방: { cut: 5 }, 심산기념문화센터: { cut: 6 }, '서울 중앙시장': { cut: 4 }, 부암동: { cut: 3 }, 서울풍물시장: { cut: 5 }, 세계장신구박물관: { cut: 8 }, 배재학당역사박물관: { cut: 5 }, 한양도성박물관: { cut: 5 },
   서울역사박물관: { cut: 3 }, 경희궁: { cut: 3 }, '국립중앙박물관 어린이박물관': { cut: 5, unless: 'family' }, '하늘공원 메타세쿼이아 숲길': { cut: 5 },
-  난지한강공원: { cut: 5 }, 망원한강공원: { cut: 3 }, 뚝섬한강공원: { cut: 4 }, '동대문 종합시장': { cut: 4 }, 대림미술관: { cut: 6 }, 디키디키: { cut: 9, unless: 'family' },
+  난지한강공원: { cut: 5 }, 망원한강공원: { cut: 3 }, 뚝섬한강공원: { cut: 4 }, '동대문 종합시장': { cut: 4 }, 대림미술관: { cut: 6 }, 디키디키: { cut: 9 },
   피규어뮤지엄W: { cut: 8, unless: 'family' }, 문래창작촌: { cut: 8 }, '동대문 문구완구거리': { cut: 8 }, 코엑스: { cut: 10 }, 탑골공원: { cut: 6 }, 대한민국역사박물관: { cut: 4 }, 예술의전당: { cut: 6 }, '청와대 사랑채': { cut: 5 }, '압구정 로데오거리': { cut: 4, unless: 'shop' }, 청담패션거리: { cut: 5 }, '스타필드 코엑스몰': { cut: 3, unless: 'shop' }, 숭례문: { cut: 3 }, 정동전망대: { cut: 3 }, 대학로: { cut: 4 }, 남산공원: { cut: 4 }, 서울달: { cut: 3 },
   먼데이에디션: { cut: 8 }, 떡박물관: { cut: 5 }, 블루스퀘어: { cut: 8 }, '코엑스아티움 우리은행홀': { cut: 12 }, '성수동 수제화 거리': { cut: 5 }, '칼린 홍대직영점': { cut: 8 }, 롯데월드몰: { cut: 3, unless: 'shop' },
   서강팔경: { cut: 6 }, 명동충무김밥: { cut: 6 }, 깔리: { cut: 5 }, 왕짱구식당: { cut: 5 }, 문어본가: { cut: 4 }, 유진식당: { cut: 4 },
-  '종로 귀금속 거리': { cut: 6 }, 국제선센터: { cut: 6 }, '이화여자대학교 박물관': { cut: 5 }, '덕수궁 중명전': { cut: 4 }, '문화역 서울 284': { cut: 3 }, 'RSG 성수': { cut: 8 }, '무신사 킥스 성수': { cut: 3 }, 남산예장공원: { cut: 4 }, 세종문화회관: { cut: 5 }, 서울어린이대공원: { cut: 5, unless: 'family' }, 용산가족공원: { cut: 5 }, 해방촌마을: { cut: 2 }, '현대아울렛 동대문점': { cut: 5 },
-  '롯데백화점 본점': { cut: 3 }, '신세계백화점 본점 더 리저브': { cut: 6 }, '현대백화점 압구정본점': { cut: 4 }, 두타몰: { cut: 3 }, 센트럴시티: { cut: 4 }, '서울스카이 롯데백화점 잠실 에비뉴엘점': { cut: 4 },
+  '종로 귀금속 거리': { cut: 6 }, 국제선센터: { cut: 6 }, '이화여자대학교 박물관': { cut: 5 }, '덕수궁 중명전': { cut: 4 }, '문화역 서울 284': { cut: 3 }, 'RSG 성수': { cut: 8 }, '무신사 킥스 성수': { cut: 3 }, 남산예장공원: { cut: 4 }, 세종문화회관: { cut: 5 }, 서울어린이대공원: { cut: 5, unless: 'family' }, 용산가족공원: { cut: 5 }, 해방촌마을: { cut: 2 }, '현대아울렛 동대문점': { cut: 8 },
+  커먼그라운드: { cut: 4 }, 서울레코드: { cut: 9 }, 빈티지유니버스: { cut: 8 }, '서울도서관 (옛 서울시청사)': { cut: 8 }, 구하산방: { cut: 9 }, 풍월당: { cut: 9 }, 이태원포스트: { cut: 8 }, 세운상가: { cut: 6 }, 쿠에른: { cut: 7 }, 로우클래식: { cut: 8 }, "위안부 '기억의 터'": { cut: 8 }, 서울상상나라: { cut: 4, unless: 'family' }, 마로니에공원: { cut: 6 }, '키스 서울': { cut: 3, unless: 'shop' }, '무신사 메가스토어 성수': { cut: 2, unless: 'shop' },
+  '롯데백화점 본점': { cut: 6, unless: 'shop' }, '신세계백화점 본점 더 리저브': { cut: 9 }, '현대백화점 압구정본점': { cut: 4 }, 두타몰: { cut: 3 }, 센트럴시티: { cut: 4 }, '서울스카이 롯데백화점 잠실 에비뉴엘점': { cut: 4 },
   '케이팝 스퀘어 홍대': { cut: 8, unless: 'kpop' }, 'AK PLAZA 홍대': { cut: 7, unless: 'kpop' }, '광야 서울': { cut: 5, unless: 'kpop' }, '케이스타로드(KstarROAD)': { cut: 4, unless: 'kpop' },
 };
 /** 여행마다 다르게(weights.vary)를 카페·쇼핑에는 이만큼만 (다 쓰면 약한 가게가 뽑혀요) */
@@ -366,4 +379,4 @@ export const BUDGET_FOOD: Record<number, { re: RegExp; cut: number }> = {
   2: { re: /떡볶이|분식|국밥|충무김밥|백반|만두|칼국수/, cut: 5 },
 };
 /** 날것을 못 먹는 사람에게 더 거를 말 */
-export const AVOID_MORE: Record<string, RegExp> = { raw: /굴보쌈|굴 보쌈/, sea: /굴보쌈|굴 보쌈/ };
+export const AVOID_MORE: Record<string, RegExp> = { raw: /굴보쌈|굴 보쌈/, sea: /굴보쌈|굴 보쌈/, meat: /니쿠|추어탕|용금옥/, offal: /국밥|머릿?고기|곱도리/ };

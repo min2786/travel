@@ -551,7 +551,8 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
           }
           const b = wanted ? 0 : later.reduce((m, g) => Math.max(m, g(c.p)), 0);
           // 오늘 동네에서 편하게 가는 만큼 더하고, 뒷날 동네에 더 가까운 만큼 빼요
-          if (own && a) {
+          // 멀어도 챙겨야 하는 곳은 빼지만 않고, 동네 점수를 더하지는 않아요
+          if (own && a && !(wanted && today && (here?.(c.p) ?? 0) < 1)) {
             c.base += own * a;
             c.parts = [...c.parts, `${wanted ? '골라서 동네 밖이어도 봄' : '오늘 갈 동네에서 편한 곳'} +${(own * a).toFixed(1)}`];
           }

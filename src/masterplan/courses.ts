@@ -25,12 +25,12 @@ export const COURSES: Record<string, Course[]> = {
   seoul: [
     { ko: '궁궐과 북촌', core: { 'se-gyeongbokgung': 9, 'se-bukchon': 7, 'kto-264353': 4, 'kto-2650046': 4, 'se-changdeokgung': 4, 'kto-1590323': 2, 'sw-8': 1 }, like: { sight: 5 } },
     { ko: '명동과 남산', core: { 'sk-264311': 8, 'se-seoultower': 8, 'se-oliveyoung-myeongdong': 3, 'kto-132180': 4, 'kto-126509': 3, 'kto-126747': 2, 'sk-2834048': 2 }, like: { shop: 3, night: 4, market: 2, kpop: 1 }, morning: 3 },
-    { ko: '홍대와 연남', core: { 'kto-781031': 8, 'st-028': 4, 'kto-2499807': 3, 'sv-50154': 1 }, like: { kpop: 4, shop: 2, cafe: 3, market: 2 }, morning: 7 },
-    { ko: '성수와 서울숲', core: { 'sk-2930901': 7, 'kto-128611': 5, 'sk-2988778': 1 }, like: { cafe: 5, nature: 4, kpop: 3, shop: 3 }, morning: 4, cold: 2 },
+    { ko: '홍대와 연남', core: { 'kto-781031': 8, 'st-028': 4, 'kto-2499807': 3, 'sv-50154': 1 }, like: { kpop: 6, shop: 3, cafe: 3, market: 2 }, morning: 7 },
+    { ko: '성수와 서울숲', core: { 'sk-2930901': 7, 'kto-128611': 5, 'sk-2988778': 1 }, like: { cafe: 6, nature: 7, kpop: 3, shop: 4 }, morning: 4, cold: 1 },
     { ko: '종로와 동대문', core: { 'se-gwangjangmarket': 7, 'se-changdeokgung': 5, 'kto-126510': 2, 'sv-24679': 4, 'kto-129501': 3, 'kto-2650046': 3, 'sw-8': 2 }, like: { market: 4, sight: 3, food: 2 } },
     { ko: '잠실', core: { 'kto-2492348': 6, 'kto-754052': 5 }, like: { night: 3, nature: 1 }, who: { family: 3 }, cold: 1 },
     { ko: '강남', core: { 'sv-26558': 5, 'kto-126504': 4, 'sk-3074805': 2, 'kto-987720': 2, 'kto-2763875': 2 }, like: { kpop: 4, shop: 2 }, morning: 2, cold: 1 },
-    { ko: '여의도와 한강', core: { 'se-thehyundai-seoul': 5, 'kto-1059479': 5, 'sk-126701': 2 }, like: { nature: 3, shop: 3, night: 2 }, cold: 4 },
+    { ko: '여의도와 한강', core: { 'se-thehyundai-seoul': 5, 'kto-1059479': 5, 'sk-126701': 2 }, like: { nature: 4, shop: 3, night: 2 }, cold: 6 },
     { ko: '용산과 이태원', core: { 'sv-433': 5, 'kto-130525': 3, 'sk-2761544': 2, 'kto-130431': 2 }, like: { sight: 4 } },
   ],
 };
