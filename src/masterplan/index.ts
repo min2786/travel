@@ -138,7 +138,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   const missing = new Set((inp.taste.likes ?? []).map((l) => WANT_TAG[l]).filter(Boolean));
   /** 고른 취향마다 이 여행에서 채운 곳 수 (LIKE_HITS 가 있는 도시) */
   const tally: Record<string, number> = {};
-  const goalFit = (cfg.search.tour ?? 1) * (cfg.search.likeGoal ?? 1);
+  const goalFit = (cfg.search.tour ?? 1) * (cfg.search.likeGoal ?? 1.5);
   const goalOf = (l: string) => LIKE_GOAL.goal[l]?.[n <= 2 ? 0 : n <= 4 ? 1 : 2] ?? 0;
   const excluded = new Set(inp.excluded ?? []);
   const plans: DayPlan[] = [];
@@ -803,7 +803,8 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       };
       if (hg) geo[id] = hg;
     } else {
-      if (bagsUsed === 'hotel') {
+      // 들르는 곳 없이 바로 공항으로 가면 체크아웃할 때 짐을 들고 나와요
+      if (bagsUsed === 'hotel' && (picks.length || hops.length)) {
         setLeg(local(toBed(endPos), endCity));
         sc({ id: 'bag', kind: 'stay', stayMin: cfg.day.bagPick });
         const nm = hotelName(d - 1);
@@ -833,6 +834,11 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         stampColor: '#6d5bb8',
       };
       if (apOut.geo) geo.fly = apOut.geo;
+      // 비행기가 일러서 들를 곳이 없는 날은, 공항에 늦지 않게 숙소에서 그만큼 일찍 나서요
+      if (d > 0 && !picks.length) {
+        const at = stops.reduce((t, s) => t + s.stayMin + (s.legToNext?.minutes ?? 0), startAt);
+        if (at > arriveBy!) startAt = Math.max(hm('04:30'), Math.floor((startAt - (at - arriveBy!)) / 5) * 5);
+      }
     }
     const plan: DayPlan = { day: d + 1, startAt, stops };
     plans.push(plan);

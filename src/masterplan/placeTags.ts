@@ -23,7 +23,7 @@ export interface TagInfo {
 
 /** 장소 안내 자료(guide)의 점수: 처음 온 여행자에게 맞는 정도 0~3 → 식당·카페 / 볼거리·매장.
  *  liked: 고른 취향의 사람이 일부러 가는 곳이면 더하는 점수 */
-export const GUIDE = { food: [-12, -3, 0, 0.5], see: [-8, -3, 0, 6], liked: 1, off: 5 };
+export const GUIDE = { food: [-12, -3, 0, 0.5], see: [-8, -3, 0, 6], liked: 1, off: 9 };
 
 /** 26번부터의 묶음 이름 (menus.ts 의 묶음을 더 나눈 것). 30번까지 */
 export const MORE_MENUS = ['소고기구이', '닭갈비·찜닭', '게', '장어', '인도 음식'];

@@ -228,20 +228,21 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
       let loss = lightLoss;
       let offHour = false;
       // 추운 철에는 해가 진 뒤의 공원 · 한강에 안 가요 (야경이나 자연을 골랐어도)
-      if (light && fit && winter > 0 && park) {
+      const eve = (GOOD_HOURS[p.id]?.[0] ?? 0) >= 960; // 노을·야경을 보러 가는 곳은 겨울에도 해 질 무렵에
+      if (light && fit && winter > 0 && park && !eve) {
         offHour = true;
         duskAt = undefined;
         darkAt = sun - OFF_HOUR.early;
         loss = fit * OFF_HOUR.cold;
       }
-      if (!light && fit && cat !== 'eat' && cat !== 'cafe') {
+      if ((!light || eve) && fit && cat !== 'eat' && cat !== 'cafe') {
         const good = GOOD_HOURS[p.id] ?? hoursOf(guide);
         const dim = air === 2 && cat === 'see' && (!mtagsOf(p).includes('night') || (winter > 0 && !!park));
         if (good || dim) {
           offHour = true;
-          duskAt = good?.[0];
+          duskAt = eve ? Math.max(good![0]!, sun - 45) : good?.[0];
           darkAt = good ? good[1] : sun;
-          loss = fit * (good ? (good[2] ?? OFF_HOUR.score) : OFF_HOUR.dark);
+          loss = Math.max(eve ? (lightLoss ?? 0) : 0, fit * (good ? (good[2] ?? OFF_HOUR.score) : OFF_HOUR.dark));
         }
       }
       out.push({ wants, ours, theme, bites, offHour, p, cat, base, parts, stay, stayNote, day, hours: undefined, closed: false, menu, kin, duskAt, darkAt, lightLoss: loss });
@@ -263,7 +264,7 @@ export const addTheme = (had: number, theme = 0) => (theme && themeHad(had, them
 const themeHad = (had: number, theme: number) => (had >>> (4 * (theme - 1))) & 15;
 /** 한 곳에서 가장 오래 머무는 시간까지 남은 분 (식사 때를 기다리며 더 머물 때) */
 const moreOf = (c: Cand, cfg: MasterConfig) =>
-  Math.max(0, Math.floor(Math.min(LINGER(cfg), c.stay * ((STAY_PLACE[c.p.name.ko] ?? 999) <= STAY_MORE.small || (c.p.minor && c.cat !== 'eat') ? STAY_MORE.smallRatio : (cfg.search.stayMore ?? STAY_MORE.ratio)), Math.max(STAY_MORE.least, (cfg.search.stayTop ?? STAY_MORE.top) - c.stay))));
+  Math.max(0, Math.floor(Math.min(LINGER(cfg), c.stay * ((STAY_PLACE[c.p.name.ko] ?? c.guide?.[1] ?? 999) <= STAY_MORE.small || c.p.kind === 'shop' || (c.p.minor && c.cat !== 'eat') ? STAY_MORE.smallRatio : (cfg.search.stayMore ?? STAY_MORE.ratio)), Math.max(STAY_MORE.least, (cfg.search.stayTop ?? STAY_MORE.top) - c.stay))));
 const isMarket = (p: CityPlace) => p.kind !== 'eat' && p.kind !== 'cafe' && /시장$/.test(p.name.ko);
 /** 그날의 영업시간을 읽어 둬요 (한 번만). 점수가 낮아 볼 일이 없는 곳까지 읽지 않으려고 따로 뒀어요 */
 export function readDay(c: Cand): void {

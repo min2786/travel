@@ -165,7 +165,7 @@ export const EASE = { on: 1, change: 9, walk: 0.75, walkFree: 8, crowd: 0.01, se
 export const DINNER = { at: 1080, perMin: 0.12, max: 99, leave: 90, after: 360, from: 1020, to: 1125, spread: 30, near: 45, reach: 20 };
 
 /** 이름만 다른 같은 곳 (한 여행에 하나만 넣어요) */
-export const SAME_PLACE: string[][] = [["kto-264353", "kto-128553"], ["kgs", "kto-1871383"], ["kto-1019271", "kto-229901", "sv-24663"], ["kto-2492348", "kto-2900115", "sv-21278", "sv-44180"], ["kto-126490", "sv-1853"], ["sv-15338", "sv-4037"], ["kto-754052", "sv-1136"], ["kto-130275", "sv-846"], ["bv-2551", "kto-128290"], ["kto-129166", "kto-3006865"], ["gj-national-museum", "kto-3022997"], ["se-seoultower", "sv-36", "kto-126485"], ["kto-128627", "n-83"], ["sk-2900483", "sv-50154"], ["kto-2611146", "n-apcafe"]];
+export const SAME_PLACE: string[][] = [["sk-264311", "hot-seoul-1994"], ["kto-129501", "nf-015"], ["kto-264353", "kto-128553"], ["kgs", "kto-1871383"], ["kto-1019271", "kto-229901", "sv-24663"], ["kto-2492348", "kto-2900115", "sv-21278", "sv-44180"], ["kto-126490", "sv-1853"], ["sv-15338", "sv-4037"], ["kto-754052", "sv-1136"], ["kto-130275", "sv-846"], ["bv-2551", "kto-128290"], ["kto-129166", "kto-3006865"], ["gj-national-museum", "kto-3022997"], ["se-seoultower", "sv-36", "kto-126485"], ["kto-128627", "n-83"], ["sk-2900483", "sv-50154"], ["kto-2611146", "n-apcafe"]];
 
 /** 그 철에만 볼 것이 있는 곳 [첫날, 끝날] (월*100+일). 이 밖의 날짜에는 넣지 않아요 */
 export const SEASON_ONLY: Record<string, [number, number]> = {
@@ -208,10 +208,13 @@ export const EAT_MARKET = { re: /^(광장|통인|망원|남대문|경동|서문|
 /** 그 시각이 아니면 볼 것이 적은 곳 [이 시각 전에 떠나면, 이 시각 뒤에 도착하면] · 빼는 점수는 OFF_HOUR.score */
 export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
   'sk-264311': [780, undefined, 14], // 명동 (노점과 거리는 오후부터)
-  'kto-2492348': [990, undefined, 22], // 서울스카이는 해 질 무렵부터
+  'kto-2492348': [990, undefined, 50], // 서울스카이는 해 질 무렵부터
+  'sw-8': [990, undefined, 12], // 청계천은 불이 켜질 무렵
+  'kto-129501': [990, undefined, 22], // 낙산공원은 노을과 야경
+  'hot-seoul-1994': [900, undefined, 22], // 명동 야시장 (노점은 오후부터)
   'sk-126701': [990, undefined, 15], // 한강유람선
   'sk-3487744': [990, undefined, 15], // 서울달
-  'se-seoultower': [1020, undefined, 30], // 서울타워는 해가 진 뒤
+  'se-seoultower': [1020, undefined, 45], // 서울타워는 해가 진 뒤
   'sv-50161': [1080], // 을지로 노가리 골목
   'kto-781031': [900, undefined, 22], // 홍대
   'kto-2650046': [690], // 익선동
