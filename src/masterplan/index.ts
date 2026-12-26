@@ -17,7 +17,7 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, WAKE, NIGHTS, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, LATE_FIRST } from './facts';
+import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, WAKE, NIGHTS, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { cityAt, dayKind, tripDay } from './hours';
 import type { OpenHours } from './hours';
@@ -153,9 +153,9 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   /** 좋아하는 야경을 보고 들어갈 수 있게 조금 늦게까지 */
   const answer = (o: Record<string, unknown>) => (inp.taste.picks ?? []).find((x) => o[x] !== undefined);
   const nightOn = (cfg.search.nightOut ?? 1) * (cfg.search.tour ?? 1) > 0;
-  /** 언제까지 놀지. 답이 없으면 보통, 가족과 느긋한 여행은 전처럼 */
+  /** 언제까지 놀지. 답이 없으면 보통, 가족과 느긋한 여행은 (야경을 고르지 않았으면) 전처럼 */
   const nightKey = nightOn ? answer(NIGHTS) : undefined;
-  const nights = nightOn ? (nightKey ? NIGHTS[nightKey] : inp.taste.who === 'family' || inp.taste.pace === 0 ? undefined : NIGHTS.night_mid) : undefined;
+  const nights = nightOn ? (nightKey ? NIGHTS[nightKey] : (inp.taste.who === 'family' || inp.taste.pace === 0) && !inp.taste.likes?.includes('night') ? undefined : NIGHTS.night_mid) : undefined;
   const wake = answer(WAKE);
   const dayStart = wake ? WAKE[wake] : cfg.day.start;
   const usualEnd = cfg.day.end + (inp.taste.likes?.includes('night') ? (cfg.search.nightLate ?? NIGHT_LATE) : 0);
@@ -429,6 +429,15 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
           c.base += soon;
           c.parts = [...c.parts, `아직 못 본 대표 명소 +${soon}`];
         }
+      // 숙소 바로 옆의 명소는 한 번은 보게
+      if (hg && (cfg.search.tour ?? 1))
+        for (const c of list) {
+          const x = HOTEL_SIGHTS.at[c.p.id];
+          if (x && (kmBetween(hg, c.p.geo) ?? 9) < HOTEL_SIGHTS.km) {
+            c.base += x;
+            c.parts = [...c.parts, `숙소 바로 옆 명소 +${x}`];
+          }
+        }
       const firstHit = new Set<string>();
       const cafeDay = taste.likes.includes('cafe') ? goalFit * (cfg.search.cafeDay ?? LIKE_GOAL.cafeDay) : 0;
       if (cafeDay)
@@ -500,7 +509,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const lateIn = d === 0 && !last && startT >= LATE_FIRST.from && (cfg.search.tour ?? 1) > 0;
     const deadline = last ? arriveBy! : lateIn ? Math.max(dayEnd, LATE_FIRST.end) : dayEnd;
     /** 밤에 도착한 첫날은 저녁을 늦게라도 먹어요 */
-    const dayCfg: MasterConfig = lateIn ? { ...cfg, meals: { ...cfg.meals, dinner: [cfg.meals.dinner[0], LATE_FIRST.dinner] } } : cfg;
+    const dayCfg: MasterConfig = lateIn ? { ...cfg, weights: { ...cfg.weights, travelPerMin: cfg.weights.travelPerMin * LATE_FIRST.far }, meals: { ...cfg.meals, dinner: [cfg.meals.dinner[0], LATE_FIRST.dinner] } } : cfg;
     /** 마지막 도시를 짜고 하루를 끝내요 (밤 숙소로, 마지막 날은 공항으로) */
     const finishDay = (more: Partial<DayRequest> = {}, before: Part[] = [], use = cfg): Part => {
       if (!last) return { city: endCity, ...capped({ ...baseReq, ...more, deadline, finish: (pos) => ({ minutes: toHotel(pos).minutes }) }, endCity, before, use) };

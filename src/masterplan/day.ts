@@ -250,7 +250,7 @@ export const addTheme = (had: number, theme = 0) => (theme && themeHad(had, them
 const themeHad = (had: number, theme: number) => (had >>> (4 * (theme - 1))) & 15;
 /** 한 곳에서 가장 오래 머무는 시간까지 남은 분 (식사 때를 기다리며 더 머물 때) */
 const moreOf = (c: Cand, cfg: MasterConfig) =>
-  Math.max(0, Math.floor(Math.min(LINGER(cfg), c.stay * (cfg.search.stayMore ?? STAY_MORE.ratio), Math.max(STAY_MORE.least, (cfg.search.stayTop ?? STAY_MORE.top) - c.stay))));
+  Math.max(0, Math.floor(Math.min(LINGER(cfg), c.stay * (c.stay <= STAY_MORE.small && STAY_PLACE[c.p.name.ko] ? STAY_MORE.smallRatio : (cfg.search.stayMore ?? STAY_MORE.ratio)), Math.max(STAY_MORE.least, (cfg.search.stayTop ?? STAY_MORE.top) - c.stay))));
 const isMarket = (p: CityPlace) => p.kind !== 'eat' && p.kind !== 'cafe' && /시장$/.test(p.name.ko);
 /** 그날의 영업시간을 읽어 둬요 (한 번만). 점수가 낮아 볼 일이 없는 곳까지 읽지 않으려고 따로 뒀어요 */
 export function readDay(c: Cand): void {
@@ -1025,7 +1025,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     const alike = c.theme ? themeMinus(s.themes, c.theme) : 0;
     if (alike) why.push(`이 여행에서 비슷한 곳(${THEMES[c.theme! - 1].ko})을 이미 봄 −${alike}`);
     if (d.turn) why.push(`왔던 동네로 되돌아감 −${d.turn}`);
-    if (d.full) why.push(`먹는 시장과 식사가 붙음 −${d.full}`);
+    if (d.full) why.push(`먹은 지 얼마 안 됨 −${d.full.toFixed(1)}`);
     if (d.repeat) why.push(`같은 종류 연속 −${w.repeatKind}`);
     if (d.rel > 0) why.push(`한국인 이동 연관(${d.relName} ${d.relRank}위) +${d.rel.toFixed(1)}`);
     if (d.firstLiked) why.push(`오늘 처음 넣는 좋아하는 종류 +${w.newCat}`);
@@ -1458,7 +1458,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
         if (ci !== 0)
           for (let q = 0; q < np; q++)
             if (picks[q].c.cat === c.cat && (kmBetween(picks[q].c.p.geo, c.p.geo) ?? 9) < cfg.search.sameSpotKm) continue scan;
-        // 왔던 동네로 멀리 되돌아가는 것 · 먹는 시장과 식사가 바로 붙는 것
+        // 왔던 동네로 멀리 되돌아가는 것 · 먹는 시장과 식사, 점심과 저녁이 너무 가까운 것
         let turn = 0;
         if (turnOn && np > 1 && mins[i] >= TURN_BACK.min)
           for (let q = 0; q < np - 1; q++)
@@ -1466,7 +1466,17 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
               turn = turnOn;
               break;
             }
-        const full = fit && prev && ((ci === 0 && prev.c.bites) || (c.bites && prev.c.cat === 'eat')) ? fit * EAT_MARKET.score : 0;
+        let full = 0;
+        if (fit && (ci === 0 || c.bites))
+          for (let q = np - 1; q >= 0; q--) {
+            const x = picks[q];
+            if (x.c.cat !== 'eat' && !x.c.bites) continue;
+            // 앞서 먹은 것을 마치고 얼마나 지났는지
+            const since = start - x.end;
+            if (ci === 0 && x.c.cat === 'eat') full = fit * EAT_MARKET.mealPer * Math.max(0, EAT_MARKET.meals - since);
+            else if (since < EAT_MARKET.gap) full = fit * (req.taste.likes.includes('market') ? EAT_MARKET.liked : EAT_MARKET.score);
+            break;
+          }
         if (turn || full) {
           part -= turn + full;
           if (heap.length >= width && !(part > cutoff || (part === cutoff && seq < heap[0].seq))) continue;
