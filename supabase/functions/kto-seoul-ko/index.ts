@@ -99,12 +99,14 @@ Deno.serve(async (req) => {
     const got = await all((f) => db.from('kto_detail').select('content_id,intro:data->intro,nocommon:data->nocommon').eq('lang', 'ko').order('content_id').range(f, f + 999));
     const introOf = new Map(got.map((r: any) => [r.content_id, r.intro]));
     const noCommon = new Set(got.filter((r: any) => r.nocommon).map((r: any) => r.content_id)); // 운영 정보만 먼저 받은 곳
-    const spots = await all((f) => db.from('places').select('id,region,kid:detail->src->kto->>ko,hours:detail->info->hours,hidden:detail->hidden,plan:detail->plan,minor:detail->minor').in('region', HOURS_REGIONS).not('detail->src->kto->>ko', 'is', null).order('id').range(f, f + 999));
+    const spots = await all((f) => db.from('places').select('id,region,kid:detail->src->kto->>ko,hours:detail->info->hours,chk:detail->src->hours->check,hidden:detail->hidden,plan:detail->plan,minor:detail->minor').in('region', HOURS_REGIONS).not('detail->src->kto->>ko', 'is', null).order('id').range(f, f + 999));
     const regionOf = new Map(spots.map((p: any) => [p.kid, HOURS_REGIONS.indexOf(p.region)]));
     // 추천 일정에 나오는 곳부터 (2026-12-26). plan=false 나 minor=true 면 추천에 안 나와요. 경기·제주는 추천에 나오는 곳만 여기서 받고 나머지는 kto-collect 가 받아요
     const inPlan = new Set(spots.filter((p: any) => p.plan !== false && p.minor !== true).map((p: any) => p.kid));
-    const need = [...new Set(spots.filter((p: any) => (inPlan.has(p.kid) || !['gyeonggi', 'jeju'].includes(p.region)) && !p.hours && p.hidden !== true && introOf.get(p.kid) == null && TYPE_ID[typeOf.get(p.kid) ?? '']).map((p: any) => p.kid as string))]
-      .sort((x, y) => (Number(inPlan.has(y)) - Number(inPlan.has(x))) || (Number(FIRST.has(y)) - Number(FIRST.has(x))) || (regionOf.get(x)! - regionOf.get(y)!) || HOURS_ORDER.indexOf(typeOf.get(x)!) - HOURS_ORDER.indexOf(typeOf.get(y)!));
+    // 다른 곳에서 찾은 시간이라 관광공사 원본과 대조할 경주 식당·명소는 시간이 있어도 물어요. 맨 먼저 (2026-12-27)
+    const check = new Set(spots.filter((p: any) => p.region === 'gyeongju' && p.hours && p.chk).map((p: any) => p.kid));
+    const need = [...new Set(spots.filter((p: any) => (inPlan.has(p.kid) || !['gyeonggi', 'jeju'].includes(p.region)) && (!p.hours || check.has(p.kid)) && p.hidden !== true && introOf.get(p.kid) == null && TYPE_ID[typeOf.get(p.kid) ?? '']).map((p: any) => p.kid as string))]
+      .sort((x, y) => (Number(check.has(y)) - Number(check.has(x))) || (Number(inPlan.has(y)) - Number(inPlan.has(x))) || (Number(FIRST.has(y)) - Number(FIRST.has(x))) || (regionOf.get(x)! - regionOf.get(y)!) || HOURS_ORDER.indexOf(typeOf.get(x)!) - HOURS_ORDER.indexOf(typeOf.get(y)!));
     for (const id of need) {
       const c = await ask('detailIntro2', { contentId: id, contentTypeId: TYPE_ID[typeOf.get(id)!] });
       if (!c) break;
