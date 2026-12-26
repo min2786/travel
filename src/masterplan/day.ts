@@ -13,7 +13,7 @@ import type { MasterConfig } from './config';
 import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK, LUNCH_MARKET } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
-import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, type TagInfo } from './placeTags';
+import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, GUIDE, type Guide, type TagInfo } from './placeTags';
 import { TAG_DEFS, PLACE_MTAGS } from './tags';
 import type { RelatedRank } from './related';
 
@@ -44,6 +44,8 @@ export interface DayTaste {
 type Geo = [number, number] | undefined;
 
 /** 장소의 마스터플랜 태그 (서버 값 → 없으면 레포 기본표) */
+/** 안내 자료의 좋은 시간대 → GOOD_HOURS 와 같은 꼴 */
+const hoursOf = (g?: Guide): [number?, number?, number?] | undefined => (g && (g[2] || g[3]) ? [g[2] || undefined, g[3] || undefined] : undefined);
 export const mtagsOf = (p: CityPlace): string[] => p.mtags ?? PLACE_MTAGS[p.id] ?? [];
 
 export function kmBetween(a: Geo, b: Geo) {
@@ -113,6 +115,8 @@ export interface Cand {
   offHour?: boolean;
   /** K-Pick 집 */
   ours?: boolean;
+  /** 장소 안내 자료 (./placeTags) */
+  guide?: Guide;
   /** 영업시간이 적혀 있지 않아 어림한 것 (화면에는 안 보여 줘요) */
   guess?: boolean;
   /** 쉬는 날을 모를 때 요일마다 빼는 점수 */
@@ -202,7 +206,7 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
   const winter = fit * (month === 12 || month === 1 || month === 2 ? 1 : 0);
   const chilly = fit * (month >= 11 || (month >= 1 && month <= 3) ? 1 : 0);
   const wd = typeof day === 'number' ? day : day.wd;
-  for (const { p, cat, base: b0, parts: p0, stay, stayNote, menu, kin, air, light, lightLoss: loss0, risk, wants, ours, theme, cold, park, bites } of all)
+  for (const { p, cat, base: b0, parts: p0, stay, stayNote, menu, kin, air, light, lightLoss: loss0, risk, wants, ours, theme, cold, park, bites, guide } of all)
     if (p.geo && !used.has(placeKey(p.id)) && !offSeason(p.id, day)) {
       const cut = risk?.[wd] ?? 0;
       // 좋아한다고 골랐는데 이 여행에 아직 없는 것
@@ -231,7 +235,7 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
         loss = fit * OFF_HOUR.cold;
       }
       if (!light && fit && cat !== 'eat' && cat !== 'cafe') {
-        const good = GOOD_HOURS[p.id];
+        const good = GOOD_HOURS[p.id] ?? hoursOf(guide);
         const dim = air === 2 && cat === 'see' && (!mtagsOf(p).includes('night') || (winter > 0 && !!park));
         if (good || dim) {
           offHour = true;
@@ -244,6 +248,8 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
     }
   return out;
 }
+/** 안내 자료의 머무는 시간. 긴 곳은 그대로 넣으면 다른 대표 명소가 빠져서 70분 넘는 부분은 반만 봐요 */
+const guideStay = (g?: Guide) => (g ? Math.round(Math.min(g[1], 70 + (g[1] - 70) / 2) / 5) * 5 : 0);
 const MUSEUM = /박물관|미술관|기념관|전시관/;
 /** 비슷한 곳 묶음 번호 (1부터, 없으면 0) */
 const THEME_NO = new Map<string, number>();
@@ -447,7 +453,8 @@ export function scoreCands(
     let stay = usual;
     let stayNote: string | undefined;
     const name = `${p.name.ko} ${p.name.ja}`;
-    const known = cat !== 'eat' ? stayPlace[p.name.ko] : undefined;
+    const guide = tags?.guide?.[p.id];
+    const known = cat !== 'eat' ? (stayPlace[p.name.ko] ?? (guideStay(guide) || undefined)) : undefined;
     for (const r of cfg.stayRules) {
       if (!r.off && rx(r.pattern).test(name) && cat !== 'eat') {
         stay = r.minutes;
@@ -535,10 +542,21 @@ export function scoreCands(
       s -= fit * side.cut;
       parts.push(`처음 온 사람이 일부러 갈 곳은 아님 −${fit * side.cut}`);
     }
+    if (guide && fit) {
+      const mine = !!guide[4]?.some((l) => taste.likes.includes(l));
+      const g = cfg.search.guide ?? 1;
+      const score = (cat === 'eat' || cat === 'cafe' ? GUIDE.food : GUIDE.see)[mine ? Math.max(2, guide[0]) : guide[0]] ?? 0;
+      // 이미 따로 뺀 곳(SIDE_PLACES)은 두 번 빼지 않아요
+      const x = fit * g * ((side && score < 0 ? 0 : score) + (mine ? GUIDE.liked : 0));
+      if (x) {
+        s += x;
+        parts.push(`처음 온 여행자에게 맞는 정도 ${x > 0 ? '+' : ''}${x}`);
+      }
+    }
     const inTheme = cat === 'eat' || cat === 'cafe' ? 0 : themeNo(p.name.ko);
     const park = inTheme > 0 && (THEMES[inTheme - 1].ko === '한강' || THEMES[inTheme - 1].ko === '공원');
     const risk = tellsRest(p.info?.hours?.ko ?? p.info?.hours?.ja) ? undefined : riskOf[riskKind(p.kind, p.name.ko)];
-    out.push({ wants: wants.length ? wants : undefined, theme: inTheme, cold, park, bites: cat !== 'eat' && EAT_MARKET.re.test(p.name.ko), ours, p, cat, base: s, parts, stay, stayNote, risk, closed: false, menu: menu < 0 ? 0 : 1 << menu, ...(tags ? { kin: kinOf(menu), air: cat === 'see' || cat === 'shop' ? tags.air?.[p.id] : undefined } : {}), ...(dark ? { light: 'dusk', lightLoss: dark + fit * 0.7 * landmark + w.likeTag + (taste.likes.includes('night') ? (cfg.search.dayNight ?? WANT.dayNight) : 0) } : liked.includes('nature') && !mt.includes('night') ? { light: 'dark', lightLoss: w.likeTag } : {}) });
+    out.push({ wants: wants.length ? wants : undefined, theme: inTheme, cold, park, bites: cat !== 'eat' && EAT_MARKET.re.test(p.name.ko), ours, guide, p, cat, base: s, parts, stay, stayNote, risk, closed: false, menu: menu < 0 ? 0 : 1 << menu, ...(tags ? { kin: kinOf(menu), air: cat === 'see' || cat === 'shop' ? tags.air?.[p.id] : undefined } : {}), ...(dark ? { light: 'dusk', lightLoss: dark + fit * 0.7 * landmark + w.likeTag + (taste.likes.includes('night') ? (cfg.search.dayNight ?? WANT.dayNight) : 0) } : liked.includes('nature') && !mt.includes('night') ? { light: 'dark', lightLoss: w.likeTag } : {}) });
   }
   return out;
 }

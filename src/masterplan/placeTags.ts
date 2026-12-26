@@ -7,6 +7,7 @@
 import type { CityPlace } from '../lib/cityCore';
 import { menuOf } from './menus';
 
+export type Guide = [fit: number, stay: number, from: number, to: number, like?: string[]];
 export interface TagInfo {
   /** 장소 id → 종류 태그 (중심이 되는 것부터) */
   t?: Record<string, string[]>;
@@ -16,7 +17,13 @@ export interface TagInfo {
   air?: Record<string, number>;
   /** 장소 id → 대표 음식이 걸리는 '못 먹는 것' (sea raw offal meat) */
   no?: Record<string, string[]>;
+  /** 장소 id → [처음 온 여행자에게 맞는 정도 0~3, 머무는 분(모르면 0), 이 시각(분) 뒤가 좋음(0 = 상관없음), 이 시각 전이 좋음(0), 이 취향이면 일부러 감] */
+  guide?: Record<string, Guide>;
 }
+
+/** 장소 안내 자료(guide)의 점수: 처음 온 여행자에게 맞는 정도 0~3 → 식당·카페 / 볼거리·매장.
+ *  liked: 고른 취향의 사람이 일부러 가는 곳이면 더하는 점수 */
+export const GUIDE = { food: [-12, -3, 0, 0.5], see: [-8, -3, 0, 6], liked: 1, off: 5 };
 
 /** 26번부터의 묶음 이름 (menus.ts 의 묶음을 더 나눈 것). 30번까지 */
 export const MORE_MENUS = ['소고기구이', '닭갈비·찜닭', '게', '장어', '인도 음식'];

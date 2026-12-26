@@ -17,10 +17,10 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
+import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { COURSE, coursesOf, type Course } from './courses';
-import { cityAt, dayKind, tripDay } from './hours';
+import { cityAt, dayKind, tripDay, parseHoursFor } from './hours';
 import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
 import type { TagInfo } from './placeTags';
@@ -438,12 +438,22 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       const here = routes.filter((r) => r.includes(city)).length;
       const known = (cfg.search.landmark ?? 1) * (here >= LANDMARK.days ? LANDMARK.full : 0);
       const first = n <= LANDMARK.short ? (FIRST[city] ?? []) : [];
-      if (known) for (const [id, x] of Object.entries(LANDMARKS[city] ?? {})) boost[id] = [...(boost[id] ?? []), { score: known * x * (first.includes(id) ? LANDMARK.more : 1), note: LANDMARK.note }];
+      const [first0, , , first1] = FIRST[city] ?? [];
+      if (known) for (const [id, x] of Object.entries(LANDMARKS[city] ?? {})) boost[id] = [...(boost[id] ?? []), { score: known * x * (first.includes(id) ? LANDMARK.more : 1) + (first.includes(id) || n <= 4 ? (cfg.search.palace ?? 12) * (id === first0 ? 1 : id === first1 ? 0.6 : 0) : 0), note: LANDMARK.note }];
+      // 대표 명소가 이 날 쉬면 대신 갈 곳을 챙겨요
+      let stood = false;
+      if (known)
+        for (const [id, to] of Object.entries(STAND_IN)) {
+          const p = LANDMARKS[city]?.[id] ? inp.places(city).find((q) => q.id === id) : undefined;
+          if (!p || !parseHoursFor(p.info?.hours?.ko ?? undefined, day).closed) continue;
+          stood = true;
+          for (const [k, x] of Object.entries(to)) boost[k] = [...(boost[k] ?? []), { score: known * x, note: `${p.name.ko} 대신` }];
+        }
       const fit = cfg.search.tour ?? 1;
       if (fit) for (const l of taste.likes) for (const [id, x] of Object.entries(LIKE_PLACES[city]?.[l] ?? {})) boost[id] = [...(boost[id] ?? []), { score: fit * x, note: '고른 취향이면 기대하는 곳' }];
       for (const [id, score] of Object.entries(adDay ?? {})) if (!adOff.has(id)) boost[id] = [...(boost[id] ?? []), { score, note: '광고' }];
       // 광고가 없는 날은 점수가 날마다 같아서 여행에 한 번만 매겨요
-      const plain = !Object.keys(adDay ?? {}).some((id) => !adOff.has(id));
+      const plain = !stood && !Object.keys(adDay ?? {}).some((id) => !adOff.has(id));
       let all = plain ? scored.get(city) : undefined;
       if (!all) {
         all = scoreCands(inp.places(city), taste, cfg, (g) => {

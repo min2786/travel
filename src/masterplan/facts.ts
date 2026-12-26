@@ -113,6 +113,9 @@ export const LANDMARKS: Record<string, Record<string, number>> = {
   gyeonggi: { 'kg-125555': 1.6, 'kg-129437': 1.4, 'kg-125578': 2, 'kg-127797': 2.4, 'kg-128168': 2.4, 'kg-127548': 1.4, 'kg-126668': 2.4 },
 };
 
+/** 대표 명소가 그날 쉬면(공사 휴관 등) 대신 챙길 곳 → LANDMARKS 처럼 곱하는 값 (서울타워 전망대는 2027년 1~3월 휴관) */
+export const STAND_IN: Record<string, Record<string, number>> = { 'se-seoultower': { 'kto-2492348': 1.8, 'sv-24679': 0.8, 'kto-129501': 0.6 } };
+
 /** 비슷한 곳: 여행 안에서 free 곳까지는 그대로, 넘으면 넘은 수 × cut 을 빼요 (like 를 골랐으면 free 가 하나 늘어요) */
 export const THEMES: { ko: string; re: RegExp; not?: RegExp; free: number; cut: number; like?: string }[] = [
   { ko: '궁궐', re: /(^|[^아])궁( |$)|종묘/, not: /박물관|미술관/, free: 2, cut: 5 },
