@@ -169,7 +169,7 @@ export const HARD_FOOD = { re: /추어탕|미꾸라지|곰장어|꼼장어|장�
 export const WINTER_COLD = { re: /냉면|면옥|빙수|콩국수/, score: 4 };
 /** 시장에서 먹고 바로 식사 (또는 식사 바로 뒤에 먹는 시장)일 때 빼는 점수.
  *  liked: 시장을 고른 사람은 이만큼만 · gap: 먹는 시장과 식사가 이 분보다 가까우면 · meals: 점심과 저녁이 이 분보다 가까우면 모자란 1분마다 mealPer */
-export const EAT_MARKET = { re: /^(광장|통인|망원|남대문|경동|서문|칠성|부평깡통|국제|자갈치|중앙)시장/, score: 14, liked: 9, gap: 120, meals: 210, mealPer: 0.12 };
+export const EAT_MARKET = { re: /^(광장|통인|망원|남대문|경동|서문|칠성|부평깡통|국제|자갈치|중앙)시장/, score: 18, liked: 12, gap: 120, meals: 210, mealPer: 0.12 };
 
 /** 그 시각이 아니면 볼 것이 적은 곳 [이 시각 전에 떠나면, 이 시각 뒤에 도착하면] · 빼는 점수는 OFF_HOUR.score */
 export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
@@ -191,7 +191,7 @@ export const OFF_HOUR = { score: 5, dark: 9, winter: 3 };
 /** 왔던 동네(km 안)로 min 분 넘게 걸려 되돌아가면 빼는 점수 */
 export const TURN_BACK = { km: 1.6, min: 12, score: 8 };
 /** 한 번에 leg 분 넘게 가면 넘은 1분마다, 하루 이동이 day 분을 넘으면 넘은 1분마다 더 빼는 점수 */
-export const FAR_MOVE = { leg: 30, legPer: 0.2, day: 75, dayPer: 0.5 };
+export const FAR_MOVE = { leg: 30, legPer: 0.35, day: 75, dayPer: 1 };
 /** 밤에 도착한 첫날: 이 시각(분) 뒤에 시작하면 저녁 식사와 마치는 시각을 늦춰요 · far: 이동 감점을 이만큼 곱해 숙소 가까이에서 */
 export const LATE_FIRST = { from: 1110, dinner: 1290, end: 1360, stops: 2, far: 2.5 };
 
@@ -199,7 +199,7 @@ export const LATE_FIRST = { from: 1110, dinner: 1290, end: 1360, stops: 2, far: 
 export const HOTEL_SIGHTS: { km: number; at: Record<string, number> } = { km: 1.5, at: { 'kto-754052': 7 } };
 
 /** 여행이 끝나 가는데 아직 못 본 대표 명소: 그 도시에 남은 날(오늘까지)이 이만큼이면 더하는 점수 */
-export const CATCH_UP: Record<number, number> = { 3: 6, 2: 10, 1: 10 };
+export const CATCH_UP: Record<number, number> = { 3: 10, 2: 16, 1: 16 };
 export const MUST_SEE: Record<string, string[]> = { seoul: ['se-gyeongbokgung', 'sk-264311', 'se-seoultower', 'se-bukchon', 'se-gwangjangmarket'] };
 /**
  * 처음 온 여행자가 일부러 갈 곳은 아닌 곳에서 빼는 점수 (채점에서 되풀이해 나온 곳).
@@ -226,11 +226,11 @@ export const VARY_LESS = 0.5;
  */
 export const LIKE_GOAL: { goal: Record<string, [number, number, number]>; first: number; cafeDay: number; more: number; rush: number } = {
   goal: { market: [1, 2, 3], nature: [1, 2, 3], kpop: [1, 2, 3], shop: [2, 3, 4], night: [1, 2, 3], sight: [1, 3, 4], cafe: [1, 2, 3], food: [1, 1, 2] },
-  first: 8,
+  first: 14,
   /** 카페를 고르면 날마다 한 곳은 들어가게 카페 점수에 더해요 */
-  cafeDay: 6,
-  more: 5,
-  rush: 3,
+  cafeDay: 11,
+  more: 9,
+  rush: 5,
 };
 /** 그 취향을 골랐을 때 "담았다"고 느낄 곳 (청계천·남산타워는 자연으로 치지 않아요) */
 export const LIKE_HITS: Record<string, Record<string, string[]>> = {

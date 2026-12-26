@@ -257,7 +257,7 @@ export const DEFAULT_CONFIG: MasterConfig = {
   day: { start: h(9, 40), end: h(21), airportBuffer: 120, arrivalBuffer: 105, bagDrop: 10, bagPick: 15 },
   bags: 'auto',
   // beam 은 120 이었어요. 편한 길·동네 점수를 더 재는 만큼 줄여서 서버 계산량을 맞췄고, 서울 320여행에서 결과는 거의 같았어요
-  search: { beam: 45, maxWait: 30, cafeMax: 1, sameSpotKm: 0.15 },
+  search: { beam: 60, maxWait: 30, cafeMax: 1, sameSpotKm: 0.15 },
   profiles: {
     // 여행자 지역별 기본 취향 (민 2026-12-20): 일본 = 조용한 카페·올리브영 같은 쇼핑, 대만 = 요즘 유행하는 곳, 영어권 = 문화재·유적
     regions: {

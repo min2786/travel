@@ -96,13 +96,15 @@ describe('택시 시간 (도시 · 요일 · 시간대)', () => {
     assert.equal(legBetween(DEFAULT_CONFIG, A, B, 'taxi').minutes, taxi('jeju', '01.13', 18));
   });
   it('일정을 짤 때 쓴 시간과 화면에 보이는 이동 시간이 같아요', () => {
+    // 장소가 멀리 흩어진 가짜 도시라, 먼 이동 감점은 약하게 두고 시간 셈만 봐요
+    const cfg = { ...DEFAULT_CONFIG, search: { ...DEFAULT_CONFIG.search, legPer: 0.2, dayPer: 0.5 } };
     const P = (id: string, kind: string, k: number) => ({ id, kind, name: { ko: id, ja: id }, geo: [126.93 + ((k * 37) % 20) / 100, 37.5 + ((k * 13) % 9) / 100] as LL });
     const all = Array.from({ length: 60 }, (_, i) => P(`곳${i}`, ['must', 'eat', 'cafe', 'shop'][i % 4], i));
     for (const move of ['taxi', 'transit'] as const) for (const md of ['01.13', '01.15', '01.17']) {
       const taste = { pace: 1 as const, likes: ['night'], move };
       const day = tripDay(md, new Date('2026-12-25'));
       const moves = movesOf(T, 'seoul', dayKind(day));
-      const r = planDay(makeCands(all, new Set(), taste, DEFAULT_CONFIG, day, () => 0), { start: 600, startPos: A, deadline: 1290, finish: () => ({ minutes: 20 }), taste, weekday: day.wd, moves }, DEFAULT_CONFIG);
+      const r = planDay(makeCands(all, new Set(), taste, DEFAULT_CONFIG, day, () => 0), { start: 600, startPos: A, deadline: 1290, finish: () => ({ minutes: 20 }), taste, weekday: day.wd, moves }, cfg);
       let t = 600;
       let pos = A;
       assert.ok(r.picks.length > 3);
