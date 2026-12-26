@@ -10,7 +10,7 @@ import { parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
-import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, MINOR_SIDE, CAFE_FULL, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK } from './facts';
+import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, MINOR_SIDE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
 import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, type TagInfo } from './placeTags';
@@ -613,6 +613,8 @@ export interface DayRequest {
    */
   had?: DayHad;
   /** 이 도시에서 넣을 수 있는 가장 많은 곳 수 (had 가 있을 때) */
+  /** 저녁을 못 넣은 날에 늘리는 곳 수 */
+  moreStops?: number;
   maxStops?: number;
 }
 
@@ -957,7 +959,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   const had = req.had;
   /** 비 오는 날 걷는 1분마다 더 느끼는 분 */
   const wet = (req.rain ?? 0) * (w.rainWalk ?? RAIN.walk);
-  const maxStops = had ? Math.max(0, req.maxStops ?? maxStopsOf(cfg, req.taste) - had.stops) : Math.min(req.maxStops ?? 99, maxStopsOf(cfg, req.taste));
+  const maxStops = had ? Math.max(0, req.maxStops ?? maxStopsOf(cfg, req.taste) - had.stops) : Math.min(req.maxStops ?? 99, maxStopsOf(cfg, req.taste) + (req.moreStops ?? 0));
   const ratio = cfg.pace.fillRatio[Math.max(0, Math.min(2, req.taste.pace))];
   // 같은 자리에서 마무리까지 걸리는 시간은 하루 안에서 변하지 않아 한 번만 계산해요
   const tails = new Map<Geo, number | undefined>();
@@ -977,7 +979,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     if (needLunch && !s.lunch) x -= w.missingMeal;
     if (needDinner && !s.dinner) x -= w.missingMeal;
     for (const cat of likedCats) if (!(s.cats & CAT_BIT[cat])) x -= w.missingCat;
-    if (req.carry) x -= w.carryBags;
+    if (req.carry) x -= w.carryBags + (s.picks.length ? (cfg.search.tour ?? 1) * CARRY_MORE : 0);
     return x;
   };
 
@@ -1489,6 +1491,12 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
             break;
           }
         if (fit && ci === 0 && prev && prev.c.cat === 'cafe' && start - prev.end < CAFE_FULL.gap) full += fit * CAFE_FULL.score;
+        // 하루에 궁궐만 셋씩 보지 않게
+        if (fit && c.theme === 1) {
+          let seen = 0;
+          for (let q = 0; q < np; q++) if (picks[q].c.theme === 1) seen++;
+          if (seen) full += fit * (seen >= PALACE_DAY.free ? PALACE_DAY.score : PALACE_DAY.second);
+        }
         if (turn || full) {
           part -= turn + full;
           if (heap.length >= width && !(part > cutoff || (part === cutoff && seq < heap[0].seq))) continue;

@@ -96,7 +96,7 @@ export const LANDMARK = { days: 2, full: 5, short: 3, more: 1.8, note: '처음 �
 /** 도시 → 장소 → 위 점수에 곱하는 값 (서울타워는 산 위라 이동 점수에서 많이 깎여서 더 줘요) */
 export const LANDMARKS: Record<string, Record<string, number>> = {
   // 경복궁 · 명동 · 남산 서울타워 · 북촌 · 홍대 · 광장시장 · 성수
-  seoul: { 'se-gyeongbokgung': 1, 'sk-264311': 1, 'se-seoultower': 1.8, 'se-bukchon': 1, 'kto-781031': 1, 'se-gwangjangmarket': 1.9, 'sk-2930901': 1.2 },
+  seoul: { 'se-gyeongbokgung': 1, 'sk-264311': 1, 'se-seoultower': 2.5, 'se-bukchon': 1, 'kto-781031': 1, 'se-gwangjangmarket': 1.9, 'sk-2930901': 1.2 },
 };
 
 /** 비슷한 곳: 여행 안에서 free 곳까지는 그대로, 넘으면 넘은 수 × cut 을 빼요 (like 를 골랐으면 free 가 하나 늘어요) */
@@ -148,7 +148,7 @@ export const EASE = { on: 1, change: 9, walk: 0.75, walkFree: 8, crowd: 0.01, se
 export const DINNER = { at: 1080, perMin: 0.12, max: 99, leave: 90, after: 360, from: 1020, to: 1125, spread: 30, near: 45, reach: 20 };
 
 /** 이름만 다른 같은 곳 (한 여행에 하나만 넣어요) */
-export const SAME_PLACE: string[][] = [["kto-264353", "kto-128553"], ["kgs", "kto-1871383"], ["kto-1019271", "kto-229901", "sv-24663"], ["kto-2492348", "kto-2900115", "sv-21278", "sv-44180"], ["kto-126490", "sv-1853"], ["sv-15338", "sv-4037"], ["kto-754052", "sv-1136"], ["kto-130275", "sv-846"], ["bv-2551", "kto-128290"], ["kto-129166", "kto-3006865"], ["gj-national-museum", "kto-3022997"], ["se-seoultower", "sv-36", "kto-126485"], ["kto-128627", "n-83"], ["kto-2611146", "n-apcafe"]];
+export const SAME_PLACE: string[][] = [["kto-264353", "kto-128553"], ["kgs", "kto-1871383"], ["kto-1019271", "kto-229901", "sv-24663"], ["kto-2492348", "kto-2900115", "sv-21278", "sv-44180"], ["kto-126490", "sv-1853"], ["sv-15338", "sv-4037"], ["kto-754052", "sv-1136"], ["kto-130275", "sv-846"], ["bv-2551", "kto-128290"], ["kto-129166", "kto-3006865"], ["gj-national-museum", "kto-3022997"], ["se-seoultower", "sv-36", "kto-126485"], ["kto-128627", "n-83"], ["sk-2900483", "sv-50154"], ["kto-2611146", "n-apcafe"]];
 
 /** 그 철에만 볼 것이 있는 곳 [첫날, 끝날] (월*100+일). 이 밖의 날짜에는 넣지 않아요 */
 export const SEASON_ONLY: Record<string, [number, number]> = {
@@ -180,7 +180,7 @@ export const TOUR_MENU: Record<number, number> = {
   2: -1, 3: -2, 10: -1, 9: -3, 15: -7, 18: -8, 20: -8, 4: -8, 30: -8, 21: -1, 13: -3, 29: -4, 1: -4,
 };
 /** 처음 온 여행자에게 어려운 음식 (이름 · 메뉴 · 설명에 있으면) */
-export const HARD_FOOD = { re: /추어탕|미꾸라지|곰장어|꼼장어|장어|복국|복집|복매운|복지리|선[지짓]|양곰탕|내장탕|대구탕|홍어|보신|죽집|죽 전문|죽을 파는|팥죽|동태|북[어엇]국|북어해장국|횟집|순대 전문/, score: 5 };
+export const HARD_FOOD = { re: /추어탕|미꾸라지|곰장어|꼼장어|장어|복국|복집|복매운|복지리|선[지짓]|양곰탕|내장탕|대구탕|홍어|보신|죽집|죽 전문|죽을 파는|팥죽|동태|북[어엇]국|북어해장국|횟집|순대 전문/, score: 9 };
 /** 겨울에 밋밋한 찬 음식 */
 export const WINTER_COLD = { re: /냉면|면옥|빙수|콩국수/, score: 4 };
 /** 시장에서 먹고 바로 식사 (또는 식사 바로 뒤에 먹는 시장)일 때 빼는 점수.
@@ -189,14 +189,14 @@ export const EAT_MARKET = { re: /^(광장|통인|망원|남대문|경동|서문|
 
 /** 그 시각이 아니면 볼 것이 적은 곳 [이 시각 전에 떠나면, 이 시각 뒤에 도착하면] · 빼는 점수는 OFF_HOUR.score */
 export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
-  'sk-264311': [690], // 명동
-  'se-seoultower': [1020, undefined, 8], // 서울타워는 해가 진 뒤
+  'sk-264311': [690, undefined, 12], // 명동
+  'se-seoultower': [1020, undefined, 13], // 서울타워는 해가 진 뒤
   'sv-50161': [1080], // 을지로 노가리 골목
-  'kto-781031': [750], // 홍대
+  'kto-781031': [750, undefined, 14], // 홍대
   'kto-2650046': [690], // 익선동
   'kto-987720': [690], // 가로수길
   'kto-128553': [660], // 쌈지길
-  'sk-2930901': [690, 1080], // 성수동 카페거리
+  'sk-2930901': [690, 1080, 12], // 성수동 카페거리
   'kto-1590323': [undefined, 1020], // 통인시장
   'kto-2499807': [undefined, 1110], // 망원시장
   'sk-2761544': [undefined, 1050], // 해방촌마을
@@ -223,11 +223,13 @@ export const MUST_SEE: Record<string, string[]> = { seoul: ['se-gyeongbokgung', 
  */
 export const SIDE_PLACES: Record<string, { cut: number; unless?: string }> = {
   // 여럿이 가는 코스·모임 집
-  '롯데월드 아쿠아리움': { cut: 5, unless: 'family' },
+  '롯데월드 아쿠아리움': { cut: 8, unless: 'family' },
   설가온: { cut: 5, unless: 'family' }, 일품당프리미엄: { cut: 5, unless: 'family' },
   파피어프로스트: { cut: 6 }, 아원공방: { cut: 5 }, 심산기념문화센터: { cut: 6 }, '서울 중앙시장': { cut: 4 }, 부암동: { cut: 3 }, 서울풍물시장: { cut: 5 }, 세계장신구박물관: { cut: 5 }, 배재학당역사박물관: { cut: 5 }, 한양도성박물관: { cut: 5 },
   서울역사박물관: { cut: 3 }, 경희궁: { cut: 3 }, '국립중앙박물관 어린이박물관': { cut: 5, unless: 'family' }, '하늘공원 메타세쿼이아 숲길': { cut: 5 },
-  난지한강공원: { cut: 5 }, 망원한강공원: { cut: 3 }, 뚝섬한강공원: { cut: 4 }, '동대문 종합시장': { cut: 4 }, 대림미술관: { cut: 3 }, 디키디키: { cut: 5, unless: 'family' },
+  난지한강공원: { cut: 5 }, 망원한강공원: { cut: 3 }, 뚝섬한강공원: { cut: 4 }, '동대문 종합시장': { cut: 4 }, 대림미술관: { cut: 3 }, 디키디키: { cut: 9, unless: 'family' },
+  피규어뮤지엄W: { cut: 8, unless: 'family' }, 문래창작촌: { cut: 8 }, '동대문 문구완구거리': { cut: 8 }, 코엑스: { cut: 10 }, 탑골공원: { cut: 6 }, 대한민국역사박물관: { cut: 4 }, 예술의전당: { cut: 6 }, '청와대 사랑채': { cut: 5 }, '압구정 로데오거리': { cut: 4, unless: 'shop' }, 청담패션거리: { cut: 5 }, '스타필드 코엑스몰': { cut: 3, unless: 'shop' }, 숭례문: { cut: 3 }, 정동전망대: { cut: 3 }, 대학로: { cut: 4 }, 남산공원: { cut: 4 }, 서울달: { cut: 3 },
+  서강팔경: { cut: 6 }, 명동충무김밥: { cut: 6 }, 깔리: { cut: 5 }, 왕짱구식당: { cut: 5 }, 문어본가: { cut: 4 }, 유진식당: { cut: 4 },
   '종로 귀금속 거리': { cut: 6 }, 국제선센터: { cut: 6 }, '이화여자대학교 박물관': { cut: 5 }, '덕수궁 중명전': { cut: 4 }, '문화역 서울 284': { cut: 3 }, 'RSG 성수': { cut: 4 }, '무신사 킥스 성수': { cut: 3 }, 남산예장공원: { cut: 4 }, 세종문화회관: { cut: 5 }, 서울어린이대공원: { cut: 5, unless: 'family' }, 용산가족공원: { cut: 5 }, 해방촌마을: { cut: 2 }, '현대아울렛 동대문점': { cut: 5 },
   '롯데백화점 본점': { cut: 3 }, '신세계백화점 본점 더 리저브': { cut: 3 }, '현대백화점 압구정본점': { cut: 4 }, 두타몰: { cut: 3 }, 센트럴시티: { cut: 4 }, '서울스카이 롯데백화점 잠실 에비뉴엘점': { cut: 4 },
   '케이팝 스퀘어 홍대': { cut: 8, unless: 'kpop' }, 'AK PLAZA 홍대': { cut: 7, unless: 'kpop' }, '광야 서울': { cut: 5, unless: 'kpop' }, '케이스타로드(KstarROAD)': { cut: 4, unless: 'kpop' },
@@ -278,7 +280,7 @@ export const NIGHTS: Record<string, { end: number; add: number; sleep: number; d
   night_late: { end: 1430, add: 3, sleep: 60, dinner: 45 },
 };
 /** 답이 없는 가족·느긋한 여행: 저녁을 early 전에 마친 날만 가까운 곳 한 군데 */
-export const NIGHT_EASY = { end: 1260, add: 1, sleep: 0, dinner: 15, early: 1145, detour: 12, leg: 22 };
+export const NIGHT_EASY = { end: 1260, add: 1, sleep: 0, dinner: 15, early: 1145, detour: 12, leg: 22, far: 12 };
 /** 저녁 뒤 한 곳: from 이후에 저녁이 끝나면 · leg/bed: 거기까지, 거기서 숙소까지 (분) · detour: 바로 숙소로 갈 때보다 더 걸려도 되는 분 · cafe: 걸어갈 만한 늦은 카페 (km) · vary: 여행마다 다르게 섞는 점수 */
 export const NIGHT_OUT = { from: 1065, leg: 30, bed: 45, detour: 30, cafe: 1.2, score: 12, vary: 5 };
 /** 밤에 쉬어 갈 카페로는 빵집을 안 넣어요 */
@@ -335,3 +337,12 @@ export const LONG_SEE: Record<string, { id: string; days: number; x: number; lik
 };
 /** 카페에서 나와 이 분 안에 끼니를 먹을 때 빼는 점수 (빵집에 들른 뒤 바로 이른 점심) */
 export const CAFE_FULL = { gap: 45, score: 5 };
+
+/** 하루에 궁궐·종묘를 free 곳 넘게 보면 넘은 곳마다 score 를, 두 곳째는 second 를 빼요 */
+export const PALACE_DAY = { free: 2, score: 14, second: 3 };
+/** 마지막 날 짐을 든 채로 구경하면 더 빼는 점수 */
+export const CARRY_MORE = 12;
+/** 첫날 낮에 도착하면(이 시각 사이에 시작) 점심을 end 까지 늦게라도 먹어요 */
+export const LATE_LUNCH = { from: 735, to: 850, end: 950 };
+/** 저녁 뒤 술집: 하루에 max 곳, 이 분보다 멀면 안 가요 */
+export const NIGHT_BAR = { max: 1, leg: 18 };
