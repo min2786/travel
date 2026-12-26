@@ -19,6 +19,12 @@ export const STAY_PLACE: Record<string, number> = {
   '열린송현 녹지광장': 40,
   대림미술관: 80,
   해방촌마을: 50,
+  '청와대 앞길': 35,
+  숭례문: 30,
+  청계천: 50,
+  '경의선숲길 연남동 구간': 50,
+  파피어프로스트: 30,
+  아원공방: 30,
   통인시장: 50,
   '문화역 서울 284': 50,
 };
@@ -113,7 +119,7 @@ export const EASE = { on: 1, change: 9, walk: 0.75, walkFree: 8, crowd: 0.01, se
 export const DINNER = { at: 1080, perMin: 0.12, max: 99, leave: 90, after: 360, from: 1020, to: 1125, spread: 30, near: 45, reach: 20 };
 
 /** 이름만 다른 같은 곳 (한 여행에 하나만 넣어요) */
-export const SAME_PLACE: string[][] = [["kgs", "kto-1871383"], ["kto-1019271", "kto-229901", "sv-24663"], ["kto-2492348", "kto-2900115", "sv-21278", "sv-44180"], ["kto-126490", "sv-1853"], ["sv-15338", "sv-4037"], ["kto-754052", "sv-1136"], ["kto-130275", "sv-846"], ["bv-2551", "kto-128290"], ["kto-129166", "kto-3006865"], ["gj-national-museum", "kto-3022997"], ["se-seoultower", "sv-36"], ["kto-128627", "n-83"], ["kto-2611146", "n-apcafe"]];
+export const SAME_PLACE: string[][] = [["kgs", "kto-1871383"], ["kto-1019271", "kto-229901", "sv-24663"], ["kto-2492348", "kto-2900115", "sv-21278", "sv-44180"], ["kto-126490", "sv-1853"], ["sv-15338", "sv-4037"], ["kto-754052", "sv-1136"], ["kto-130275", "sv-846"], ["bv-2551", "kto-128290"], ["kto-129166", "kto-3006865"], ["gj-national-museum", "kto-3022997"], ["se-seoultower", "sv-36", "kto-126485"], ["kto-128627", "n-83"], ["kto-2611146", "n-apcafe"]];
 
 /** 그 철에만 볼 것이 있는 곳 [첫날, 끝날] (월*100+일). 이 밖의 날짜에는 넣지 않아요 */
 export const SEASON_ONLY: Record<string, [number, number]> = {
@@ -178,7 +184,7 @@ export const MUST_SEE: Record<string, string[]> = { seoul: ['se-gyeongbokgung', 
  * unless: 이 취향을 골랐거나 이런 일행이면 빼지 않아요
  */
 export const SIDE_PLACES: Record<string, { cut: number; unless?: string }> = {
-  파피어프로스트: { cut: 6 }, 서울풍물시장: { cut: 5 }, 세계장신구박물관: { cut: 5 }, 배재학당역사박물관: { cut: 5 }, 한양도성박물관: { cut: 5 },
+  파피어프로스트: { cut: 6 }, 아원공방: { cut: 5 }, 심산기념문화센터: { cut: 6 }, '서울 중앙시장': { cut: 4 }, 부암동: { cut: 3 }, 서울풍물시장: { cut: 5 }, 세계장신구박물관: { cut: 5 }, 배재학당역사박물관: { cut: 5 }, 한양도성박물관: { cut: 5 },
   서울역사박물관: { cut: 3 }, 경희궁: { cut: 3 }, '국립중앙박물관 어린이박물관': { cut: 5, unless: 'family' }, '하늘공원 메타세쿼이아 숲길': { cut: 5 },
   난지한강공원: { cut: 5 }, 망원한강공원: { cut: 3 }, 뚝섬한강공원: { cut: 4 }, '동대문 종합시장': { cut: 4 }, 대림미술관: { cut: 3 }, 디키디키: { cut: 5, unless: 'family' },
   '종로 귀금속 거리': { cut: 6 }, 서울어린이대공원: { cut: 5, unless: 'family' }, 용산가족공원: { cut: 5 }, 해방촌마을: { cut: 2 }, '현대아울렛 동대문점': { cut: 5 },
