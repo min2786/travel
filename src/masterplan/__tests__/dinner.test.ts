@@ -3,13 +3,15 @@ import test from 'node:test';
 import { DEFAULT_CONFIG } from '../config';
 import { planDay, type Cand, type DayRequest } from '../day';
 
+/** 앞 장소에서 45분까지 더 머물 수 있게 (더 머무는 한도는 firstLook.test.ts 에서 따로 봐요) */
+const LONG = { ...DEFAULT_CONFIG, search: { ...DEFAULT_CONFIG.search, stayMore: 9, stayTop: 999 } };
 const HOME: [number, number] = [126.98, 37.56];
 /** 북쪽으로 km 만큼 떨어진 자리 */
 const north = (km: number): [number, number] => [HOME[0], HOME[1] + km / 111];
 const c = (id: string, cat: 'eat' | 'see', o: Partial<Cand> & { at?: [number, number] } = {}): Cand =>
   ({ p: { id, name: { ko: id }, kind: cat === 'eat' ? 'eat' : 'must', geo: o.at ?? HOME } as never, cat, base: 5, parts: [], stay: 60, ...o }) as Cand;
 const plan = (cands: Cand[], o: Partial<DayRequest> = {}, pace = 1) =>
-  planDay(cands, { start: 960, startPos: HOME, deadline: 1320, finish: () => ({ minutes: 5 }), taste: { likes: [], pace, move: 'transit' } as never, weekday: 3, ...o }, DEFAULT_CONFIG);
+  planDay(cands, { start: 960, startPos: HOME, deadline: 1320, finish: () => ({ minutes: 5 }), taste: { likes: [], pace, move: 'transit' } as never, weekday: 3, ...o }, LONG);
 const dinner = (r: ReturnType<typeof plan>) => r.picks.find((x) => x.c.cat === 'eat')!;
 
 test('구경이 일찍 끝나면 17시 정각에 앉히지 않고 조금 더 구경하다 먹는다', () => {

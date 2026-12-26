@@ -12,6 +12,12 @@ export const STAY_PLACE: Record<string, number> = {
   김광석다시그리기길: 52,
   '근대골목 투어': 74,
   팔공산케이블카: 73,
+  // 지나가며 보는 곳 (민 2026-12-26 "고치기": 돌담길에 103분, 광장에 143분씩 있었어요)
+  '덕수궁 돌담길': 40,
+  광화문광장: 40,
+  서울광장: 30,
+  '열린송현 녹지광장': 40,
+  '문화역 서울 284': 50,
 };
 
 /**
@@ -41,8 +47,32 @@ export const REST_RISK: { score: number; rate: Record<string, number[]> } = {
  *  near 분을 넘게 가는 식당은 넘은 1분마다 overPerMin 점을 더 빼요 (민 2026-12-26 "줄이기": 맛집을 고르면 30분 넘게 가는 밥집이 12%였어요) */
 export const MEAL_NEAR = { linger: 45, idlePerMin: 0.04, eatPerMin: 0.12, near: 25, overPerMin: 0.1 };
 
+/** 식사 때까지 앞 장소에서 더 머무는 시간의 한도: 원래 시간의 ratio 배까지 · 다 합쳐 top 분까지 (원래 오래 머무는 곳도 least 분은 더) */
+export const STAY_MORE = { ratio: 0.6, top: 105, least: 20 };
+
+/**
+ * 처음 온 사람이 빠뜨리면 서운한 곳. 그 도시에 days 일 이상 있으면 full, 하루 모자라면 half 를 더해요 (민 2026-12-26 "고치기")
+ */
+export const LANDMARK = { days: 3, full: 5, half: 2.5 };
+/** 도시 → 장소 → 위 점수에 곱하는 값 (서울타워는 산 위라 이동 점수에서 많이 깎여서 더 줘요) */
+export const LANDMARKS: Record<string, Record<string, number>> = {
+  // 경복궁 · 명동 · 남산 서울타워 · 북촌 · 홍대 · 광장시장 · 성수
+  seoul: { 'se-gyeongbokgung': 1, 'sk-264311': 1, 'se-seoultower': 1.8, 'se-bukchon': 1, 'kto-781031': 1, 'se-gwangjangmarket': 1, 'sk-2930901': 1.2 },
+};
+
+/** 비슷한 곳: 여행 안에서 free 곳까지는 그대로, 넘으면 넘은 수 × cut 을 빼요 (like 를 골랐으면 free 가 하나 늘어요) */
+export const THEMES: { ko: string; re: RegExp; not?: RegExp; free: number; cut: number; like?: string }[] = [
+  { ko: '궁궐', re: /(^|[^아])궁( |$)|종묘/, not: /박물관|미술관/, free: 2, cut: 5 },
+  { ko: '한강', re: /한강/, not: /라면/, free: 1, cut: 5, like: 'nature' },
+  { ko: '전시', re: /박물관|미술관|기념관|전시관/, free: 2, cut: 4 },
+  { ko: '공원', re: /공원|숲( |$|길)/, free: 2, cut: 3, like: 'nature' },
+  { ko: '시장', re: /시장( |$)/, free: 2, cut: 3, like: 'market' },
+];
+/** 야경을 고른 사람은 밤에 이만큼(분) 더 늦게까지 */
+export const NIGHT_LATE = 45;
+
 /** 좋아한다고 고른 것(야경·자연·K-POP·시장) → 장소 태그. 이 여행에 아직 없으면 그 태그가 있는 곳에 점수를 더해요 */
-export const WANT_TAG: Record<string, string> = { night: 'night', nature: 'nature', kpop: 'celeb', market: 'market' };
+export const WANT_TAG: Record<string, string> = { night: 'night', nature: 'nature', kpop: 'kpop', market: 'market' };
 export const WANT = { score: 8, dayNight: 6 };
 /** 예산 답: 가격(원)이 이 값까지면 그 점수 (0 아끼면서 · 2 여기선 써요). 가격을 모르면 0점 */
 export const BUDGET: Record<number, [number, number][]> = {

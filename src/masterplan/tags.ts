@@ -34,6 +34,7 @@ export const TAG_DEFS: TagDef[] = [
   { id: 'beauty', ko: '뷰티·드럭스토어', ja: 'コスメ・ドラッグストア' },
   { id: 'indoor', ko: '실내 (비 와도 OK)', ja: '屋内' },
   { id: 'show', ko: '공연 (시간 맞춰야)', ja: '公演' },
+  { id: 'kpop', ko: 'K-POP', ja: 'K-POP' },
   { id: 'celeb', ko: '연예인·촬영지', ja: '芸能人・ロケ地' },
 ];
 

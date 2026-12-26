@@ -17,14 +17,14 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { EASE, WANT_TAG, ZONE_SCORE, DINNER } from './facts';
+import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, NIGHT_LATE } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { cityAt, dayKind, tripDay } from './hours';
 import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
 import type { TagInfo } from './placeTags';
 import { airRide, cityRide, DEFAULT_TRANSPORT, movesOf, type LL, type Moves, type Ride, type TransportInfo } from './transport';
-import { chance, dayMiss, rainCut, keepLegs, legBetween, feltBetween, candsOn, placeKey, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
+import { chance, dayMiss, rainCut, keepLegs, legBetween, feltBetween, candsOn, placeKey, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, addTheme, planDay, kmBetween, type Cand, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
 export type { MasterConfig } from './config';
@@ -142,6 +142,12 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   let menus = 0;
   /** 바로 앞 끼니의 큰 갈래 */
   let kin = 0;
+  /** 비슷한 곳(궁궐 · 한강 …)을 이 여행에서 몇 곳 갔는지 */
+  let themes = 0;
+  /** K-POP 은 이틀이 넘는 여행이면 두 곳까지 챙겨요 */
+  let kpopLeft = n > 2 ? (cfg.search.kpop ?? 2) : 1;
+  /** 좋아하는 야경을 보고 들어갈 수 있게 조금 늦게까지 */
+  const dayEnd = cfg.day.end + (inp.taste.likes?.includes('night') ? (cfg.search.nightLate ?? NIGHT_LATE) : 0);
   const wetOf = (d: number) => (inp.tags?.air ? Math.max(0, Math.min(1, Number(inp.rain?.[d]) || 0)) : 0);
   // 같은 도시의 날끼리 이동 분 표를 함께 써요 (이동 방법과 규칙 값은 여행 안에서 같아요)
   const memos = new Map<string, LegMemo>();
@@ -363,7 +369,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const hotelCity = night < 0 ? undefined : nightCity(night);
     const kind = dayKind(day);
     /** 하루 끝에 숙소로 (마지막 날은 짐 찾으러). 그 무렵 길이 막히는 정도로 봐요 */
-    const toBed = (pos?: [number, number]): Leg => legBetween(cfg, pos, hg, move, movesAt(endCity, kind), last ? arriveBy! - 120 : cfg.day.end - 30);
+    const toBed = (pos?: [number, number]): Leg => legBetween(cfg, pos, hg, move, movesAt(endCity, kind), last ? arriveBy! - 120 : dayEnd - 30);
     const toHotel = (pos?: [number, number]): Leg => (hotelCity && hotelCity !== endCity ? door(between(endCity, hotelCity, pos, hg)) : local(toBed(pos), endCity));
     const apOut = apOf(outAp);
     const arriveBy = last ? (inp.fout ? inp.fout.at - cfg.day.airportBuffer : hm('16:30')) : undefined;
@@ -377,6 +383,9 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const candsOf = (city: string, adOff: Set<string>) => {
       const adDay = inp.ads?.days[d];
       const boost: BoostMap = { ...inp.boost };
+      const here = routes.filter((r) => r.includes(city)).length;
+      const known = (cfg.search.landmark ?? 1) * (here >= LANDMARK.days ? LANDMARK.full : here === LANDMARK.days - 1 ? LANDMARK.half : 0);
+      if (known) for (const [id, x] of Object.entries(LANDMARKS[city] ?? {})) boost[id] = [...(boost[id] ?? []), { score: known * x, note: '처음 오면 꼭 가는 곳' }];
       for (const [id, score] of Object.entries(adDay ?? {})) if (!adOff.has(id)) boost[id] = [...(boost[id] ?? []), { score, note: '광고' }];
       // 광고가 없는 날은 점수가 날마다 같아서 여행에 한 번만 매겨요
       const plain = !Object.keys(adDay ?? {}).some((id) => !adOff.has(id));
@@ -435,8 +444,8 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         for (const id of over) adOff.add(id);
       }
     };
-    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(endCity), moves: movesAt(endCity, kind), menus, kin, rain: wetOf(d) };
-    const deadline = last ? arriveBy! : cfg.day.end;
+    const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(endCity), moves: movesAt(endCity, kind), menus, kin, themes, themeMore: Math.max(0, Math.floor((n - 3) / 3)), rain: wetOf(d) };
+    const deadline = last ? arriveBy! : dayEnd;
     /** 마지막 도시를 짜고 하루를 끝내요 (밤 숙소로, 마지막 날은 공항으로) */
     const finishDay = (more: Partial<DayRequest> = {}, before: Part[] = [], use = cfg): Part => {
       if (!last) return { city: endCity, ...capped({ ...baseReq, ...more, deadline, finish: (pos) => ({ minutes: toHotel(pos).minutes }) }, endCity, before, use) };
@@ -485,9 +494,10 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         let pos = startPos;
         let ate = menus;
         let ateKin = kin;
+        let saw = themes;
         let hopped = 0;
         route.forEach((c, i) => {
-          const more = { start: t, startPos: pos, menus: ate, kin: ateKin, had, maxStops: Math.max(1, most - had.stops - (n1 - i)) };
+          const more = { start: t, startPos: pos, menus: ate, kin: ateKin, themes: saw, had, maxStops: Math.max(1, most - had.stops - (n1 - i)) };
           const part: Part =
             i === n1
               ? finishDay(more, got, use)
@@ -495,6 +505,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
           got.push(part);
           had = part.r.had;
           for (const p of part.r.picks) ate |= p.c.menu ?? 0;
+          for (const p of part.r.picks) saw = addTheme(saw, p.c.theme);
           for (const p of part.r.picks) if (p.c.cat === 'eat') ateKin = p.c.kin ?? 0;
           if (i === n1) return;
           const lastPick = part.r.picks[part.r.picks.length - 1];
@@ -545,9 +556,10 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       prevStop = stops[stops.length - 1];
       used.add(placeKey(pl.id));
       // 야경은 해가 진 뒤에 있어야, 자연은 어두워지기 전에 있어야 본 것으로 쳐요
-      for (const t of p.c.wants ?? []) if (!(t === 'night' && p.c.duskAt && p.end < p.c.duskAt)) missing.delete(t);
+      for (const t of p.c.wants ?? []) if (!(t === 'night' && p.c.duskAt && p.end < p.c.duskAt) && !(t === 'kpop' && --kpopLeft > 0)) missing.delete(t);
       menus |= p.c.menu ?? 0;
       if (p.c.cat === 'eat') kin = p.c.kin ?? 0;
+      themes = addTheme(themes, p.c.theme);
       if (!pl.content) {
         content[pl.id] = { name: pl.name, note: pl.info?.desc ?? L('', ''), stamp: L('行った！', '다녀옴!'), stampColor: '#d0461e' };
       }
