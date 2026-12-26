@@ -1,0 +1,1256 @@
+{
+"hot-busan-253": {
+"h": {
+"ko": "11:00~21:00 / 매주 월요일 휴무",
+"ja": "11:00~21:00 / 休み：毎週月曜日",
+"en": "11:00–21:00 / Closed: every Mon",
+"zh-Hans": "11:00~21:00 / 休息：每周一",
+"zh-Hant": "11:00~21:00 / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://polle.com/kimbk7912/posts/140",
+"basis": "blog",
+"asof": "2025-01",
+"check": true
+}
+},
+"hot-busan-245": {
+"h": {
+"ko": "11:00~20:00 (마지막 주문 19:30) / 준비시간 15:00~17:00 / 매주 수요일 휴무",
+"ja": "11:00~20:00 (ラストオーダー 19:30) / 休憩時間 15:00~17:00 / 休み：毎週水曜日",
+"en": "11:00–20:00 (last order 19:30) / Break 15:00–17:00 / Closed: every Wed",
+"zh-Hans": "11:00~20:00 (最后点餐 19:30) / 准备时间 15:00~17:00 / 休息：每周三",
+"zh-Hant": "11:00~20:00 (最後點餐 19:30) / 準備時間 15:00~17:00 / 公休：每週三"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://polle.com/kimbk7912/posts/176",
+"basis": "blog",
+"asof": "2025-07",
+"check": true
+}
+},
+"hot-busan-220": {
+"h": {
+"ko": "12:00~19:00 / 매주 월요일 휴무",
+"ja": "12:00~19:00 / 休み：毎週月曜日",
+"en": "12:00–19:00 / Closed: every Mon",
+"zh-Hans": "12:00~19:00 / 休息：每周一",
+"zh-Hant": "12:00~19:00 / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://kr.trip.com/moments/detail/busan-432-139904319/",
+"basis": "blog",
+"asof": "2025-12",
+"check": true
+}
+},
+"hot-busan-240": {
+"h": {
+"ko": "17:00~24:00 / 연중무휴",
+"ja": "17:00~24:00 / 年中無休",
+"en": "17:00–24:00 / Open year-round",
+"zh-Hans": "17:00~24:00 / 全年无休",
+"zh-Hant": "17:00~24:00 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://polle.com/place/4t8Twq/%EC%8A%A4%EC%A7%80%20%EA%B3%A0%EC%A7%91",
+"basis": "blog",
+"asof": "2026-03",
+"check": true
+}
+},
+"hot-busan-255": {
+"h": {
+"ko": "10:30~22:00",
+"ja": "10:30~22:00",
+"en": "10:30–22:00",
+"zh-Hans": "10:30~22:00",
+"zh-Hant": "10:30~22:00"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://visitbusan.net/kr/index.do?menuCd=DOM_000000202003001000&uc_seq=2196&lang_cd=ko",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-busan-227": {
+"h": {
+"ko": "[일요일~목요일] 08:00~22:00 (마지막 주문 21:30) [금요일~토요일] 08:00~23:00 (마지막 주문 22:30)",
+"ja": "[日曜日~木曜日] 08:00~22:00 (ラストオーダー 21:30) [金曜日~土曜日] 08:00~23:00 (ラストオーダー 22:30)",
+"en": "[Sun–Thu] 08:00–22:00 (last order 21:30) [Fri–Sat] 08:00–23:00 (last order 22:30)",
+"zh-Hans": "[周日~周四] 08:00~22:00 (最后点餐 21:30) [周五~周六] 08:00~23:00 (最后点餐 22:30)",
+"zh-Hant": "[週日~週四] 08:00~22:00 (最後點餐 21:30) [週五~週六] 08:00~23:00 (最後點餐 22:30)"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.lavalsehotel.co.kr/dining_sky?_lf=ko",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-busan-394": {
+"h": {
+"ko": "평일 09:00~19:00 주말 09:00~19:30",
+"ja": "平日 09:00~19:00 週末 09:00~19:30",
+"en": "Weekdays 09:00–19:00 Weekends 09:00–19:30",
+"zh-Hans": "平日 09:00~19:00 周末 09:00~19:30",
+"zh-Hant": "平日 09:00~19:00 週末 09:00~19:30"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.visitbusan.net/kr/index.do?menuCd=DOM_000000202003001000&uc_seq=2096&lang_cd=ko",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-busan-222": {
+"h": {
+"ko": "09:00~21:00 / 매월 둘째 월요일 휴무, 매월 셋째 월요일 휴무, 매월 넷째 월요일 휴무",
+"ja": "09:00~21:00 / 休み：毎月第2月曜日、毎月第3月曜日、毎月第4月曜日",
+"en": "09:00–21:00 / Closed: every 2nd Mon, every 3rd Mon, every 4th Mon",
+"zh-Hans": "09:00~21:00 / 休息：每月第二个周一、每月第三个周一、每月第四个周一",
+"zh-Hant": "09:00~21:00 / 公休：每月第二個週一、每月第三個週一、每月第四個週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.visitbusan.net/index.do?menuCd=DOM_000000202002001000&uc_seq=1880&lang_cd=ko",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-busan-203": {
+"h": {
+"ko": "12:00~24:00 (마지막 주문 23:30) / 매월 첫째 일요일 휴무, 매월 셋째 일요일 휴무, 매월 다섯째 일요일 휴무",
+"ja": "12:00~24:00 (ラストオーダー 23:30) / 休み：毎月第1日曜日、毎月第3日曜日、毎月第5日曜日",
+"en": "12:00–24:00 (last order 23:30) / Closed: every 1st Sun, every 3rd Sun, every 5th Sun",
+"zh-Hans": "12:00~24:00 (最后点餐 23:30) / 休息：每月第一个周日、每月第三个周日、每月第五个周日",
+"zh-Hant": "12:00~24:00 (最後點餐 23:30) / 公休：每月第一個週日、每月第三個週日、每月第五個週日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.visitbusan.net/index.do?lang_cd=ko&menuCd=DOM_000000201002004001&uc_seq=2483",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-busan-491": {
+"h": {
+"ko": "11:30~19:00 / 매주 월요일 휴무",
+"ja": "11:30~19:00 / 休み：毎週月曜日",
+"en": "11:30–19:00 / Closed: every Mon",
+"zh-Hans": "11:30~19:00 / 休息：每周一",
+"zh-Hant": "11:30~19:00 / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://visitbusan.net/index.do?lang_cd=ko&menuCd=DOM_000000202012001000&uc_seq=1767",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-cheongju-029": {
+"h": {
+"ko": "10:50~20:00 / 준비시간 15:00~17:00 / 매주 월요일 휴무",
+"ja": "10:50~20:00 / 休憩時間 15:00~17:00 / 休み：毎週月曜日",
+"en": "10:50–20:00 / Break 15:00–17:00 / Closed: every Mon",
+"zh-Hans": "10:50~20:00 / 准备时间 15:00~17:00 / 休息：每周一",
+"zh-Hant": "10:50~20:00 / 準備時間 15:00~17:00 / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://zipholic.com/entry/%EC%B2%AD%EC%A3%BC-%EB%82%B4%EB%8D%95%EB%8F%99-%EB%A7%9B%EC%A7%91-%EC%B6%94%EC%B2%9C-%EC%9B%90%EC%A1%B0-%EB%8F%8C%EC%A7%9C%EC%9E%A5-%EA%B8%88%EC%9A%A9%EC%9D%98-%EC%9D%B8%EA%B8%B0%EB%B9%84%EA%B2%B0",
+"basis": "blog",
+"asof": "2025-01",
+"check": true
+}
+},
+"hot-cheongju-043": {
+"h": {
+"ko": "11:30~21:00 / 준비시간 15:00~17:00",
+"ja": "11:30~21:00 / 休憩時間 15:00~17:00",
+"en": "11:30–21:00 / Break 15:00–17:00",
+"zh-Hans": "11:30~21:00 / 准备时间 15:00~17:00",
+"zh-Hant": "11:30~21:00 / 準備時間 15:00~17:00"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.keyzard.cc/robangul/nb/223794983683",
+"basis": "blog",
+"url2": "https://kr.trip.com/moments/detail/cheongju-1468-133875870/",
+"asof": "2025-07"
+}
+},
+"hot-gongju-011": {
+"h": {
+"ko": "11:00~21:30 / 준비시간 15:00~17:00 / 매주 일요일 휴무",
+"ja": "11:00~21:30 / 休憩時間 15:00~17:00 / 休み：毎週日曜日",
+"en": "11:00–21:30 / Break 15:00–17:00 / Closed: every Sun",
+"zh-Hans": "11:00~21:30 / 准备时间 15:00~17:00 / 休息：每周日",
+"zh-Hant": "11:00~21:30 / 準備時間 15:00~17:00 / 公休：每週日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.welfarehello.com/community/hometownNews/d17a2000-4463-4cff-b9d9-90245427a9d0",
+"basis": "blog",
+"asof": "2025-02",
+"check": true
+}
+},
+"hot-cheonan-036": {
+"h": {
+"ko": "11:00~21:00 / 매주 수요일 휴무",
+"ja": "11:00~21:00 / 休み：毎週水曜日",
+"en": "11:00–21:00 / Closed: every Wed",
+"zh-Hans": "11:00~21:00 / 休息：每周三",
+"zh-Hant": "11:00~21:00 / 公休：每週三"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://tour.chungnam.go.kr/prog/rst/kor/sub02_01_01/view.do?rstNo=493",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-cheonan-031": {
+"h": {
+"ko": "14:00~24:00 / 매주 일요일 휴무",
+"ja": "14:00~24:00 / 休み：毎週日曜日",
+"en": "14:00–24:00 / Closed: every Sun",
+"zh-Hans": "14:00~24:00 / 休息：每周日",
+"zh-Hant": "14:00~24:00 / 公休：每週日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://keyzard.cc/views/nb/ODA4MDs-MDJlZW1ta2tnam5qa2xraA",
+"basis": "blog",
+"asof": "2026-11",
+"check": true
+}
+},
+"hot-cheonan-037": {
+"h": {
+"ko": "11:10~20:30 / 준비시간 14:30~17:00 / 매주 일요일 휴무",
+"ja": "11:10~20:30 / 休憩時間 14:30~17:00 / 休み：毎週日曜日",
+"en": "11:10–20:30 / Break 14:30–17:00 / Closed: every Sun",
+"zh-Hans": "11:10~20:30 / 准备时间 14:30~17:00 / 休息：每周日",
+"zh-Hant": "11:10~20:30 / 準備時間 14:30~17:00 / 公休：每週日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://tour.chungnam.go.kr/prog/rst/kor/sub02_03_02/view.do?rstNo=1",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-cheonan-029": {
+"h": {
+"ko": "10:30~21:00 / 매주 일요일 휴무",
+"ja": "10:30~21:00 / 休み：毎週日曜日",
+"en": "10:30–21:00 / Closed: every Sun",
+"zh-Hans": "10:30~21:00 / 休息：每周日",
+"zh-Hant": "10:30~21:00 / 公休：每週日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.ktourmap.com/spotDetails.jsp?contentId=2860532",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-cheonan-028": {
+"h": {
+"ko": "08:00~22:00",
+"ja": "08:00~22:00",
+"en": "08:00–22:00",
+"zh-Hans": "08:00~22:00",
+"zh-Hant": "08:00~22:00"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://toujours.co.kr/80",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-cheonan-034": {
+"h": {
+"ko": "[월요일~금요일] 11:30~20:30 (마지막 주문 20:00) / 준비시간 14:30~17:30 [토요일] 10:30~15:30 (마지막 주문 15:00) / 매주 일요일 휴무",
+"ja": "[月曜日~金曜日] 11:30~20:30 (ラストオーダー 20:00) / 休憩時間 14:30~17:30 [土曜日] 10:30~15:30 (ラストオーダー 15:00) / 休み：毎週日曜日",
+"en": "[Mon–Fri] 11:30–20:30 (last order 20:00) / Break 14:30–17:30 [Sat] 10:30–15:30 (last order 15:00) / Closed: every Sun",
+"zh-Hans": "[周一~周五] 11:30~20:30 (最后点餐 20:00) / 准备时间 14:30~17:30 [周六] 10:30~15:30 (最后点餐 15:00) / 休息：每周日",
+"zh-Hant": "[週一~週五] 11:30~20:30 (最後點餐 20:00) / 準備時間 14:30~17:30 [週六] 10:30~15:30 (最後點餐 15:00) / 公休：每週日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.keyzard.cc/skfskf0827/nb/223927028169",
+"basis": "blog",
+"asof": "2025-07",
+"check": true
+}
+},
+"hot-cheonan-033": {
+"h": {
+"ko": "11:00~20:00 / 매주 월요일 휴무",
+"ja": "11:00~20:00 / 休み：毎週月曜日",
+"en": "11:00–20:00 / Closed: every Mon",
+"zh-Hans": "11:00~20:00 / 休息：每周一",
+"zh-Hant": "11:00~20:00 / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://tour.chungnam.go.kr/prog/rst/kor/sub02_03_02/view.do?rstNo=531",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-daegu-606": {
+"h": {
+"ko": "17:00~22:00 / 매주 토요일 휴무, 매주 일요일 휴무, 공휴일 휴무",
+"ja": "17:00~22:00 / 休み：毎週土曜日、毎週日曜日、祝日",
+"en": "17:00–22:00 / Closed: every Sat, every Sun, public holidays",
+"zh-Hans": "17:00~22:00 / 休息：每周六、每周日、法定节假日",
+"zh-Hant": "17:00~22:00 / 公休：每週六、每週日、國定假日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.instagram.com/ujuk01044446656/",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-daegu-608": {
+"h": {
+"ko": "11:00~16:00 / 매주 화요일 휴무",
+"ja": "11:00~16:00 / 休み：毎週火曜日",
+"en": "11:00–16:00 / Closed: every Tue",
+"zh-Hans": "11:00~16:00 / 休息：每周二",
+"zh-Hant": "11:00~16:00 / 公休：每週二"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://v.daum.net/v/BhMz3Wxp4I",
+"basis": "blog",
+"asof": "2025-09",
+"check": true
+}
+},
+"hot-daegu-600": {
+"h": {
+"ko": "17:30~01:00 (마지막 주문 00:30)",
+"ja": "17:30~01:00 (ラストオーダー 00:30)",
+"en": "17:30–01:00 (last order 00:30)",
+"zh-Hans": "17:30~01:00 (最后点餐 00:30)",
+"zh-Hant": "17:30~01:00 (最後點餐 00:30)"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.keyzard.cc/bluenoran/nb/223775879896",
+"basis": "blog",
+"asof": "2025-06",
+"check": true
+}
+},
+"hot-daegu-684": {
+"h": {
+"ko": "10:00~21:00 / 설·추석 당일 휴무",
+"ja": "10:00~21:00 / 休み：旧正月・秋夕当日",
+"en": "10:00–21:00 / Closed: Seollal and Chuseok days",
+"zh-Hans": "10:00~21:00 / 休息：春节、中秋节当天",
+"zh-Hant": "10:00~21:00 / 公休：春節、中秋節當天"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://pickleshop.kr/contact.html",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-daejeon-204": {
+"h": {
+"ko": "12:00~21:00 / 연중무휴",
+"ja": "12:00~21:00 / 年中無休",
+"en": "12:00–21:00 / Open year-round",
+"zh-Hans": "12:00~21:00 / 全年无休",
+"zh-Hant": "12:00~21:00 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.whatmytrip.com/en/food/3098210",
+"basis": "public",
+"asof": "2024-02"
+}
+},
+"hot-daejeon-096": {
+"h": {
+"ko": "[화요일~금요일] 17:00~20:30 [토요일~일요일] 11:30~20:30 / 준비시간 15:00~17:00 / 매주 월요일 휴무",
+"ja": "[火曜日~金曜日] 17:00~20:30 [土曜日~日曜日] 11:30~20:30 / 休憩時間 15:00~17:00 / 休み：毎週月曜日",
+"en": "[Tue–Fri] 17:00–20:30 [Sat–Sun] 11:30–20:30 / Break 15:00–17:00 / Closed: every Mon",
+"zh-Hans": "[周二~周五] 17:00~20:30 [周六~周日] 11:30~20:30 / 准备时间 15:00~17:00 / 休息：每周一",
+"zh-Hant": "[週二~週五] 17:00~20:30 [週六~週日] 11:30~20:30 / 準備時間 15:00~17:00 / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.keyzard.cc/doochil_/nb/224039423049",
+"basis": "blog",
+"asof": "2025-10",
+"check": true
+}
+},
+"hot-chuncheon-065": {
+"h": {
+"ko": "11:00~22:00 / 연중무휴",
+"ja": "11:00~22:00 / 年中無休",
+"en": "11:00–22:00 / Open year-round",
+"zh-Hans": "11:00~22:00 / 全年无休",
+"zh-Hant": "11:00~22:00 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://m.tripinfo.co.kr/info.html?content_type_id=39&content_id=2914194",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-gyeongju-039": {
+"h": {
+"ko": "10:00~21:00",
+"ja": "10:00~21:00",
+"en": "10:00–21:00",
+"zh-Hans": "10:00~21:00",
+"zh-Hant": "10:00~21:00"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.keyzard.cc/theashtiger/nb/224087616829",
+"basis": "blog",
+"asof": "2025-11",
+"check": true
+}
+},
+"hot-incheon-086": {
+"h": {
+"ko": "11:30~21:00 (마지막 주문 20:00) / 준비시간 15:00~17:00 / 매주 일요일 휴무",
+"ja": "11:30~21:00 (ラストオーダー 20:00) / 休憩時間 15:00~17:00 / 休み：毎週日曜日",
+"en": "11:30–21:00 (last order 20:00) / Break 15:00–17:00 / Closed: every Sun",
+"zh-Hans": "11:30~21:00 (最后点餐 20:00) / 准备时间 15:00~17:00 / 休息：每周日",
+"zh-Hant": "11:30~21:00 (最後點餐 20:00) / 準備時間 15:00~17:00 / 公休：每週日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.incheontoday.com/news/articleView.html?idxno=307015",
+"basis": "news",
+"asof": "2025-08"
+}
+},
+"hot-incheon-066": {
+"h": {
+"ko": "10:30~21:20 / 연중무휴",
+"ja": "10:30~21:20 / 年中無休",
+"en": "10:30–21:20 / Open year-round",
+"zh-Hans": "10:30~21:20 / 全年无休",
+"zh-Hant": "10:30~21:20 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://songdostory.com/stores/%EC%9D%B8%EC%B2%9C%EC%86%A1%EB%8F%84-ibs%ED%83%80%EC%9B%8C-%EC%82%BC%EA%B3%84%ED%83%95-%EA%B2%BD%EB%B3%B5%EA%B6%81%EC%82%BC%EA%B3%84%ED%83%95/",
+"basis": "blog",
+"url2": "https://uhflat.co.kr/nidon/?bmode=view&idx=140356956",
+"asof": "2026-12"
+}
+},
+"hot-incheon-064": {
+"h": {
+"ko": "11:30~22:00 (마지막 주문 20:30) / 준비시간 15:00~17:30 / 매주 월요일 휴무",
+"ja": "11:30~22:00 (ラストオーダー 20:30) / 休憩時間 15:00~17:30 / 休み：毎週月曜日",
+"en": "11:30–22:00 (last order 20:30) / Break 15:00–17:30 / Closed: every Mon",
+"zh-Hans": "11:30~22:00 (最后点餐 20:30) / 准备时间 15:00~17:30 / 休息：每周一",
+"zh-Hant": "11:30~22:00 (最後點餐 20:30) / 準備時間 15:00~17:30 / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.instagram.com/songdo_toulon/",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-incheon-069": {
+"h": {
+"ko": "07:40~17:00 / 매주 월요일 휴무",
+"ja": "07:40~17:00 / 休み：毎週月曜日",
+"en": "07:40–17:00 / Closed: every Mon",
+"zh-Hans": "07:40~17:00 / 休息：每周一",
+"zh-Hant": "07:40~17:00 / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.incheonilbo.com/news/articleView.html?idxno=1337641",
+"basis": "news",
+"asof": "2026-11"
+}
+},
+"hot-incheon-067": {
+"h": {
+"ko": "[월요일~화요일] 17:00~22:00 [수요일~토요일] 12:00~22:00 / 준비시간 15:00~17:00 / 매주 일요일 휴무",
+"ja": "[月曜日~火曜日] 17:00~22:00 [水曜日~土曜日] 12:00~22:00 / 休憩時間 15:00~17:00 / 休み：毎週日曜日",
+"en": "[Mon–Tue] 17:00–22:00 [Wed–Sat] 12:00–22:00 / Break 15:00–17:00 / Closed: every Sun",
+"zh-Hans": "[周一~周二] 17:00~22:00 [周三~周六] 12:00~22:00 / 准备时间 15:00~17:00 / 休息：每周日",
+"zh-Hant": "[週一~週二] 17:00~22:00 [週三~週六] 12:00~22:00 / 準備時間 15:00~17:00 / 公休：每週日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.keyzard.cc/southlee-sn/nb/224123735585",
+"basis": "blog",
+"asof": "2026-04",
+"check": true
+}
+},
+"hot-incheon-071": {
+"h": {
+"ko": "11:30~21:30 / 준비시간 15:00~17:30",
+"ja": "11:30~21:30 / 休憩時間 15:00~17:30",
+"en": "11:30–21:30 / Break 15:00–17:30",
+"zh-Hans": "11:30~21:30 / 准备时间 15:00~17:30",
+"zh-Hant": "11:30~21:30 / 準備時間 15:00~17:30"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.instagram.com/sushisaku_centralpark/",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-seogwipo-061": {
+"h": {
+"ko": "12:00~22:00 (마지막 주문 21:10) / 준비시간 15:00~17:00 / 매월 첫째 목요일 휴무, 매월 셋째 목요일 휴무",
+"ja": "12:00~22:00 (ラストオーダー 21:10) / 休憩時間 15:00~17:00 / 休み：毎月第1木曜日、毎月第3木曜日",
+"en": "12:00–22:00 (last order 21:10) / Break 15:00–17:00 / Closed: every 1st Thu, every 3rd Thu",
+"zh-Hans": "12:00~22:00 (最后点餐 21:10) / 准备时间 15:00~17:00 / 休息：每月第一个周四、每月第三个周四",
+"zh-Hant": "12:00~22:00 (最後點餐 21:10) / 準備時間 15:00~17:00 / 公休：每月第一個週四、每月第三個週四"
+},
+"s": {
+"at": "2026-12-26",
+"url": "http://keundonga.com/default/map/page01.php",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-seogwipo-057": {
+"h": {
+"ko": "09:00~19:00 / 준비시간 13:00~14:30 / 매주 일요일 휴무",
+"ja": "09:00~19:00 / 休憩時間 13:00~14:30 / 休み：毎週日曜日",
+"en": "09:00–19:00 / Break 13:00–14:30 / Closed: every Sun",
+"zh-Hans": "09:00~19:00 / 准备时间 13:00~14:30 / 休息：每周日",
+"zh-Hant": "09:00~19:00 / 準備時間 13:00~14:30 / 公休：每週日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.keyzard.cc/hee_hee_hee/nb/224029771686",
+"basis": "blog",
+"asof": "2025-10",
+"check": true
+}
+},
+"hot-seogwipo-060": {
+"h": {
+"ko": "08:00~22:00",
+"ja": "08:00~22:00",
+"en": "08:00–22:00",
+"zh-Hans": "08:00~22:00",
+"zh-Hant": "08:00~22:00"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://penhoo.com/9942",
+"basis": "blog",
+"url2": "https://www.kgosu.com/2026/08/blog-post_744.html",
+"asof": "2026-08"
+}
+},
+"hot-seogwipo-056": {
+"h": {
+"ko": "11:00~19:00 / 매주 화요일 휴무",
+"ja": "11:00~19:00 / 休み：毎週火曜日",
+"en": "11:00–19:00 / Closed: every Tue",
+"zh-Hans": "11:00~19:00 / 休息：每周二",
+"zh-Hant": "11:00~19:00 / 公休：每週二"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://kr.trip.com/moments/detail/seogwipo-14755-131741878/",
+"basis": "blog",
+"asof": "2025-05",
+"check": true
+}
+},
+"hot-seogwipo-062": {
+"h": {
+"ko": "11:00~18:00 (마지막 주문 17:30) / 매주 목요일 휴무",
+"ja": "11:00~18:00 (ラストオーダー 17:30) / 休み：毎週木曜日",
+"en": "11:00–18:00 (last order 17:30) / Closed: every Thu",
+"zh-Hans": "11:00~18:00 (最后点餐 17:30) / 休息：每周四",
+"zh-Hant": "11:00~18:00 (最後點餐 17:30) / 公休：每週四"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.keyzard.cc/bluenoran/nb/224038714066",
+"basis": "blog",
+"asof": "2025-10",
+"check": true
+}
+},
+"hot-jeju-146": {
+"h": {
+"ko": "10:00~15:00 / 매주 일요일 휴무, 매주 월요일 휴무",
+"ja": "10:00~15:00 / 休み：毎週日曜日、毎週月曜日",
+"en": "10:00–15:00 / Closed: every Sun, every Mon",
+"zh-Hans": "10:00~15:00 / 休息：每周日、每周一",
+"zh-Hant": "10:00~15:00 / 公休：每週日、每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.keyzard.cc/simpmim/nb/223980935511",
+"basis": "blog",
+"asof": "2025-08",
+"check": true
+}
+},
+"hot-jeju-154": {
+"h": {
+"ko": "12:00~22:00",
+"ja": "12:00~22:00",
+"en": "12:00–22:00",
+"zh-Hans": "12:00~22:00",
+"zh-Hant": "12:00~22:00"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.keyzard.cc/12travelog/nb/223558099944",
+"basis": "blog",
+"asof": "2025-07",
+"check": true
+}
+},
+"hot-jeju-156": {
+"h": {
+"ko": "10:00~18:40 (마지막 주문 18:00) / 매주 목요일 휴무",
+"ja": "10:00~18:40 (ラストオーダー 18:00) / 休み：毎週木曜日",
+"en": "10:00–18:40 (last order 18:00) / Closed: every Thu",
+"zh-Hans": "10:00~18:40 (最后点餐 18:00) / 休息：每周四",
+"zh-Hant": "10:00~18:40 (最後點餐 18:00) / 公休：每週四"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://keyzard.cc/views/nb/NycnLScncmVlbW1ram5ob2dpZ2ts",
+"basis": "blog",
+"url2": "https://jeju.matjipnote.com/jejusi/",
+"asof": "2026-12"
+}
+},
+"hot-jeju-138": {
+"h": {
+"ko": "10:00~21:30 (마지막 주문 20:20) / 준비시간 15:00~17:00 / 연중무휴",
+"ja": "10:00~21:30 (ラストオーダー 20:20) / 休憩時間 15:00~17:00 / 年中無休",
+"en": "10:00–21:30 (last order 20:20) / Break 15:00–17:00 / Open year-round",
+"zh-Hans": "10:00~21:30 (最后点餐 20:20) / 准备时间 15:00~17:00 / 全年无休",
+"zh-Hant": "10:00~21:30 (最後點餐 20:20) / 準備時間 15:00~17:00 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.gozipfish.com/map-3",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-gunsan-041": {
+"h": {
+"ko": "11:00~21:30 / 연중무휴",
+"ja": "11:00~21:30 / 年中無休",
+"en": "11:00–21:30 / Open year-round",
+"zh-Hans": "11:00~21:30 / 全年无休",
+"zh-Hant": "11:00~21:30 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.gunsan.go.kr/tour/m2145/view/306609?s_idx=2",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-gunsan-042": {
+"h": {
+"ko": "10:30~20:30 (마지막 주문 19:30) / 준비시간 14:30~16:30 / 매주 수요일 휴무",
+"ja": "10:30~20:30 (ラストオーダー 19:30) / 休憩時間 14:30~16:30 / 休み：毎週水曜日",
+"en": "10:30–20:30 (last order 19:30) / Break 14:30–16:30 / Closed: every Wed",
+"zh-Hans": "10:30~20:30 (最后点餐 19:30) / 准备时间 14:30~16:30 / 休息：每周三",
+"zh-Hant": "10:30~20:30 (最後點餐 19:30) / 準備時間 14:30~16:30 / 公休：每週三"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.ktourmap.com/spotDetails.jsp?contentId=2905077",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-namwon-011": {
+"h": {
+"ko": "11:30~19:40 / 준비시간 13:40~17:10 / 매월 첫째 일요일 휴무, 매월 셋째 일요일 휴무, 매월 둘째 화요일 휴무, 매월 넷째 화요일 휴무",
+"ja": "11:30~19:40 / 休憩時間 13:40~17:10 / 休み：毎月第1日曜日、毎月第3日曜日、毎月第2火曜日、毎月第4火曜日",
+"en": "11:30–19:40 / Break 13:40–17:10 / Closed: every 1st Sun, every 3rd Sun, every 2nd Tue, every 4th Tue",
+"zh-Hans": "11:30~19:40 / 准备时间 13:40~17:10 / 休息：每月第一个周日、每月第三个周日、每月第二个周二、每月第四个周二",
+"zh-Hant": "11:30~19:40 / 準備時間 13:40~17:10 / 公休：每月第一個週日、每月第三個週日、每月第二個週二、每月第四個週二"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://brunch.co.kr/@bakilhong66uhji/586",
+"basis": "blog",
+"asof": "2025-04",
+"check": true
+}
+},
+"hot-jeonju-083": {
+"h": {
+"ko": "10:00~21:00",
+"ja": "10:00~21:00",
+"en": "10:00–21:00",
+"zh-Hans": "10:00~21:00",
+"zh-Hant": "10:00~21:00"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://food.jeonju.go.kr/index.9is?asc=ASC&contentPage=6&contentUid=f05c6b2c35522cd60135570df8bb005d&gubun=2&order=REGISTER_DT&sType=1&searchType=null&tagAndOr=or",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-mokpo-022": {
+"h": {
+"ko": "10:30~21:30 / 매월 둘째 월요일 휴무, 매월 넷째 월요일 휴무",
+"ja": "10:30~21:30 / 休み：毎月第2月曜日、毎月第4月曜日",
+"en": "10:30–21:30 / Closed: every 2nd Mon, every 4th Mon",
+"zh-Hans": "10:30~21:30 / 休息：每月第二个周一、每月第四个周一",
+"zh-Hant": "10:30~21:30 / 公休：每月第二個週一、每月第四個週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://youth.mokpo.go.kr/tour/attraction/area?mode=view&idx=80162",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-mokpo-020": {
+"h": {
+"ko": "11:00~21:00 / 연중무휴",
+"ja": "11:00~21:00 / 年中無休",
+"en": "11:00–21:00 / Open year-round",
+"zh-Hans": "11:00~21:00 / 全年无休",
+"zh-Hant": "11:00~21:00 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.mokpo.go.kr/tour/amusement/restaurant/all?mode=view&idx=80173",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-mokpo-024": {
+"h": {
+"ko": "11:30~21:00 / 준비시간 15:00~17:00 / 매주 화요일 휴무, 설·추석 당일 휴무",
+"ja": "11:30~21:00 / 休憩時間 15:00~17:00 / 休み：毎週火曜日、旧正月・秋夕当日",
+"en": "11:30–21:00 / Break 15:00–17:00 / Closed: every Tue, Seollal and Chuseok days",
+"zh-Hans": "11:30~21:00 / 准备时间 15:00~17:00 / 休息：每周二、春节、中秋节当天",
+"zh-Hant": "11:30~21:00 / 準備時間 15:00~17:00 / 公休：每週二、春節、中秋節當天"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1566949",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-mokpo-021": {
+"h": {
+"ko": "10:30~21:00 / 준비시간 15:00~17:00 / 매월 넷째 일요일 휴무",
+"ja": "10:30~21:00 / 休憩時間 15:00~17:00 / 休み：毎月第4日曜日",
+"en": "10:30–21:00 / Break 15:00–17:00 / Closed: every 4th Sun",
+"zh-Hans": "10:30~21:00 / 准备时间 15:00~17:00 / 休息：每月第四个周日",
+"zh-Hant": "10:30~21:00 / 準備時間 15:00~17:00 / 公休：每月第四個週日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.mokpo.go.kr/tour/amusement/restaurant/model?mode=view&idx=80199",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-seoul-699": {
+"h": {
+"ko": "11:00~22:00 (마지막 주문 20:30)",
+"ja": "11:00~22:00 (ラストオーダー 20:30)",
+"en": "11:00–22:00 (last order 20:30)",
+"zh-Hans": "11:00~22:00 (最后点餐 20:30)",
+"zh-Hant": "11:00~22:00 (最後點餐 20:30)"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.localnaeil.com/News/View/652944/10",
+"basis": "news",
+"asof": "2025-06"
+}
+},
+"hot-seoul-648": {
+"h": {
+"ko": "11:00~23:30",
+"ja": "11:00~23:30",
+"en": "11:00–23:30",
+"zh-Hans": "11:00~23:30",
+"zh-Hant": "11:00~23:30"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://korean.visitseoul.net/restaurants/shinleedaga/KOPv0yifm",
+"basis": "public",
+"asof": "2026-08"
+}
+},
+"hot-seoul-710": {
+"h": {
+"ko": "평일 13:00~18:00 주말 12:00~19:00 / 매주 월요일 휴무",
+"ja": "平日 13:00~18:00 週末 12:00~19:00 / 休み：毎週月曜日",
+"en": "Weekdays 13:00–18:00 Weekends 12:00–19:00 / Closed: every Mon",
+"zh-Hans": "平日 13:00~18:00 周末 12:00~19:00 / 休息：每周一",
+"zh-Hant": "平日 13:00~18:00 週末 12:00~19:00 / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://heypop.kr/place/107425/",
+"basis": "news",
+"asof": "2024-10"
+}
+},
+"hot-seoul-678": {
+"h": {
+"ko": "13:00~20:30 / 매주 월요일 휴무",
+"ja": "13:00~20:30 / 休み：毎週月曜日",
+"en": "13:00–20:30 / Closed: every Mon",
+"zh-Hans": "13:00~20:30 / 休息：每周一",
+"zh-Hant": "13:00~20:30 / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.instagram.com/121lemaldupays/",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-seoul-647": {
+"h": {
+"ko": "[월요일~금요일] 11:00~20:00 (마지막 주문 19:30) / 준비시간 15:00~17:00 [토요일] 11:00~15:00 (마지막 주문 14:30) / 매주 일요일 휴무",
+"ja": "[月曜日~金曜日] 11:00~20:00 (ラストオーダー 19:30) / 休憩時間 15:00~17:00 [土曜日] 11:00~15:00 (ラストオーダー 14:30) / 休み：毎週日曜日",
+"en": "[Mon–Fri] 11:00–20:00 (last order 19:30) / Break 15:00–17:00 [Sat] 11:00–15:00 (last order 14:30) / Closed: every Sun",
+"zh-Hans": "[周一~周五] 11:00~20:00 (最后点餐 19:30) / 准备时间 15:00~17:00 [周六] 11:00~15:00 (最后点餐 14:30) / 休息：每周日",
+"zh-Hant": "[週一~週五] 11:00~20:00 (最後點餐 19:30) / 準備時間 15:00~17:00 [週六] 11:00~15:00 (最後點餐 14:30) / 公休：每週日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.instagram.com/heeok_official/",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-seoul-1033": {
+"h": {
+"ko": "10:00~16:00 / 매주 화요일 휴무, 매주 수요일 휴무, 매주 목요일 휴무",
+"ja": "10:00~16:00 / 休み：毎週火曜日、毎週水曜日、毎週木曜日",
+"en": "10:00–16:00 / Closed: every Tue, every Wed, every Thu",
+"zh-Hans": "10:00~16:00 / 休息：每周二、每周三、每周四",
+"zh-Hant": "10:00~16:00 / 公休：每週二、每週三、每週四"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.instagram.com/biscuiterie.san/",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-seoul-676": {
+"h": {
+"ko": "[월요일~토요일] 11:00~20:00 [일요일] 12:00~20:00",
+"ja": "[月曜日~土曜日] 11:00~20:00 [日曜日] 12:00~20:00",
+"en": "[Mon–Sat] 11:00–20:00 [Sun] 12:00–20:00",
+"zh-Hans": "[周一~周六] 11:00~20:00 [周日] 12:00~20:00",
+"zh-Hant": "[週一~週六] 11:00~20:00 [週日] 12:00~20:00"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.instagram.com/thanks_nature_cafe_/",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-seoul-729": {
+"h": {
+"ko": "10:00~20:00 (마지막 주문 19:30)",
+"ja": "10:00~20:00 (ラストオーダー 19:30)",
+"en": "10:00–20:00 (last order 19:30)",
+"zh-Hans": "10:00~20:00 (最后点餐 19:30)",
+"zh-Hant": "10:00~20:00 (最後點餐 19:30)"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.instagram.com/yeonhui_espresso/",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-seoul-659": {
+"h": {
+"ko": "11:30~16:00",
+"ja": "11:30~16:00",
+"en": "11:30–16:00",
+"zh-Hans": "11:30~16:00",
+"zh-Hant": "11:30~16:00"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://menyasinogi.com/",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-seoul-675": {
+"h": {
+"ko": "11:00~20:00",
+"ja": "11:00~20:00",
+"en": "11:00–20:00",
+"zh-Hans": "11:00~20:00",
+"zh-Hant": "11:00~20:00"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.dior.com/fashion/stores/en_dk/south-korea/seoul/7-yeonmujang-5-gil",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-seoul-1784": {
+"h": {
+"ko": "10:00~21:00",
+"ja": "10:00~21:00",
+"en": "10:00–21:00",
+"zh-Hans": "10:00~21:00",
+"zh-Hant": "10:00~21:00"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://korean.visitkorea.or.kr/detail/rem_detail.do?cotid=0c0ded6f-f6f8-49ba-a83b-b6b7a480bc68",
+"basis": "public",
+"asof": "2024-06"
+}
+},
+"hot-seoul-756": {
+"h": {
+"ko": "11:30~21:30",
+"ja": "11:30~21:30",
+"en": "11:30–21:30",
+"zh-Hans": "11:30~21:30",
+"zh-Hant": "11:30~21:30"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.instagram.com/jovys_grill/",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-seoul-1734": {
+"h": {
+"ko": "13:00~22:00 / 매주 월요일 휴무",
+"ja": "13:00~22:00 / 休み：毎週月曜日",
+"en": "13:00–22:00 / Closed: every Mon",
+"zh-Hans": "13:00~22:00 / 休息：每周一",
+"zh-Hant": "13:00~22:00 / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.informaticsview.com/news/articleView.html?idxno=1318",
+"basis": "news",
+"asof": "2025-01"
+}
+},
+"hot-seoul-686": {
+"h": {
+"ko": "평일 11:30~22:00 / 준비시간 15:00~17:30 주말 11:30~22:00",
+"ja": "平日 11:30~22:00 / 休憩時間 15:00~17:30 週末 11:30~22:00",
+"en": "Weekdays 11:30–22:00 / Break 15:00–17:30 Weekends 11:30–22:00",
+"zh-Hans": "平日 11:30~22:00 / 准备时间 15:00~17:30 周末 11:30~22:00",
+"zh-Hant": "平日 11:30~22:00 / 準備時間 15:00~17:30 週末 11:30~22:00"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.instagram.com/greasyhouse/",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-seoul-1710": {
+"h": {
+"ko": "11:00~20:30 / 설·추석 당일 휴무",
+"ja": "11:00~20:30 / 休み：旧正月・秋夕当日",
+"en": "11:00–20:30 / Closed: Seollal and Chuseok days",
+"zh-Hans": "11:00~20:30 / 休息：春节、中秋节当天",
+"zh-Hant": "11:00~20:30 / 公休：春節、中秋節當天"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://korean.visitseoul.net/restaurants/%ED%8C%8C%EB%82%99%EC%8A%A4-KR/KOP003250",
+"basis": "public",
+"asof": "2026-06"
+}
+},
+"hot-seoul-1203": {
+"h": {
+"ko": "08:00~18:00 / 매주 금요일 휴무",
+"ja": "08:00~18:00 / 休み：毎週金曜日",
+"en": "08:00–18:00 / Closed: every Fri",
+"zh-Hans": "08:00~18:00 / 休息：每周五",
+"zh-Hant": "08:00~18:00 / 公休：每週五"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://the-edit.co.kr/79581",
+"basis": "news",
+"asof": "2025-09"
+}
+},
+"hot-seoul-685": {
+"h": {
+"ko": "24시간 영업 / 연중무휴",
+"ja": "24時間営業 / 年中無休",
+"en": "Open 24 hours / Open year-round",
+"zh-Hans": "24小时营业 / 全年无休",
+"zh-Hant": "24小時營業 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://polle.com/place/3fQ3cR/%EA%B5%B4%EC%98%88%EC%B0%AC",
+"basis": "blog",
+"asof": "2026-03",
+"check": true
+}
+},
+"hot-busan-537": {
+"h": {
+"ko": "10:00~18:00 / 매주 월요일 휴무",
+"ja": "10:00~18:00 / 休み：毎週月曜日",
+"en": "10:00–18:00 / Closed: every Mon",
+"zh-Hans": "10:00~18:00 / 休息：每周一",
+"zh-Hant": "10:00~18:00 / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://kukjegallery.com/about/busan_gallery",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-busan-541": {
+"h": {
+"ko": "평일 10:00~19:00 (입장 마감 18:00) 주말 10:00~20:00 (입장 마감 19:00) / 연중무휴",
+"ja": "平日 10:00~19:00 (最終入場 18:00) 週末 10:00~20:00 (最終入場 19:00) / 年中無休",
+"en": "Weekdays 10:00–19:00 (last entry 18:00) Weekends 10:00–20:00 (last entry 19:00) / Open year-round",
+"zh-Hans": "平日 10:00~19:00 (最后入场 18:00) 周末 10:00~20:00 (最后入场 19:00) / 全年无休",
+"zh-Hant": "平日 10:00~19:00 (最後入場 18:00) 週末 10:00~20:00 (最後入場 19:00) / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://access.visitkorea.or.kr/ms/detail.do?cotId=012dccbd-2778-4416-93d9-4550f29e8974",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-gongju-019": {
+"h": {
+"ko": "상시 개방 / 연중무휴",
+"ja": "常時開放 / 年中無休",
+"en": "Always open / Open year-round",
+"zh-Hans": "全天开放 / 全年无休",
+"zh-Hant": "全天開放 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://tour.chungnam.go.kr/prog/trsrcn/kor/sub02_01_01/view.do?trsrcnNo=179",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-chuncheon-063": {
+"h": {
+"ko": "11:00~18:00 (입장 마감 17:30) / 매주 월요일 휴무",
+"ja": "11:00~18:00 (最終入場 17:30) / 休み：毎週月曜日",
+"en": "11:00–18:00 (last entry 17:30) / Closed: every Mon",
+"zh-Hans": "11:00~18:00 (最后入场 17:30) / 休息：每周一",
+"zh-Hant": "11:00~18:00 (最後入場 17:30) / 公休：每週一"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://korean.visitkorea.or.kr/detail/rem_detail.do?cotid=9a0aeed7-3743-49ce-846d-9de4acecb3bc",
+"basis": "public",
+"asof": "2026-11"
+}
+},
+"hot-gyeongju-134": {
+"h": {
+"ko": "10:00~18:00 / 연중무휴",
+"ja": "10:00~18:00 / 年中無休",
+"en": "10:00–18:00 / Open year-round",
+"zh-Hans": "10:00~18:00 / 全年无休",
+"zh-Hant": "10:00~18:00 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.cultureexpo.or.kr/open.content/ko/guide/information.use/",
+"basis": "official",
+"asof": "2026-12"
+}
+},
+"hot-sacheon-009": {
+"h": {
+"ko": "상시 개방 / 연중무휴",
+"ja": "常時開放 / 年中無休",
+"en": "Always open / Open year-round",
+"zh-Hans": "全天开放 / 全年无休",
+"zh-Hant": "全天開放 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://access.visitkorea.or.kr/ms/detail.do?cotId=eed9ee28-dfae-4db3-aada-61bf2b9aae5d",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-incheon-153": {
+"h": {
+"ko": "05:00~22:00 / 연중무휴",
+"ja": "05:00~22:00 / 年中無休",
+"en": "05:00–22:00 / Open year-round",
+"zh-Hans": "05:00~22:00 / 全年无休",
+"zh-Hant": "05:00~22:00 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.incheon.go.kr/park/park010201",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-incheon-151": {
+"h": {
+"ko": "06:00~24:00 / 연중무휴",
+"ja": "06:00~24:00 / 年中無休",
+"en": "06:00–24:00 / Open year-round",
+"zh-Hans": "06:00~24:00 / 全年无休",
+"zh-Hant": "06:00~24:00 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://access.visitkorea.or.kr/ms/detail.do?cotId=ff69cf28-7ef1-4975-9dac-48c8d5e8ab15",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-incheon-158": {
+"h": {
+"ko": "상시 개방 / 연중무휴",
+"ja": "常時開放 / 年中無休",
+"en": "Always open / Open year-round",
+"zh-Hans": "全天开放 / 全年无休",
+"zh-Hant": "全天開放 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=69452",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-jeonju-094": {
+"h": {
+"ko": "10:00~19:00 / 매주 월요일 휴무, 공휴일 휴무",
+"ja": "10:00~19:00 / 休み：毎週月曜日、祝日",
+"en": "10:00–19:00 / Closed: every Mon, public holidays",
+"zh-Hans": "10:00~19:00 / 休息：每周一、法定节假日",
+"zh-Hant": "10:00~19:00 / 公休：每週一、國定假日"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://www.jjan.kr/article/20250528580167",
+"basis": "news",
+"asof": "2025-05"
+}
+},
+"hot-jeonju-103": {
+"h": {
+"ko": "상시 개방",
+"ja": "常時開放",
+"en": "Always open",
+"zh-Hans": "全天开放",
+"zh-Hant": "全天開放"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://tour.jeonju.go.kr/board/view.jeonju?boardId=BBS_0000023&menuCd=DOM_000000112001000000&paging=ok&startPage=1&dataSid=13683",
+"basis": "public",
+"asof": "2024-06"
+}
+},
+"hot-jeongeup-012": {
+"h": {
+"ko": "상시 개방 / 연중무휴",
+"ja": "常時開放 / 年中無休",
+"en": "Always open / Open year-round",
+"zh-Hans": "全天开放 / 全年无休",
+"zh-Hant": "全天開放 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=83668",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-mokpo-068": {
+"h": {
+"ko": "09:00~20:00 / 연중무휴",
+"ja": "09:00~20:00 / 年中無休",
+"en": "09:00–20:00 / Open year-round",
+"zh-Hans": "09:00~20:00 / 全年无休",
+"zh-Hant": "09:00~20:00 / 全年無休"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://access.visitkorea.or.kr/ms/detail.do?cotId=75619280-32de-465d-a869-9bc3df30e3c1",
+"basis": "public",
+"asof": "2026-12"
+}
+},
+"hot-seoul-1563": {
+"h": {
+"ko": "10:00~18:00 (입장 마감 17:30) / 매주 월요일 휴무, 1월 1일 휴무, 설·추석 연휴 휴무",
+"ja": "10:00~18:00 (最終入場 17:30) / 休み：毎週月曜日、1月1日、旧正月・秋夕連休",
+"en": "10:00–18:00 (last entry 17:30) / Closed: every Mon, Jan 1, Seollal and Chuseok holidays",
+"zh-Hans": "10:00~18:00 (最后入场 17:30) / 休息：每周一、1月1日、春节、中秋节连休",
+"zh-Hant": "10:00~18:00 (最後入場 17:30) / 公休：每週一、1月1日、春節、中秋節連假"
+},
+"s": {
+"at": "2026-12-26",
+"url": "https://mediahub.seoul.go.kr/archives/2019517",
+"basis": "public",
+"asof": "2026-09"
+}
+}
+}
