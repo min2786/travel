@@ -14,7 +14,7 @@ const setup = (spent = 0) => {
       pass: o.pass === 'no' ? undefined : async () => { if (o.pass === 'fail') throw new Error('끊김'); log.push(`넘김 ${name}`); return `${name}→`; },
       back: o.back,
     });
-  return { turns, log, job };
+  return { turns, log, job, rest: (ms: number) => void (t += ms) };
 };
 
 test('짧은 여행 몇 개 뒤에 14일 여행 셋이 와도 한 대가 다 떠안지 않아요', async () => {
@@ -60,4 +60,31 @@ test('넘기지 못했어도 자리가 있으면 여기서 하고, 일이 실패
   const other = makeTurns({ base: 0, each: 0, rest: 1000, soft: 1600, hard: 1850 }, () => 0);
   await assert.rejects(other.run({ cost: 1, work: () => { throw new Error('고장'); } }), /고장/);
   assert.equal(await other.run({ cost: 1, work: () => 'ok' }), 'ok');
+});
+
+test('한가한 대에 되돌아온 요청은 셈을 1초로 맞추고 여기서 해요 (같은 대로 맴돌지 않게)', async () => {
+  const { turns, job, rest } = setup(0);
+  await job('가', 1500);
+  // 방금 끝났으면 아직 몰라요
+  assert.equal(await job('나', 700, { back: true }), '나→');
+  rest(300);
+  assert.equal(await job('다', 700, { back: true }), '다');
+  assert.equal(turns.spent(), 1700);
+});
+
+test('되돌아온 요청이 한꺼번에 와도 하나만 맡아요', async () => {
+  const { turns, job, rest } = setup(0);
+  await job('가', 1500);
+  rest(1000);
+  const r = await Promise.all([job('나', 700, { back: true }), job('다', 700, { back: true }), job('라', 700, { back: true })]);
+  assert.deepEqual(r, ['나', '다→', '라→']);
+  assert.ok(turns.spent() < 1850);
+});
+
+test('처음 온 요청으로는 셈을 내리지 않아요', async () => {
+  const { turns, job, rest } = setup(0);
+  await job('가', 1500);
+  rest(5000);
+  assert.equal(await job('나', 700), '나→');
+  assert.equal(turns.spent(), 1500);
 });

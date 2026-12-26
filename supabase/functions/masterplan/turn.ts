@@ -3,6 +3,8 @@
  * Supabase 는 한 대가 계산을 1초 넘게 쓰면 새 요청을 다른 대에 주고, 2초 넘게 쓰면 그 안의 요청을 모두 끊어요 (546).
  * 그래서 1초를 쓰기 전에는 넘겨도 같은 대로 되돌아와요 (2026-12-25: 짧은 여행 몇 개 뒤에 온 14일 여행 3개가 세 번씩 되돌아와
  * 넘길 횟수를 다 쓰고, 한 대가 모두 떠안다가 끊겼어요). 쉬는 선(rest)을 넘은 뒤에만 넘기고, 끊길 만큼은 어떤 때도 맡지 않아요.
+ * 우리 셈은 어림이라 실제보다 많을 수 있어요. 한가한 대에 요청이 되돌아왔다면 실제로는 아직 1초를 안 쓴 것이라 셈을 맞춰요
+ * (2026-12-26: 셈으로만 꽉 찬 대에 같은 요청이 여덟 번 되돌아와 끝내 546 이 나갔어요).
  */
 export interface Limits {
   /** 켜지느라 이미 쓴 것 (장소를 읽는 몫은 add 로 더해요) */
@@ -38,24 +40,33 @@ export interface Turns {
   spent(): number;
 }
 
+/** 이만큼 쉬고 있었으면 서버가 이 대의 계산을 다 셌다고 봐요 (밀리초) */
+const SETTLED = 300;
+
 export function makeTurns(limits: Limits, now: () => number = () => performance.now()): Turns {
   let spent = limits.base;
   let done = 0;
+  let waiting = 0;
+  let last = -Infinity;
   let line: Promise<unknown> = Promise.resolve();
   return {
     add: (ms) => void (spent += ms),
     spent: () => spent,
     async run<T>({ cost, work, pass, back }: Job<T>): Promise<T> {
+      // 한가한데 되돌아온 요청: 서버가 새 요청을 주는 대는 1초를 안 넘긴 대예요. 넘치게 센 셈을 그 선으로 내려요
+      if (back && !waiting && now() - last >= SETTLED) spent = Math.min(spent, limits.rest);
       spent += limits.each;
       const here = () => {
         const t = now();
         try {
           return work();
         } finally {
-          spent += now() - t;
+          last = now();
+          spent += last - t;
           done++;
         }
       };
+      waiting++;
       const mine = line.then(async () => {
         // 앞사람의 답이 먼저 나갈 틈을 줘요 (혹시 끊겨도 다 된 답은 살아요)
         await new Promise((ok) => setTimeout(ok, 0));
@@ -66,7 +77,7 @@ export function makeTurns(limits: Limits, now: () => number = () => performance.
         return { over: true as const };
       });
       line = mine.catch(() => {});
-      const r = await mine;
+      const r = await mine.finally(() => waiting--);
       if (!('over' in r)) return r.value;
       if (!pass) throw new Busy('바빠서 맡지 못해요');
       // 넘기는 동안 뒷사람은 기다리지 않아요. 넘기지 못하면 아직 자리가 있을 때만 여기서 해요

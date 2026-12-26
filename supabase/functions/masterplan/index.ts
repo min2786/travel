@@ -99,6 +99,8 @@ const ROW_COST = 0.06;
 const HOP = 'x-masterplan-hop';
 const MAX_HOP = 10;
 const HOP_REST = 100;
+/** 넘기기가 끝내 실패했을 때 처음 받은 대가 다시 넘겨 보기까지 쉬는 밀리초 */
+const RETRY_REST = [400, 1200];
 const ME = crypto.randomUUID().slice(0, 8);
 
 Deno.serve(async (req) => {
@@ -153,7 +155,7 @@ Deno.serve(async (req) => {
     // 요청에 실려 온 config 는 버려요 (규칙 값은 관리자 사이트에서 공개한 것만)
     const { config: _drop, ...input } = body;
     const seen = (req.headers.get(HOP) ?? '').split(',').filter(Boolean).slice(0, MAX_HOP);
-    const pass = async () => {
+    const once = async () => {
       if (seen.length) await new Promise((ok) => setTimeout(ok, HOP_REST * seen.length));
       const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/masterplan`, {
         method: 'POST',
@@ -162,6 +164,18 @@ Deno.serve(async (req) => {
       });
       if (r.status >= 500) throw new Error(`넘긴 곳 ${r.status}`);
       return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });
+    };
+    // 처음 받은 대만 다시 해 봐요 (거쳐 가는 대마다 다시 하면 요청이 불어나요)
+    const pass = async () => {
+      for (const rest of seen.length ? [] : RETRY_REST) {
+        try {
+          return await once();
+        } catch (e) {
+          console.error('넘기지 못해 잠깐 쉬고 다시 넘겨요', e);
+          await new Promise((ok) => setTimeout(ok, rest));
+        }
+      }
+      return await once();
     };
     return await turns.run({
       cost: body.days.flat().length * DAY_COST,
