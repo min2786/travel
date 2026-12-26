@@ -10,7 +10,7 @@ import { parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
-import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, MINOR_SIDE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK } from './facts';
+import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
 import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, type TagInfo } from './placeTags';
@@ -139,7 +139,7 @@ export interface Pick {
 export const foodText = (p: CityPlace) => [p.name.ko, p.info?.price?.ko, p.info?.desc.ko].filter(Boolean).join(' ');
 /** 못 먹는 것이 적혀 있는 식당인지 */
 export const cannotEat = (p: CityPlace, avoid: string[] | undefined, cfg: MasterConfig): boolean =>
-  p.kind === 'eat' && !!avoid?.some((a) => cfg.avoidRules[a] && rx(cfg.avoidRules[a]).test(foodText(p)));
+  p.kind === 'eat' && !!avoid?.some((a) => cfg.avoidRules[a] && (rx(cfg.avoidRules[a]).test(foodText(p)) || AVOID_MORE[a]?.test(foodText(p))));
 /** 무슨 음식인지 알 수 있는 말 ('한식당이에요' 만으로는 몰라요) */
 const KNOWN_FOOD =
   /국수|소바|우동|막국|냉면|쫄면|라면|제면|쌀국|수제비|옹심이|두부|비지|콩국|콩나물|떡볶|파스타|스파게|피자|카레|커리|보리밥|쌈밥|비빔밥|돌솥|찌개|된장|청국장|메밀|묵[밥집]|나물|버섯|파전|감자전|빈대떡|부침|빵|베이글|와플|브런치|샐러드|샌드|토스트|팥|떡|죽[ ,집/]|도넛|케이크|커피|디저트|타코|고랭|락사/;
@@ -223,6 +223,13 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
       let darkAt = light === 'dark' ? sun - DUSK_MIN : undefined;
       let loss = lightLoss;
       let offHour = false;
+      // 추운 철에는 해가 진 뒤의 공원 · 한강에 안 가요 (야경이나 자연을 골랐어도)
+      if (light && fit && winter > 0 && park) {
+        offHour = true;
+        duskAt = undefined;
+        darkAt = sun;
+        loss = fit * OFF_HOUR.cold;
+      }
       if (!light && fit && cat !== 'eat' && cat !== 'cafe') {
         const good = GOOD_HOURS[p.id];
         const dim = air === 2 && cat === 'see' && (!mtagsOf(p).includes('night') || (winter > 0 && !!park));
@@ -503,6 +510,14 @@ export function scoreCands(
         parts.push(`${t > 0 ? '여행자가 기대하는 음식' : '처음 온 여행자에게 덜 끌리는 음식'} ${t > 0 ? '+' : ''}${t}`);
       }
       cold = no === 2 || WINTER_COLD.re.test(p.name.ko);
+    }
+    if (cat === 'eat' || cat === 'cafe') {
+      const food = foodText(p);
+      const x = fit * ((HOME_FOOD[taste.region ?? '']?.test(food) ? HOME_CUT : 0) + (cat === 'eat' && BUDGET_FOOD[taste.budget ?? 1]?.re.test(food) ? BUDGET_FOOD[taste.budget ?? 1].cut : 0));
+      if (x) {
+        s -= x;
+        parts.push(`자기 나라 음식이거나 예산과 안 맞는 집 −${x}`);
+      }
     }
     if (cat === 'cafe' && /빙수|부빙/.test(p.name.ko)) cold = true;
     const pass = fit * (PASS_BY[p.name.ko] ?? 0);
