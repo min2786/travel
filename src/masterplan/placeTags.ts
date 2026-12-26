@@ -29,6 +29,8 @@ export const GUIDE = { food: [-12, -3, 0, 0.5], see: [-8, -3, 0, 6], liked: 1, o
 export const MORE_MENUS = ['소고기구이', '닭갈비·찜닭', '게', '장어', '인도 음식'];
 const BLOW = 1;
 const MEMIL = 3;
+/** 태그에는 한정식으로 적혔지만 간장게장이 대표인 집 (한 여행에서 게장을 두 번 먹지 않게) */
+const MENU_FIX: Record<string, number> = { 진사댁: 28, 큰기와집: 28 };
 /** 종류 태그 → 메뉴 묶음 번호 */
 const MENU_NO: Record<string, number> = {
   국밥: 0, 곰탕설렁탕: 0, 해장국감자탕: 0, 냉면막국수: 2, 밀면: 2, 동남아: 4, 국수메밀: 5, 칼국수수제비: 5, 치킨: 6, 삼계탕백숙: 7, 오리: 8, 양고기: 9,
@@ -46,7 +48,7 @@ export const menuFromTags = (t: string[] = []) => t.map((x) => MENU_NO[x]).find(
 export function menuNo(p: CityPlace, tags?: TagInfo): number {
   const old = menuOf(p);
   if (!tags || p.kind !== 'eat' || old === BLOW) return old;
-  const no = tags.menu?.[p.id] ?? menuFromTags(tags.t?.[p.id]);
+  const no = MENU_FIX[p.name.ko] ?? tags.menu?.[p.id] ?? menuFromTags(tags.t?.[p.id]);
   return no === undefined ? old : no === 5 && old === MEMIL ? MEMIL : no;
 }
 /** 바로 앞 끼니와 같은 갈래일 때 빼는 점수 (weights.sameKin 이 없을 때) */

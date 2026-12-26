@@ -151,10 +151,14 @@ export const BUDGET: Record<number, [number, number][]> = {
 
 /** 식당으로 적혀 있지만 카페·빵집·떡집인 곳: 설명 첫 문장이 이렇게 끝나면 끼니로 치지 않고 카페로 봐요 */
 export const SNACK_PLACE = /(카페|빵집|제과점|떡집|찻집|다방|디저트 가게|디저트 전문점|호떡집|호떡을 구워 온 가게|아이스크림 가게|베이커리)(예요|이에요|로,|로 |입니다)/;
+/** 이름만 봐도 간식인 집 (첫날 저녁이 토스트 가게였어요) */
+export const SNACK_NAME = /토스트|호떡/;
 /** 끼니가 되는 곳이라는 말이 있으면 그대로 식당이에요 */
 export const MEAL_PLACE = /식당|레스토랑|한식|정식|밥|국수|면 |고기|구이|파스타|피자|스테이크|브런치|분식|김밥|샐러드|닭|덮밥|돈가스|버거|칵테일/;
 
 /** 영업시간이 적혀 있지 않은 시장은 이 시간에만 가요 (일정에 영업시간으로 보여 주지는 않아요) */
+/** 시간이 안 적힌 공연장: 낮 공연부터 밤 공연까지로 어림해요 (화면에는 안 보내요) */
+export const SHOW_GUESS = { open: 840, close: 1290 };
 export const MARKET_GUESS = { open: 540, close: 1080 };
 /** 앞날에 간 동네(km 안)를 또 가면 빼는 점수. 숙소 둘레(hotelKm)는 빼지 않아요 */
 export const AGAIN = { score: 3, km: 0.8, hotelKm: 2.5 };
@@ -460,3 +464,85 @@ export const BUDGET_FOOD: Record<number, { re: RegExp; cut: number }> = {
 };
 /** 날것을 못 먹는 사람에게 더 거를 말 */
 export const AVOID_MORE: Record<string, RegExp> = { raw: /굴보쌈|굴 보쌈/, sea: /굴보쌈|굴 보쌈/, meat: /니쿠|추어탕|용금옥|프로슈토|돼후|다로베/, offal: /국밥|머릿?고기|곱도리/ };
+
+/**
+ * 짧은 여행(days 일까지)을 통째로 재는 값 (./trip). 채점 129건에서 점수를 가장 많이 깎은 순서예요.
+ * must: 빠지면 빼는 점수 · view: 전망이 없을 때 · likeNone/likeMore: 고른 취향이 한 곳도 없을 때/모자랄 때 · split: 붙어 있는 두 곳이 다른 날 ·
+ * movePer: 이동 1분마다 · dayScore: 하루 점수에 곱하는 값 · push: 밀어 넣는 점수 · tries: 다시 짜 보는 횟수(여행 일수별)
+ */
+export const TRIP = {
+  days: 3,
+  tries: [0, 0, 8, 8],
+  /** 대표 명소가 여는 날이 없으면 대신 갈 곳은 이만큼 · 이만큼(점) 넘게 아까운 것이 밀려나면 둘을 함께 넣어 봐요 */
+  standIn: 0.7,
+  lost: 6,
+  // [점수, 이 취향을 골랐거나 아무것도 안 골랐을 때만 그대로(아니면 other 배)]. 경복궁은 역사를 안 고른 사람에게는 있으나 없으나 점수가 비슷했어요
+  must: { seoul: { 'se-gyeongbokgung': [14, 'sight'], 'se-bukchon': [7, 'sight'], 'sk-264311': [7, 'shop'], 'se-gwangjangmarket': [5, 'market'] } } as Record<string, Record<string, [number, string]>>,
+  other: 0.5,
+  /** 다시 짜는 날 수의 한도 (여행 일수별). 서버 계산 한도를 넘지 않게 */
+  builds: [0, 0, 7, 10],
+  together: { seoul: [['se-gyeongbokgung', 'se-bukchon']] } as Record<string, [string, string][]>,
+  view: 7,
+  viewNight: 13,
+  likeNone: 14,
+  likeMore: 6,
+  split: 3,
+  movePer: 0.06,
+  dayScore: 0.12,
+  thin: { free: 300, stops: 2, cut: 6 },
+  dayLeast: 150,
+  nextDay: 3,
+  push: 30,
+  gain: 1,
+};
+
+/**
+ * 한국에 몇 번째 오는지 (민 2026-12-26 "여러번온 외국인은 계속 같은곳만 갈수 없으니 잘 조절해야지").
+ * 앱이 taste.picks 로 보내요. 답이 없으면 처음으로 보고 전과 똑같이 짜요.
+ * fame: 대표 명소에 더 주는 점수에 곱하는 값 · seen: 이미 봤을 대표 명소에서 빼는 점수 · local: K-Pick 점수에 곱하는 값 · side: 덜 알려진 곳에서 빼는 점수에 곱하는 값
+ */
+export const VISIT: Record<string, { fame: number; seen: number; local: number; side: number }> = {
+  visit_first: { fame: 1, seen: 0, local: 1, side: 1 },
+  visit_few: { fame: 0.5, seen: 3, local: 1.3, side: 0.7 },
+  visit_many: { fame: 0, seen: 12, local: 1.7, side: 0.3 },
+};
+/** 여러 번 온 사람은 이미 봤을 곳 */
+export const FAMOUS: Record<string, string[]> = {
+  seoul: ['se-gyeongbokgung', 'se-bukchon', 'sk-264311', 'se-gwangjangmarket', 'se-seoultower', 'kto-781031', 'kto-264353', 'kto-2492348', 'se-oliveyoung-myeongdong', 'se-changdeokgung', 'kto-2650046', 'sk-2930901'],
+  busan: ['kto-126081', 'bs-gwangalli', 'bs-gamcheon', 'bs-jagalchi', 'bs-yonggungsa', 'bs-blueline'],
+  gyeongju: ['gj-bulguksa', 'gj-daereungwon', 'gj-donggung-wolji', 'kto-126207', 'kto-2658227'],
+  daegu: ['seomun', 'kundae', 'kto-2599899', 'apsan'],
+  jeju: ['kj-126435', 'kj-127490', 'kj-2660802', 'kj-126438'],
+  gyeonggi: ['kg-125555', 'kg-125578', 'kg-127797'],
+};
+export const visitOf = (picks?: string[]) => VISIT[(picks ?? []).find((x) => VISIT[x]) ?? 'visit_first'];
+/**
+ * 꼭 가고 싶은 곳 (앱이 taste.picks 에 'wish:장소id' 로 보내요. 셋까지).
+ * score: 날마다 더하는 점수 · rush: 남은 날이 이틀 이하일 때 더 · cut: 여행 전체에서 빠졌을 때 빼는 점수 · tries: 긴 여행에서 다시 짜 보는 횟수
+ */
+export const WISH = { key: 'wish:', max: 3, score: 20, rush: 14, cut: 40, push: 90, tries: 4 };
+export const wishOf = (picks?: string[]) => [...new Set((picks ?? []).filter((x) => x.startsWith(WISH.key)).map((x) => x.slice(WISH.key.length)))].slice(0, WISH.max);
+/** 이미 가 본 곳 ('been:장소id'): 이번에는 넣지 않아요 */
+export const beenOf = (picks?: string[]) => (picks ?? []).filter((x) => x.startsWith('been:')).map((x) => x.slice(5));
+/**
+ * 함께 가는 사람 (taste.picks). slow: 하루 속도를 낮추는 단계 · climb: 오르막이 긴 곳에서 빼는 점수 · fun: 아이가 좋아하는 곳에 더하는 점수
+ */
+export const WITH: Record<string, { slow: number; climb: number; fun: number }> = {
+  with_kid: { slow: 1, climb: 14, fun: 7 },
+  with_senior: { slow: 1, climb: 18, fun: 0 },
+};
+export const withOf = (picks?: string[]) => (picks ?? []).map((x) => WITH[x]).filter(Boolean);
+export const CLIMB = /한양도성(?!박물관)|자락길|북악산|인왕산|관악산|북한산|아차산|낙산공원|둘레길|용마산|수락산/;
+export const KID_FUN = /어린이대공원|롯데월드 (어드벤처|아쿠아리움)|어린이박물관|코엑스 아쿠아리움|에버랜드|자연사박물관|서울숲|국립민속박물관|아르떼뮤지엄|스카이라인루지|카카오프렌즈|라인프렌즈/;
+/** 사고 싶은 것 · 해 보고 싶은 것 (taste.picks): 이 가운데 한 곳은 여행에 넣어요. 앞에 있는 곳일수록 대표 */
+export const ASK: Record<string, Record<string, string[]>> = {
+  seoul: {
+    buy_beauty: ['nf-055', 'se-oliveyoung-myeongdong', 'sv-38752', 'nf-051', 'nf-052'],
+    buy_fashion: ['nf-056', 'kto-273756', 'kto-987720', 'nf-030', 'nf-057', 'nf-059'],
+    buy_kpop: ['nf-001', 'nf-002', 'nf-003', 'nf-005', 'sk-2988778'],
+    buy_gift: ['kto-264353', 'kto-128553', 'sv-541', 'sv-24420', 'kto-132180'],
+    try_sauna: ['hot-seoul-1995', 'nf-053'],
+    try_cruise: ['sk-126701'],
+    try_show: ['nf-033', 'nf-035', 'nf-034'],
+  },
+};

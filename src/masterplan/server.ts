@@ -6,7 +6,7 @@
 import { parsePlace, type CityPlace } from '../lib/cityCore';
 import { buildMasterPlans, type MasterInput, type MasterOut } from './index';
 import { adPlan, tasteBoost, withLocal, type AdsPayload, type LocalPayload, type TastePayload } from './modules';
-import { MEAL_PLACE, SNACK_PLACE } from './facts';
+import { SNACK_NAME, MEAL_PLACE, SNACK_PLACE } from './facts';
 import { rainSwap, type SwapOut, type SwapReq } from './rainSwap';
 import { relatedRank } from './related';
 import type { TagInfo } from './placeTags';
@@ -54,6 +54,7 @@ const NO_ROWS: unknown[] = [];
 /** 식당으로 적힌 카페·빵집은 카페로 봐요 (점심·저녁 자리에 들어가지 않게) */
 function asSnack(p: CityPlace): CityPlace {
   if (p.kind !== 'eat') return p;
+  if (SNACK_NAME.test(p.name.ko)) return { ...p, kind: 'cafe' };
   const t = (p.info?.desc?.ko ?? '').split(/(?<=요)\. ?/)[0];
   return SNACK_PLACE.test(t) && !MEAL_PLACE.test(t.replace(/식당가/g, '')) ? { ...p, kind: 'cafe' } : p;
 }

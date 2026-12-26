@@ -43,8 +43,9 @@ export interface CourseDay extends ZoneDay {
 }
 
 /** 날마다 갈 코스 (맞는 것이 없으면 undefined). 모두 합쳐 가장 좋은 짝을 골라요 */
-export function coursesOf(city: string, all: Scored[], days: CourseDay[], taste: { likes: string[]; who?: string | null }, far: (a: [number, number], b: [number, number]) => number): (Course | undefined)[] | undefined {
-  const list = COURSES[city];
+export function coursesOf(city: string, all: Scored[], days: CourseDay[], taste: { likes: string[]; who?: string | null }, far: (a: [number, number], b: [number, number]) => number, dim?: (id: string) => number): (Course | undefined)[] | undefined {
+  const base = COURSES[city];
+  const list = dim ? base?.map((c) => ({ ...c, core: Object.fromEntries(Object.entries(c.core).map(([id, x]) => [id, x * dim(id)])) })) : base;
   if (!list) return undefined;
   const by = new Map(all.map((c) => [c.p.id, c]));
   const hits = LIKE_HITS[city] ?? {};

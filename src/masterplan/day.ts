@@ -10,7 +10,7 @@ import { parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
-import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, HOME_MOVE, LATE_SHOP, CARRY_STOP, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK, LUNCH_MARKET } from './facts';
+import { ASK, SHOW_GUESS, withOf, CLIMB, KID_FUN, visitOf, FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, HOME_MOVE, LATE_SHOP, CARRY_STOP, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK, LUNCH_MARKET } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
 import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, GUIDE, type Guide, type TagInfo } from './placeTags';
@@ -272,8 +272,10 @@ export function readDay(c: Cand): void {
   const h = parseHoursFor(c.p.info?.hours?.ko ?? c.p.info?.hours?.ja, c.day);
   c.day = undefined;
   c.hours = h.hours;
-  if (!c.hours && !h.closed && isMarket(c.p)) {
-    c.hours = { ...MARKET_GUESS };
+  const show = ASK.seoul.try_show.includes(c.p.id);
+  const guess = show ? SHOW_GUESS : isMarket(c.p) ? MARKET_GUESS : undefined;
+  if ((!c.hours || show) && !h.closed && guess) {
+    c.hours = { ...guess };
     c.guess = true;
   }
   c.closed = !!h.closed;
@@ -432,6 +434,12 @@ export function scoreCands(
       parts.push(...fx.parts);
     }
     const fit = cfg.search.tour ?? 1;
+    const visit = visitOf((taste as { picks?: string[] }).picks);
+    for (const m of withOf((taste as { picks?: string[] }).picks)) {
+      const x = CLIMB.test(p.name.ko) ? -m.climb : m.fun && cat !== 'eat' && KID_FUN.test(p.name.ko) ? m.fun : 0;
+      s += x;
+      if (x) parts.push(`함께 가는 사람 ${x > 0 ? '+' : ''}${x}`);
+    }
     let ours = false;
     let landmark = 0;
     for (const b of boost?.[p.id] ?? []) {
@@ -534,21 +542,21 @@ export function scoreCands(
       parts.push(`지나가며 보는 곳 −${pass}`);
     }
     if (p.minor && fit && (cat === 'see' || cat === 'shop')) {
-      const x = fit * MINOR_SIDE.cut * (mt.includes('hot') ? 0.5 : 1);
+      const x = fit * visit.side * MINOR_SIDE.cut * (mt.includes('hot') ? 0.5 : 1);
       s -= x;
       parts.push(`일부러 갈 만큼 알려진 곳은 아님 −${x}`);
     }
     const side = SIDE_PLACES[p.name.ko];
     if (side && fit && !(side.unless && (taste.who === side.unless || taste.likes.includes(side.unless)))) {
-      s -= fit * side.cut;
-      parts.push(`처음 온 사람이 일부러 갈 곳은 아님 −${fit * side.cut}`);
+      s -= fit * visit.side * side.cut;
+      parts.push(`처음 온 사람이 일부러 갈 곳은 아님 −${fit * visit.side * side.cut}`);
     }
     if (guide && fit) {
       const mine = !!guide[4]?.some((l) => taste.likes.includes(l));
       const g = cfg.search.guide ?? 1;
       const score = (cat === 'eat' || cat === 'cafe' ? GUIDE.food : GUIDE.see)[mine ? Math.max(2, guide[0]) : guide[0]] ?? 0;
       // 이미 따로 뺀 곳(SIDE_PLACES)은 두 번 빼지 않아요
-      const x = fit * g * ((side && score < 0 ? 0 : score) + (mine ? GUIDE.liked : 0));
+      const x = fit * g * ((side && score < 0 ? 0 : cat === 'eat' || cat === 'cafe' ? score : score * (score < 0 ? visit.side : visit.fame)) + (mine ? GUIDE.liked : 0));
       if (x) {
         s += x;
         parts.push(`처음 온 여행자에게 맞는 정도 ${x > 0 ? '+' : ''}${x}`);
@@ -1054,7 +1062,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     let leg = legBetween(cfg, s.pos, c.p.geo, move, req.moves, s.t);
     const last = s.picks[s.picks.length - 1];
     /** 식사 때까지 앞 장소에서 더 머무는 시간 (문 열기를 기다리는 것도 앞 장소에서 보내요) */
-    let more = d.mealKind && last && LINGER(cfg) ? start - arrive : 0;
+    let more = d.mealKind && last && LINGER(cfg) ? Math.floor(start - arrive) : 0;
     let came = arrive + more;
     // 늦게 떠나면 길이 막히는 정도가 달라져서, 떠나는 시각에 맞춰 이동을 다시 재요 (식사 시작보다 늦지 않게)
     while (more > 0) {
@@ -1065,7 +1073,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
         came = s.t + more + next.minutes;
         break;
       }
-      more = Math.max(0, more - late);
+      more = Math.max(0, Math.floor(more - late));
       if (!more) came = arrive;
     }
     const why = [...c.parts];
