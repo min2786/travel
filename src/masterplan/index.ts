@@ -579,7 +579,12 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
         if (asked.includes(c.p.id)) {
           const x = WISH.score + (left <= 2 ? WISH.rush : 0);
           c.base += x;
-          if (c.lightLoss && !c.offHour) c.lightLoss += x;
+          // 해 지기 전에 문을 닫는 야경 명소(앞산전망대 케이블카)는 낮에라도 가요
+          const h = c.duskAt && !c.offHour ? parseHoursFor(c.p.info?.hours?.ko ?? undefined, day).hours : undefined;
+          if (h && Math.min(h.lastEntry ?? 1440, (h.close ?? 1440) - 20) < c.duskAt!) {
+            c.duskAt = undefined;
+            c.lightLoss = undefined;
+          } else if (c.lightLoss && !c.offHour) c.lightLoss += x;
           c.parts = [...c.parts, `꼭 가고 싶다고 고른 곳 +${x}`];
         }
       const longSee = new Set<string>();
