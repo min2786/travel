@@ -1947,7 +1947,7 @@ function mpTable(plan,out,tr,legacy){
 }
 const MP_WHO={solo:'혼자',couple:'커플',friends:'친구',family:'가족'};
 function mpBar(){
-  const c=MPS.sc,CN={seoul:'서울',daegu:'대구',busan:'부산',gyeongju:'경주',daejeon:'대전'};
+  const c=MPS.sc,CN=CITY;
   const d0=new Date(c.date+'T00:00:00Z'),d1=new Date(d0.getTime()+(c.n-1)*864e5),md=d=>(d.getUTCMonth()+1)+'/'+d.getUTCDate();
   const rng=c.n<2?md(d0):d0.getUTCMonth()===d1.getUTCMonth()?md(d0)+'~'+d1.getUTCDate():md(d0)+'~'+md(d1);
   const dis=(MP.DISTRICTS[c.city]||[]).filter(x=>c.areas.includes(x.id)).map(x=>x.name.ko);
@@ -2313,7 +2313,7 @@ function tgMap(){
 function tgTestHtml(){
   const c=MPS.sc,tt=mpTasteOf(),pl=tgPlaces(),F=MP.tagFunnel(MPS.cfg,tt,pl,c.city,c.areas);
   const gs=mpGroups(),lab=(gid,id)=>{const g=gs.find(x=>x.id===gid);return g?.choices.find(x=>x.id===String(id))?.label.ko||id};
-  const CN={seoul:'서울',daegu:'대구',busan:'부산',gyeongju:'경주',daejeon:'대전'},dn=(MP.DISTRICTS[c.city]||[]).filter(x=>c.areas.includes(x.id)).map(x=>x.name.ko);
+  const CN=CITY,dn=(MP.DISTRICTS[c.city]||[]).filter(x=>c.areas.includes(x.id)).map(x=>x.name.ko);
   const pills=[[1,(CN[c.city]||c.city)+(dn.length?' › '+dn.join('·'):'')],[!!c.who,c.who?lab('who',c.who):''],[!!c.expect,c.expect?'기대: '+lab('expect',c.expect):''],[c.likes.length,c.likes.length?'좋아함: '+c.likes.map(x=>lab('likes',x)).join('·'):''],[c.avoid.length,c.avoid.length?'못 먹는 것: '+c.avoid.map(x=>lab('avoid',x)).join('·'):''],...(c.picks||[]).map(id=>[1,gs.flatMap(g=>g.choices).find(x=>x.id===id)?.label.ko||id]),[0,'속도: '+lab('pace',c.pace)],[0,'+ '+((MP_REG.find(r=>r[0]===c.region)||[0,'지역 없음'])[1])]].filter(x=>x[1]);
   const pct=n=>Math.round(n/Math.max(1,F.all)*100);
   const noCnt={};for(const x of F.cut)if(x.why.startsWith('빼기'))for(const t of F.rule.no)if(MP.mtagsOf(x.p).includes(t))noCnt[t]=(noCnt[t]||0)+1;
@@ -2350,7 +2350,7 @@ async function masterplan(){
   <section class="tg-pan tg-test" id="tgtest"></section>
   <div id="mpcond" style="display:${MPS.condOpen?'block':'none'};margin-top:14px">
   <div class="pan"><h2>시험 조건</h2><p class="sub">여행 조건을 넣으면 아래에 날짜별 일정표가 나와요. 서울 당일 출국 예시가 기본으로 들어 있어요.</p>
-   <div class="row"><label class="fld"><span>도시</span>${sel('mp_city',regs.map(r=>[r,{seoul:'서울',daegu:'대구',busan:'부산',gyeongju:'경주',daejeon:'대전'}[r]||r]),c.city)}</label>
+   <div class="row"><label class="fld"><span>도시</span>${sel('mp_city',regs.map(r=>[r,CITY[r]||r]),c.city)}</label>
     <label class="fld"><span>첫날</span><input type="date" data-s="date" value="${c.date}"></label>
     <label class="fld"><span>며칠</span>${sel('mp_n',[2,3,4,5,6,7].map(x=>[x,x+'일']),c.n)}</label></div>
    <div class="row"><label class="fld"><span>숙소 위치</span><div>${Object.keys(MP_HOT).map(k=>`<button class="btn g s" data-hot="${k}">${k}</button>`).join(' ')}</div><small class="mut">지금: ${esc(c.hot)} (${c.lat}, ${c.lng})</small></label>
