@@ -103,13 +103,17 @@ export const STAY_MORE = { ratio: 0.45, top: 100, least: 20, small: 60, smallRat
  * 처음 온 사람이 빠뜨리면 서운한 곳. 그 도시에 days 일 이상 있으면 full 을 더해요 (민 2026-12-26 "고치기").
  * short 일까지의 짧은 여행은 FIRST 에 있는 곳을 more 배로 봐서 먼저 넣어요
  */
+/** 여러 도시를 도느라 서울에 며칠만 있을 때 경복궁(쉬는 날이면 창덕궁)을 더 챙기는 점수 */
+export const FEW_DAYS = 12;
+/** 하루 이틀만 들르는 도시에서 꼭 한 번은 볼 곳 (부산에 가서 바다를 못 보는 일이 많았어요) */
+export const FEW_SEE: Record<string, Record<string, number>> = { busan: { 'bs-gwangalli': 11 } };
 export const LANDMARK = { days: 2, full: 5, short: 3, more: 1.8, note: '처음 오면 꼭 가는 곳' };
 /** 도시 → 장소 → 위 점수에 곱하는 값 (서울타워는 산 위라 이동 점수에서 많이 깎여서 더 줘요) */
 export const LANDMARKS: Record<string, Record<string, number>> = {
   // 경복궁 · 명동 · 남산 서울타워 · 북촌 · 홍대 · 광장시장 · 성수
   seoul: { 'se-gyeongbokgung': 1.6, 'sk-264311': 1, 'se-seoultower': 2.5, 'se-bukchon': 1.4, 'kto-781031': 1, 'se-gwangjangmarket': 1.9, 'sk-2930901': 1.2 },
   // 해운대 · 광안리 · 감천문화마을 · 자갈치시장 · 흰여울문화마을 · 블루라인파크 · 해동용궁사
-  busan: { 'kto-126081': 1.8, 'bs-gwangalli': 1.8, 'bs-gamcheon': 2.8, 'bs-jagalchi': 1.6, 'kto-2684712': 1.4, 'bs-blueline': 1.6, 'bs-yonggungsa': 1.8 },
+  busan: { 'kto-126081': 2.4, 'bs-gwangalli': 2.6, 'bs-gamcheon': 2.8, 'bs-jagalchi': 1.6, 'kto-2684712': 1.4, 'bs-blueline': 1.6, 'bs-yonggungsa': 1.8 },
   // 불국사 · 동궁과 월지 · 대릉원 · 첨성대 · 황리단길
   gyeongju: { 'gj-bulguksa': 2.4, 'gj-donggung-wolji': 2.6, 'gj-daereungwon': 2.2, 'kto-126207': 1, 'kto-2658227': 1 },
   // 서문시장 · 근대골목 · 김광석길 · 동성로 · 앞산전망대
@@ -121,7 +125,7 @@ export const LANDMARKS: Record<string, Record<string, number>> = {
 };
 
 /** 대표 명소가 그날 쉬면(공사 휴관 등) 대신 챙길 곳 → LANDMARKS 처럼 곱하는 값 (서울타워 전망대는 2027년 1~3월 휴관) */
-export const STAND_IN: Record<string, Record<string, number>> = { 'se-seoultower': { 'kto-2492348': 2.6, 'sv-24679': 0.8, 'kto-129501': 0.6 } };
+export const STAND_IN: Record<string, Record<string, number>> = { 'se-gyeongbokgung': { 'se-changdeokgung': 3.4, 'kto-126509': 1 }, 'se-seoultower': { 'kto-2492348': 2.6, 'sv-24679': 0.8, 'kto-129501': 0.6 } };
 
 /** 비슷한 곳: 여행 안에서 free 곳까지는 그대로, 넘으면 넘은 수 × cut 을 빼요 (like 를 골랐으면 free 가 하나 늘어요) */
 export const THEMES: { ko: string; re: RegExp; not?: RegExp; free: number; cut: number; like?: string }[] = [
@@ -216,8 +220,8 @@ export const EAT_MARKET = { re: /^(광장|통인|망원|남대문|경동|서문|
 export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
   'sk-264311': [780, undefined, 14], // 명동 (노점과 거리는 오후부터)
   'kto-2492348': [990, undefined, 50], // 서울스카이는 해 질 무렵부터
-  'gj-donggung-wolji': [1050, undefined, 20], // 동궁과 월지는 불이 켜질 무렵
-  'bs-gwangalli': [930, undefined, 8], // 광안리는 다리에 불이 켜질 무렵이 좋아요
+  'gj-donggung-wolji': [1050, undefined, 40], // 동궁과 월지는 불이 켜질 무렵
+  'bs-gwangalli': [930, undefined, 14], // 광안리는 다리에 불이 켜질 무렵이 좋아요
   'sw-8': [990, undefined, 12], // 청계천은 불이 켜질 무렵
   'kto-129501': [990, undefined, 22], // 낙산공원은 노을과 야경
   'hot-seoul-1994': [900, undefined, 22], // 명동 야시장 (노점은 오후부터)
@@ -298,6 +302,11 @@ export const LIKE_GOAL: { goal: Record<string, [number, number, number]>; first:
 /** 그 취향을 골랐을 때 "담았다"고 느낄 곳 (청계천·남산타워는 자연으로 치지 않아요) */
 /** 안내 자료(guide)로 LIKE_HITS 를 넓히는 취향 */
 export const HIT_MORE = ['kpop', 'market', 'nature'];
+/** 안내 자료에는 그 취향이 적혀 있지만, 이것만으로는 취향을 채웠다고 하기 어려운 곳 (홍대 거리·서점·캐릭터 가게, 도심 광장·돌담길·궁궐) */
+export const HIT_NOT: Record<string, string[]> = {
+  kpop: ['kto-781031', 'nf-006', 'nf-051', 'nf-069', 'nf-050'],
+  nature: ['sk-3056152', 'se-changdeokgung', 'kto-126511', 'kto-126533', 'kto-129186', 'sv-2161'],
+};
 export const LIKE_HITS: Record<string, Record<string, string[]>> = {
   seoul: {
     market: ['se-gwangjangmarket', 'kto-132180', 'kto-2499807', 'kto-1590323'],
@@ -361,6 +370,25 @@ export const NIGHT_SPOTS: Record<string, Record<string, { x: number; warm?: bool
     'sv-54776': { x: 4, who: ['friends', 'couple', 'solo'], late: true, stay: 70 },
     'sv-55143': { x: 1, who: ['friends', 'couple', 'solo'], late: true, stay: 70 },
     'sv-56538': { x: 4, who: ['friends', 'couple', 'solo'], late: true, stay: 70 },
+  },
+  busan: {
+    'bs-gwangalli': { x: 16, far: 22, stay: 60 }, // 광안대교 야경
+    'kto-2350092': { x: 9, far: 8, stay: 45 }, // 더베이101
+    'bs-bustower': { x: 8, stay: 50 },
+    'kto-126081': { x: 5, stay: 45 }, // 해운대 밤바다
+    'kto-2617724': { x: 3, stay: 40 }, // 마린시티
+  },
+  gyeongju: {
+    'gj-donggung-wolji': { x: 16, far: 22, stay: 60 },
+    'kto-2603509': { x: 9, stay: 40 }, // 월정교
+    'kto-126207': { x: 6, stay: 30 }, // 첨성대
+    'kto-2658227': { x: 4, stay: 50 }, // 황리단길
+  },
+  daegu: {
+    'n-83': { x: 7, far: 8, stay: 60 }, // 83타워
+    'kto-2703807': { x: 6, stay: 45 }, // 앞산 해넘이전망대
+    'kto-1115613': { x: 6, stay: 45 }, // 수성못
+    'kto-2599899': { x: 4, stay: 50 }, // 동성로
   },
 };
 /** 술집은 점심·저녁 끼니로 안 넣어요 (칵테일 바가 점심으로 들어갔어요) */

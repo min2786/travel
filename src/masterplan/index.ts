@@ -17,7 +17,7 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
+import { FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { COURSE, coursesOf, type Course } from './courses';
 import { cityAt, dayKind, tripDay, parseHoursFor } from './hours';
@@ -228,7 +228,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     const guide = inp.tags?.guide;
     if (out && guide)
       for (const l of HIT_MORE) {
-        const more = inp.places(city).filter((p) => (p.kind === 'must' || p.kind === 'shop') && guide[p.id]?.[4]?.includes(l) && guide[p.id][0] >= 2 && !out[l]?.includes(p.id)).map((p) => p.id);
+        const more = inp.places(city).filter((p) => (p.kind === 'must' || p.kind === 'shop') && guide[p.id]?.[4]?.includes(l) && guide[p.id][0] >= 2 && !out[l]?.includes(p.id) && !HIT_NOT[l]?.includes(p.id)).map((p) => p.id);
         if (more.length) out[l] = [...(out[l] ?? []), ...more];
       }
     hitMemo.set(city, out);
@@ -455,7 +455,9 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       const known = (cfg.search.landmark ?? 1) * (here >= LANDMARK.days || here < n || LANDMARK_ONE.includes(city) ? LANDMARK.full : 0);
       const first = n <= LANDMARK.short ? (FIRST[city] ?? []) : [];
       const [first0, , , first1] = FIRST[city] ?? [];
-      if (known) for (const [id, x] of Object.entries(LANDMARKS[city] ?? {})) boost[id] = [...(boost[id] ?? []), { score: known * x * (first.includes(id) ? LANDMARK.more : 1) + (first.includes(id) || here <= 4 ? (cfg.search.palace ?? 12) * (id === first0 ? 1 : id === first1 ? 0.6 : 0) : 0), note: LANDMARK.note }];
+      const few = here < n && here <= 4 ? (cfg.search.few ?? FEW_DAYS) : 0;
+      if (known) for (const [id, x] of Object.entries(LANDMARKS[city] ?? {})) boost[id] = [...(boost[id] ?? []), { score: known * x * (first.includes(id) ? LANDMARK.more : 1) + (first.includes(id) || here <= 4 ? ((cfg.search.palace ?? 12) + few) * (id === first0 ? 1 : id === first1 ? 0.6 : 0) : 0), note: LANDMARK.note }];
+      if (known && here < n && here <= 2) for (const [id, x] of Object.entries(FEW_SEE[city] ?? {})) boost[id] = [...(boost[id] ?? []), { score: x * (cfg.search.fewSee ?? 1), note: '짧게 들러도 볼 곳' }];
       // 대표 명소가 이 날 쉬면 대신 갈 곳을 챙겨요
       let stood = false;
       if (known)
@@ -463,7 +465,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
           const p = LANDMARKS[city]?.[id] ? inp.places(city).find((q) => q.id === id) : undefined;
           if (!p || !parseHoursFor(p.info?.hours?.ko ?? undefined, day).closed) continue;
           stood = true;
-          for (const [k, x] of Object.entries(to)) boost[k] = [...(boost[k] ?? []), { score: known * x, note: `${p.name.ko} 대신` }];
+          for (const [k, x] of Object.entries(to)) boost[k] = [...(boost[k] ?? []), { score: known * x + (id === first0 && k === 'se-changdeokgung' ? few : 0), note: `${p.name.ko} 대신` }];
         }
       const fit = cfg.search.tour ?? 1;
       if (fit) for (const l of taste.likes) for (const [id, x] of Object.entries(LIKE_PLACES[city]?.[l] ?? {})) boost[id] = [...(boost[id] ?? []), { score: fit * x, note: '고른 취향이면 기대하는 곳' }];
