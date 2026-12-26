@@ -17,7 +17,7 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LIKE_PLACES, LATE_FIRST } from './facts';
+import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, LATE_FIRST } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { cityAt, dayKind, tripDay } from './hours';
 import type { OpenHours } from './hours';
@@ -134,6 +134,10 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
   /** 좋아한다고 골랐는데 이 여행에 아직 없는 태그 */
   const went: [number, number][] = [];
   const missing = new Set((inp.taste.likes ?? []).map((l) => WANT_TAG[l]).filter(Boolean));
+  /** 고른 취향마다 이 여행에서 채운 곳 수 (LIKE_HITS 가 있는 도시) */
+  const tally: Record<string, number> = {};
+  const goalFit = (cfg.search.tour ?? 1) * (cfg.search.likeGoal ?? 1);
+  const goalOf = (l: string) => LIKE_GOAL.goal[l]?.[n <= 2 ? 0 : n <= 4 ? 1 : 2] ?? 0;
   const excluded = new Set(inp.excluded ?? []);
   const plans: DayPlan[] = [];
   const trace: DayTrace[] = [];
@@ -400,7 +404,10 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         }, excluded, inp.stayOver, boost, typeof inp.seed === 'string' ? inp.seed.slice(0, 80) : undefined, inp.tags);
         if (plain) scored.set(city, all);
       }
-      const list = candsOn(all, inp.places(city), used, day, missing, cfg.search.want, { went, hotel: hg, score: cfg.search.again }, rainCut(cfg, wetOf(d)), cfg.search.tour ?? 1);
+      // 채울 곳 목록이 있는 도시는 아래에서 취향마다 따로 세요
+      const hits = goalFit ? LIKE_HITS[city] : undefined;
+      const lack = hits ? new Set([...missing].filter((t) => !hits[t])) : missing;
+      const list = candsOn(all, inp.places(city), used, day, lack, cfg.search.want, { went, hotel: hg, score: cfg.search.again }, rainCut(cfg, wetOf(d)), cfg.search.tour ?? 1);
       // 떠날 날이 다가오는데 아직 못 본 대표 명소
       const left = routes.slice(d).filter((r) => r.includes(city)).length;
       const soon = here > 1 ? (cfg.search.tour ?? 1) * (CATCH_UP[left] ?? 0) : 0;
@@ -409,6 +416,27 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         if (mustSee.includes(c.p.id)) {
           c.base += soon;
           c.parts = [...c.parts, `아직 못 본 대표 명소 +${soon}`];
+        }
+      const firstHit = new Set<string>();
+      const cafeDay = taste.likes.includes('cafe') ? goalFit * (cfg.search.cafeDay ?? LIKE_GOAL.cafeDay) : 0;
+      if (cafeDay)
+        for (const c of list)
+          if (c.cat === 'cafe') {
+            c.base += cafeDay;
+            c.parts = [...c.parts, `카페를 골라서 +${cafeDay}`];
+          }
+      if (hits)
+        for (const l of taste.likes) {
+          const need = goalOf(l) - (tally[l] ?? 0);
+          if (need <= 0 || !hits[l]) continue;
+          const x = goalFit * ((tally[l] ? LIKE_GOAL.more : LIKE_GOAL.first) + (need >= left ? LIKE_GOAL.rush : 0));
+          for (const c of list)
+            if (hits[l].includes(c.p.id)) {
+              c.base += x;
+              if (c.lightLoss && !c.offHour) c.lightLoss += x;
+              if (!tally[l]) firstHit.add(c.p.id);
+              c.parts = [...c.parts, `고른 취향을 채우는 곳 +${x}`];
+            }
         }
       const own = cfg.search.zoneOwn ?? ZONE_SCORE.own;
       const hold = cfg.search.zoneHold ?? ZONE_SCORE.hold;
@@ -420,7 +448,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         for (const c of list) {
           if (c.cat === 'eat' || !c.p.geo) continue;
           // 좋아한다고 골랐는데 이 여행에 아직 없는 곳(야경 …)은 오늘 동네가 아니어도 똑같이 봐요
-          const wanted = mustSee.includes(c.p.id) || (!!missing?.size && !!c.wants?.some((t) => missing.has(t)));
+          const wanted = mustSee.includes(c.p.id) || firstHit.has(c.p.id) || !!c.wants?.some((t) => lack.has(t));
           const a = wanted ? 1 : (here?.(c.p) ?? 0);
           const b = wanted ? 0 : later.reduce((m, g) => Math.max(m, g(c.p)), 0);
           // 오늘 동네에서 편하게 가는 만큼 더하고, 뒷날 동네에 더 가까운 만큼 빼요
@@ -572,6 +600,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       used.add(placeKey(pl.id));
       // 야경은 해가 진 뒤에 있어야, 자연은 어두워지기 전에 있어야 본 것으로 쳐요
       for (const t of p.c.wants ?? []) if (!(t === 'night' && p.c.duskAt && p.end < p.c.duskAt) && !(t === 'kpop' && --kpopLeft > 0)) missing.delete(t);
+      for (const l of taste.likes) if (LIKE_HITS[parts[p.seg].city]?.[l]?.includes(pl.id) && !(l === 'night' && p.c.duskAt && p.end < p.c.duskAt)) tally[l] = (tally[l] ?? 0) + 1;
       menus |= p.c.menu ?? 0;
       if (p.c.cat === 'eat') kin = p.c.kin ?? 0;
       themes = addTheme(themes, p.c.theme);

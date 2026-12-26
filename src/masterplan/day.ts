@@ -10,7 +10,7 @@ import { parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
-import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, VARY_LESS, LANDMARK } from './facts';
+import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
 import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, type TagInfo } from './placeTags';
@@ -237,6 +237,7 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
     }
   return out;
 }
+const MUSEUM = /박물관|미술관|기념관|전시관/;
 /** 비슷한 곳 묶음 번호 (1부터, 없으면 0) */
 const THEME_NO = new Map<string, number>();
 const themeNo = (name: string) => {
@@ -469,6 +470,19 @@ export function scoreCands(
     if (stayOver[p.id] != null) {
       stay = stayOver[p.id];
       stayNote = '직접 정한 시간';
+    }
+    // 취향을 골랐는데 볼거리·역사는 안 골랐으면 전시는 짧게
+    const offMuseum = !!fit && cat === 'see' && taste.likes.length > 0 && !taste.likes.includes('sight') && MUSEUM.test(p.name.ko);
+    if (offMuseum && stay > OFF_LIKE.museumStay && stayOver[p.id] == null) {
+      const more = (stay - OFF_LIKE.museumStay) * w.fillPerMin * (1 - fairStay);
+      s -= more;
+      stay = OFF_LIKE.museumStay;
+      stayNote = '고른 취향이 아니라 짧게';
+    }
+    const off = fit * ((offMuseum ? OFF_LIKE.museum : 0) + (cat !== 'eat' && ODD_SHOP.test(p.name.ko) ? OFF_LIKE.odd : 0) + (p.name.ko === '하이커 그라운드' && taste.likes.length && !taste.likes.includes('kpop') ? OFF_LIKE.kpop : 0));
+    if (off) {
+      s -= off;
+      parts.push(`고른 취향이 아닌 곳 −${off}`);
     }
     const wants = taste.likes.map((l) => WANT_TAG[l]).filter((t) => t && (mt.includes(t === 'kpop' ? kpop : t) || (t === 'market' && /시장$/.test(p.name.ko))));
     const menu = cat === 'eat' && w.sameMenu ? menuNo(p, tags) : -1;
