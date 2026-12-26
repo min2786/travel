@@ -211,7 +211,7 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
       const ag = again?.went.length && (again.score ?? AGAIN.score);
       const back = ag && (!again.hotel || kmBetween(p.geo, again.hotel)! > AGAIN.hotelKm) && again.went.some((g) => kmBetween(p.geo, g)! < AGAIN.km) ? ag : 0;
       const damp = (air && wet?.[air]) || 0;
-      const chill = (cold ? chilly * WINTER_COLD.score : 0) + (park && !wants?.includes('nature') ? winter * OFF_HOUR.winter : 0);
+      const chill = (cold ? chilly * WINTER_COLD.score : 0) + (park ? winter * (/한강/.test(p.name.ko) ? OFF_HOUR.river : OFF_HOUR.winter) * (wants?.includes('nature') ? (/한강/.test(p.name.ko) ? 0.6 : 0) : 1) : 0);
       const base = b0 - cut + w - back - damp - chill;
       const lightLoss = loss0 && w ? loss0 + w : loss0;
       let parts = cut >= 0.05 ? [...p0, `쉬는 날을 몰라요 −${cut.toFixed(1)}`] : p0;
@@ -829,6 +829,8 @@ interface Sweep {
   outPart: Float64Array;
   /** 0 식당 아님 · 1 점심 · 2 저녁 */
   outMeal: Uint8Array;
+  /** 점심때 가면 끼니가 되는 시장 */
+  feeds: Uint8Array;
 }
 
 /**
@@ -843,7 +845,7 @@ function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number,
   const { tpm, fpm, target, meal, repeatKind, newCat, maxWait, linger, idle, lunch0, lunch1, dinner0, dinner1, deadline } = k;
   const { gapFrom, gapTo, dinAt, stayOn, ours, oursNear, oursLess, missL, missD, lastOne } = k;
   const { t, score, stayTotal, repCat, cafeFull, lunch, dinner, relAt, relVal, mark } = k;
-  const { outIx, outStart, outScore, outPart, outMeal, menuBit, menus, sameMenu, themeOfs, themeCut, kinOfs, kin, sameKin, duskAt, darkAt, lightLoss } = k;
+  const { outIx, outStart, outScore, outPart, outMeal, menuBit, menus, sameMenu, themeOfs, themeCut, kinOfs, kin, sameKin, duskAt, darkAt, lightLoss, feeds } = k;
   // 오늘 아직 안 넣은 좋아하는 종류
   const firstMask = k.likedMask & ~k.cats;
   // far: 이 list 의 후보가 꼭 치르는 이동 감점 (아직 식사 때가 아니면 그만큼 먼 식당만 들어갈 수 있어요)
@@ -909,6 +911,11 @@ function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number,
       if (mealKind === 2 && start < best) sc -= Math.min(k.earlyMax, k.early * (best - start));
       if (menuBit[i] & menus) sc -= sameMenu;
       else if (kin && kinOfs[i] === kin) sc -= sameKin;
+    }
+    // 먹는 시장에 점심때 가면 거기서 점심을 먹은 것으로 봐요
+    if (feeds[i] && !lunch && start >= lunch0 - 30 && start <= lunch1 - 20) {
+      mealKind = 1;
+      sc += meal;
     }
     if (themeOfs[i]) sc -= themeCut[themeOfs[i]];
     if (ci === repCat) sc -= repeatKind;
@@ -1042,7 +1049,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     if (over >= 0.05) why.push(`밥집이 ${k.eatNear}분 넘게 멀어요 −${over.toFixed(1)}`);
     const felt = EASE_ON(cfg) * feltBetween(cfg, s.pos, c.p.geo, move, req.moves, s.t, wet);
     if (felt >= 1) why.push(`길이 불편해요(갈아타기·걷기·붐빔) −${(w.travelPerMin * felt).toFixed(1)}`);
-    if (d.mealKind) why.push(`${d.mealKind === 'lunch' ? '점심' : '저녁'} 시간 식당 +${w.meal}`);
+    if (d.mealKind) why.push(`${d.mealKind === 'lunch' ? '점심' : '저녁'} 시간 ${c.cat === 'eat' ? '식당' : '시장 먹거리'} +${w.meal}`);
     const soon = d.mealKind === 'dinner' ? Math.min(k.earlyMax, k.early * Math.max(0, dinnerAt(s) - (c.ours ? Math.max(0, k.oursNear - k.oursLess * (arrive - s.t)) : 0) - start)) : 0;
     if (soon >= 0.1) why.push(`저녁이 일러서 −${soon.toFixed(1)}`);
     if (w.sameMenu && c.menu && c.menu & s.menus) why.push(`이 여행에서 이미 먹은 메뉴(${menuName(31 - Math.clz32(c.menu))}) −${w.sameMenu}`);
@@ -1189,7 +1196,9 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     outScore: new Float64Array(size),
     outPart: new Float64Array(size),
     outMeal: new Uint8Array(size),
+    feeds: new Uint8Array(size),
   };
+  const k0 = k;
   const { catIx, menuBit, kinOfs, themeOfs, duskAt, darkAt, lightLoss, ours, bases, stays, opens, lastIns, closes, gapFrom, gapTo, rests, bound, relAt, relVal, outIx, outStart, outScore, outPart, outMeal } = k;
   const hasGeo = new Uint8Array(size);
   const lngs = new Float64Array(size);
@@ -1223,11 +1232,14 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     darkAt[i] = c.darkAt ?? NaN;
     lightLoss[i] = c.lightLoss ?? 0;
     if (c.ours) ours[i] = 1;
+    const feed = !!c.bites && (cfg.search.tour ?? 1) > 0 && (cfg.search.marketLunch ?? 1) > 0 && !req.taste.avoid?.length;
+    if (feed) k0.feeds[i] = 1;
     stays[i] = c.stay;
     const known = !!relMax && (relNo ? relNo((relIds[i] ??= req.related!.id!(c.p.name.ko) ?? -1)) : (req.related!.known?.(c.p.name.ko) ?? true));
     if (known) relCols.push(i);
     bound[i] =
       c.base +
+      (feed ? Math.max(0, w.meal) : 0) +
       Math.max(0, ci === 0 ? w.meal : likedCat[ci] ? w.newCat : 0) +
       (ci === 0 ? Math.max(0, -(w.sameMenu ?? 0), -(w.sameKin ?? SAME_KIN)) : Math.max(0, -w.repeatKind)) +
       (known ? Math.max(0, relMax) : 0) +

@@ -17,8 +17,9 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST } from './facts';
+import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
+import { COURSE, coursesOf, type Course } from './courses';
 import { cityAt, dayKind, tripDay } from './hours';
 import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
@@ -291,19 +292,33 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       return v;
     };
   };
+  /** 도시마다 날짜별 코스와 그날 넣을 수 있는 곳 수 */
+  const courses = new Map<string, Map<number, { course: Course; room: number }>>();
+  const courseOn = (cfg.search.course ?? 1) * (cfg.search.tour ?? 1);
   const zoneOf = (city: string, all: Scored[]) => {
     let z = zones.get(city);
     if (!z) {
       zones.set(city, (z = new Map()));
       const ds = routes.map((r, i) => (r.length === 1 && r[0] === city ? i : -1)).filter((i) => i >= 0);
       if (ds.length > 1) {
-        const at = zonesOf(all, ds.map((i) => {
+        const zd = ds.map((i) => {
           const inAt = inp.fin?.at ?? hm('11:05');
           const outAt = inp.fout?.at ?? hm('19:00');
           const room = i === 0 ? (inAt <= 720 ? 3 : inAt <= 900 ? 2 : inAt <= 1020 ? 1 : 0) : i === n - 1 ? (outAt >= 1140 ? 2 : outAt >= 900 ? 1 : 0) : 4;
-          return { day: tripDay(inp.dates?.[i]), hotel: ll(hotelOf(i === n - 1 ? i - 1 : i)), room, wet: rainCut(cfg, wetOf(i)) };
-        }), feltMin(city), zoneMin, zoneMax);
+          return { day: tripDay(inp.dates?.[i]), hotel: ll(hotelOf(i === n - 1 ? i - 1 : i)), room, wet: rainCut(cfg, wetOf(i)), early: i === n - 1 && outAt < 960 };
+        });
+        const at = zonesOf(all, zd, feltMin(city), zoneMin, zoneMax);
         ds.forEach((i, k) => z!.set(i, at[k]));
+        const cs = courseOn ? coursesOf(city, all, zd, taste, feltMin(city)) : undefined;
+        const mine = new Map<number, { course: Course; room: number }>();
+        cs?.forEach((course, k) => {
+          if (!course) return;
+          mine.set(ds[k], { course, room: zd[k].room });
+          // 동네의 가운데는 코스에서 가장 중심인 곳으로
+          const top = Object.entries(course.core).sort((a, b) => b[1] - a[1]).map(([id]) => all.find((c) => c.p.id === id)?.p.geo).find((g) => g);
+          if (top) z!.set(ds[k], top);
+        });
+        courses.set(city, mine);
       }
     }
     return z;
@@ -441,10 +456,19 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       const hits = goalFit ? LIKE_HITS[city] : undefined;
       const lack = hits ? new Set([...missing].filter((t) => !hits[t])) : missing;
       const list = candsOn(all, inp.places(city), used, day, lack, cfg.search.want, { went, hotel: hg, score: cfg.search.again }, rainCut(cfg, wetOf(d)), cfg.search.tour ?? 1);
+      // 저녁이 있는 날에는 야경 명소를 낮에 가지 않아요
+      if (d < n - 1 && (cfg.search.tour ?? 1)) for (const c of list) if (NIGHT_ONLY.includes(c.p.id)) c.lightLoss = (c.lightLoss ?? 0) + OFF_HOUR.nightOnly;
       // 떠날 날이 다가오는데 아직 못 본 대표 명소
       const left = routes.slice(d).filter((r) => r.includes(city)).length;
       const soon = here > 1 ? (cfg.search.tour ?? 1) * (CATCH_UP[left] ?? 0) : 0;
-      const mustSee = soon ? (MUST_SEE[city] ?? []) : [];
+      if (route.length === 1) zoneOf(city, all);
+      const course = route.length === 1 ? courses.get(city) : undefined;
+      const today = course?.get(d)?.course.core;
+      /** 뒷날 코스의 중심이라 그날까지 아껴 둘 곳 → 얼마나 아낄지 */
+      const saved = new Map<string, number>();
+      for (const [k, v] of course ?? [])
+        if (k > d) for (const id of Object.keys(v.course.core)) if (!today?.[id]) saved.set(id, Math.max(saved.get(id) ?? 0, v.room >= 3 ? 1 : v.room === 2 ? 0.6 : 0.2));
+      const mustSee = soon ? (MUST_SEE[city] ?? []).filter((id) => (saved.get(id) ?? 0) < 0.6) : [];
       const longSee = new Set<string>();
       for (const c of list)
         if (mustSee.includes(c.p.id)) {
@@ -504,9 +528,27 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         const here = mine && inZone(city, mine);
         for (const c of list) {
           if (c.cat === 'eat' || !c.p.geo) continue;
+          const core = courseOn * (cfg.search.courseOwn ?? COURSE.own) * (today?.[c.p.id] ?? 0);
+          if (core) {
+            c.base += core;
+            // 야경 장소를 낮에 가면 이 점수도 도로 빼요
+            if (c.lightLoss) c.lightLoss += core;
+            c.parts = [...c.parts, `오늘 코스(${course!.get(d)!.course.ko})의 중심 +${core.toFixed(1)}`];
+          }
+          const keep = courseOn * COURSE.hold * (saved.get(c.p.id) ?? 0);
+          if (keep) {
+            c.base -= keep;
+            c.parts = [...c.parts, `다른 날 코스의 중심 −${keep.toFixed(1)}`];
+            continue;
+          }
           // 좋아한다고 골랐는데 이 여행에 아직 없는 곳(야경 …)은 오늘 동네가 아니어도 똑같이 봐요
           const wanted = mustSee.includes(c.p.id) || (longSee.has(c.p.id) && left <= 2) || (firstHit.has(c.p.id) && left <= 2) || !!c.wants?.some((t) => lack.has(t));
           const a = wanted ? 1 : (here?.(c.p) ?? 0);
+          const out = today && !core ? courseOn * (cfg.search.courseOut ?? COURSE.out) * (1 - a) : 0;
+          if (out) {
+            c.base -= out;
+            c.parts = [...c.parts, `오늘 코스에서 먼 곳 −${out.toFixed(1)}`];
+          }
           const b = wanted ? 0 : later.reduce((m, g) => Math.max(m, g(c.p)), 0);
           // 오늘 동네에서 편하게 가는 만큼 더하고, 뒷날 동네에 더 가까운 만큼 빼요
           if (own && a) {
@@ -643,10 +685,13 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       // 이미 저녁 뒤에 밤 볼거리를 보고 있으면 하나는 한 것으로 쳐요
       let room = nights.add - (p.r.picks.some((x) => x.start >= NIGHT_OUT.from && isNight(x.c)) ? 1 : 0);
       let sat = false;
+      /** 오늘 코스의 야경 명소 (서울타워). 느긋한 여행도 이것 하나는 보고 들어가요 */
+      const gone = new Set(parts.flatMap((x) => x.r.picks.map((y) => y.c.p.id)));
+      const must = courseOn ? NIGHT_ONLY.find((id) => courses.get(endCity)?.get(d)?.course.core[id] && !used.has(id) && !gone.has(id)) : undefined;
       let bars = 0;
       for (; room > 0; room--) {
         const tail = p.r.picks[p.r.picks.length - 1];
-        if (!tail || !p.r.had.dinner || tail.end < NIGHT_OUT.from || (nights === NIGHT_EASY && tail.end > NIGHT_EASY.early)) break;
+        if (!tail || !p.r.had.dinner || tail.end < NIGHT_OUT.from || (nights === NIGHT_EASY && tail.end > NIGHT_EASY.early + (must ? 45 : 0))) break;
         const here = tail.c.p.geo;
         const got = new Set(parts.flatMap((x) => x.r.picks.map((y) => placeKey(y.c.p.id))));
         const pool: Cand[] = [];
@@ -660,15 +705,15 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
           const bed = toHotel(c.p.geo).minutes;
           const bar = c.p.kind === 'eat' || BAR.test(`${c.p.name.ko} ${c.p.info?.desc?.ko ?? ''}`);
           if (bar && (bars >= NIGHT_BAR.max || go > NIGHT_BAR.leg)) continue;
-          const easy = nights === NIGHT_EASY;
+          const easy = nights === NIGHT_EASY && c.p.id !== must;
           const far = easy ? Math.min(NIGHT_EASY.far, s?.far ?? 0) : (s?.far ?? 0);
           if (go > (easy ? NIGHT_EASY.leg : NIGHT_OUT.leg) + far || bed > NIGHT_OUT.bed + far || go + bed - toHotel(here).minutes > (easy ? NIGHT_EASY.detour : NIGHT_OUT.detour) + far) continue;
-          pool.push({ ...c, cat: 'see', base: (s?.x ?? (sit ? Math.max(-2, Math.min(3, c.base / 6)) : 2)) + NIGHT_OUT.score + (inp.seed ? chance(inp.seed, 'night' + c.p.id) * NIGHT_OUT.vary : 0), stay: s?.stay ?? Math.min(c.stay, 70), menu: 0, kin: 0, theme: 0, darkAt: undefined, parts: [...c.parts, '저녁 먹고 한 곳 더'] });
+          pool.push({ ...c, cat: 'see', base: (s?.x ?? (sit ? Math.max(-2, Math.min(3, c.base / 6)) : 2)) + (c.p.id === must ? courseOn * COURSE.night : 0) + NIGHT_OUT.score + (inp.seed ? chance(inp.seed, 'night' + c.p.id) * NIGHT_OUT.vary : 0), stay: s?.stay ?? Math.min(c.stay, 70), menu: 0, kin: 0, theme: 0, darkAt: undefined, parts: [...c.parts, '저녁 먹고 한 곳 더'] });
         }
         // 야경을 골랐으면 갈 밤 볼거리가 있는 한 카페로 때우지 않아요
         const views = taste.likes.includes('night') ? pool.filter((c) => c.p.kind !== 'cafe') : [];
         if (!pool.length) break;
-        const more = planDay(views.length ? views : pool, { ...baseReq, memo: undefined, start: tail.end, startPos: here, deadline: until, had: p.r.had, maxStops: 1, finish: (pos) => ({ minutes: toHotel(pos).minutes }) }, dayCfg);
+        const more = planDay(views.length ? views : pool, { ...baseReq, memo: undefined, start: tail.end, startPos: here, deadline: must && nights === NIGHT_EASY ? until + 30 : until, had: p.r.had, maxStops: 1, finish: (pos) => ({ minutes: toHotel(pos).minutes }) }, dayCfg);
         if (!more.picks.length) break;
         sat ||= more.picks[0].c.p.kind === 'cafe';
         if (more.picks[0].c.p.kind === 'eat' || BAR.test(`${more.picks[0].c.p.name.ko} ${more.picks[0].c.p.info?.desc?.ko ?? ''}`)) bars++;

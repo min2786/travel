@@ -194,9 +194,9 @@ export const EAT_MARKET = { re: /^(광장|통인|망원|남대문|경동|서문|
 /** 그 시각이 아니면 볼 것이 적은 곳 [이 시각 전에 떠나면, 이 시각 뒤에 도착하면] · 빼는 점수는 OFF_HOUR.score */
 export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
   'sk-264311': [690, undefined, 12], // 명동
-  'se-seoultower': [1020, undefined, 20], // 서울타워는 해가 진 뒤
+  'se-seoultower': [1020, undefined, 30], // 서울타워는 해가 진 뒤
   'sv-50161': [1080], // 을지로 노가리 골목
-  'kto-781031': [750, undefined, 14], // 홍대
+  'kto-781031': [780, undefined, 20], // 홍대
   'kto-2650046': [690], // 익선동
   'kto-987720': [690], // 가로수길
   'kto-128553': [660], // 쌈지길
@@ -205,8 +205,9 @@ export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
   'kto-2499807': [undefined, 1110], // 망원시장
   'sk-2761544': [undefined, 1050], // 해방촌마을
 };
-/** score: 위 시각을 벗어날 때 · dark: 야경 태그가 없는 바깥 볼거리를 해가 진 뒤에 갈 때 · winter: 12~2월의 공원·한강 */
-export const OFF_HOUR = { score: 5, dark: 9, winter: 3, cold: 16 };
+/** score: 위 시각을 벗어날 때 · dark: 야경 태그가 없는 바깥 볼거리를 해가 진 뒤에 갈 때 · winter: 12~2월의 공원 · river: 12~2월의 한강 · nightOnly: 하루를 다 쓰는 날에 밤에 볼 곳(NIGHT_ONLY)을 낮에 갈 때 */
+export const NIGHT_ONLY = ['se-seoultower'];
+export const OFF_HOUR = { score: 5, dark: 9, winter: 3, cold: 16, river: 12, nightOnly: 60 };
 
 /** 왔던 동네(km 안)로 min 분 넘게 걸려 되돌아가면 빼는 점수 */
 export const TURN_BACK = { km: 1.6, min: 12, score: 8 };
