@@ -135,6 +135,7 @@ export const THEMES: { ko: string; re: RegExp; not?: RegExp; free: number; cut: 
   { ko: '공원', re: /공원|숲( |$|길)/, free: 2, cut: 3, like: 'nature' },
   { ko: '시장', re: /시장( |$)/, free: 2, cut: 3, like: 'market' },
   { ko: '백화점·쇼핑몰', re: /백화점|아울렛|두타몰|롯데월드몰|스타필드|IFC|센트럴시티|더현대|쇼핑몰/, free: 1, cut: 4 },
+  { ko: '산·성곽', re: /한양도성(?!박물관)|북악산|^인왕산$|안산 자락길|아차산/, free: 1, cut: 10 },
 ];
 /** 야경을 고른 사람은 밤에 이만큼(분) 더 늦게까지 */
 export const NIGHT_LATE = 45;
@@ -149,7 +150,7 @@ export const BUDGET: Record<number, [number, number][]> = {
 };
 
 /** 식당으로 적혀 있지만 카페·빵집·떡집인 곳: 설명 첫 문장이 이렇게 끝나면 끼니로 치지 않고 카페로 봐요 */
-export const SNACK_PLACE = /(카페|빵집|제과점|떡집|찻집|다방|디저트 가게|디저트 전문점|아이스크림 가게|베이커리)(예요|이에요|로,|로 |입니다)/;
+export const SNACK_PLACE = /(카페|빵집|제과점|떡집|찻집|다방|디저트 가게|디저트 전문점|호떡집|호떡을 구워 온 가게|아이스크림 가게|베이커리)(예요|이에요|로,|로 |입니다)/;
 /** 끼니가 되는 곳이라는 말이 있으면 그대로 식당이에요 */
 export const MEAL_PLACE = /식당|레스토랑|한식|정식|밥|국수|면 |고기|구이|파스타|피자|스테이크|브런치|분식|김밥|샐러드|닭|덮밥|돈가스|버거|칵테일/;
 
@@ -238,10 +239,11 @@ export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
   'se-seoultower': [1020, undefined, 45], // 서울타워는 해가 진 뒤
   'sv-50161': [1080], // 을지로 노가리 골목
   'kto-781031': [900, undefined, 30], // 홍대
-  'kto-2650046': [690], // 익선동
-  'kto-987720': [690], // 가로수길
+  'kto-2650046': [750, undefined, 14], // 익선동
+  'kto-987720': [750, undefined, 12], // 가로수길
   'kto-128553': [660], // 쌈지길
-  'sk-2930901': [690, 1080, 12], // 성수동 카페거리
+  'st-028': [750, undefined, 16], // 연남동은 가게가 정오 무렵 열어요
+  'sk-2930901': [750, 1080, 20], // 성수동 카페거리
   'se-gwangjangmarket': [680, undefined, 10], // 광장시장은 점심으로
   'kto-1590323': [undefined, 1020], // 통인시장
   'kto-2499807': [undefined, 1110], // 망원시장
@@ -252,9 +254,9 @@ export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
 export const LUNCH_MARKET = /^(광장|통인)시장/;
 /**
  * 서울에서 이틀 넘게 있으면 전망은 한 번 보게 (남산타워가 쉬는 1~3월에는 서울스카이나 서울달로).
- * night: 저녁 뒤에 갈 때 더하는 점수 · day: 낮 일정에서 · like: 야경을 골랐으면 더 · far: 이만큼(분) 더 멀어도 · last: 떠나기 전날까지 못 봤으면 낮에라도 더
+ * night: 저녁 뒤에 갈 때 더하는 점수 · day: 낮 일정에서 · like: 야경을 골랐으면 더 · far: 이만큼(분) 더 멀어도 · near: 야경을 안 골랐으면 far 대신 이만큼 · km·other: 숙소가 남산에서 이만큼 안이고 남산타워가 여는 날이 남았으면 다른 전망은 이만큼만 · dark: 야경을 골랐으면 이 시각까지는 머물게 · last: 떠나기 전날까지 못 봤으면 낮에라도 더
  */
-export const VIEW: { at: Record<string, string[]>; night: number; day: number; like: number; far: number; last: number } = { at: { seoul: ['se-seoultower', 'kto-2492348', 'sk-3487744'] }, night: 9, day: 4, like: 9, far: 16, last: 9 };
+export const VIEW: { at: Record<string, string[]>; night: number; day: number; like: number; far: number; last: number; km: number; other: number; near: number; dark: number } = { at: { seoul: ['se-seoultower', 'kto-2492348', 'sk-3487744'] }, night: 9, day: 4, like: 9, far: 16, last: 9, km: 6.5, other: 0.25, near: 4, dark: 1060 };
 export const NIGHT_ONLY = ['se-seoultower'];
 export const OFF_HOUR = { score: 5, dark: 9, winter: 11, cold: 16, river: 15, early: 70, nightOnly: 60, warmFrom: 930 };
 
@@ -416,7 +418,7 @@ export const MINOR_SIDE = { cut: 5, see: 50, shop: 40 };
 export const LONG_SEE: Record<string, { id: string; days: number; x: number; like?: string; warm?: boolean }[]> = {
   seoul: [
     { id: 'se-seoultower', days: 2, x: 0.6 },
-    { id: 'kto-781031', days: 3, x: 1 },
+    { id: 'kto-781031', days: 2, x: 1 },
     { id: 'sk-2930901', days: 4, x: 0.6 },
     { id: 'se-changdeokgung', days: 3, x: 0.9, like: 'sight' },
     { id: 'kto-128611', days: 3, x: 0.7, like: 'nature' },

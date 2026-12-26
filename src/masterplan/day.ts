@@ -235,7 +235,7 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
         darkAt = sun - OFF_HOUR.early;
         loss = fit * OFF_HOUR.cold;
       }
-      if ((!light || eve) && fit && cat !== 'eat' && cat !== 'cafe') {
+      if ((!light || eve || GOOD_HOURS[p.id]) && fit && cat !== 'eat' && cat !== 'cafe') {
         const good = GOOD_HOURS[p.id] ?? hoursOf(guide);
         const dim = air === 2 && cat === 'see' && (!mtagsOf(p).includes('night') || (winter > 0 && !!park));
         if (good || dim) {
