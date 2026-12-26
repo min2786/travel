@@ -37,8 +37,9 @@ export const REST_RISK: { score: number; rate: Record<string, number[]> } = {
   },
 };
 
-/** 식사 때(점심 11시 · 저녁 17시)까지 앞 장소에서 더 머물 수 있는 가장 긴 시간(분) · 그 1분당 감점 · 식당까지 이동 1분에 더 빼는 점수 */
-export const MEAL_NEAR = { linger: 45, idlePerMin: 0.04, eatPerMin: 0.12 };
+/** 식사 때(점심 11시 · 저녁 17시)까지 앞 장소에서 더 머물 수 있는 가장 긴 시간(분) · 그 1분당 감점 · 식당까지 이동 1분에 더 빼는 점수
+ *  near 분을 넘게 가는 식당은 넘은 1분마다 overPerMin 점을 더 빼요 (민 2026-12-26 "줄이기": 맛집을 고르면 30분 넘게 가는 밥집이 12%였어요) */
+export const MEAL_NEAR = { linger: 45, idlePerMin: 0.04, eatPerMin: 0.12, near: 25, overPerMin: 0.1 };
 
 /** 좋아한다고 고른 것(야경·자연·K-POP·시장) → 장소 태그. 이 여행에 아직 없으면 그 태그가 있는 곳에 점수를 더해요 */
 export const WANT_TAG: Record<string, string> = { night: 'night', nature: 'nature', kpop: 'celeb', market: 'market' };

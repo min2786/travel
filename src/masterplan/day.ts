@@ -644,6 +644,9 @@ interface Sweep {
   idle: number;
   /** 식당까지 이동 1분에 더 빼는 점수 (식당은 가까운 곳에도 많아서) */
   eatFar: number;
+  /** 식당까지 eatNear 분을 넘으면 넘은 1분마다 더 빼는 점수 (이름난 집이라도 먼 길을 가지 않게) */
+  eatNear: number;
+  eatOver: number;
   /** 저녁을 dinAt 앞에 먹으면 빼는 점수 (1분마다) */
   early: number;
   /** 일러서 빼는 점수는 여기까지만 */
@@ -754,7 +757,10 @@ function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number,
     // 아직 안 잰 칸(NaN)은 여기서 안 걸러지고, planDay 가 재서 다시 봐요
     if (end + rests[i] > deadline) continue;
     let sc = bases[i] - tpm * move1;
-    if (ci === 0) sc -= idle * (linger ? start - arrive : 0) + k.eatFar * move1;
+    if (ci === 0) {
+      sc -= idle * (linger ? start - arrive : 0) + k.eatFar * move1;
+      if (move1 > k.eatNear) sc -= k.eatOver * (move1 - k.eatNear);
+    }
     if (end < duskAt[i] || start > darkAt[i]) sc -= lightLoss[i];
     // 식당은 점심 · 저녁 때만
     let mealKind = 0;
@@ -889,6 +895,8 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     }
     const why = [...c.parts];
     if (leg.minutes) why.push(`이동 ${leg.minutes}분 −${((w.travelPerMin + (d.mealKind ? k.eatFar : 0)) * leg.minutes).toFixed(1)}`);
+    const over = d.mealKind ? k.eatOver * Math.max(0, arrive - s.t - k.eatNear) : 0;
+    if (over >= 0.05) why.push(`밥집이 ${k.eatNear}분 넘게 멀어요 −${over.toFixed(1)}`);
     const felt = EASE_ON(cfg) * feltBetween(cfg, s.pos, c.p.geo, move, req.moves, s.t, wet);
     if (felt >= 1) why.push(`길이 불편해요(갈아타기·걷기·붐빔) −${(w.travelPerMin * felt).toFixed(1)}`);
     if (d.mealKind) why.push(`${d.mealKind === 'lunch' ? '점심' : '저녁'} 시간 식당 +${w.meal}`);
@@ -988,6 +996,8 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     linger: LINGER(cfg),
     idle: cfg.search.idlePerMin ?? MEAL_NEAR.idlePerMin,
     eatFar: cfg.search.eatPerMin ?? MEAL_NEAR.eatPerMin,
+    eatNear: MEAL_NEAR.near,
+    eatOver: cfg.search.eatOver ?? MEAL_NEAR.overPerMin,
     ease: tpm * EASE_ON(cfg),
     early: cfg.search.dinnerEarly ?? DINNER.perMin,
     earlyMax: cfg.search.dinnerMax ?? DINNER.max,

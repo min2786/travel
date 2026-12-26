@@ -43,3 +43,18 @@ test('하루에 갈 수 있는 곳이 적어도 구경이 저녁을 밀어내지
   const r = plan([...see, c('점심집', 'eat', { hours: { open: 690, close: 840 } }), c('저녁집', 'eat', { hours: { open: 1020, close: 1260 }, base: 0 })], { start: 600 }, 0);
   assert.ok(r.picks.some((x) => x.c.p.id === '저녁집'), r.picks.map((x) => x.c.p.id).join());
 });
+
+test('이름난 집이라도 25분 넘게 가야 하면 덜 고르고, 가까우면 그대로 고른다', () => {
+  // 9.6km = 35분 · 3.5km = 19분 (대중교통 어림)
+  const pick = (km: number, eatOver?: number) =>
+    dinner(
+      planDay(
+        [c('이름난 집', 'eat', { base: 13.6, at: north(km) }), c('앞집', 'eat', { at: north(0.1) })],
+        { start: 1080, startPos: HOME, deadline: 1320, finish: () => ({ minutes: 5 }), taste: { likes: [], pace: 1, move: 'transit' } as never, weekday: 3 } as DayRequest,
+        eatOver === undefined ? DEFAULT_CONFIG : { ...DEFAULT_CONFIG, search: { ...DEFAULT_CONFIG.search, eatOver } },
+      ),
+    ).c.p.id;
+  assert.equal(pick(9.6, 0), '이름난 집');
+  assert.equal(pick(9.6), '앞집');
+  assert.equal(pick(3.5), '이름난 집');
+});

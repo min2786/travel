@@ -170,7 +170,7 @@ export interface MasterConfig {
   };
   /** 마지막 날 짐: hotel = 숙소에 들러 찾기 · carry = 들고 다니기 · auto = 둘 다 계산해 좋은 쪽 */
   bags: 'hotel' | 'carry' | 'auto';
-  search: { linger?: number; idlePerMin?: number; eatPerMin?: number; want?: number; dayNight?: number; budget?: number; again?: number; ease?: number; dinnerEarly?: number; dinnerStay?: number; dinnerSpread?: number; dinnerAfter?: number; dinnerNear?: number; miss?: number; dinnerLeave?: number; dinnerMax?: number; zoneMin?: number; zoneMax?: number; zoneOwn?: number; zoneHold?: number; beam: number; maxWait: number; cafeMax: number; sameSpotKm: number };
+  search: { linger?: number; idlePerMin?: number; eatPerMin?: number; eatOver?: number; want?: number; dayNight?: number; budget?: number; again?: number; ease?: number; dinnerEarly?: number; dinnerStay?: number; dinnerSpread?: number; dinnerAfter?: number; dinnerNear?: number; miss?: number; dinnerLeave?: number; dinnerMax?: number; zoneMin?: number; zoneMax?: number; zoneOwn?: number; zoneHold?: number; beam: number; maxWait: number; cafeMax: number; sameSpotKm: number };
   /**
    * 겹치는 순서: 기본 규칙 → 여행자 지역(regions) → 사용자가 앱에서 고른 선택(choices).
    * choices 의 열쇠는 "who:couple" · "like:shop" · "expect:food" · "pace:2" · "avoid:meat" 또는 직접 만든 선택지 id.
