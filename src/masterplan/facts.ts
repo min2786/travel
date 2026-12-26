@@ -8,6 +8,7 @@
  * 이월드는 넣지 않아요. 조사대로 하루를 거의 다 쓰면 연인 여행의 99%에 들어가서, config.ts 의 반나절 규칙을 써요.
  */
 export const STAY_PLACE: Record<string, number> = {
+  황남빵: 20, 최영화빵: 20, '영도 흰여울해안터널': 20, 'BIFF 광장': 40, 보수동책방골목: 40, '초량 이바구길': 60,
   '김광석 다시그리기길': 52,
   김광석다시그리기길: 52,
   '근대골목 투어': 74,
@@ -107,6 +108,12 @@ export const LANDMARK = { days: 2, full: 5, short: 3, more: 1.8, note: '처음 �
 export const LANDMARKS: Record<string, Record<string, number>> = {
   // 경복궁 · 명동 · 남산 서울타워 · 북촌 · 홍대 · 광장시장 · 성수
   seoul: { 'se-gyeongbokgung': 1.6, 'sk-264311': 1, 'se-seoultower': 2.5, 'se-bukchon': 1.4, 'kto-781031': 1, 'se-gwangjangmarket': 1.9, 'sk-2930901': 1.2 },
+  // 해운대 · 광안리 · 감천문화마을 · 자갈치시장 · 흰여울문화마을 · 블루라인파크 · 해동용궁사
+  busan: { 'kto-126081': 1.8, 'bs-gwangalli': 1.8, 'bs-gamcheon': 2.8, 'bs-jagalchi': 1.6, 'kto-2684712': 1.4, 'bs-blueline': 1.6, 'bs-yonggungsa': 1.8 },
+  // 불국사 · 동궁과 월지 · 대릉원 · 첨성대 · 황리단길
+  gyeongju: { 'gj-bulguksa': 2.4, 'gj-donggung-wolji': 2.6, 'gj-daereungwon': 2.2, 'kto-126207': 1, 'kto-2658227': 1 },
+  // 서문시장 · 근대골목 · 김광석길 · 동성로 · 앞산전망대
+  daegu: { seomun: 2.4, kundae: 2, 'kto-1871383': 1.4, 'kto-2599899': 1.4, apsan: 2.2 },
   // 성산일출봉 · 협재해수욕장 · 오설록 티뮤지엄 · 천지연폭포 · 섭지코지 · 비자림 · 동문시장 (섬이 넓어서 멀리 있는 곳일수록 더 줘야 하루가 시내에만 머물지 않아요)
   jeju: { 'kj-126435': 4.5, 'kj-127490': 4, 'kj-2660802': 3, 'kj-126438': 3.5, 'kj-127813': 2, 'kj-126472': 2, 'kj-1013246': 1.2 },
   // 수원 화성 · 화성행궁 · 한국민속촌 · 에버랜드 · 헤이리 · 임진각 · 아침고요수목원
@@ -165,7 +172,7 @@ export const EASE = { on: 1, change: 9, walk: 0.75, walkFree: 8, crowd: 0.01, se
 export const DINNER = { at: 1080, perMin: 0.12, max: 99, leave: 90, after: 360, from: 1020, to: 1125, spread: 30, near: 45, reach: 20 };
 
 /** 이름만 다른 같은 곳 (한 여행에 하나만 넣어요) */
-export const SAME_PLACE: string[][] = [["sk-264311", "hot-seoul-1994"], ["kto-129501", "nf-015"], ["kto-264353", "kto-128553"], ["kgs", "kto-1871383"], ["kto-1019271", "kto-229901", "sv-24663"], ["kto-2492348", "kto-2900115", "sv-21278", "sv-44180"], ["kto-126490", "sv-1853"], ["sv-15338", "sv-4037"], ["kto-754052", "sv-1136"], ["kto-130275", "sv-846"], ["bv-2551", "kto-128290"], ["kto-129166", "kto-3006865"], ["gj-national-museum", "kto-3022997"], ["se-seoultower", "sv-36", "kto-126485"], ["kto-128627", "n-83"], ["sk-2900483", "sv-50154"], ["kto-2611146", "n-apcafe"]];
+export const SAME_PLACE: string[][] = [["gj-hwangnam-bread", "gj-sb-012"], ["sk-264311", "hot-seoul-1994"], ["kto-129501", "nf-015"], ["kto-264353", "kto-128553"], ["kgs", "kto-1871383"], ["kto-1019271", "kto-229901", "sv-24663"], ["kto-2492348", "kto-2900115", "sv-21278", "sv-44180"], ["kto-126490", "sv-1853"], ["sv-15338", "sv-4037"], ["kto-754052", "sv-1136"], ["kto-130275", "sv-846"], ["bv-2551", "kto-128290"], ["kto-129166", "kto-3006865"], ["gj-national-museum", "kto-3022997"], ["se-seoultower", "sv-36", "kto-126485"], ["kto-128627", "n-83"], ["sk-2900483", "sv-50154"], ["kto-2611146", "n-apcafe"]];
 
 /** 그 철에만 볼 것이 있는 곳 [첫날, 끝날] (월*100+일). 이 밖의 날짜에는 넣지 않아요 */
 export const SEASON_ONLY: Record<string, [number, number]> = {
@@ -209,6 +216,8 @@ export const EAT_MARKET = { re: /^(광장|통인|망원|남대문|경동|서문|
 export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
   'sk-264311': [780, undefined, 14], // 명동 (노점과 거리는 오후부터)
   'kto-2492348': [990, undefined, 50], // 서울스카이는 해 질 무렵부터
+  'gj-donggung-wolji': [1050, undefined, 20], // 동궁과 월지는 불이 켜질 무렵
+  'bs-gwangalli': [930, undefined, 8], // 광안리는 다리에 불이 켜질 무렵이 좋아요
   'sw-8': [990, undefined, 12], // 청계천은 불이 켜질 무렵
   'kto-129501': [990, undefined, 22], // 낙산공원은 노을과 야경
   'hot-seoul-1994': [900, undefined, 22], // 명동 야시장 (노점은 오후부터)
@@ -236,7 +245,7 @@ export const OFF_HOUR = { score: 5, dark: 9, winter: 3, cold: 16, river: 12, ear
 export const TURN_BACK = { km: 1.6, min: 12, score: 8 };
 /** 한 번에 leg 분 넘게 가면 넘은 1분마다, 하루 이동이 day 분을 넘으면 넘은 1분마다 더 빼는 점수 */
 /** 볼거리가 넓게 흩어진 곳: 이동 1분마다 빼는 점수에 곱하는 값 · 긴 이동(legPer)과 하루 이동(dayPer)에서 더 빼는 점수 */
-export const WIDE = { cities: ['jeju', 'gyeonggi'], travel: 0.5, legPer: 0.04, dayPer: 0.1 };
+export const WIDE = { cities: ['jeju', 'gyeonggi', 'gyeongju'], travel: 0.5, legPer: 0.04, dayPer: 0.1 };
 export const FAR_MOVE = { leg: 30, legPer: 0.35, day: 75, dayPer: 1.2 };
 /** 밤에 도착한 첫날: 이 시각(분) 뒤에 시작하면 저녁 식사와 마치는 시각을 늦춰요 · far: 이동 감점을 이만큼 곱해 숙소 가까이에서 */
 export const LATE_FIRST = { from: 1110, dinner: 1290, end: 1360, stops: 2, far: 2.5 };
@@ -246,12 +255,16 @@ export const HOTEL_SIGHTS: { km: number; at: Record<string, number> } = { km: 1.
 
 /** 여행이 끝나 가는데 아직 못 본 대표 명소: 그 도시에 남은 날(오늘까지)이 이만큼이면 더하는 점수 */
 export const CATCH_UP: Record<number, number> = { 3: 10, 2: 16, 1: 16 };
-export const MUST_SEE: Record<string, string[]> = { seoul: ['se-gyeongbokgung', 'sk-264311', 'se-seoultower', 'se-bukchon', 'se-gwangjangmarket'] };
+/** 하루만 들러도 대표 명소를 챙기는 도시 (서울은 이틀부터) */
+export const LANDMARK_ONE = ['busan', 'gyeongju', 'daegu'];
+export const MUST_SEE: Record<string, string[]> = { busan: ['bs-gamcheon', 'kto-126081', 'bs-gwangalli'], gyeongju: ['gj-bulguksa', 'gj-daereungwon', 'gj-donggung-wolji'], daegu: ['seomun', 'kundae'], seoul: ['se-gyeongbokgung', 'sk-264311', 'se-seoultower', 'se-bukchon', 'se-gwangjangmarket'] };
 /**
  * 처음 온 여행자가 일부러 갈 곳은 아닌 곳에서 빼는 점수 (채점에서 되풀이해 나온 곳).
  * unless: 이 취향을 골랐거나 이런 일행이면 빼지 않아요
  */
 export const SIDE_PLACES: Record<string, { cut: number; unless?: string }> = {
+  // 부산·대구에서 대표 명소 자리를 차지하던 곳
+  스파크랜드: { cut: 10 }, 대백프라자갤러리: { cut: 9 }, 이티비티샵: { cut: 6 }, 승진완구: { cut: 9, unless: 'family' }, 명란브랜드연구소: { cut: 6 }, '부산 영화의 거리': { cut: 5 }, '영도 흰여울해안터널': { cut: 4 }, '해운대 관광특구': { cut: 6 }, '대구 아쿠아리움': { cut: 9, unless: 'family' }, '부산 차이나타운': { cut: 6 }, '168계단': { cut: 6 }, 전포공구길: { cut: 7 }, 보수동책방골목: { cut: 5 }, 민락어민활어직판장: { cut: 6 }, 더폴락: { cut: 8 }, 방천시장: { cut: 5 },
   // 여럿이 가는 코스·모임 집
   '롯데월드 아쿠아리움': { cut: 8, unless: 'family' },
   설가온: { cut: 5, unless: 'family' }, 일품당프리미엄: { cut: 5, unless: 'family' },

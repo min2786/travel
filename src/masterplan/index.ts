@@ -17,7 +17,7 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
+import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { COURSE, coursesOf, type Course } from './courses';
 import { cityAt, dayKind, tripDay, parseHoursFor } from './hours';
@@ -452,10 +452,10 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       const adDay = inp.ads?.days[d];
       const boost: BoostMap = { ...inp.boost };
       const here = routes.filter((r) => r.includes(city)).length;
-      const known = (cfg.search.landmark ?? 1) * (here >= LANDMARK.days ? LANDMARK.full : 0);
+      const known = (cfg.search.landmark ?? 1) * (here >= LANDMARK.days || here < n || LANDMARK_ONE.includes(city) ? LANDMARK.full : 0);
       const first = n <= LANDMARK.short ? (FIRST[city] ?? []) : [];
       const [first0, , , first1] = FIRST[city] ?? [];
-      if (known) for (const [id, x] of Object.entries(LANDMARKS[city] ?? {})) boost[id] = [...(boost[id] ?? []), { score: known * x * (first.includes(id) ? LANDMARK.more : 1) + (first.includes(id) || n <= 4 ? (cfg.search.palace ?? 12) * (id === first0 ? 1 : id === first1 ? 0.6 : 0) : 0), note: LANDMARK.note }];
+      if (known) for (const [id, x] of Object.entries(LANDMARKS[city] ?? {})) boost[id] = [...(boost[id] ?? []), { score: known * x * (first.includes(id) ? LANDMARK.more : 1) + (first.includes(id) || here <= 4 ? (cfg.search.palace ?? 12) * (id === first0 ? 1 : id === first1 ? 0.6 : 0) : 0), note: LANDMARK.note }];
       // 대표 명소가 이 날 쉬면 대신 갈 곳을 챙겨요
       let stood = false;
       if (known)
