@@ -114,7 +114,7 @@ export const LANDMARKS: Record<string, Record<string, number>> = {
 };
 
 /** 대표 명소가 그날 쉬면(공사 휴관 등) 대신 챙길 곳 → LANDMARKS 처럼 곱하는 값 (서울타워 전망대는 2027년 1~3월 휴관) */
-export const STAND_IN: Record<string, Record<string, number>> = { 'se-seoultower': { 'kto-2492348': 1.8, 'sv-24679': 0.8, 'kto-129501': 0.6 } };
+export const STAND_IN: Record<string, Record<string, number>> = { 'se-seoultower': { 'kto-2492348': 2.6, 'sv-24679': 0.8, 'kto-129501': 0.6 } };
 
 /** 비슷한 곳: 여행 안에서 free 곳까지는 그대로, 넘으면 넘은 수 × cut 을 빼요 (like 를 골랐으면 free 가 하나 늘어요) */
 export const THEMES: { ko: string; re: RegExp; not?: RegExp; free: number; cut: number; like?: string }[] = [
@@ -171,6 +171,7 @@ export const SAME_PLACE: string[][] = [["kto-264353", "kto-128553"], ["kgs", "kt
 export const SEASON_ONLY: Record<string, [number, number]> = {
   'kto-2756689': [920, 1115], // 경주 핑크뮬리
   'kto-2756694': [325, 412], // 흥무로 벚꽃길
+  'kto-2763875': [401, 1031], // 반포 달빛무지개분수 (겨울에는 쉬어요)
 };
 
 // ---- 여행자가 기대하는 것 (민 2026-12-26: 방문자 채점 4점까지 "수정하고 돌리고를 반복해")
@@ -206,14 +207,18 @@ export const EAT_MARKET = { re: /^(광장|통인|망원|남대문|경동|서문|
 
 /** 그 시각이 아니면 볼 것이 적은 곳 [이 시각 전에 떠나면, 이 시각 뒤에 도착하면] · 빼는 점수는 OFF_HOUR.score */
 export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
-  'sk-264311': [690, undefined, 12], // 명동
+  'sk-264311': [780, undefined, 14], // 명동 (노점과 거리는 오후부터)
+  'kto-2492348': [990, undefined, 22], // 서울스카이는 해 질 무렵부터
+  'sk-126701': [990, undefined, 15], // 한강유람선
+  'sk-3487744': [990, undefined, 15], // 서울달
   'se-seoultower': [1020, undefined, 30], // 서울타워는 해가 진 뒤
   'sv-50161': [1080], // 을지로 노가리 골목
-  'kto-781031': [780, undefined, 20], // 홍대
+  'kto-781031': [900, undefined, 22], // 홍대
   'kto-2650046': [690], // 익선동
   'kto-987720': [690], // 가로수길
   'kto-128553': [660], // 쌈지길
   'sk-2930901': [690, 1080, 12], // 성수동 카페거리
+  'se-gwangjangmarket': [680, undefined, 10], // 광장시장은 점심으로
   'kto-1590323': [undefined, 1020], // 통인시장
   'kto-2499807': [undefined, 1110], // 망원시장
   'sk-2761544': [undefined, 1050], // 해방촌마을
@@ -275,6 +280,8 @@ export const LIKE_GOAL: { goal: Record<string, [number, number, number]>; first:
   rush: 5,
 };
 /** 그 취향을 골랐을 때 "담았다"고 느낄 곳 (청계천·남산타워는 자연으로 치지 않아요) */
+/** 안내 자료(guide)로 LIKE_HITS 를 넓히는 취향 */
+export const HIT_MORE = ['kpop', 'market', 'nature'];
 export const LIKE_HITS: Record<string, Record<string, string[]>> = {
   seoul: {
     market: ['se-gwangjangmarket', 'kto-132180', 'kto-2499807', 'kto-1590323'],

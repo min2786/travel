@@ -17,7 +17,7 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
+import { EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { COURSE, coursesOf, type Course } from './courses';
 import { cityAt, dayKind, tripDay, parseHoursFor } from './hours';
@@ -219,6 +219,21 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
     flyRide(a, b, from, to, inCity) ?? cityRide(info, a, b, from, to, inCity) ?? nextDoor(a, b, from, to) ?? { leg: { mode: 'train', minutes: interMin(a, b), art: 'train' }, at: HUB[b], after: to && HUB[b] ? inCity(HUB[b], to) : 0 };
   /** 내려서 갈 곳까지 합친 이동 */
   const door = (r: Pick<Ride, 'leg' | 'after'>): Leg => ({ ...r.leg, minutes: r.leg.minutes + r.after });
+  /** 취향을 채우는 곳: 정해 둔 목록에, 안내 자료에서 그 취향에 맞는다고 본 볼거리·매장을 더해요 */
+  const hitMemo = new Map<string, Record<string, string[]> | undefined>();
+  const hitsOf = (city: string) => {
+    if (hitMemo.has(city)) return hitMemo.get(city);
+    const base = LIKE_HITS[city];
+    const out = base && { ...base };
+    const guide = inp.tags?.guide;
+    if (out && guide)
+      for (const l of HIT_MORE) {
+        const more = inp.places(city).filter((p) => (p.kind === 'must' || p.kind === 'shop') && guide[p.id]?.[4]?.includes(l) && guide[p.id][0] >= 2 && !out[l]?.includes(p.id)).map((p) => p.id);
+        if (more.length) out[l] = [...(out[l] ?? []), ...more];
+      }
+    hitMemo.set(city, out);
+    return out;
+  };
   const hotelName = (k: number): Localized => {
     const h = hotelOf(k);
     if (h?.name) return { ja: h.name, ko: h.name };
@@ -360,7 +375,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         sc({ id: 'lug', kind: 'stay', stayMin: cfg.day.bagDrop });
         const nm = hotelName(0);
         content.lug = {
-          name: { ja: `${nm.ja}に荷物を預ける`, ko: `${nm.ko}에 짐 맡기기` },
+          name: startT >= (h.checkIn ?? hm('15:00')) ? { ja: `${nm.ja}にチェックイン`, ko: `${nm.ko} 체크인` } : { ja: `${nm.ja}に荷物を預ける`, ko: `${nm.ko}에 짐 맡기기` },
           note: L(
             `チェックイン${fmt(h.checkIn ?? hm('15:00'))}・荷物だけ先に`,
             `체크인 ${fmt(h.checkIn ?? hm('15:00'))} · 짐 먼저`,
@@ -380,7 +395,8 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       }
     } else {
       const h = hotelOf(d - 1);
-      const same = !last && !!h?.name && hotelOf(d)?.name === h.name;
+      // 숙소를 아직 안 정했으면 같은 도시에서 자는 동안은 짐을 두고 나온다고 봐요
+      const same = !last && (h?.name ? hotelOf(d)?.name === h.name : !hotelOf(d)?.name && nightCity(d - 1) === nightCity(d));
       const id = d === 1 ? 'co' : `co${d}`;
       const co = h?.checkOut ?? hm('11:00');
       const wakeAt = dayStart + (wake ? 0 : sleepIn);
@@ -463,7 +479,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
         if (plain) scored.set(city, all);
       }
       // 채울 곳 목록이 있는 도시는 아래에서 취향마다 따로 세요
-      const hits = goalFit ? LIKE_HITS[city] : undefined;
+      const hits = goalFit ? hitsOf(city) : undefined;
       const lack = hits ? new Set([...missing].filter((t) => !hits[t])) : missing;
       const list = candsOn(all, inp.places(city), used, day, lack, cfg.search.want, { went, hotel: hg, score: cfg.search.again }, rainCut(cfg, wetOf(d)), cfg.search.tour ?? 1);
       // 저녁이 있는 날에는 야경 명소를 낮에 가지 않아요
@@ -764,7 +780,7 @@ export function buildMasterPlans(inp: MasterInput): MasterOut {
       used.add(placeKey(pl.id));
       // 야경은 해가 진 뒤에 있어야, 자연은 어두워지기 전에 있어야 본 것으로 쳐요
       for (const t of p.c.wants ?? []) if (!(t === 'night' && p.c.duskAt && p.end < p.c.duskAt) && !(t === 'kpop' && --kpopLeft > 0)) missing.delete(t);
-      for (const l of taste.likes) if (LIKE_HITS[parts[p.seg].city]?.[l]?.includes(pl.id) && !(l === 'night' && p.c.duskAt && p.end < p.c.duskAt)) tally[l] = (tally[l] ?? 0) + 1;
+      for (const l of taste.likes) if (hitsOf(parts[p.seg].city)?.[l]?.includes(pl.id) && !(l === 'night' && p.c.duskAt && p.end < p.c.duskAt)) tally[l] = (tally[l] ?? 0) + 1;
       menus |= p.c.menu ?? 0;
       if (p.c.cat === 'eat') kin = p.c.kin ?? 0;
       themes = addTheme(themes, p.c.theme);

@@ -764,6 +764,8 @@ interface Sweep {
   themeCut: Float64Array;
   /** 야경 · 자연 점수를 도로 빼는 시각 · 점수 (Cand 와 같아요. 해당 없으면 NaN 이라 비교가 늘 거짓이에요) */
   duskAt: Float64Array;
+  /** 이 시각 전에 시작하면 lightLoss 를 빼요 (홍대 거리는 오후부터) */
+  fromAt: Float64Array;
   darkAt: Float64Array;
   lightLoss: Float64Array;
   bases: Float64Array;
@@ -863,7 +865,7 @@ function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number,
   const { tpm, fpm, target, meal, repeatKind, newCat, maxWait, linger, idle, lunch0, lunch1, dinner0, dinner1, deadline } = k;
   const { gapFrom, gapTo, dinAt, stayOn, ours, oursNear, oursLess, missL, missD, lastOne } = k;
   const { t, score, stayTotal, repCat, cafeFull, lunch, dinner, relAt, relVal, mark } = k;
-  const { outIx, outStart, outScore, outPart, outMeal, menuBit, menus, sameMenu, themeOfs, themeCut, kinOfs, kin, sameKin, duskAt, darkAt, lightLoss, feeds } = k;
+  const { outIx, outStart, outScore, outPart, outMeal, menuBit, menus, sameMenu, themeOfs, themeCut, kinOfs, kin, sameKin, duskAt, fromAt, darkAt, lightLoss, feeds } = k;
   // 오늘 아직 안 넣은 좋아하는 종류
   const firstMask = k.likedMask & ~k.cats;
   // far: 이 list 의 후보가 꼭 치르는 이동 감점 (아직 식사 때가 아니면 그만큼 먼 식당만 들어갈 수 있어요)
@@ -917,7 +919,7 @@ function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number,
       sc -= idle * (linger ? start - arrive : 0) + k.eatFar * move1;
       if (move1 > k.eatNear) sc -= k.eatOver * (move1 - k.eatNear);
     }
-    if (end < duskAt[i] || start > darkAt[i]) sc -= lightLoss[i];
+    if (end < duskAt[i] || start < fromAt[i] || start > darkAt[i]) sc -= lightLoss[i];
     // 식당은 점심 · 저녁 때만
     let mealKind = 0;
     if (ci === 0) {
@@ -1072,7 +1074,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     if (soon >= 0.1) why.push(`저녁이 일러서 −${soon.toFixed(1)}`);
     if (w.sameMenu && c.menu && c.menu & s.menus) why.push(`이 여행에서 이미 먹은 메뉴(${menuName(31 - Math.clz32(c.menu))}) −${w.sameMenu}`);
     else if (k.sameKin && c.kin && c.cat === 'eat' && c.kin === s.kin) why.push(`바로 앞 끼니와 비슷한 음식(${KIN_NAME[c.kin]}) −${k.sameKin}`);
-    if (c.offHour && ((c.duskAt && end < c.duskAt) || (c.darkAt && start > c.darkAt))) why.push(`볼 것이 적은 시각이라 −${c.lightLoss}`);
+    if (c.offHour && ((c.duskAt && start < c.duskAt) || (c.darkAt && start > c.darkAt))) why.push(`볼 것이 적은 시각이라 −${c.lightLoss}`);
     if (!c.offHour && c.duskAt && end < c.duskAt) why.push(`해가 지기 전에 떠나서 야경 점수 −${c.lightLoss}`);
     if (!c.offHour && c.darkAt && start > c.darkAt) why.push(`어두워진 뒤라 자연 점수 −${c.lightLoss}`);
     const alike = c.theme ? themeMinus(s.themes, c.theme) : 0;
@@ -1149,6 +1151,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     themeOfs: new Uint8Array(size),
     themeCut: new Float64Array(THEMES.length + 1),
     duskAt: new Float64Array(size),
+    fromAt: new Float64Array(size),
     darkAt: new Float64Array(size),
     lightLoss: new Float64Array(size),
     bases: new Float64Array(size),
@@ -1217,7 +1220,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     feeds: new Uint8Array(size),
   };
   const k0 = k;
-  const { catIx, menuBit, kinOfs, themeOfs, duskAt, darkAt, lightLoss, ours, bases, stays, opens, lastIns, closes, gapFrom, gapTo, rests, bound, relAt, relVal, outIx, outStart, outScore, outPart, outMeal } = k;
+  const { catIx, menuBit, kinOfs, themeOfs, duskAt, fromAt, darkAt, lightLoss, ours, bases, stays, opens, lastIns, closes, gapFrom, gapTo, rests, bound, relAt, relVal, outIx, outStart, outScore, outPart, outMeal } = k;
   const hasGeo = new Uint8Array(size);
   const lngs = new Float64Array(size);
   const lats = new Float64Array(size);
@@ -1246,7 +1249,8 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     menuBit[i] = c.menu ?? 0;
     kinOfs[i] = c.kin ?? 0;
     themeOfs[i] = c.theme ?? 0;
-    duskAt[i] = c.duskAt ?? NaN;
+    duskAt[i] = c.offHour ? NaN : (c.duskAt ?? NaN);
+    fromAt[i] = c.offHour ? (c.duskAt ?? NaN) : NaN;
     darkAt[i] = c.darkAt ?? NaN;
     lightLoss[i] = c.lightLoss ?? 0;
     if (c.ours) ours[i] = 1;
