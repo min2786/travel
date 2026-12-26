@@ -2,7 +2,7 @@
    목록과 점수는 서버에만 있어요. 이 파일은 로그인 없이도 주소로 열려요. 가게 목록이나 회사 안에서만 보는 숫자를 적지 않아요. */
 const LC={city:'seoul',q:'',n:30};
 /* 왜 K-Pick 인지 (payload.why 의 글자) */
-const LC_W={l:'현지인 검색 순위',v:'외지인 검색 순위',g:'공무원이 간 곳',m:'국회의원이 간 곳',h:'직접 넣음'};
+const LC_W={l:'현지인 검색 순위',v:'외지인 검색 순위',g:'공무원이 간 곳',m:'국회의원이 간 곳',p:'여러 사람이 추천',h:'직접 넣음'};
 const LC_K={eat:'식당',cafe:'카페'};
 /* 직접 넣은 집의 세기 (0~1) */
 const LC_HAND=.7;
@@ -37,7 +37,7 @@ function lcEdit(){
   const C=lcCount(),v=Object.values(p.picks),nw=Object.keys(p.picks).filter(id=>!p.why?.[id]).length,pt=x=>mcNum(p.score*x,1);
   return `${lcDiff()}<div class="pan"><h2>K-Pick ${mcNum(v.length)}곳</h2>
    <p class="sub">한국인이 많이 가는 식당과 카페예요. 일정을 짤 때 집마다 ${pt(Math.min(...v))}점에서 ${pt(Math.max(...v))}점을 더 줘서 먼저 고르게 해요.${p.back?` 덜 알려진 집이면 깎았던 ${p.back}점도 돌려줘요.`:''}</p>
-   <p class="lc-a">사람이 하나씩 정한 목록이 아니에요. 티맵 검색 순위와 공무원, 국회의원이 식사한 기록에서 자동으로 뽑았어요.${nw?` ${nw===v.length?'집마다 뽑은 까닭은':`${mcNum(nw)}곳은 뽑은 까닭이`} 아직 서버에 없어요.`:''}</p>
+   <p class="lc-a">사람이 하나씩 정한 목록이 아니에요. 티맵 검색 순위, 공무원과 국회의원이 식사한 기록, 여러 사람이 추천한 글에서 자동으로 뽑았어요.${nw?` ${nw===v.length?'집마다 뽑은 까닭은':`${mcNum(nw)}곳은 뽑은 까닭이`} 아직 서버에 없어요.`:''}</p>
    <div class="lc-c" role="group" aria-label="도시">${MC_C.map(c=>`<button data-lc="city|${c}" aria-pressed="${c===LC.city}"><span>${CITY[c]}</span><b class="num">${C[c].n}곳</b><small>식당 ${C[c].eat}, 카페 ${C[c].cafe}</small></button>`).join('')}</div>
    <label class="fld lc-q"><span>${CITY[LC.city]}에서 이름으로 찾기</span><input id="lcq" type="search" placeholder="K-Pick을 찾거나, 새로 넣을 집을 찾아요" value="${esc(LC.q)}" autocomplete="off"></label>
    <div id="lcres">${lcList()}</div>
