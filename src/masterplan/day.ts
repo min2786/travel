@@ -10,7 +10,7 @@ import { parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
-import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK } from './facts';
+import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
 import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, type TagInfo } from './placeTags';
@@ -230,7 +230,7 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
           offHour = true;
           duskAt = good?.[0];
           darkAt = good ? good[1] : sun;
-          loss = fit * (good ? OFF_HOUR.score : OFF_HOUR.dark);
+          loss = fit * (good ? (good[2] ?? OFF_HOUR.score) : OFF_HOUR.dark);
         }
       }
       out.push({ wants, ours, theme, bites, offHour, p, cat, base, parts, stay, stayNote, day, hours: undefined, closed: false, menu, kin, duskAt, darkAt, lightLoss: loss });
@@ -490,7 +490,7 @@ export function scoreCands(
     if (cat === 'eat' && fit) {
       const food = foodText(p);
       const no = tags ? menuNo(p, tags) : -1;
-      const hard = HARD_FOOD.re.test(food) ? -HARD_FOOD.score : 0;
+      const hard = (HARD_FOOD.re.test(food) ? -HARD_FOOD.score : 0) - (BAR.test(p.info?.desc?.ko ?? '') || BAR.test(p.name.ko) ? 12 : 0);
       const t = fit * ((TOUR_MENU[no] ?? 0) + hard);
       if (t) {
         s += t;

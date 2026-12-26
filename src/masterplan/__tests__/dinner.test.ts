@@ -53,7 +53,8 @@ test('이름난 집이라도 25분 넘게 가야 하면 덜 고르고, 가까우
       planDay(
         [c('이름난 집', 'eat', { base: 13.6, at: north(km) }), c('앞집', 'eat', { at: north(0.1) })],
         { start: 1080, startPos: HOME, deadline: 1320, finish: () => ({ minutes: 5 }), taste: { likes: [], pace: 1, move: 'transit' } as never, weekday: 3 } as DayRequest,
-        eatOver === undefined ? DEFAULT_CONFIG : { ...DEFAULT_CONFIG, search: { ...DEFAULT_CONFIG.search, eatOver } },
+        // 먼 이동 자체를 빼는 점수(legPer)는 끄고 밥집 규칙만 봐요
+        { ...DEFAULT_CONFIG, search: { ...DEFAULT_CONFIG.search, legPer: 0, ...(eatOver === undefined ? {} : { eatOver }) } },
       ),
     ).c.p.id;
   assert.equal(pick(9.6, 0), '이름난 집');
