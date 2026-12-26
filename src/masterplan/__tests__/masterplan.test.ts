@@ -168,7 +168,7 @@ describe('하루짜리 · 하루에 도시가 여러 곳인 여행', () => {
   it('도시를 넘는 이동은 역에서 장소까지가 더 멀어도 기차로 적어요', () => {
     const near = (k: number) => P(`s${k}`, 'must', `서울 볼거리 ${k}`, 126.97 + k / 100, 37.555, '상시 개방');
     const far = P('far', 'must', '먼 볼거리', 129.8, 35.84, '상시 개방');
-    const o = buildMasterPlans(input({ config: { weights: { travelPerMin: 0.05 } }, days: [['daegu'], ['daegu', 'gyeongju'], ['gyeongju']], dates: ['12.20', '12.22', '12.23'], hotels: [], fin: { airport: 'TAE', at: hm('11:05') }, fout: { airport: 'PUS', at: hm('19:00') }, places: (c) => (c === 'gyeongju' ? [far] : [near(1), near(2), near(3)].map((p) => ({ ...p, geo: [128.6 + Number(p.id[1]) / 100, 35.87] as [number, number] }))) }));
+    const o = buildMasterPlans(input({ config: { weights: { travelPerMin: 0.05 }, search: { legPer: 0, dayPer: 0 } }, days: [['daegu'], ['daegu', 'gyeongju'], ['gyeongju']], dates: ['12.20', '12.22', '12.23'], hotels: [], fin: { airport: 'TAE', at: hm('11:05') }, fout: { airport: 'PUS', at: hm('19:00') }, places: (c) => (c === 'gyeongju' ? [far] : [near(1), near(2), near(3)].map((p) => ({ ...p, geo: [128.6 + Number(p.id[1]) / 100, 35.87] as [number, number] }))) }));
     const s = o.plans.flatMap((p) => p.stops);
     const i = s.findIndex((x) => x.id === 'far');
     assert.ok(i > 0);

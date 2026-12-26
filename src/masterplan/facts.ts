@@ -17,6 +17,9 @@ export const STAY_PLACE: Record<string, number> = {
   광화문광장: 40,
   서울광장: 30,
   '열린송현 녹지광장': 40,
+  대림미술관: 80,
+  해방촌마을: 50,
+  통인시장: 50,
   '문화역 서울 284': 50,
 };
 
@@ -51,22 +54,24 @@ export const MEAL_NEAR = { linger: 45, idlePerMin: 0.04, eatPerMin: 0.12, near: 
 export const STAY_MORE = { ratio: 0.6, top: 105, least: 20 };
 
 /**
- * 처음 온 사람이 빠뜨리면 서운한 곳. 그 도시에 days 일 이상 있으면 full, 하루 모자라면 half 를 더해요 (민 2026-12-26 "고치기")
+ * 처음 온 사람이 빠뜨리면 서운한 곳. 그 도시에 days 일 이상 있으면 full 을 더해요 (민 2026-12-26 "고치기").
+ * short 일까지의 짧은 여행은 FIRST 에 있는 곳을 more 배로 봐서 먼저 넣어요
  */
-export const LANDMARK = { days: 3, full: 5, half: 2.5 };
+export const LANDMARK = { days: 2, full: 5, short: 3, more: 1.8, note: '처음 오면 꼭 가는 곳' };
 /** 도시 → 장소 → 위 점수에 곱하는 값 (서울타워는 산 위라 이동 점수에서 많이 깎여서 더 줘요) */
 export const LANDMARKS: Record<string, Record<string, number>> = {
   // 경복궁 · 명동 · 남산 서울타워 · 북촌 · 홍대 · 광장시장 · 성수
-  seoul: { 'se-gyeongbokgung': 1, 'sk-264311': 1, 'se-seoultower': 1.8, 'se-bukchon': 1, 'kto-781031': 1, 'se-gwangjangmarket': 1, 'sk-2930901': 1.2 },
+  seoul: { 'se-gyeongbokgung': 1, 'sk-264311': 1, 'se-seoultower': 1.8, 'se-bukchon': 1, 'kto-781031': 1, 'se-gwangjangmarket': 1.4, 'sk-2930901': 1.2 },
 };
 
 /** 비슷한 곳: 여행 안에서 free 곳까지는 그대로, 넘으면 넘은 수 × cut 을 빼요 (like 를 골랐으면 free 가 하나 늘어요) */
 export const THEMES: { ko: string; re: RegExp; not?: RegExp; free: number; cut: number; like?: string }[] = [
   { ko: '궁궐', re: /(^|[^아])궁( |$)|종묘/, not: /박물관|미술관/, free: 2, cut: 5 },
   { ko: '한강', re: /한강/, not: /라면/, free: 1, cut: 5, like: 'nature' },
-  { ko: '전시', re: /박물관|미술관|기념관|전시관/, free: 2, cut: 4 },
+  { ko: '전시', re: /박물관|미술관|기념관|전시관/, free: 1, cut: 4 },
   { ko: '공원', re: /공원|숲( |$|길)/, free: 2, cut: 3, like: 'nature' },
   { ko: '시장', re: /시장( |$)/, free: 2, cut: 3, like: 'market' },
+  { ko: '백화점·쇼핑몰', re: /백화점|아울렛|두타몰|롯데월드몰|스타필드|IFC|센트럴시티|더현대|쇼핑몰/, free: 1, cut: 4 },
 ];
 /** 야경을 고른 사람은 밤에 이만큼(분) 더 늦게까지 */
 export const NIGHT_LATE = 45;
@@ -115,3 +120,70 @@ export const SEASON_ONLY: Record<string, [number, number]> = {
   'kto-2756689': [920, 1115], // 경주 핑크뮬리
   'kto-2756694': [325, 412], // 흥무로 벚꽃길
 };
+
+// ---- 여행자가 기대하는 것 (민 2026-12-26: 방문자 채점 4점까지 "수정하고 돌리고를 반복해")
+
+/** 짧은 여행에서 먼저 볼 대표 명소 */
+export const FIRST: Record<string, string[]> = { seoul: ['se-gyeongbokgung', 'sk-264311', 'se-seoultower', 'se-bukchon'] };
+/** 고른 취향 → 그 취향이면 기대하는 곳에 더하는 점수 */
+export const LIKE_PLACES: Record<string, Record<string, Record<string, number>>> = {
+  seoul: {
+    shop: { 'sk-264311': 2, 'sk-2930901': 3, 'se-oliveyoung-myeongdong': 4, 'se-thehyundai-seoul': 3, 'kto-781031': 2 },
+    sight: { 'se-gyeongbokgung': 4, 'se-bukchon': 1 },
+    night: { 'se-seoultower': 3, 'sw-8': 1, 'kto-2492348': 2 },
+    kpop: { 'sk-2834048': 4, 'sk-2900483': 2, 'sk-2988778': 2 },
+    market: { 'se-gwangjangmarket': 3, 'kto-132180': 3, 'kto-2499807': 3, 'kto-1590323': 1 },
+    nature: { 'kto-128611': 3, 'kto-754052': 2, 'kto-1059479': 1 },
+  },
+};
+/** 지나가며 보는 곳: 이것만 보고 옆의 궁궐은 안 들르는 일이 많아서 빼는 점수 */
+export const PASS_BY: Record<string, number> = { 광화문광장: 2.5, '덕수궁 돌담길': 2.5, '청와대 앞길': 2.5, '열린송현 녹지광장': 2.5, '장충동 족발 골목': 4 };
+
+/** 메뉴 묶음(menus.ts · placeTags.ts 의 번호) → 처음 온 여행자가 기대하는 만큼 더하거나 빼는 점수 */
+export const TOUR_MENU: Record<number, number> = {
+  14: -1, 16: 4, 26: 4, 6: 3, 25: 2, 7: 2, 27: 2, 11: 1, 22: 1, 28: 1,
+  2: -1, 3: -2, 10: -1, 9: -3, 15: -4, 18: -5, 20: -5, 4: -5, 30: -5, 21: -1, 13: -3, 29: -4, 1: -4,
+};
+/** 처음 온 여행자에게 어려운 음식 (이름 · 메뉴 · 설명에 있으면) */
+export const HARD_FOOD = { re: /추어탕|미꾸라지|곰장어|꼼장어|장어|복국|복집|복매운|복지리|선[지짓]|양곰탕|내장탕|대구탕|홍어|보신|죽집|죽 전문|죽을 파는|팥죽|동태|북[어엇]국|북어해장국|횟집|순대 전문/, score: 5 };
+/** 겨울에 밋밋한 찬 음식 */
+export const WINTER_COLD = { re: /냉면|면옥|빙수|콩국수/, score: 4 };
+/** 시장에서 먹고 바로 식사 (또는 식사 바로 뒤에 먹는 시장)일 때 빼는 점수 */
+export const EAT_MARKET = { re: /^(광장|통인|망원|남대문|경동|서문|칠성|부평깡통|국제|자갈치|중앙)시장/, score: 11 };
+
+/** 그 시각이 아니면 볼 것이 적은 곳 [이 시각 전에 떠나면, 이 시각 뒤에 도착하면] · 빼는 점수는 OFF_HOUR.score */
+export const GOOD_HOURS: Record<string, [number?, number?]> = {
+  'sk-264311': [690], // 명동
+  'kto-781031': [750], // 홍대
+  'sk-2930901': [690, 1080], // 성수동 카페거리
+  'kto-1590323': [undefined, 1020], // 통인시장
+  'kto-2499807': [undefined, 1110], // 망원시장
+  'sk-2761544': [undefined, 1050], // 해방촌마을
+};
+/** score: 위 시각을 벗어날 때 · dark: 야경 태그가 없는 바깥 볼거리를 해가 진 뒤에 갈 때 · winter: 12~2월의 공원·한강 */
+export const OFF_HOUR = { score: 5, dark: 9, winter: 3 };
+
+/** 왔던 동네(km 안)로 min 분 넘게 걸려 되돌아가면 빼는 점수 */
+export const TURN_BACK = { km: 1.6, min: 12, score: 8 };
+/** 한 번에 leg 분 넘게 가면 넘은 1분마다, 하루 이동이 day 분을 넘으면 넘은 1분마다 더 빼는 점수 */
+export const FAR_MOVE = { leg: 30, legPer: 0.1, day: 80, dayPer: 0.24 };
+/** 밤에 도착한 첫날: 이 시각(분) 뒤에 시작하면 저녁 식사와 마치는 시각을 늦춰요 */
+export const LATE_FIRST = { from: 1110, dinner: 1290, end: 1360, stops: 2 };
+
+/** 여행이 끝나 가는데 아직 못 본 대표 명소: 그 도시에 남은 날(오늘까지)이 이만큼이면 더하는 점수 */
+export const CATCH_UP: Record<number, number> = { 3: 4, 2: 7, 1: 7 };
+export const MUST_SEE: Record<string, string[]> = { seoul: ['se-gyeongbokgung', 'sk-264311', 'se-seoultower', 'se-bukchon', 'se-gwangjangmarket'] };
+/**
+ * 처음 온 여행자가 일부러 갈 곳은 아닌 곳에서 빼는 점수 (채점에서 되풀이해 나온 곳).
+ * unless: 이 취향을 골랐거나 이런 일행이면 빼지 않아요
+ */
+export const SIDE_PLACES: Record<string, { cut: number; unless?: string }> = {
+  파피어프로스트: { cut: 6 }, 서울풍물시장: { cut: 5 }, 세계장신구박물관: { cut: 5 }, 배재학당역사박물관: { cut: 5 }, 한양도성박물관: { cut: 5 },
+  서울역사박물관: { cut: 3 }, 경희궁: { cut: 3 }, '국립중앙박물관 어린이박물관': { cut: 5, unless: 'family' }, '하늘공원 메타세쿼이아 숲길': { cut: 5 },
+  난지한강공원: { cut: 5 }, 망원한강공원: { cut: 3 }, 뚝섬한강공원: { cut: 4 }, '동대문 종합시장': { cut: 4 }, 대림미술관: { cut: 3 }, 디키디키: { cut: 5, unless: 'family' },
+  '종로 귀금속 거리': { cut: 6 }, 서울어린이대공원: { cut: 5, unless: 'family' }, 용산가족공원: { cut: 5 }, 해방촌마을: { cut: 2 }, '현대아울렛 동대문점': { cut: 5 },
+  '롯데백화점 본점': { cut: 3 }, '신세계백화점 본점 더 리저브': { cut: 3 }, '현대백화점 압구정본점': { cut: 4 }, 두타몰: { cut: 3 }, 센트럴시티: { cut: 4 }, '서울스카이 롯데백화점 잠실 에비뉴엘점': { cut: 4 },
+  '케이팝 스퀘어 홍대': { cut: 5, unless: 'kpop' }, 'AK PLAZA 홍대': { cut: 4, unless: 'kpop' }, '광야 서울': { cut: 5, unless: 'kpop' }, '케이스타로드(KstarROAD)': { cut: 4, unless: 'kpop' },
+};
+/** 여행마다 다르게(weights.vary)를 카페·쇼핑에는 이만큼만 (다 쓰면 약한 가게가 뽑혀요) */
+export const VARY_LESS = 0.5;

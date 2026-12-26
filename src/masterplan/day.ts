@@ -10,7 +10,7 @@ import { parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
-import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES } from './facts';
+import { FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, PASS_BY, SIDE_PLACES, VARY_LESS, LANDMARK } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
 import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, type TagInfo } from './placeTags';
@@ -105,6 +105,12 @@ export interface Cand {
   /** 자연 장소: 이 시각(분)보다 늦게 도착하면 어두워서 자연 점수(lightLoss)를 도로 빼요 */
   darkAt?: Minutes;
   lightLoss?: number;
+  /** 겨울에 밋밋한 찬 음식 · 겨울 공원 · 먹는 시장 */
+  cold?: boolean;
+  park?: boolean;
+  bites?: boolean;
+  /** 야경·자연 점수가 아니라 시각이 안 맞아 빼는 점수 (./facts 의 GOOD_HOURS) */
+  offHour?: boolean;
   /** K-Pick 집 */
   ours?: boolean;
   /** 영업시간이 적혀 있지 않아 어림한 것 (화면에는 안 보여 줘요) */
@@ -189,11 +195,14 @@ const offSeason = (id: string, day: number | PlanDay) => {
   const md = d ? (d.getUTCMonth() + 1) * 100 + d.getUTCDate() : 0;
   return md < s[0] || md > s[1];
 };
-export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, day: number | PlanDay, missing?: Set<string>, wantScore = WANT.score, again?: { went: [number, number][]; hotel?: [number, number]; score?: number }, wet?: number[]): Cand[] {
+export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, day: number | PlanDay, missing?: Set<string>, wantScore = WANT.score, again?: { went: [number, number][]; hotel?: [number, number]; score?: number }, wet?: number[], fit = 1): Cand[] {
   const sun = sunset(day, places.find((p) => p.geo)?.geo);
   const out: Cand[] = [];
+  const month = typeof day === 'number' ? 0 : (day.date?.getUTCMonth() ?? -1) + 1;
+  const winter = fit * (month === 12 || month === 1 || month === 2 ? 1 : 0);
+  const chilly = fit * (month >= 11 || (month >= 1 && month <= 3) ? 1 : 0);
   const wd = typeof day === 'number' ? day : day.wd;
-  for (const { p, cat, base: b0, parts: p0, stay, stayNote, menu, kin, air, light, lightLoss: loss0, risk, wants, ours, theme } of all)
+  for (const { p, cat, base: b0, parts: p0, stay, stayNote, menu, kin, air, light, lightLoss: loss0, risk, wants, ours, theme, cold, park, bites } of all)
     if (p.geo && !used.has(placeKey(p.id)) && !offSeason(p.id, day)) {
       const cut = risk?.[wd] ?? 0;
       // 좋아한다고 골랐는데 이 여행에 아직 없는 것
@@ -202,13 +211,29 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
       const ag = again?.went.length && (again.score ?? AGAIN.score);
       const back = ag && (!again.hotel || kmBetween(p.geo, again.hotel)! > AGAIN.hotelKm) && again.went.some((g) => kmBetween(p.geo, g)! < AGAIN.km) ? ag : 0;
       const damp = (air && wet?.[air]) || 0;
-      const base = b0 - cut + w - back - damp;
+      const chill = (cold ? chilly * WINTER_COLD.score : 0) + (park && !wants?.includes('nature') ? winter * OFF_HOUR.winter : 0);
+      const base = b0 - cut + w - back - damp - chill;
       const lightLoss = loss0 && w ? loss0 + w : loss0;
       let parts = cut >= 0.05 ? [...p0, `쉬는 날을 몰라요 −${cut.toFixed(1)}`] : p0;
       if (damp) parts = [...parts, `${RAIN_NOTE[air!]} −${damp.toFixed(1)}`];
+      if (chill) parts = [...parts, `${cold ? '추운 철의 찬 음식' : '겨울 공원'} −${chill}`];
       if (back) parts = [...parts, `앞날에 간 동네 −${back}`];
       if (w) parts = [...parts, `골랐는데 아직 없는 것 +${w}`];
-      out.push({ wants, ours, theme, p, cat, base, parts, stay, stayNote, day, hours: undefined, closed: false, menu, kin, duskAt: light === 'dusk' ? sun + DUSK_MIN : undefined, darkAt: light === 'dark' ? sun - DUSK_MIN : undefined, lightLoss });
+      let duskAt = light === 'dusk' ? sun + DUSK_MIN : undefined;
+      let darkAt = light === 'dark' ? sun - DUSK_MIN : undefined;
+      let loss = lightLoss;
+      let offHour = false;
+      if (!light && fit && cat !== 'eat' && cat !== 'cafe') {
+        const good = GOOD_HOURS[p.id];
+        const dim = air === 2 && cat === 'see' && (!mtagsOf(p).includes('night') || (winter > 0 && !!park));
+        if (good || dim) {
+          offHour = true;
+          duskAt = good?.[0];
+          darkAt = good ? good[1] : sun;
+          loss = fit * (good ? OFF_HOUR.score : OFF_HOUR.dark);
+        }
+      }
+      out.push({ wants, ours, theme, bites, offHour, p, cat, base, parts, stay, stayNote, day, hours: undefined, closed: false, menu, kin, duskAt, darkAt, lightLoss: loss });
     }
   return out;
 }
@@ -391,13 +416,16 @@ export function scoreCands(
       s += fx.score;
       parts.push(...fx.parts);
     }
+    const fit = cfg.search.tour ?? 1;
     let ours = false;
+    let landmark = 0;
     for (const b of boost?.[p.id] ?? []) {
       if (b.ours) ours = true;
+      if (b.note === LANDMARK.note) landmark = b.score;
       s += b.score;
       parts.push(`${b.note} ${b.score > 0 ? '+' : ''}${b.score.toFixed(1)}`);
     }
-    const vary = seed ? ((cat === 'see' ? w.varySee : w.vary) ?? 0) * chance(seed, p.id) : 0;
+    const vary = seed ? ((cat === 'see' ? w.varySee : w.vary) ?? 0) * (cat === 'cafe' || cat === 'shop' ? VARY_LESS : 1) * chance(seed, p.id) : 0;
     if (vary) {
       s += vary;
       parts.push(`여행마다 다르게 +${vary.toFixed(2)}`);
@@ -444,8 +472,33 @@ export function scoreCands(
     }
     const wants = taste.likes.map((l) => WANT_TAG[l]).filter((t) => t && (mt.includes(t === 'kpop' ? kpop : t) || (t === 'market' && /시장$/.test(p.name.ko))));
     const menu = cat === 'eat' && w.sameMenu ? menuNo(p, tags) : -1;
+    let cold = false;
+    if (cat === 'eat' && fit) {
+      const food = foodText(p);
+      const no = tags ? menuNo(p, tags) : -1;
+      const hard = HARD_FOOD.re.test(food) ? -HARD_FOOD.score : 0;
+      const t = fit * ((TOUR_MENU[no] ?? 0) + hard);
+      if (t) {
+        s += t;
+        parts.push(`${t > 0 ? '여행자가 기대하는 음식' : '처음 온 여행자에게 덜 끌리는 음식'} ${t > 0 ? '+' : ''}${t}`);
+      }
+      cold = no === 2 || WINTER_COLD.re.test(p.name.ko);
+    }
+    if (cat === 'cafe' && /빙수|부빙/.test(p.name.ko)) cold = true;
+    const pass = fit * (PASS_BY[p.name.ko] ?? 0);
+    if (pass) {
+      s -= pass;
+      parts.push(`지나가며 보는 곳 −${pass}`);
+    }
+    const side = SIDE_PLACES[p.name.ko];
+    if (side && fit && !(side.unless && (taste.who === side.unless || taste.likes.includes(side.unless)))) {
+      s -= fit * side.cut;
+      parts.push(`처음 온 사람이 일부러 갈 곳은 아님 −${fit * side.cut}`);
+    }
+    const inTheme = cat === 'eat' || cat === 'cafe' ? 0 : themeNo(p.name.ko);
+    const park = inTheme > 0 && (THEMES[inTheme - 1].ko === '한강' || THEMES[inTheme - 1].ko === '공원');
     const risk = tellsRest(p.info?.hours?.ko ?? p.info?.hours?.ja) ? undefined : riskOf[riskKind(p.kind, p.name.ko)];
-    out.push({ wants: wants.length ? wants : undefined, theme: cat === 'eat' || cat === 'cafe' ? 0 : themeNo(p.name.ko), ours, p, cat, base: s, parts, stay, stayNote, risk, closed: false, menu: menu < 0 ? 0 : 1 << menu, ...(tags ? { kin: kinOf(menu), air: cat === 'see' || cat === 'shop' ? tags.air?.[p.id] : undefined } : {}), ...(dark ? { light: 'dusk', lightLoss: dark + w.likeTag + (taste.likes.includes('night') ? (cfg.search.dayNight ?? WANT.dayNight) : 0) } : liked.includes('nature') && !mt.includes('night') ? { light: 'dark', lightLoss: w.likeTag } : {}) });
+    out.push({ wants: wants.length ? wants : undefined, theme: inTheme, cold, park, bites: cat !== 'eat' && EAT_MARKET.re.test(p.name.ko), ours, p, cat, base: s, parts, stay, stayNote, risk, closed: false, menu: menu < 0 ? 0 : 1 << menu, ...(tags ? { kin: kinOf(menu), air: cat === 'see' || cat === 'shop' ? tags.air?.[p.id] : undefined } : {}), ...(dark ? { light: 'dusk', lightLoss: dark + fit * 0.7 * landmark + w.likeTag + (taste.likes.includes('night') ? (cfg.search.dayNight ?? WANT.dayNight) : 0) } : liked.includes('nature') && !mt.includes('night') ? { light: 'dark', lightLoss: w.likeTag } : {}) });
   }
   return out;
 }
@@ -497,6 +550,8 @@ export function makeLegMemo(places: CityPlace[]): LegMemo {
 }
 
 export interface DayRequest {
+  /** 밤에 도착한 첫날: 저녁부터 */
+  dinnerFirst?: boolean;
   start: Minutes;
   startPos: Geo;
   /** 마감 (밤 숙소 도착, 또는 공항이면 공항 도착 마감) */
@@ -559,6 +614,8 @@ export interface DayResult {
 }
 
 interface State {
+  /** 오늘 지금까지 이동한 분 */
+  moved: number;
   t: Minutes;
   pos: Geo;
   picks: Pick[];
@@ -586,6 +643,8 @@ const CAT_BIT: Record<Cat, number> = { eat: 1, cafe: 2, shop: 4, see: 8 };
 
 /** 아직 고르지 않은 다음 한 곳. 목록·설명 글은 살아남은 것만 만들어요 (전부 만들면 서버 계산 시간을 넘겨요) */
 interface Draft {
+  turn: number;
+  full: number;
   s: State;
   c: Cand;
   /** 칸 번호 */
@@ -629,6 +688,10 @@ interface RelNext {
  * 일정(State)을 하나 볼 때마다 "지금 보는 일정" 칸만 바꿔요.
  */
 interface Sweep {
+  legFree: number;
+  legPer: number;
+  dayFree: number;
+  dayPer: number;
   // ---- 후보마다 (하루 동안 그대로)
   /** 종류 번호 (CATS 순서) */
   catIx: Uint8Array;
@@ -786,6 +849,8 @@ function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number,
     // 아직 안 잰 칸(NaN)은 여기서 안 걸러지고, planDay 가 재서 다시 봐요
     if (end + rests[i] > deadline) continue;
     let sc = bases[i] - tpm * move1;
+    if (move1 > k.legFree) sc -= k.legPer * (move1 - k.legFree);
+    if (move1 > k.dayFree) sc -= k.dayPer * (move1 - k.dayFree);
     if (ci === 0) {
       sc -= idle * (linger ? start - arrive : 0) + k.eatFar * move1;
       if (move1 > k.eatNear) sc -= k.eatOver * (move1 - k.eatNear);
@@ -867,7 +932,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   const had = req.had;
   /** 비 오는 날 걷는 1분마다 더 느끼는 분 */
   const wet = (req.rain ?? 0) * (w.rainWalk ?? RAIN.walk);
-  const maxStops = had ? Math.max(0, req.maxStops ?? maxStopsOf(cfg, req.taste) - had.stops) : maxStopsOf(cfg, req.taste);
+  const maxStops = had ? Math.max(0, req.maxStops ?? maxStopsOf(cfg, req.taste) - had.stops) : Math.min(req.maxStops ?? 99, maxStopsOf(cfg, req.taste));
   const ratio = cfg.pace.fillRatio[Math.max(0, Math.min(2, req.taste.pace))];
   // 같은 자리에서 마무리까지 걸리는 시간은 하루 안에서 변하지 않아 한 번만 계산해요
   const tails = new Map<Geo, number | undefined>();
@@ -880,7 +945,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   // 식사가 들어갈 시간대인지. 하루의 일부만 짤 때(had)는 여기서 안 보고 dayMiss 가 하루를 통째로 봐요
   const lastFree = req.deadline - (tail(req.startPos) ?? 0);
   const needLunch = !had && needMeal(cfg.meals.lunch, req.start, lastFree);
-  const needDinner = !had && needMeal(cfg.meals.dinner, req.start, lastFree);
+  const needDinner = !had && (!!req.dinnerFirst || needMeal(cfg.meals.dinner, req.start, lastFree));
   const likedCats = had ? [] : likedCatsOf(req.taste);
   const finalScore = (s: State) => {
     let x = s.score + w.fillPerMin * Math.min(s.stayTotal, target);
@@ -940,10 +1005,13 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     if (soon >= 0.1) why.push(`저녁이 일러서 −${soon.toFixed(1)}`);
     if (w.sameMenu && c.menu && c.menu & s.menus) why.push(`이 여행에서 이미 먹은 메뉴(${menuName(31 - Math.clz32(c.menu))}) −${w.sameMenu}`);
     else if (k.sameKin && c.kin && c.cat === 'eat' && c.kin === s.kin) why.push(`바로 앞 끼니와 비슷한 음식(${KIN_NAME[c.kin]}) −${k.sameKin}`);
-    if (c.duskAt && end < c.duskAt) why.push(`해가 지기 전에 떠나서 야경 점수 −${c.lightLoss}`);
-    if (c.darkAt && start > c.darkAt) why.push(`어두워진 뒤라 자연 점수 −${c.lightLoss}`);
+    if (c.offHour && ((c.duskAt && end < c.duskAt) || (c.darkAt && start > c.darkAt))) why.push(`볼 것이 적은 시각이라 −${c.lightLoss}`);
+    if (!c.offHour && c.duskAt && end < c.duskAt) why.push(`해가 지기 전에 떠나서 야경 점수 −${c.lightLoss}`);
+    if (!c.offHour && c.darkAt && start > c.darkAt) why.push(`어두워진 뒤라 자연 점수 −${c.lightLoss}`);
     const alike = c.theme ? themeMinus(s.themes, c.theme) : 0;
     if (alike) why.push(`이 여행에서 비슷한 곳(${THEMES[c.theme! - 1].ko})을 이미 봄 −${alike}`);
+    if (d.turn) why.push(`왔던 동네로 되돌아감 −${d.turn}`);
+    if (d.full) why.push(`먹는 시장과 식사가 붙음 −${d.full}`);
     if (d.repeat) why.push(`같은 종류 연속 −${w.repeatKind}`);
     if (d.rel > 0) why.push(`한국인 이동 연관(${d.relName} ${d.relRank}위) +${d.rel.toFixed(1)}`);
     if (d.firstLiked) why.push(`오늘 처음 넣는 좋아하는 종류 +${w.newCat}`);
@@ -966,11 +1034,12 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       themes: addTheme(s.themes, c.theme),
       cols: [...s.cols, d.i],
       stayTotal: s.stayTotal + c.stay,
+      moved: s.moved + leg.minutes,
       ate: d.mealKind === 'lunch' ? end : s.ate,
     };
   };
 
-  let beam: State[] = [{ t: req.start, pos: req.startPos, picks: [], score: 0, lunch: had?.lunch ?? false, dinner: had?.dinner ?? false, cafes: had?.cafes ?? 0, cats: had?.cats ?? 0, menus: req.menus ?? 0, kin: req.kin ?? 0, themes: req.themes ?? 0, cols: [], stayTotal: 0 }];
+  let beam: State[] = [{ t: req.start, pos: req.startPos, picks: [], score: 0, lunch: had?.lunch ?? false, dinner: had?.dinner ?? false, cafes: had?.cafes ?? 0, cats: had?.cats ?? 0, menus: req.menus ?? 0, kin: req.kin ?? 0, themes: req.themes ?? 0, cols: [], stayTotal: 0, moved: 0 }];
   const finals: State[] = [...beam];
   // 장소가 많아도 가볍게 (결과는 그대로). 후보마다 변하지 않는 값은 숫자 배열에 미리 담아 두고 점수 · 시간을 그 배열로만 계산해요.
   // 다음 한 곳은 "가장 좋은 beam 개"만 들고 있어서 순위에 못 드는 후보는 만들지도 않아요
@@ -1040,6 +1109,10 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     eatNear: MEAL_NEAR.near,
     eatOver: cfg.search.eatOver ?? MEAL_NEAR.overPerMin,
     ease: tpm * EASE_ON(cfg),
+    legFree: FAR_MOVE.leg,
+    legPer: cfg.search.legPer ?? FAR_MOVE.legPer,
+    dayFree: FAR_MOVE.day,
+    dayPer: cfg.search.dayPer ?? FAR_MOVE.dayPer,
     early: cfg.search.dinnerEarly ?? DINNER.perMin,
     earlyMax: cfg.search.dinnerMax ?? DINNER.max,
     dinAt: 0,
@@ -1287,6 +1360,8 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   const worse = (a: Draft, b: Draft) => a.part < b.part || (a.part === b.part && a.seq > b.seq);
   // 식사를 놓친 감점은 마지막 채점에서도 빼지만, 묶음을 추릴 때 안 보면 구경만 채운 일정이 저녁을 넣은 일정을 밀어내요
   const missOn = cfg.search.miss ?? 1;
+  const fit = cfg.search.tour ?? 1;
+  const turnOn = cfg.search.turn ?? TURN_BACK.score;
   for (let step = 0; step < maxStops; step++) {
     heap.length = 0;
     let cutoff = -Infinity;
@@ -1324,6 +1399,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       k.t = sT;
       k.score = s.score;
       k.stayTotal = s.stayTotal;
+      k.dayFree = Math.max(0, FAR_MOVE.day - s.moved);
       k.cats = sCats;
       k.menus = s.menus;
       k.kin = s.kin;
@@ -1346,7 +1422,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       if (withEats) count = sweep(k, eats, near, cutoff, count, far);
       scan: for (let x = 0; x < count; x++) {
         const i = outIx[x];
-        const part = outPart[x];
+        let part = outPart[x];
         const seq = si * n + ordOf[i];
         // 묶음이 찼고 가장 나쁜 것보다 낫지 않으면 넘겨요 (점수가 같으면 순서 번호가 작은 쪽이 남아요)
         if (heap.length >= width && !(part > cutoff || (part === cutoff && seq < heap[0].seq))) continue;
@@ -1368,6 +1444,19 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
         if (ci !== 0)
           for (let q = 0; q < np; q++)
             if (picks[q].c.cat === c.cat && (kmBetween(picks[q].c.p.geo, c.p.geo) ?? 9) < cfg.search.sameSpotKm) continue scan;
+        // 왔던 동네로 멀리 되돌아가는 것 · 먹는 시장과 식사가 바로 붙는 것
+        let turn = 0;
+        if (turnOn && np > 1 && mins[i] >= TURN_BACK.min)
+          for (let q = 0; q < np - 1; q++)
+            if ((kmBetween(picks[q].c.p.geo, c.p.geo) ?? 9) < TURN_BACK.km) {
+              turn = turnOn;
+              break;
+            }
+        const full = fit && prev && ((ci === 0 && prev.c.bites) || (c.bites && prev.c.cat === 'eat')) ? fit * EAT_MARKET.score : 0;
+        if (turn || full) {
+          part -= turn + full;
+          if (heap.length >= width && !(part > cutoff || (part === cutoff && seq < heap[0].seq))) continue;
+        }
         const rel = relAt[i] === mark && relVal[i] > 0 ? relVal[i] : 0;
         const d: Draft = {
           s,
@@ -1376,7 +1465,9 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
           arrive: sT + mins[i],
           start,
           end,
-          score: outScore[x],
+          score: outScore[x] - turn - full,
+          turn,
+          full,
           part,
           mealKind: outMeal[x] === 1 ? 'lunch' : outMeal[x] === 2 ? 'dinner' : undefined,
           repeat: ci === k.repCat,
