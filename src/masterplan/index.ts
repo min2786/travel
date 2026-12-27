@@ -18,7 +18,7 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { ASK, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, OFF_HOUR } from './facts';
+import { ASK, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, NO_DINNER_AGAIN, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { COURSE, coursesOf, type Course } from './courses';
 import { cityAt, dayKind, tripDay, parseHoursFor } from './hours';
@@ -26,7 +26,7 @@ import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
 import type { TagInfo } from './placeTags';
 import { acrossMin, airRide, cityRide, flyFromAirport, flyRide, DEFAULT_TRANSPORT, movesOf, type LL, type Moves, type Ride, type TransportInfo } from './transport';
-import { chance, note, dayMiss, rainCut, keepLegs, legBetween, feltBetween, candsOn, placeKey, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, addTheme, planDay, kmBetween, mtagsOf, type Cand, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
+import { chance, NO_DINNER, note, dayMiss, rainCut, keepLegs, legBetween, feltBetween, candsOn, placeKey, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, addTheme, planDay, kmBetween, mtagsOf, type Cand, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
 export type { MasterConfig } from './config';
@@ -689,7 +689,8 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
           for (const c of list)
             if (v.ids.has(c.p.id)) {
               c.base += v.x;
-              if (c.lightLoss && !c.offHour) c.lightLoss += v.x;
+              // 고른 곳이 저녁에 안 들어가면(여름에는 해가 늦게 져요) 빠지는 것보다 낮에라도 가는 게 나아요
+              if (c.lightLoss && !c.offHour && v.x !== WISH.push) c.lightLoss += v.x;
               c.parts = note(c.parts, () => `여행 전체로 볼 때 빠진 곳 +${v.x}`);
             }
       return list;
@@ -709,10 +710,18 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
         const all = cands(city, adOff);
         const from = seen.size ? all.filter((c) => !seen.has(c.p.id)) : all;
         let r = planDay(from, { ...req, dinnerLate }, use);
-        // 곳 수가 적은 날에 그 수를 다 써서 저녁을 못 먹으면 한 곳을 늘려 다시 짜요
-        if (!r.had.dinner && !last && !before.length && req.maxStops == null && !req.had && r.picks.length >= maxStopsOf(use, taste) && (use.search.tour ?? 1)) {
-          const x = planDay(from, { ...req, dinnerLate, maxStops: maxStopsOf(use, taste) + 1, moreStops: 1 }, use);
-          if (x.had.dinner) r = x;
+        // 저녁을 못 넣은 날은 다시 짜 봐요 (오후 서너 시에 하루가 끝나지 않게): 곳 수를 거의 다 썼으면 한두 곳을 늘려 보고, 그래도 없으면 저녁을 더 무겁게 봐요
+        if (!r.had.dinner && !last && !before.length && req.maxStops == null && !req.had && (use.search.tour ?? 1)) {
+          const most = maxStopsOf(use, taste);
+          const full = r.picks.length >= most;
+          const firm: MasterConfig = { ...use, weights: { ...use.weights, missingMeal: use.weights.missingMeal * NO_DINNER_AGAIN } };
+          const wants = r.notes.includes(NO_DINNER);
+          for (const [more, c] of [...(full ? [[1, use]] : []), ...(wants && r.picks.length >= most - 1 ? [[2, use]] : []), ...(wants ? [[full ? 1 : 0, firm]] : [])] as [number, MasterConfig][]) {
+            const x = planDay(from, { ...req, dinnerLate, ...(more ? { maxStops: most + more, moreStops: more } : {}) }, c);
+            if (!x.had.dinner) continue;
+            r = x;
+            break;
+          }
         }
         const ads = r.picks.map((p) => p.c.p.id).filter((id) => inp.ads?.days[d]?.[id] != null && !adOff.has(id));
         const over = [...ads].sort((a, b) => inp.ads!.days[d][b] - inp.ads!.days[d][a]).slice(room);

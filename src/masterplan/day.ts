@@ -1073,7 +1073,7 @@ const likedCatsOf = (taste: DayTaste) =>
 const needMeal = (win: [number, number], from: Minutes, to: Minutes) => Math.min(win[1], to) - Math.max(win[0], from) >= 90;
 const menuName = (no: number) => MENU_RULES[no]?.ko ?? MORE_MENUS[no - MENU_RULES.length];
 const NO_LUNCH = '점심 시간대에 맞는 식당을 찾지 못했어요';
-const NO_DINNER = '저녁 시간대에 맞는 식당을 찾지 못했어요';
+export const NO_DINNER = '저녁 시간대에 맞는 식당을 찾지 못했어요';
 
 /** 여러 도시를 도는 하루를 다 짠 뒤: 못 넣은 식사 · 좋아하는 종류의 감점과 알림 */
 export function dayMiss(had: DayHad, taste: DayTaste, cfg: MasterConfig, from: Minutes, to: Minutes): { minus: number; notes: string[] } {

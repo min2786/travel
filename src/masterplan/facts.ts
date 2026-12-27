@@ -362,6 +362,8 @@ export const NIGHTS: Record<string, { end: number; add: number; sleep: number; d
 };
 /** 답이 없는 가족·느긋한 여행: 저녁을 early 전에 마친 날만 가까운 곳 한 군데 */
 export const NIGHT_EASY = { end: 1260, add: 1, sleep: 0, dinner: 15, early: 1145, detour: 12, leg: 22, far: 12 };
+/** 저녁을 못 넣은 날을 다시 짤 때 식사가 빠지는 감점에 곱하는 값 */
+export const NO_DINNER_AGAIN = 4;
 /** 저녁 뒤 한 곳: from 이후에 저녁이 끝나면 · leg/bed: 거기까지, 거기서 숙소까지 (분) · detour: 바로 숙소로 갈 때보다 더 걸려도 되는 분 · cafe: 걸어갈 만한 늦은 카페 (km) · vary: 여행마다 다르게 섞는 점수 */
 export const NIGHT_OUT = { from: 1065, leg: 30, bed: 45, detour: 30, cafe: 1.2, score: 12, vary: 5 };
 /** 밤에 쉬어 갈 카페로는 빵집을 안 넣어요 */
