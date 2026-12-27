@@ -20,7 +20,7 @@ import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
 import { ASK, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, NO_DINNER_AGAIN, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
-import { COURSE, coursesOf, type Course } from './courses';
+import { COURSE, COURSE_ONE_DAY, COURSES, coursesOf, type Course } from './courses';
 import { cityAt, dayKind, tripDay, parseHoursFor } from './hours';
 import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
@@ -149,7 +149,13 @@ interface Kept {
   memos: Map<string, LegMemo>;
   /** 숙소 · 공항까지 걸리는 분 (어디로 → 떠나는 자리) */
   ends: Map<string, Map<LL | undefined, number>>;
-  days: Map<string, { parts: Part[]; score: number; notes: string[]; hops: (Partial<Ride> & Pick<Ride, 'leg' | 'after'>)[]; sleepIn: number }>;
+  days: Map<string, { parts: Part[]; score: number; notes: string[]; hops: (Partial<Ride> & Pick<Ride, 'leg' | 'after'>)[]; sleepIn: number; begin?: Begin }>;
+}
+/** 다른 도시에서 자고 넘어온 날의 시작: 오늘 처음 갈 곳까지 바로 가요 */
+interface Begin {
+  leg: Leg;
+  at?: LL;
+  start: Minutes;
 }
 const newKept = (): Kept => ({ scored: new Map(), zones: new Map(), courses: new Map(), memos: new Map(), ends: new Map(), days: new Map() });
 
@@ -364,7 +370,7 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
     if (!z) {
       zones.set(city, (z = new Map()));
       const ds = routes.map((r, i) => (r.length === 1 && r[0] === city ? i : -1)).filter((i) => i >= 0);
-      if (ds.length > 1) {
+      if (ds.length > (COURSE_ONE_DAY.includes(city) ? 0 : 1)) {
         const zd = ds.map((i) => {
           const inAt = inp.fin?.at ?? hm('11:05');
           const outAt = inp.fout?.at ?? hm('19:00');
@@ -373,7 +379,7 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
         });
         const at = zonesOf(all, zd, feltMin(city), zoneMin, zoneMax);
         ds.forEach((i, k) => z!.set(i, at[k]));
-        const cs = courseOn ? coursesOf(city, all, zd, taste, feltMin(city), visit.seen ? (id) => (famous(city, id) ? visit.fame : 1) : undefined) : undefined;
+        const cs = courseOn ? coursesOf(city, all, zd, taste, COURSE_ONE_DAY.includes(city) ? (a, b) => acrossMin(a, b, move === 'taxi') : feltMin(city), visit.seen ? (id) => (famous(city, id) ? visit.fame : 1) : undefined) : undefined;
         const mine = new Map<number, { course: Course; room: number }>();
         cs?.forEach((course, k) => {
           if (!course) return;
@@ -560,6 +566,23 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
       if (route.length === 1) zoneOf(city, all);
       const course = route.length === 1 ? courses.get(city) : undefined;
       const today = course?.get(d)?.course.core;
+      if (today && COURSE_ONE_DAY.includes(city)) {
+        // 고장 사이가 멀어서 오늘 코스 둘레에서만 골라요 (꼭 가고 싶다고 고른 곳과 다시 짤 때 미는 곳은 그대로)
+        const mid = zones.get(city)?.get(d);
+        const keep = new Set([...wishes, ...push.filter((v) => v.day === d).flatMap((v) => [...v.ids]), ...Object.keys(adDay ?? {})]);
+        const whole = course!.get(d)!.course.whole;
+        const big = new Set((COURSES[city] ?? []).flatMap((c) => (c.whole && c.whole !== whole ? [c.whole] : [])));
+        for (const c of list) if (c.p.id === whole) c.base += COURSE.whole;
+        const near = list.filter((c) => {
+          if (today[c.p.id] || keep.has(c.p.id)) return true;
+          const sight = c.cat === 'see' || c.cat === 'shop';
+          // 놀이공원에서 하루를 보내는 날에는 다른 볼거리를 더하지 않아요
+          if (big.has(c.p.id) || (whole && sight)) return false;
+          return (kmBetween(c.p.geo, mid) ?? 0) <= (sight ? COURSE.near : COURSE.nearFood);
+        });
+        list.length = 0;
+        list.push(...near);
+      }
       /** 뒷날 코스의 중심이라 그날까지 아껴 둘 곳 → 얼마나 아낄지 */
       const saved = new Map<string, number>();
       for (const [k, v] of course ?? [])
@@ -729,6 +752,24 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
         for (const id of over) adOff.add(id);
       }
     };
+    // 넓은 곳(경기)은 정해진 역에 내리지 않고 오늘 코스로 바로 가요 (전에는 늘 수원역에서 시작해서 파주에 가는 날도 수원을 들렀어요)
+    const landed = d === 0 && stops.length === 1 && !!apOf(inAp).geo;
+    const across = route.length === 1 && COURSE_ONE_DAY.includes(city) && (d > 0 ? nightCity(d - 1) !== city : landed);
+    const beginAt = (to: LL): Begin => {
+      const r = d ? between(nightCity(d - 1), city, ll(hotelOf(d - 1)), to) : airTo(inAp, city, to);
+      const leg = local(r.leg, city);
+      return { leg: d ? r.leg : leg, at: to, start: startAt + stops[0].stayMin + door({ leg, after: r.after }).minutes };
+    };
+    const begin = (b: Begin) => {
+      stops[0].legToNext = b.leg;
+      startT = b.start;
+      startPos = b.at;
+    };
+    if (across) {
+      cands(city, new Set());
+      const mid = zones.get(city)?.get(d);
+      if (mid) begin(beginAt(mid));
+    }
     const baseReq = { start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(endCity), moves: movesAt(endCity, kind), menus, kin, themes, themeMore: Math.max(0, Math.floor((n - 3) / 3)), rain: wetOf(d) };
     const lateIn = d === 0 && !last && startT >= LATE_FIRST.from && (cfg.search.tour ?? 1) > 0;
     const deadline = last ? arriveBy! : lateIn ? Math.max(dayEnd, LATE_FIRST.end) : dayEnd;
@@ -767,9 +808,20 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
     const again = kept.days.get(dayKey);
     if (again) {
       ({ parts, score, notes, hops } = again);
+      if (again.begin) begin(again.begin);
       sleepIn = again.sleepIn;
     } else if (!hops.length) {
       parts = [finishDay(lateIn ? { maxStops: LATE_FIRST.stops, dinnerFirst: startT + 20 <= LATE_FIRST.dinner } : {}, [], dayCfg)];
+      // 처음 갈 곳이 정해지면 거기까지 바로 가는 시간으로 한 번 더 짜요 (코스 가운데를 돌아서 가지 않게)
+      const to = across ? parts[0].r.picks[0]?.c.p.geo : undefined;
+      if (to && (kmBetween(to, startPos) ?? 0) > cfg.travel.walkMaxKm) {
+        const b = beginAt(to);
+        const x = finishDay({ start: b.start, startPos: b.at }, [], dayCfg);
+        if (x.r.picks[0]?.c.p.geo === to) {
+          parts = [x];
+          begin(b);
+        }
+      }
       score = parts[0].r.score;
       notes = parts[0].r.notes;
     } else {
@@ -873,7 +925,7 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
       const lastEnd = p.r.picks[p.r.picks.length - 1]?.end ?? 0;
       if (lastEnd >= hm('22:30')) sleepIn = nights.sleep;
     }
-    if (!again) kept.days.set(dayKey, { parts, score, notes, hops, sleepIn });
+    if (!again) kept.days.set(dayKey, { parts, score, notes, hops, sleepIn, ...(across ? { begin: { leg: stops[0].legToNext!, at: startPos, start: startT } } : {}) });
     const end = parts[parts.length - 1];
     const bagsUsed = n > 1 ? end.bags : undefined;
     /** seg = 오늘 몇 번째 도시인지 */

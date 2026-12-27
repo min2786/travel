@@ -20,6 +20,8 @@ export interface Course {
   morning?: number;
   /** 추운 철(12~2월)에 빼는 점수 */
   cold?: number;
+  /** 하루를 다 쓰는 곳 (놀이공원): 이 코스 날에는 꼭 넣고, 다른 코스 날에는 안 넣어요 */
+  whole?: string;
 }
 export const COURSES: Record<string, Course[]> = {
   seoul: [
@@ -33,9 +35,24 @@ export const COURSES: Record<string, Course[]> = {
     { ko: '여의도와 한강', core: { 'se-thehyundai-seoul': 5, 'kto-1059479': 5, 'sk-126701': 2 }, like: { nature: 4, shop: 3, night: 2 }, cold: 6 },
     { ko: '용산과 이태원', core: { 'sv-433': 5, 'kto-130525': 3, 'sk-2761544': 2, 'kto-130431': 2 }, like: { sight: 4 } },
   ],
+  // 경기는 넓어서 하루에 한 고장만 (민 2026-12-27 "경기부터": 거의 모든 날이 수원 화성 → 화성행궁 → 민속촌이었어요)
+  gyeonggi: [
+    { ko: '수원 화성', core: { 'kg-125555': 8, 'kg-129437': 6, 'kg-3033047': 4, 'kg-2613658': 3, 'kg-2752971': 2, 'kg-2752650': 2, 'kg-1921150': 1 }, like: { sight: 4, market: 5, cafe: 4, food: 4, night: 2 } },
+    { ko: '용인 민속촌', core: { 'kg-125578': 9, 'kg-130136': 2, 'kg-631003': 2, 'kg-562857': 2 }, like: { sight: 3, shop: 1 }, who: { family: 3 } },
+    { ko: '에버랜드', core: { 'kg-127797': 19 }, like: { nature: 1 }, who: { family: 5, friends: 3, couple: 1 }, cold: 4, whole: 'kg-127797' },
+    { ko: '파주 임진각과 헤이리', core: { 'kg-127548': 7, 'kg-2724661': 5, 'kg-128168': 5, 'kg-125583': 3, 'kg-2738515': 2 }, like: { sight: 5, cafe: 1 } },
+    { ko: '파주 헤이리와 아울렛', core: { 'kg-128168': 7, 'kg-1238580': 5, 'hot-paju-062': 4, 'kg-129196': 3, 'kg-560481': 2, 'kg-2354323': 2 }, like: { shop: 6, cafe: 6 }, who: { couple: 1 } },
+    { ko: '가평 정원과 프랑스마을', core: { 'kg-126668': 8, 'kg-604009': 7, 'kg-2721583': 3 }, like: { nature: 6 }, who: { couple: 5, family: 2 } },
+    { ko: '양평 두물머리', core: { 'kg-128918': 7, 'kg-407051': 6, 'kg-2602619': 3, 'kg-129516': 3 }, like: { nature: 7, cafe: 3 }, who: { couple: 2 }, cold: 5 },
+    { ko: '이천과 여주', core: { 'kg-2763775': 7, 'kg-2470361': 4, 'kg-690557': 4, 'kg-128870': 3, 'kg-125573': 3 }, like: { shop: 5, sight: 2, food: 2 } },
+    { ko: '남한산성', core: { 'kg-1624958': 7, 'kg-2751248': 6 }, like: { nature: 5, sight: 3 }, cold: 3 },
+  ],
 };
+/** 하루만 들러도 코스를 정하는 곳: 볼거리가 고장마다 멀리 떨어져 있어요 */
+export const COURSE_ONE_DAY = ['gyeonggi'];
 /** own: 오늘 코스의 중심 장소 (1점마다) · hold: 뒷날 코스의 중심 장소를 오늘 가면 · out: 오늘 코스에서 먼 볼거리에서 · night: 저녁 먹고 한 곳 더 갈 때 오늘 코스의 야경 명소(NIGHT_ONLY)에 · bed: 숙소에서 1분 멀 때마다 · like: 고른 취향을 채우는 곳마다 */
-export const COURSE = { own: 0.9, out: 8, hold: 12, night: 10, bed: 0.14, like: 2 };
+/** near · nearFood: 고장이 멀리 떨어진 곳(COURSE_ONE_DAY)에서 오늘 코스의 가운데로부터 볼거리와 식당을 찾는 거리(km) */
+export const COURSE = { own: 0.9, out: 8, hold: 12, night: 10, bed: 0.14, like: 2, near: 18, nearFood: 25, whole: 60 };
 
 export interface CourseDay extends ZoneDay {
   /** 돌아가는 날이 이른 비행기라 오전만 있어요 */
@@ -51,7 +68,7 @@ export function coursesOf(city: string, all: Scored[], days: CourseDay[], taste:
   const hits = LIKE_HITS[city] ?? {};
   const worth = list.map((c) =>
     days.map((d) => {
-      if (d.room <= 0) return -Infinity;
+      if (d.room <= 0 || (c.whole && d.room < 4)) return -Infinity;
       const xs: number[] = [];
       let bed = Infinity;
       for (const [id, x] of Object.entries(c.core)) {
@@ -66,7 +83,7 @@ export function coursesOf(city: string, all: Scored[], days: CourseDay[], taste:
       const month = d.day.date ? d.day.date.getUTCMonth() + 1 : 0;
       const sum = xs.sort((a, b) => b - a).slice(0, d.room).reduce((a, x) => a + Math.max(0, x), 0);
       const fit = taste.likes.reduce((a, l) => a + (c.like?.[l] ?? 0), 0) + (c.who?.[taste.who ?? ''] ?? 0);
-      return sum + (fit * Math.min(4, d.room)) / 4 - (d.early ? (c.morning ?? 0) : 0) - ([12, 1, 2].includes(month) ? (c.cold ?? 0) : 0) - (Number.isFinite(bed) ? bed * COURSE.bed : 0);
+      return sum + (fit * Math.min(4, d.room)) / 4 - (d.early ? (c.morning ?? 0) : 0) - ([12, 1, 2].includes(month) ? (c.cold ?? 0) : 0) - (Number.isFinite(bed) ? bed * COURSE.bed * (COURSE_ONE_DAY.includes(city) && d.room < 4 ? 2 : 1) : 0);
     }),
   );
   // 코스마다 한 번씩만: 쓴 코스 묶음(비트)마다 가장 좋은 합
