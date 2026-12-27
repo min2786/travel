@@ -207,6 +207,16 @@ export const LIKE_PLACES: Record<string, Record<string, Record<string, number>>>
     market: { 'se-gwangjangmarket': 4, 'kto-132180': 5, 'kto-2499807': 5, 'kto-1590323': 1 },
     nature: { 'kto-128611': 3, 'kto-754052': 2, 'kto-1059479': 1 },
   },
+  // 경기 (2026-12-27 채점: 시장·야경·자연·한류를 골랐는데 바로 옆의 그곳이 빠졌어요)
+  gyeonggi: {
+    market: { 'kg-2752650': 9, 'kg-1177952': 5, 'kg-2752971': 5 }, // 팔달문·못골·지동시장
+    shop: { 'kg-1238580': 4, 'kg-690557': 4, 'kg-3033047': 3 },
+    sight: { 'kg-125555': 3, 'kg-129437': 2, 'kg-127548': 3, 'kg-125578': 2, 'kg-1624958': 2 },
+    nature: { 'kg-128918': 4, 'kg-407051': 3, 'kg-126668': 5, 'kg-1624958': 4, 'kg-2613658': 3 },
+    night: { 'kg-2613658': 5 }, // 방화수류정 (밤에 불을 켜요)
+    cafe: { 'kg-3033047': 4, 'kg-128168': 3, 'hot-paju-062': 3 },
+    kpop: { 'kg-3033047': 5, 'kg-129437': 3, 'kg-125578': 4, 'kg-2661408': 5, 'kg-604009': 5 }, // 드라마 촬영지로 이름난 곳
+  },
 };
 /** 지나가며 보는 곳: 이것만 보고 옆의 궁궐은 안 들르는 일이 많아서 빼는 점수 */
 export const PASS_BY: Record<string, number> = { 광화문광장: 2.5, '덕수궁 돌담길': 2.5, '청와대 앞길': 2.5, '열린송현 녹지광장': 2.5, '장충동 족발 골목': 12 };
@@ -386,6 +396,11 @@ export const NIGHT_OUT = { from: 1065, leg: 30, bed: 45, detour: 30, cafe: 1.2, 
 export const NOT_NIGHT = /빵집|베이커리|베이글|제과|도넛|브레드/;
 /** 저녁 뒤에 갈 만한 곳 (장소 id → 점수). warm: 추운 철(11~3월)에는 안 넣어요 · who: 이런 일행에게만 · late: 심야까지 노는 사람에게만 · far: 이만큼(분) 더 멀어도 가요 */
 export const NIGHT_SPOTS: Record<string, Record<string, { x: number; warm?: boolean; who?: string[]; late?: boolean; stay?: number; far?: number }>> = {
+  gyeonggi: {
+    'kg-2613658': { x: 8, warm: true, stay: 40 }, // 방화수류정
+    'kg-3033047': { x: 4, stay: 50 }, // 행리단길
+    'kg-129196': { x: 3, stay: 50 }, // 프로방스 마을
+  },
   seoul: {
     'se-seoultower': { x: 16, far: 22 },
     'sw-8': { x: 1, stay: 40 },
