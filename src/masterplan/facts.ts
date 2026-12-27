@@ -395,6 +395,35 @@ export const NIGHT_SPOTS: Record<string, Record<string, { x: number; warm?: bool
     'sv-54776': { x: 4, who: ['friends', 'couple', 'solo'], late: true, stay: 70 },
     'sv-55143': { x: 1, who: ['friends', 'couple', 'solo'], late: true, stay: 70 },
     'sv-56538': { x: 4, who: ['friends', 'couple', 'solo'], late: true, stay: 70 },
+    // 밤늦게까지 여는 곳 더 (민 2026-12-27 "채우기"): 숙소가 많은 동네마다 술집·쇼핑·쉬는 곳
+    'ng-seoul-1': { x: 5, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 올댓재즈 (이태원)
+    'ng-seoul-2': { x: 4, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 트래픽 LP 바 (압구정)
+    'ng-seoul-3': { x: 3, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 우드스탁 (신촌)
+    'sf-0029': { x: 5, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 클럽 에반스 (홍대, 밤 8시부터 공연)
+    'kto-2946494': { x: 4, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 힐즈앤유로파 (해방촌)
+    'sk-1941669': { x: 5, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 제비다방 (상수)
+    'sv-41789': { x: 5, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 부기우기 (경리단길)
+    'sv-41790': { x: 3, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 펫사운즈 (경리단길)
+    'sv-50110': { x: 4, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 남산술클럽 (녹사평)
+    'sv-40936': { x: 6, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 천년동안도 (낙원동)
+    'sv-45616': { x: 4, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 다람쥐 (서순라길)
+    'sv-47036': { x: 3, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 법원 (계동)
+    'sv-12080': { x: 3, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 음악의 숲 (약수)
+    'sv-43451': { x: 2, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 사하라 (공덕)
+    'sv-44175': { x: 5, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 서울리즘 (송리단길)
+    'sv-54694': { x: 4, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 코르크 (송리단길)
+    'sv-1064': { x: 3, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 더블린테라스 (강남역)
+    'sk-2752554': { x: 2, who: ['friends', 'couple', 'solo'], late: true, stay: 70 }, // 스케줄청담
+    'sk-2946571': { x: 4, stay: 60 }, // 언플러그드 (홍대)
+    'sk-2947970': { x: 5, stay: 70 }, // 뮤직컴플렉스 (인사동)
+    'nf-063': { x: 2, stay: 40 }, // 무신사 스탠다드 홍대
+    'sk-2900483': { x: 1, stay: 40 }, // AK 홍대
+    'se-oliveyoung-myeongdong': { x: 2, stay: 35 }, // 올리브영 명동
+    'sv-541': { x: 1, stay: 50 }, // 롯데마트 서울역 (밤 12시까지)
+    'sv-419': { x: 2, stay: 45 }, // IFC몰
+    'st-032': { x: 2, stay: 45 }, // 롯데월드몰
+    'nf-069': { x: 1, stay: 40 }, // 교보문고 광화문
+    'nf-053': { x: -3, late: true, stay: 90 }, // 스파렉스 동대문 (찜질방)
   },
   busan: {
     'bs-gwangalli': { x: 16, far: 22, stay: 60 }, // 광안대교 야경
