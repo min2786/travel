@@ -13,7 +13,7 @@
  * 엔진을 고치면: 다시 묶어 main 에 올린 뒤 아래 커밋을 바꿔 이 함수를 다시 배포해야 반영돼요.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/bca83f68597093c72e3c0698a83b393a9f9c732d/supabase/functions/masterplan/engine.js';
+import { citiesOf, runMasterplan } from 'https://raw.githubusercontent.com/min2786/travel/9f206d1d6e6637ce8e8dcbdd07f8b5fe7bcf6d17/supabase/functions/masterplan/engine.js';
 import { Busy, costOf, makeTurns } from './turn.ts';
 
 const cors = {
