@@ -53,6 +53,10 @@ export function makeRelatedRank(names: string[] = RELATED_NAMES, graph: Record<s
     nums.push(i);
     line += k + '\n';
   }
+  // 네 글자씩 이어진 토막이 목록에 있는지 먼저 봐요 (없는 이름이 대부분이라 글을 훑는 일을 거의 다 건너뛰어요. 있다고 나오면 아래에서 제대로 찾아요)
+  const seen = new Uint8Array(1 << 18);
+  const four = (x: string, i: number) => (Math.imul(Math.imul(Math.imul(x.charCodeAt(i), 31) + x.charCodeAt(i + 1), 131) + x.charCodeAt(i + 2), 1313) + x.charCodeAt(i + 3)) & (seen.length - 1);
+  for (let i = 0; i + 4 <= line.length; i++) seen[four(line, i)] = 1;
   // 앱 장소 이름 → 목록 번호 (이름이 같거나, 4글자 이상이면 한쪽이 다른 쪽을 품을 때)
   const cache = new Map<string, number | undefined>();
   // 원래 이름으로도 기억해요 (이름 다듬기는 같은 이름에 수만 번 불려요)
@@ -69,7 +73,7 @@ export function makeRelatedRank(names: string[] = RELATED_NAMES, graph: Record<s
     if (r === undefined && n.length >= 4) {
       // 목록에서 가장 앞선 것: 목록 이름이 n 을 품거나, n 이 목록 이름을 품을 때
       let first = Infinity;
-      const at = line.indexOf(n);
+      const at = seen[four(n, 0)] ? line.indexOf(n) : -1;
       if (at >= 0) {
         let lo = 0;
         let hi = starts.length - 1;
@@ -80,11 +84,13 @@ export function makeRelatedRank(names: string[] = RELATED_NAMES, graph: Record<s
         }
         first = lo;
       }
-      for (let a = 0; a + 4 <= n.length; a++)
+      for (let a = 0; a + 4 <= n.length; a++) {
+        if (!seen[four(n, a)]) continue;
         for (let b = a + 4; b <= n.length; b++) {
           const o = order.get(n.slice(a, b));
           if (o !== undefined && o < first) first = o;
         }
+      }
       if (first < Infinity) r = nums[first];
     }
     cache.set(n, r);

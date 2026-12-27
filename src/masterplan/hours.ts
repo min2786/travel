@@ -358,16 +358,23 @@ export function parseHoursFor(text: string | undefined, day: number | PlanDay): 
   let r = READ.get(text);
   if (!r) {
     if (READ.size > 20000) READ.clear();
-    READ.set(text, (r = { shuts: /휴[무관궁점업]/.test(text), byDay: DAYISH.test(text), days: new Map() }));
+    READ.set(text, (r = { shuts: /휴[무관궁점업]/.test(text), byDay: DAYISH.test(text), days: new Map(), open: new Map() }));
   }
   if (!r.shuts && !r.byDay) return (r.plain ??= { hours: readHours(text) });
   const key = dayKey(x);
   let h = r.days.get(key);
   if (!h) {
-    const o = r.shuts && closedOn((r.rules ??= shutsOf(text)), x) ? 'closed' : r.byDay ? hoursOn(text, x) : readHours(text);
+    const o = r.shuts && closedOn((r.rules ??= shutsOf(text)), x) ? 'closed' : openOf(r, text, x);
     r.days.set(key, (h = o === 'closed' ? { closed: true } : { hours: o }));
   }
   return h;
 }
+/** 여는 시간은 요일과 달만 봐요. 날짜가 달라도 둘이 같으면 다시 읽지 않아요 */
+function openOf(r: Read, text: string, x: PlanDay): OpenHours | 'closed' | undefined {
+  const key = r.byDay ? x.wd * 13 + (x.date ? x.date.getUTCMonth() + 1 : 0) : -1;
+  if (!r.open.has(key)) r.open.set(key, r.byDay ? hoursOn(text, x) : readHours(text));
+  return r.open.get(key);
+}
 const DAYISH = /\[|요일|평일|주중|주말|공휴일|매일|(?<![가-힣\d])[일월화수목금토](?![가-힣])/;
-const READ = new Map<string, { shuts: boolean; byDay: boolean; rules?: Shuts; plain?: DayHours; days: Map<number, DayHours> }>();
+type Read = { shuts: boolean; byDay: boolean; rules?: Shuts; plain?: DayHours; days: Map<number, DayHours>; open: Map<number, OpenHours | 'closed' | undefined> };
+const READ = new Map<string, Read>();

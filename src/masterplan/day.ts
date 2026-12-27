@@ -85,11 +85,23 @@ export function feltBetween(cfg: MasterConfig, a: Geo, b: Geo, move: DayTaste['m
   return moves.transit.leg(a!, b!, d, at != null ? moves.transit.at(at) : 0).felt;
 }
 
+/** 점수의 까닭. 글은 일정에 든 곳만 필요해서, 만드는 법만 이어 두고 물어볼 때 만들어요 (tell) */
+export interface Notes {
+  up?: Notes;
+  say: () => string | string[];
+}
+export const note = (up: Notes | undefined, say: () => string | string[]): Notes => ({ up, say });
+export const tell = (n: Notes | undefined): string[] => {
+  const out: (string | string[])[] = [];
+  for (let x = n; x; x = x.up) out.push(x.say());
+  return out.reverse().flat();
+};
+
 export interface Cand {
   p: CityPlace;
   cat: Cat;
   base: number;
-  parts: string[];
+  parts?: Notes;
   stay: number;
   stayNote?: string;
   /** 아직 영업시간을 안 읽은 날 (readDay 가 읽으면 없어져요) */
@@ -138,6 +150,8 @@ export interface Pick {
   end: Minutes;
   why: string[];
 }
+/** 짜는 동안의 Pick (까닭 글은 고른 일정만 만들어요) */
+type Draw = Omit<Pick, 'why'> & { why: () => string[] };
 
 /** 못 먹는 것을 볼 때 읽는 글: 이름 · 메뉴 · 설명 (한국어) */
 export const foodText = (p: CityPlace) => [p.name.ko, p.info?.price?.ko, p.info?.desc.ko].filter(Boolean).join(' ');
@@ -218,11 +232,11 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
       const chill = (cold ? chilly * WINTER_COLD.score : 0) + (park ? winter * (/한강/.test(p.name.ko) ? OFF_HOUR.river : OFF_HOUR.winter) * (wants?.includes('nature') ? (/한강/.test(p.name.ko) ? 0.6 : 0) : 1) : 0);
       const base = b0 - cut + w - back - damp - chill;
       const lightLoss = loss0 && w ? loss0 + w : loss0;
-      let parts = cut >= 0.05 ? [...p0, `쉬는 날을 몰라요 −${cut.toFixed(1)}`] : p0;
-      if (damp) parts = [...parts, `${RAIN_NOTE[air!]} −${damp.toFixed(1)}`];
-      if (chill) parts = [...parts, `${cold ? '추운 철의 찬 음식' : '겨울 공원'} −${chill}`];
-      if (back) parts = [...parts, `앞날에 간 동네 −${back}`];
-      if (w) parts = [...parts, `골랐는데 아직 없는 것 +${w}`];
+      let parts = cut >= 0.05 ? note(p0, () => `쉬는 날을 몰라요 −${cut.toFixed(1)}`) : p0;
+      if (damp) parts = note(parts, () => `${RAIN_NOTE[air!]} −${damp.toFixed(1)}`);
+      if (chill) parts = note(parts, () => `${cold ? '추운 철의 찬 음식' : '겨울 공원'} −${chill}`);
+      if (back) parts = note(parts, () => `앞날에 간 동네 −${back}`);
+      if (w) parts = note(parts, () => `골랐는데 아직 없는 것 +${w}`);
       let duskAt = light === 'dusk' ? sun + DUSK_MIN : undefined;
       let darkAt = light === 'dark' ? sun - DUSK_MIN : undefined;
       let loss = lightLoss;
@@ -313,6 +327,51 @@ type ScoreRest = [
   seed?: string,
   tags?: TagInfo,
 ];
+/** 이름·설명 글만 보고 정해져서 늘 같은 것 (여행마다 다시 읽지 않게 기억해요) */
+interface Fixed {
+  food: string;
+  hard: number;
+  known: boolean;
+  climb: boolean;
+  kid: boolean;
+  museum: boolean;
+  odd: boolean;
+  market: boolean;
+  bites: boolean;
+  cold: boolean;
+  theme: number;
+  park: boolean;
+  tells: boolean;
+  risk: string;
+}
+const FIXED = new WeakMap<CityPlace, Fixed>();
+function fixedOf(p: CityPlace): Fixed {
+  let f = FIXED.get(p);
+  if (f) return f;
+  const ko = p.name.ko;
+  const eat = p.kind === 'eat';
+  const eats = eat || p.kind === 'cafe';
+  const food = eats ? foodText(p) : '';
+  const theme = eats ? 0 : themeNo(ko);
+  f = {
+    food,
+    hard: eat ? (HARD_FOOD.re.test(food) ? -HARD_FOOD.score : 0) - (BAR.test(p.info?.desc?.ko ?? '') || BAR.test(ko) ? 12 : 0) : 0,
+    known: eat && KNOWN_FOOD.test(food),
+    climb: CLIMB.test(ko),
+    kid: !eat && KID_FUN.test(ko),
+    museum: MUSEUM.test(ko),
+    odd: !eat && ODD_SHOP.test(ko),
+    market: /시장$/.test(ko),
+    bites: !eat && EAT_MARKET.re.test(ko),
+    cold: eat ? WINTER_COLD.re.test(ko) : p.kind === 'cafe' && /빙수|부빙/.test(ko),
+    theme,
+    park: theme > 0 && (THEMES[theme - 1].ko === '한강' || THEMES[theme - 1].ko === '공원'),
+    tells: tellsRest(p.info?.hours?.ko ?? p.info?.hours?.ja),
+    risk: riskKind(p.kind, ko),
+  };
+  FIXED.set(p, f);
+  return f;
+}
 export function scoreCands(
   places: CityPlace[],
   taste: DayTaste,
@@ -347,65 +406,66 @@ export function scoreCands(
   const kpop = !taste.likes.includes('kpop') || places.some((p) => mtagsOf(p).includes('kpop')) ? 'kpop' : 'celeb';
   const tagOf = (l: string) => (l === 'kpop' ? kpop : WANT_TAG[l]);
   const trLike = kpop === 'celeb' ? tr.like.map((t) => (t === 'kpop' ? kpop : t)) : tr.like;
-  for (const p of places) {
+  /** 한 곳의 점수. parts 를 넘기면 까닭도 적어요 (글 만들기가 점수 셈보다 오래 걸려서 물어볼 때만) */
+  const one = (p: CityPlace, parts?: string[]): Scored | undefined => {
     const cat = CAT[p.kind];
-    if (!cat || excluded.has(p.id)) continue;
+    if (!cat || excluded.has(p.id)) return undefined;
     const mt = mtagsOf(p);
+    const f = fixedOf(p);
     // 꼭 있어야 · 빼 주세요 (태그로 걸러요)
     const soft = (hasMust[p.kind] ?? 0) < MUST_MIN;
-    if (!soft && tr.must.some((t) => !mt.includes(t))) continue;
-    if (tr.no.some((t) => mt.includes(t))) continue;
-    const parts: string[] = [];
+    if (!soft && tr.must.some((t) => !mt.includes(t))) return undefined;
+    if (tr.no.some((t) => mt.includes(t))) return undefined;
     let s = 0;
     const liked = (soft && tr.must.length ? [...new Set([...tr.must, ...trLike])] : trLike).filter((t) => mt.includes(t));
     if (liked.length && w.likeTag) {
       s += liked.length * w.likeTag;
-      parts.push(`있으면 좋아요 ${liked.map(tname).join('·')} +${liked.length * w.likeTag}`);
+      parts?.push(`있으면 좋아요 ${liked.map(tname).join('·')} +${liked.length * w.likeTag}`);
     }
     const dark = liked.includes('night') ? (w.dusk ?? 0) : 0;
     if (dark) {
       s += dark;
-      parts.push(`야경을 볼 수 있는 때 +${dark}`);
+      parts?.push(`야경을 볼 수 있는 때 +${dark}`);
     }
     if (taste.expect && EXPECT_CATS[taste.expect]?.includes(cat)) {
       s += w.expect;
-      parts.push(`기대하는 것과 맞음 +${w.expect}`);
+      parts?.push(`기대하는 것과 맞음 +${w.expect}`);
     }
     // 볼거리는 야경 · 자연 · K-POP 을 골랐으면 그 태그가 있는 곳만 (전에는 아무 볼거리나 올랐어요)
     const lk = CAT_LIKES[cat].filter((l) => taste.likes.includes(l) && (cat !== 'see' || l === 'sight' || mt.includes(tagOf(l)))).length;
     if (lk) {
       s += lk * w.like;
-      parts.push(`좋아하는 종류 +${lk * w.like}`);
+      parts?.push(`좋아하는 종류 +${lk * w.like}`);
     }
     if (cat === 'see') {
       s += w.see;
-      parts.push(`볼거리 기본 +${w.see}`);
+      parts?.push(`볼거리 기본 +${w.see}`);
     }
     const cur = p.content?.evidence?.curators ?? 0;
     const cs = Math.min(w.curatorsMax, cur / 10);
     if (cs > 0) {
       s += cs;
-      parts.push(`한국인 추천 ${cur}명 +${cs.toFixed(1)}`);
+      parts?.push(`한국인 추천 ${cur}명 +${cs.toFixed(1)}`);
     }
     if (p.content?.evidence?.editorPick) {
       s += w.editorPick;
-      parts.push(`에디터 픽 +${w.editorPick}`);
+      parts?.push(`에디터 픽 +${w.editorPick}`);
     }
     if (p.minor) {
       const m = w.minor ?? 6;
       s -= m;
-      parts.push(`덜 알려진 곳 −${m}`);
+      parts?.push(`덜 알려진 곳 −${m}`);
     }
     const nm = `${p.name.ko} ${p.name.ja}`;
-    if (lay.exclude.some((re) => re.test(nm))) continue;
+    if (lay.exclude.some((re) => re.test(nm))) return undefined;
     if (cat === 'eat') {
-      if (cannotEat(p, taste.avoid, cfg) || taste.avoid?.some((a) => tags?.no?.[p.id]?.includes(a))) continue;
+      if (cannotEat(p, taste.avoid, cfg) || taste.avoid?.some((a) => tags?.no?.[p.id]?.includes(a))) return undefined;
       if (taste.avoid?.some((a) => cfg.avoidRules[a])) {
-        const food = foodText(p);
+        const food = f.food;
         // 무슨 음식인지 적혀 있지 않은 식당은 못 먹는 것이 나올 수 있어서, 달리 갈 곳이 없을 때만 넣어요
-        if (!KNOWN_FOOD.test(food) && !Object.values(cfg.avoidRules).some((v) => rx(v).test(food))) {
+        if (!f.known && !Object.values(cfg.avoidRules).some((v) => rx(v).test(food))) {
           s -= UNKNOWN_FOOD;
-          parts.push(`무슨 음식인지 몰라요 −${UNKNOWN_FOOD}`);
+          parts?.push(`무슨 음식인지 몰라요 −${UNKNOWN_FOOD}`);
         }
       }
     }
@@ -414,31 +474,31 @@ export function scoreCands(
     if (steps && won) {
       const b = steps.find(([top]) => won <= top)![1] * (cfg.search.budget ?? 1);
       s += b;
-      if (b) parts.push(`예산(${Math.round(won / 1000)}천 원쯤) ${b > 0 ? '+' : ''}${b}`);
+      if (b) parts?.push(`예산(${Math.round(won / 1000)}천 원쯤) ${b > 0 ? '+' : ''}${b}`);
     }
     for (const r of cfg.whoRules) {
       if (!r.off && taste.who && r.who.includes(taste.who) && rx(r.pattern).test(nm)) {
         s += r.score;
-        parts.push(`${r.note} ${r.score > 0 ? '+' : ''}${r.score}`);
+        parts?.push(`${r.note} ${r.score > 0 ? '+' : ''}${r.score}`);
       }
     }
     for (const r of cfg.placeRules) {
       if (!r.off && rx(r.pattern).test(nm)) {
         s += r.score;
-        parts.push(`${r.note} ${r.score}`);
+        parts?.push(`${r.note} ${r.score}`);
       }
     }
     const fx = scoreFor(lay, cat, nm);
     if (fx.score) {
       s += fx.score;
-      parts.push(...fx.parts);
+      parts?.push(...fx.parts);
     }
     const fit = cfg.search.tour ?? 1;
     const visit = visitOf((taste as { picks?: string[] }).picks);
     for (const m of withOf((taste as { picks?: string[] }).picks)) {
-      const x = CLIMB.test(p.name.ko) ? -m.climb : m.fun && cat !== 'eat' && KID_FUN.test(p.name.ko) ? m.fun : 0;
+      const x = f.climb ? -m.climb : m.fun && f.kid ? m.fun : 0;
       s += x;
-      if (x) parts.push(`함께 가는 사람 ${x > 0 ? '+' : ''}${x}`);
+      if (x) parts?.push(`함께 가는 사람 ${x > 0 ? '+' : ''}${x}`);
     }
     let ours = false;
     let landmark = 0;
@@ -446,17 +506,17 @@ export function scoreCands(
       if (b.ours) ours = true;
       if (b.note === LANDMARK.note) landmark = b.score;
       s += b.score;
-      parts.push(`${b.note} ${b.score > 0 ? '+' : ''}${b.score.toFixed(1)}`);
+      parts?.push(`${b.note} ${b.score > 0 ? '+' : ''}${b.score.toFixed(1)}`);
     }
     const vary = seed ? ((cat === 'see' ? w.varySee : w.vary) ?? 0) * (cat === 'cafe' || cat === 'shop' ? VARY_LESS : 1) * chance(seed, p.id) : 0;
     if (vary) {
       s += vary;
-      parts.push(`여행마다 다르게 +${vary.toFixed(2)}`);
+      parts?.push(`여행마다 다르게 +${vary.toFixed(2)}`);
     }
     const ab = areaBonus(p.geo);
     if (ab) {
       s += ab;
-      parts.push(`${ab >= w.area ? '고른 지역구 안' : '고른 지역구 옆 구'} +${ab}`);
+      parts?.push(`${ab >= w.area ? '고른 지역구 안' : '고른 지역구 옆 구'} +${ab}`);
     }
     const usual = cfg.stay[p.kind as 'must' | 'eat' | 'cafe' | 'shop'] ?? 50;
     let stay = usual;
@@ -474,14 +534,14 @@ export function scoreCands(
     if (fairStay && cat !== 'eat' && stay > usual) {
       const more = (stay - usual) * w.fillPerMin * fairStay;
       s -= more;
-      parts.push(`머무는 시간이 길어 붙는 점수를 뺌 −${more.toFixed(1)}`);
+      parts?.push(`머무는 시간이 길어 붙는 점수를 뺌 −${more.toFixed(1)}`);
     }
     if (known) {
       // 오래 머무는 곳이라고 더 좋은 곳은 아니라서, 늘어난 시간만큼 붙는 점수(fillPerMin)는 도로 빼요
       const more = Math.max(0, known - stay) * w.fillPerMin;
       if (more) {
         s -= more;
-        parts.push(`머무는 시간이 길어 붙는 점수를 뺌 −${more.toFixed(1)}`);
+        parts?.push(`머무는 시간이 길어 붙는 점수를 뺌 −${more.toFixed(1)}`);
       }
       stay = known;
       stayNote = '조사에서 머문 시간';
@@ -501,55 +561,53 @@ export function scoreCands(
       stayNote = '직접 정한 시간';
     }
     // 취향을 골랐는데 볼거리·역사는 안 골랐으면 전시는 짧게
-    const offMuseum = !!fit && cat === 'see' && taste.likes.length > 0 && !taste.likes.includes('sight') && MUSEUM.test(p.name.ko);
+    const offMuseum = !!fit && cat === 'see' && taste.likes.length > 0 && !taste.likes.includes('sight') && f.museum;
     if (offMuseum && stay > OFF_LIKE.museumStay && stayOver[p.id] == null) {
       const more = (stay - OFF_LIKE.museumStay) * w.fillPerMin * (1 - fairStay);
       s -= more;
       stay = OFF_LIKE.museumStay;
       stayNote = '고른 취향이 아니라 짧게';
     }
-    const off = fit * ((offMuseum ? OFF_LIKE.museum : 0) + (cat !== 'eat' && ODD_SHOP.test(p.name.ko) ? OFF_LIKE.odd : 0) + (p.name.ko === '하이커 그라운드' && taste.likes.length && !taste.likes.includes('kpop') ? OFF_LIKE.kpop : 0));
+    const off = fit * ((offMuseum ? OFF_LIKE.museum : 0) + (f.odd ? OFF_LIKE.odd : 0) + (p.name.ko === '하이커 그라운드' && taste.likes.length && !taste.likes.includes('kpop') ? OFF_LIKE.kpop : 0));
     if (off) {
       s -= off;
-      parts.push(`고른 취향이 아닌 곳 −${off}`);
+      parts?.push(`고른 취향이 아닌 곳 −${off}`);
     }
-    const wants = taste.likes.map((l) => WANT_TAG[l]).filter((t) => t && (mt.includes(t === 'kpop' ? kpop : t) || (t === 'market' && /시장$/.test(p.name.ko))));
+    const wants = taste.likes.map((l) => WANT_TAG[l]).filter((t) => t && (mt.includes(t === 'kpop' ? kpop : t) || (t === 'market' && f.market)));
     const menu = cat === 'eat' && w.sameMenu ? menuNo(p, tags) : -1;
     let cold = false;
     if (cat === 'eat' && fit) {
-      const food = foodText(p);
-      const no = tags ? menuNo(p, tags) : -1;
-      const hard = (HARD_FOOD.re.test(food) ? -HARD_FOOD.score : 0) - (BAR.test(p.info?.desc?.ko ?? '') || BAR.test(p.name.ko) ? 12 : 0);
-      const t = fit * ((TOUR_MENU[no] ?? 0) + hard);
+      const no = tags ? (w.sameMenu ? menu : menuNo(p, tags)) : -1;
+      const t = fit * ((TOUR_MENU[no] ?? 0) + f.hard);
       if (t) {
         s += t;
-        parts.push(`${t > 0 ? '여행자가 기대하는 음식' : '처음 온 여행자에게 덜 끌리는 음식'} ${t > 0 ? '+' : ''}${t}`);
+        parts?.push(`${t > 0 ? '여행자가 기대하는 음식' : '처음 온 여행자에게 덜 끌리는 음식'} ${t > 0 ? '+' : ''}${t}`);
       }
-      cold = no === 2 || WINTER_COLD.re.test(p.name.ko);
+      cold = no === 2 || f.cold;
     }
     if (cat === 'eat' || cat === 'cafe') {
-      const food = foodText(p);
+      const food = f.food;
       const x = fit * ((HOME_FOOD[taste.region ?? '']?.test(food) ? HOME_CUT : 0) + (cat === 'eat' && BUDGET_FOOD[taste.budget ?? 1]?.re.test(food) ? BUDGET_FOOD[taste.budget ?? 1].cut : 0));
       if (x) {
         s -= x;
-        parts.push(`자기 나라 음식이거나 예산과 안 맞는 집 −${x}`);
+        parts?.push(`자기 나라 음식이거나 예산과 안 맞는 집 −${x}`);
       }
     }
-    if (cat === 'cafe' && /빙수|부빙/.test(p.name.ko)) cold = true;
+    if (cat === 'cafe' && f.cold) cold = true;
     const pass = fit * (PASS_BY[p.name.ko] ?? 0);
     if (pass) {
       s -= pass;
-      parts.push(`지나가며 보는 곳 −${pass}`);
+      parts?.push(`지나가며 보는 곳 −${pass}`);
     }
     if (p.minor && fit && (cat === 'see' || cat === 'shop')) {
       const x = fit * visit.side * MINOR_SIDE.cut * (mt.includes('hot') ? 0.5 : 1);
       s -= x;
-      parts.push(`일부러 갈 만큼 알려진 곳은 아님 −${x}`);
+      parts?.push(`일부러 갈 만큼 알려진 곳은 아님 −${x}`);
     }
     const side = SIDE_PLACES[p.name.ko];
     if (side && fit && !(side.unless && (taste.who === side.unless || taste.likes.includes(side.unless)))) {
       s -= fit * visit.side * side.cut;
-      parts.push(`처음 온 사람이 일부러 갈 곳은 아님 −${fit * visit.side * side.cut}`);
+      parts?.push(`처음 온 사람이 일부러 갈 곳은 아님 −${fit * visit.side * side.cut}`);
     }
     if (guide && fit) {
       const mine = !!guide[4]?.some((l) => taste.likes.includes(l));
@@ -559,13 +617,21 @@ export function scoreCands(
       const x = fit * g * ((side && score < 0 ? 0 : cat === 'eat' || cat === 'cafe' ? score : score * (score < 0 ? visit.side : visit.fame)) + (mine ? GUIDE.liked : 0));
       if (x) {
         s += x;
-        parts.push(`처음 온 여행자에게 맞는 정도 ${x > 0 ? '+' : ''}${x}`);
+        parts?.push(`처음 온 여행자에게 맞는 정도 ${x > 0 ? '+' : ''}${x}`);
       }
     }
-    const inTheme = cat === 'eat' || cat === 'cafe' ? 0 : themeNo(p.name.ko);
-    const park = inTheme > 0 && (THEMES[inTheme - 1].ko === '한강' || THEMES[inTheme - 1].ko === '공원');
-    const risk = tellsRest(p.info?.hours?.ko ?? p.info?.hours?.ja) ? undefined : riskOf[riskKind(p.kind, p.name.ko)];
-    out.push({ wants: wants.length ? wants : undefined, theme: inTheme, cold, park, bites: cat !== 'eat' && EAT_MARKET.re.test(p.name.ko), ours, guide, p, cat, base: s, parts, stay, stayNote, risk, closed: false, menu: menu < 0 ? 0 : 1 << menu, ...(tags ? { kin: kinOf(menu), air: cat === 'see' || cat === 'shop' ? tags.air?.[p.id] : undefined } : {}), ...(dark ? { light: 'dusk', lightLoss: dark + fit * 0.7 * landmark + w.likeTag + (taste.likes.includes('night') ? (cfg.search.dayNight ?? WANT.dayNight) : 0) } : liked.includes('nature') && !mt.includes('night') ? { light: 'dark', lightLoss: w.likeTag } : {}) });
+    const risk = f.tells ? undefined : riskOf[f.risk];
+    return { wants: wants.length ? wants : undefined, theme: f.theme, cold, park: f.park, bites: f.bites, ours, guide, p, cat, base: s, parts: undefined, stay, stayNote, risk, closed: false, menu: menu < 0 ? 0 : 1 << menu, ...(tags ? { kin: kinOf(menu), air: cat === 'see' || cat === 'shop' ? tags.air?.[p.id] : undefined } : {}), ...(dark ? { light: 'dusk', lightLoss: dark + fit * 0.7 * landmark + w.likeTag + (taste.likes.includes('night') ? (cfg.search.dayNight ?? WANT.dayNight) : 0) } : liked.includes('nature') && !mt.includes('night') ? { light: 'dark', lightLoss: w.likeTag } : {}) };
+  };
+  for (const p of places) {
+    const c = one(p);
+    if (!c) continue;
+    c.parts = note(undefined, () => {
+      const parts: string[] = [];
+      one(p, parts);
+      return parts;
+    });
+    out.push(c);
   }
   return out;
 }
@@ -585,6 +651,8 @@ export interface LegMemo {
   keep?: LegKeep;
   /** 칸마다 연관 자료의 번호 (없으면 -1) */
   relIds?: number[];
+  /** 칸마다 가까운 역 */
+  stations?: Stations[];
 }
 const NO_NEXT = new Map<number, number>();
 export interface LegKeep {
@@ -592,6 +660,8 @@ export interface LegKeep {
   geos: Set<Geo>;
   rows: LegMemo['rows'];
   relIds: number[];
+  /** 칸마다 가까운 역 */
+  stations?: Stations[];
 }
 const KEEPS = new WeakMap<CityPlace[], Map<string, LegKeep>>();
 /** 기억해 둘 줄 수 (서울 한 줄이 약 13KB) */
@@ -689,7 +759,7 @@ interface State {
   moved: number;
   t: Minutes;
   pos: Geo;
-  picks: Pick[];
+  picks: Draw[];
   score: number;
   lunch: boolean;
   dinner: boolean;
@@ -745,6 +815,8 @@ interface Near {
   /** 앞에서부터 몇 칸까지 쟀는지: 볼거리 · 카페 · 가게, 식당 */
   no: number;
   eat: number;
+  /** 이 자리에서 역마다 내릴 때까지 걸리는 분 */
+  here?: Float64Array;
 }
 
 /** 어떤 곳 다음에 가면 연관 점수를 받는 후보들 (칸 번호 · 바로 다음일 때 점수 · 순위) */
@@ -1076,31 +1148,36 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       more = Math.max(0, Math.floor(more - late));
       if (!more) came = arrive;
     }
-    const why = [...c.parts];
-    if (leg.minutes) why.push(`이동 ${leg.minutes}분 −${((w.travelPerMin + (d.mealKind ? k.eatFar : 0)) * leg.minutes).toFixed(1)}`);
-    const over = d.mealKind ? k.eatOver * Math.max(0, arrive - s.t - k.eatNear) : 0;
-    if (over >= 0.05) why.push(`밥집이 ${k.eatNear}분 넘게 멀어요 −${over.toFixed(1)}`);
-    const felt = EASE_ON(cfg) * feltBetween(cfg, s.pos, c.p.geo, move, req.moves, s.t, wet);
-    if (felt >= 1) why.push(`길이 불편해요(갈아타기·걷기·붐빔) −${(w.travelPerMin * felt).toFixed(1)}`);
-    if (d.mealKind) why.push(`${d.mealKind === 'lunch' ? '점심' : '저녁'} 시간 ${c.cat === 'eat' ? '식당' : '시장 먹거리'} +${w.meal}`);
-    const soon = d.mealKind === 'dinner' ? Math.min(k.earlyMax, k.early * Math.max(0, dinnerAt(s) - (c.ours ? Math.max(0, k.oursNear - k.oursLess * (arrive - s.t)) : 0) - start)) : 0;
-    if (soon >= 0.1) why.push(`저녁이 일러서 −${soon.toFixed(1)}`);
-    if (w.sameMenu && c.menu && c.menu & s.menus) why.push(`이 여행에서 이미 먹은 메뉴(${menuName(31 - Math.clz32(c.menu))}) −${w.sameMenu}`);
-    else if (k.sameKin && c.kin && c.cat === 'eat' && c.kin === s.kin) why.push(`바로 앞 끼니와 비슷한 음식(${KIN_NAME[c.kin]}) −${k.sameKin}`);
-    if (c.offHour && ((c.duskAt && start < c.duskAt) || (c.darkAt && start > c.darkAt))) why.push(`볼 것이 적은 시각이라 −${c.lightLoss}`);
-    if (!c.offHour && c.duskAt && end < c.duskAt) why.push(`해가 지기 전에 떠나서 야경 점수 −${c.lightLoss}`);
-    if (!c.offHour && c.darkAt && start > c.darkAt) why.push(`어두워진 뒤라 자연 점수 −${c.lightLoss}`);
-    const alike = c.theme ? themeMinus(s.themes, c.theme) : 0;
-    if (alike) why.push(`이 여행에서 비슷한 곳(${THEMES[c.theme! - 1].ko})을 이미 봄 −${alike}`);
-    if (d.turn) why.push(`왔던 동네로 되돌아감 −${d.turn}`);
-    if (d.full) why.push(`먹은 지 얼마 안 됨 −${d.full.toFixed(1)}`);
-    if (d.repeat) why.push(`같은 종류 연속 −${w.repeatKind}`);
-    if (d.rel > 0) why.push(`한국인 이동 연관(${d.relName} ${d.relRank}위) +${d.rel.toFixed(1)}`);
-    if (d.firstLiked) why.push(`오늘 처음 넣는 좋아하는 종류 +${w.newCat}`);
-    if (c.stayNote) why.push(`머무는 시간 ${c.stay}분 (${c.stayNote})`);
-    if (start > arrive && !more && !(d.mealKind && last && LINGER(cfg))) why.push(`문 열 때까지 ${start - arrive}분 기다림`);
+    const go = leg;
+    /** 까닭 글은 고른 일정에만 필요해요 (묶음에 든 일정마다 만들면 서버 계산을 많이 써요) */
+    const why = () => {
+      const why = tell(c.parts);
+      if (go.minutes) why.push(`이동 ${go.minutes}분 −${((w.travelPerMin + (d.mealKind ? k.eatFar : 0)) * go.minutes).toFixed(1)}`);
+      const over = d.mealKind ? k.eatOver * Math.max(0, arrive - s.t - k.eatNear) : 0;
+      if (over >= 0.05) why.push(`밥집이 ${k.eatNear}분 넘게 멀어요 −${over.toFixed(1)}`);
+      const felt = EASE_ON(cfg) * feltBetween(cfg, s.pos, c.p.geo, move, req.moves, s.t, wet);
+      if (felt >= 1) why.push(`길이 불편해요(갈아타기·걷기·붐빔) −${(w.travelPerMin * felt).toFixed(1)}`);
+      if (d.mealKind) why.push(`${d.mealKind === 'lunch' ? '점심' : '저녁'} 시간 ${c.cat === 'eat' ? '식당' : '시장 먹거리'} +${w.meal}`);
+      const soon = d.mealKind === 'dinner' ? Math.min(k.earlyMax, k.early * Math.max(0, dinnerAt(s) - (c.ours ? Math.max(0, k.oursNear - k.oursLess * (arrive - s.t)) : 0) - start)) : 0;
+      if (soon >= 0.1) why.push(`저녁이 일러서 −${soon.toFixed(1)}`);
+      if (w.sameMenu && c.menu && c.menu & s.menus) why.push(`이 여행에서 이미 먹은 메뉴(${menuName(31 - Math.clz32(c.menu))}) −${w.sameMenu}`);
+      else if (k.sameKin && c.kin && c.cat === 'eat' && c.kin === s.kin) why.push(`바로 앞 끼니와 비슷한 음식(${KIN_NAME[c.kin]}) −${k.sameKin}`);
+      if (c.offHour && ((c.duskAt && start < c.duskAt) || (c.darkAt && start > c.darkAt))) why.push(`볼 것이 적은 시각이라 −${c.lightLoss}`);
+      if (!c.offHour && c.duskAt && end < c.duskAt) why.push(`해가 지기 전에 떠나서 야경 점수 −${c.lightLoss}`);
+      if (!c.offHour && c.darkAt && start > c.darkAt) why.push(`어두워진 뒤라 자연 점수 −${c.lightLoss}`);
+      const alike = c.theme ? themeMinus(s.themes, c.theme) : 0;
+      if (alike) why.push(`이 여행에서 비슷한 곳(${THEMES[c.theme! - 1].ko})을 이미 봄 −${alike}`);
+      if (d.turn) why.push(`왔던 동네로 되돌아감 −${d.turn}`);
+      if (d.full) why.push(`먹은 지 얼마 안 됨 −${d.full.toFixed(1)}`);
+      if (d.repeat) why.push(`같은 종류 연속 −${w.repeatKind}`);
+      if (d.rel > 0) why.push(`한국인 이동 연관(${d.relName} ${d.relRank}위) +${d.rel.toFixed(1)}`);
+      if (d.firstLiked) why.push(`오늘 처음 넣는 좋아하는 종류 +${w.newCat}`);
+      if (c.stayNote) why.push(`머무는 시간 ${c.stay}분 (${c.stayNote})`);
+      if (start > arrive && !more && !(d.mealKind && last && LINGER(cfg))) why.push(`문 열 때까지 ${start - arrive}분 기다림`);
+      return why;
+    };
     const before = more
-      ? [...s.picks.slice(0, -1), { ...last, c: { ...last.c, stay: last.c.stay + more }, end: last.end + more, why: [...last.why, `식사 때까지 ${more}분 더 머물러요`] }]
+      ? [...s.picks.slice(0, -1), { ...last, c: { ...last.c, stay: last.c.stay + more }, end: last.end + more, why: () => [...last.why(), `식사 때까지 ${more}분 더 머물러요`] }]
       : s.picks;
     return {
       t: end,
@@ -1309,14 +1386,14 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   };
   const nears = new Map<number, Map<Geo, Near>>();
   /** 칸마다 가까운 역 (지하철) */
-  const stations: Stations[] = new Array(size);
+  const stations: Stations[] = keep ? (keep.stations ??= new Array(size)) : shared ? (shared.stations ??= new Array(size)) : new Array(size);
   /** 차로 갈 때 막히는 길 (서울) */
   const road = move === 'taxi' ? req.moves?.road : undefined;
   const zoneIx: number[] = new Array(size);
   // 이동 분: kmBetween · legBetween 과 글자 그대로 같은 식이에요 (그쪽을 바꾸면 여기도 같이 바꿔요). 좌표 계산만 미리 해 둔 값을 써요
-  const fill = (mins: Int16Array, pos: Geo, idx: Int32Array, from: number, to: number, busy: number, clock: number) => {
+  const fill = (v: Near, pos: Geo, idx: Int32Array, from: number, to: number, busy: number, clock: number) => {
     const cosPos = pos ? Math.cos((pos[1] * Math.PI) / 180) : 0;
-    let here: Float64Array | undefined;
+    const { mins } = v;
     let zoneAt: number | undefined;
     for (let k = from; k < to; k++) {
       const i = idx[k];
@@ -1338,7 +1415,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
               ? Math.round(ROAD_FIT.get + d * road.pace(zoneAt, zoneIx[i], busy))
               : Math.round(taxiBase + d * taxiPerKm * (road ? req.moves!.at(clock) : busy))
             : transit
-              ? transit.minutes((here ??= transit.open(transit.near(pos))), (stations[i] ??= transit.near(at[i].p.geo!)), d, busy)
+              ? transit.minutes((v.here ??= transit.open(transit.near(pos))), (stations[i] ??= transit.near(at[i].p.geo!)), d, busy)
               : Math.min(tr.maxTransit, Math.round(tr.transitBase + d * tr.transitPerKm));
     }
   };
@@ -1404,11 +1481,11 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       near.set(pos, v);
     }
     if (toNo > v.no) {
-      fill(v.mins, pos, noEats, v.no, toNo, busy, t);
+      fill(v, pos, noEats, v.no, toNo, busy, t);
       v.no = toNo;
     }
     if (toEat > v.eat) {
-      fill(v.mins, pos, eats, v.eat, toEat, busy, t);
+      fill(v, pos, eats, v.eat, toEat, busy, t);
       v.eat = toEat;
     }
     return v;
@@ -1633,7 +1710,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   if (needLunch && !best.lunch) notes.push(NO_LUNCH);
   if (needDinner && !best.dinner) notes.push(NO_DINNER);
   return {
-    picks: best.picks,
+    picks: best.picks.map((p) => ({ ...p, why: p.why() })),
     score: bestX,
     slack: req.deadline - (best.t + rest),
     usedMin: best.stayTotal,
