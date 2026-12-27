@@ -10,7 +10,7 @@ import { parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
-import { ASK, SHOW_GUESS, withOf, CLIMB, KID_FUN, visitOf, FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, HOME_MOVE, LATE_SHOP, CARRY_STOP, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK, LUNCH_MARKET } from './facts';
+import { KPOP_ONLY, SNACK_NAME, ASK, SHOW_GUESS, withOf, CLIMB, KID_FUN, visitOf, FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, HOME_MOVE, LATE_SHOP, CARRY_STOP, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK, LUNCH_MARKET } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
 import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, GUIDE, type Guide, type TagInfo } from './placeTags';
@@ -333,6 +333,7 @@ interface Fixed {
   hard: number;
   known: boolean;
   climb: boolean;
+  kpopOnly: boolean;
   kid: boolean;
   museum: boolean;
   odd: boolean;
@@ -358,11 +359,12 @@ function fixedOf(p: CityPlace): Fixed {
     hard: eat ? (HARD_FOOD.re.test(food) ? -HARD_FOOD.score : 0) - (BAR.test(p.info?.desc?.ko ?? '') || BAR.test(ko) ? 12 : 0) : 0,
     known: eat && KNOWN_FOOD.test(food),
     climb: CLIMB.test(ko),
+    kpopOnly: !eat && KPOP_ONLY.re.test(ko),
     kid: !eat && KID_FUN.test(ko),
     museum: MUSEUM.test(ko),
     odd: !eat && ODD_SHOP.test(ko),
     market: /시장$/.test(ko),
-    bites: !eat && EAT_MARKET.re.test(ko),
+    bites: !eat && (EAT_MARKET.re.test(ko) || SNACK_NAME.test(ko)),
     cold: eat ? WINTER_COLD.re.test(ko) : p.kind === 'cafe' && /빙수|부빙/.test(ko),
     theme,
     park: theme > 0 && (THEMES[theme - 1].ko === '한강' || THEMES[theme - 1].ko === '공원'),
@@ -572,6 +574,10 @@ export function scoreCands(
     if (off) {
       s -= off;
       parts?.push(`고른 취향이 아닌 곳 −${off}`);
+    }
+    if (fit && f.kpopOnly && taste.likes.length && !taste.likes.includes('kpop') && !taste.picks?.includes('buy_kpop')) {
+      s -= fit * KPOP_ONLY.score;
+      parts?.push(`K-POP 을 안 고른 사람에게는 덜 끌리는 곳 −${KPOP_ONLY.score}`);
     }
     const wants = taste.likes.map((l) => WANT_TAG[l]).filter((t) => t && (mt.includes(t === 'kpop' ? kpop : t) || (t === 'market' && f.market)));
     const menu = cat === 'eat' && w.sameMenu ? menuNo(p, tags) : -1;

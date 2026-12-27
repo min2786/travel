@@ -238,6 +238,7 @@ export const GOOD_HOURS: Record<string, [number?, number?, number?]> = {
   'sw-8': [990, undefined, 12], // 청계천은 불이 켜질 무렵
   'kto-129501': [990, undefined, 22], // 낙산공원은 노을과 야경
   'hot-seoul-1994': [900, undefined, 22], // 명동 야시장 (노점은 오후부터)
+  'sv-35015': [990, undefined, 15], // 남산케이블카도 야경
   'sk-126701': [990, undefined, 15], // 한강유람선
   'sk-3487744': [990, undefined, 15], // 서울달
   'se-seoultower': [1020, undefined, 45], // 서울타워는 해가 진 뒤
@@ -448,7 +449,7 @@ export const NIGHT_SPOTS: Record<string, Record<string, { x: number; warm?: bool
   },
 };
 /** 술집은 점심·저녁 끼니로 안 넣어요 (칵테일 바가 점심으로 들어갔어요) */
-export const BAR = /칵테일|와인 ?바|펍|재즈 ?(바|라운지)|노가리|호프집/;
+export const BAR = /칵테일|와인 ?바|펍|재즈 ?(바|라운지)|노가리|호프집|전통주 술집/;
 
 /**
  * 덜 알려진(detail.minor) 볼거리·가게: 더 빼는 점수 · 머무는 시간 한도(분) (민 2026-12-26 "고치고 다시": 악기 가게·사진관·동네 공원에 한 시간 넘게 있었어요).
@@ -472,6 +473,8 @@ export const LONG_SEE: Record<string, { id: string; days: number; x: number; lik
     { id: 'kto-1059479', days: 4, x: 0.5, warm: true },
   ],
 };
+/** K-POP 을 안 고른 사람의 굿즈 가게·춤 교실·기획사 건물 */
+export const KPOP_ONLY = { re: /위드뮤|케이타운|포카부|광야|케이팝|원밀리언|JYP|SM엔터|하이브 사옥/, score: 6 };
 /** 카페에서 나와 이 분 안에 끼니를 먹을 때 빼는 점수 (빵집에 들른 뒤 바로 이른 점심) */
 export const CAFE_FULL = { gap: 75, score: 8 };
 
