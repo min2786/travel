@@ -1576,9 +1576,9 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       let fromEat = withEats ? 0 : eats.length;
       const endEat = eats.length;
       const missNo = canStop ? (sT > cfg.meals.lunch[1] ? Math.max(0, k.missL) : 0) + (k.lastOne || sT > cfg.meals.dinner[1] ? Math.max(0, k.missD) : 0) : 0;
-      let eatTurn = false;
       while (fromNo < noEats.length || fromEat < endEat) {
-      eatTurn = fromEat < endEat && (!eatTurn || fromNo >= noEats.length);
+      // 식당은 볼거리를 다 훑은 뒤에 봐요. 저녁을 늦출 수 있는지(rests)는 앞서 잰 곳만 정확해서, 번갈아 훑으면 순서에 따라 답이 달라져요
+      const eatTurn = fromNo >= noEats.length;
       const count = eatTurn ? sweep(k, eats, near, cutoff, fromEat, Math.min(endEat, fromEat + SLICE), far) : sweep(k, noEats, near, cutoff, fromNo, Math.min(noEats.length, fromNo + SLICE), 0, missNo);
       if (eatTurn) fromEat = k.over ? endEat : fromEat + SLICE;
       else fromNo = k.over ? noEats.length : fromNo + SLICE;
