@@ -937,13 +937,16 @@ interface Sweep {
 }
 
 /**
- * 지금 보는 일정 뒤에 붙일 수 있는 후보를 list 에서 추려 out* 에 담고, 담은 뒤의 개수를 돌려줘요.
+ * 지금 보는 일정 뒤에 붙일 수 있는 후보를 list 의 from ~ to 칸에서 추려 out* 에 담고, 담은 개수를 돌려줘요.
  * 시간(이동 · 문 여는 시각 · 마감 · 식사 시간대)이 맞고 점수가 cutoff 이상인 것만 남아요.
  * 가장 많이 도는 곳이라 숫자 배열만 읽는 작은 함수로 따로 뒀어요 (장소가 수백 곳이면 하루에 수십만 번 돌아요).
  */
+/** 한 번에 훑는 후보 수 */
+const SLICE = 96;
 const LINGER = (cfg: MasterConfig) => cfg.search.linger ?? MEAL_NEAR.linger;
 const EASE_ON = (cfg: MasterConfig) => cfg.search.ease ?? EASE.on;
-function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number, count: number, far = 0): number {
+function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number, from: number, to: number, far = 0): number {
+  let count = 0;
   const { catIx, bases, stays, opens, lastIns, closes, rests, bound, canStop } = k;
   const { tpm, fpm, target, meal, repeatKind, newCat, maxWait, linger, idle, lunch0, lunch1, dinner0, dinner1, deadline } = k;
   const { gapFrom, gapTo, dinAt, stayOn, ours, oursNear, oursLess, missL, missD, lastOne } = k;
@@ -954,7 +957,7 @@ function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number,
   // far: 이 list 의 후보가 꼭 치르는 이동 감점 (아직 식사 때가 아니면 그만큼 먼 식당만 들어갈 수 있어요)
   const sBase = score + fpm * Math.min(stayTotal, target) - far;
   const sTop = sBase + far + 1e-6;
-  for (let x = 0; x < list.length; x++) {
+  for (let x = from; x < to; x++) {
     const i = list[x];
     if (canStop && sBase + bound[i] < cutoff) break;
     const move1 = mins[i];
@@ -1538,7 +1541,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       const withEats = (!s.lunch && mealNear(s, cfg.meals.lunch)) || (!s.dinner && mealNear(s, cfg.meals.dinner));
       const sBase = s.score + fpm * Math.min(s.stayTotal, target);
       const far = withEats ? farOf(s) : 0;
-      const near = nearOf(s.pos, upTo(noEats, sBase, cutoff), withEats ? upTo(eats, sBase - far, cutoff) : 0, s.t);
+      const near = nearOf(s.pos, 0, 0, s.t);
       const { mins } = near;
       const picks = s.picks;
       const np = picks.length;
@@ -1586,8 +1589,19 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       k.dinner = s.dinner;
       k.mark = mark;
       // 숫자만으로 추린 뒤(sweep), 남은 것만 하나씩 더 확인해 묶음에 넣어요
-      let count = sweep(k, noEats, near, cutoff, 0);
-      if (withEats) count = sweep(k, eats, near, cutoff, count, far);
+      // 좋은 후보부터 조금씩 훑어요. 앞에서 묶음이 차면 순위에 못 드는 뒤쪽은 이동 분도 영업시간도 안 봐도 돼요 (남는 묶음은 훑는 순서와 상관없이 같아요)
+      let fromNo = 0;
+      let fromEat = withEats ? 0 : eats.length;
+      let eatTurn = false;
+      for (;;) {
+      const toNo = Math.min(fromNo + SLICE, upTo(noEats, sBase, cutoff));
+      const toEat = withEats ? Math.min(fromEat + SLICE, upTo(eats, sBase - far, cutoff)) : 0;
+      if (toNo <= fromNo && toEat <= fromEat) break;
+      eatTurn = toEat > fromEat && (!eatTurn || toNo <= fromNo);
+      nearOf(s.pos, eatTurn ? 0 : toNo, eatTurn ? toEat : 0, sT);
+      const count = eatTurn ? sweep(k, eats, near, cutoff, fromEat, toEat, far) : sweep(k, noEats, near, cutoff, fromNo, toNo);
+      if (eatTurn) fromEat = toEat;
+      else fromNo = toNo;
       scan: for (let x = 0; x < count; x++) {
         const i = outIx[x];
         let part = outPart[x];
@@ -1687,6 +1701,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
         }
         heap[j] = d;
         if (heap.length >= width) cutoff = heap[0].part;
+      }
       }
     }
     if (!heap.length) break;
