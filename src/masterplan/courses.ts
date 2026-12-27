@@ -50,13 +50,15 @@ export const COURSES: Record<string, Course[]> = {
 };
 /** 하루만 들러도 코스를 정하는 곳: 볼거리가 고장마다 멀리 떨어져 있어요 */
 export const COURSE_ONE_DAY = ['gyeonggi'];
-/** own: 오늘 코스의 중심 장소 (1점마다) · hold: 뒷날 코스의 중심 장소를 오늘 가면 · out: 오늘 코스에서 먼 볼거리에서 · night: 저녁 먹고 한 곳 더 갈 때 오늘 코스의 야경 명소(NIGHT_ONLY)에 · bed: 숙소에서 1분 멀 때마다 · like: 고른 취향을 채우는 곳마다 */
+/** bed: 숙소에서 1분 멀 때마다 (bedFar: 고장이 먼 COURSE_ONE_DAY 도시) · wholeFood: 하루를 보내는 놀이공원 날의 식당 거리(km) · own: 오늘 코스의 중심 장소 (1점마다) · hold: 뒷날 코스의 중심 장소를 오늘 가면 · out: 오늘 코스에서 먼 볼거리에서 · night: 저녁 먹고 한 곳 더 갈 때 오늘 코스의 야경 명소(NIGHT_ONLY)에 · bed: 숙소에서 1분 멀 때마다 · like: 고른 취향을 채우는 곳마다 */
 /** near · nearFood: 고장이 멀리 떨어진 곳(COURSE_ONE_DAY)에서 오늘 코스의 가운데로부터 볼거리와 식당을 찾는 거리(km) */
-export const COURSE = { own: 0.9, out: 8, hold: 12, night: 10, bed: 0.14, like: 2, near: 18, nearFood: 25, whole: 60 };
+export const COURSE = { own: 0.9, out: 8, hold: 12, night: 10, bed: 0.14, bedFar: 0.2, like: 2, near: 18, nearFood: 25, wholeFood: 1, whole: 60 };
 
 export interface CourseDay extends ZoneDay {
   /** 돌아가는 날이 이른 비행기라 오전만 있어요 */
   early?: boolean;
+  /** 아침에 떠나는 숙소 (고장이 먼 곳만): 숙소를 옮기는 날 아침부터 반대쪽 끝으로 가지 않게 */
+  from?: [number, number];
 }
 
 /** 날마다 갈 코스 (맞는 것이 없으면 undefined). 모두 합쳐 가장 좋은 짝을 골라요 */
@@ -74,7 +76,7 @@ export function coursesOf(city: string, all: Scored[], days: CourseDay[], taste:
       for (const [id, x] of Object.entries(c.core)) {
         const s = by.get(id);
         if (!s?.p.geo) continue;
-        if (d.hotel) bed = Math.min(bed, far(d.hotel, s.p.geo));
+        if (d.hotel) bed = Math.min(bed, d.from ? (far(d.hotel, s.p.geo) + far(d.from, s.p.geo)) / 2 : far(d.hotel, s.p.geo));
         if (parseHoursFor(s.p.info?.hours?.ko ?? s.p.info?.hours?.ja, d.day).closed) continue;
         const wet = s.air ? (d.wet?.[s.air] ?? 0) : 0;
         xs.push(x + taste.likes.filter((l) => hits[l]?.includes(id)).length * COURSE.like - wet);
@@ -83,7 +85,7 @@ export function coursesOf(city: string, all: Scored[], days: CourseDay[], taste:
       const month = d.day.date ? d.day.date.getUTCMonth() + 1 : 0;
       const sum = xs.sort((a, b) => b - a).slice(0, d.room).reduce((a, x) => a + Math.max(0, x), 0);
       const fit = taste.likes.reduce((a, l) => a + (c.like?.[l] ?? 0), 0) + (c.who?.[taste.who ?? ''] ?? 0);
-      return sum + (fit * Math.min(4, d.room)) / 4 - (d.early ? (c.morning ?? 0) : 0) - ([12, 1, 2].includes(month) ? (c.cold ?? 0) : 0) - (Number.isFinite(bed) ? bed * COURSE.bed * (COURSE_ONE_DAY.includes(city) && d.room < 4 ? 2 : 1) : 0);
+      return sum + (fit * Math.min(4, d.room)) / 4 - (d.early ? (c.morning ?? 0) : 0) - ([12, 1, 2].includes(month) ? (c.cold ?? 0) : 0) - (Number.isFinite(bed) ? bed * (COURSE_ONE_DAY.includes(city) ? COURSE.bedFar : COURSE.bed) * (COURSE_ONE_DAY.includes(city) && d.room < 4 ? 2 : 1) : 0);
     }),
   );
   // 코스마다 한 번씩만: 쓴 코스 묶음(비트)마다 가장 좋은 합

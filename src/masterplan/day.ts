@@ -282,7 +282,8 @@ export const addTheme = (had: number, theme = 0) => (theme && themeHad(had, them
 const themeHad = (had: number, theme: number) => (had >>> (4 * (theme - 1))) & 15;
 /** 한 곳에서 가장 오래 머무는 시간까지 남은 분 (식사 때를 기다리며 더 머물 때) */
 const moreOf = (c: Cand, cfg: MasterConfig) =>
-  Math.max(0, Math.floor(Math.min(LINGER(cfg), c.stay * ((STAY_PLACE[c.p.name.ko] ?? c.guide?.[1] ?? 999) <= STAY_MORE.small || c.p.kind === 'shop' || (c.p.minor && c.cat !== 'eat') ? STAY_MORE.smallRatio : (cfg.search.stayMore ?? STAY_MORE.ratio)), Math.max(STAY_MORE.least, (cfg.search.stayTop ?? STAY_MORE.top) - c.stay))));
+  // 하루를 보내는 놀이공원은 안에서 저녁 먹을 때까지 있어요
+  (STAY_PLACE[c.p.name.ko] ?? 0) >= 300 && LINGER(cfg) ? 100 : Math.max(0, Math.floor(Math.min(LINGER(cfg), c.stay * ((STAY_PLACE[c.p.name.ko] ?? c.guide?.[1] ?? 999) <= STAY_MORE.small || c.p.kind === 'shop' || (c.p.minor && c.cat !== 'eat') ? STAY_MORE.smallRatio : (cfg.search.stayMore ?? STAY_MORE.ratio)), Math.max(STAY_MORE.least, (cfg.search.stayTop ?? STAY_MORE.top) - c.stay))));
 const isMarket = (p: CityPlace) => p.kind !== 'eat' && p.kind !== 'cafe' && /시장$/.test(p.name.ko);
 /** 그날의 영업시간을 읽어 둬요 (한 번만). 점수가 낮아 볼 일이 없는 곳까지 읽지 않으려고 따로 뒀어요 */
 export function readDay(c: Cand): void {

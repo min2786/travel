@@ -375,7 +375,7 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
           const inAt = inp.fin?.at ?? hm('11:05');
           const outAt = inp.fout?.at ?? hm('19:00');
           const room = i === 0 ? (inAt <= 720 ? 3 : inAt <= 900 ? 2 : inAt <= 1020 ? 1 : 0) : i === n - 1 ? (outAt >= 1140 ? 2 : outAt >= 900 ? 1 : 0) : 4;
-          return { day: tripDay(inp.dates?.[i]), hotel: ll(hotelOf(i === n - 1 ? i - 1 : i)), room, wet: rainCut(cfg, wetOf(i)), early: i === n - 1 && outAt < 960 };
+          return { day: tripDay(inp.dates?.[i]), hotel: ll(hotelOf(i === n - 1 ? i - 1 : i)), from: i > 0 && COURSE_ONE_DAY.includes(city) ? ll(hotelOf(i - 1)) : undefined, room, wet: rainCut(cfg, wetOf(i)), early: i === n - 1 && outAt < 960 };
         });
         const at = zonesOf(all, zd, feltMin(city), zoneMin, zoneMax);
         ds.forEach((i, k) => z!.set(i, at[k]));
@@ -576,9 +576,9 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
         const near = list.filter((c) => {
           if (today[c.p.id] || keep.has(c.p.id)) return true;
           const sight = c.cat === 'see' || c.cat === 'shop';
-          // 놀이공원에서 하루를 보내는 날에는 다른 볼거리를 더하지 않아요
-          if (big.has(c.p.id) || (whole && sight)) return false;
-          return (kmBetween(c.p.geo, mid) ?? 0) <= (sight ? COURSE.near : COURSE.nearFood);
+          // 놀이공원에서 하루를 보내는 날에는 다른 볼거리와 카페를 더하지 않고, 밥도 안에서 먹어요
+          if (big.has(c.p.id) || (whole && (sight || c.cat === 'cafe'))) return false;
+          return (kmBetween(c.p.geo, mid) ?? 0) <= (sight ? COURSE.near : whole ? COURSE.wholeFood : COURSE.nearFood);
         });
         list.length = 0;
         list.push(...near);
