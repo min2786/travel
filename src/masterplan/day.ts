@@ -6,11 +6,11 @@
 import type { BoostMap } from './modules';
 import type { Leg, Minutes } from '../engine/types';
 import type { CityPlace } from '../lib/cityCore';
-import { parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
+import { cityAt, parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
-import { KPOP_ONLY, SNACK_NAME, ASK, SHOW_GUESS, withOf, CLIMB, KID_FUN, visitOf, FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, OFF_HOUR, TURN_BACK, FAR_MOVE, HOME_MOVE, LATE_SHOP, CARRY_STOP, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK, LUNCH_MARKET } from './facts';
+import { KPOP_ONLY, SNACK_NAME, ASK, SHOW_GUESS, withOf, CLIMB, KID_FUN, visitOf, FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, DARK_NATURE, OFF_HOUR, TURN_BACK, FAR_MOVE, HOME_MOVE, LATE_SHOP, CARRY_STOP, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK, LUNCH_MARKET } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
 import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, GUIDE, type Guide, type TagInfo } from './placeTags';
@@ -119,6 +119,8 @@ export interface Cand {
   /** 자연 장소: 이 시각(분)보다 늦게 도착하면 어두워서 자연 점수(lightLoss)를 도로 빼요 */
   darkAt?: Minutes;
   lightLoss?: number;
+  /** 불빛 없는 자연: 이 시각(분)보다 늦게는 도착하지 않아요 (./facts 의 DARK_NATURE) */
+  lastAt?: Minutes;
   /** 겨울에 밋밋한 찬 음식 · 겨울 공원 · 먹는 시장 */
   cold?: boolean;
   park?: boolean;
@@ -259,7 +261,9 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
           loss = Math.max(eve ? (lightLoss ?? 0) : 0, fit * (good ? (good[2] ?? OFF_HOUR.score) : OFF_HOUR.dark));
         }
       }
-      out.push({ wants, ours, theme, bites, offHour, p, cat, base, parts, stay, stayNote, day, hours: undefined, closed: false, menu, kin, duskAt, darkAt, lightLoss: loss });
+      const wild = fit && cat === 'see' ? fixedOf(p).wild : 0;
+      const lastAt = wild ? sun - (wild > 1 ? DARK_NATURE.early : 0) : undefined;
+      out.push({ ...(lastAt ? { lastAt } : {}), wants, ours, theme, bites, offHour, p, cat, base, parts, stay, stayNote, day, hours: undefined, closed: false, menu, kin, duskAt, darkAt, lightLoss: loss });
     }
   return out;
 }
@@ -342,6 +346,8 @@ interface Fixed {
   cold: boolean;
   theme: number;
   park: boolean;
+  /** 해가 지면 안 가는 곳: 1 바닷가 · 2 숲과 오름 */
+  wild: number;
   tells: boolean;
   risk: string;
 }
@@ -368,6 +374,7 @@ function fixedOf(p: CityPlace): Fixed {
     cold: eat ? WINTER_COLD.re.test(ko) : p.kind === 'cafe' && /빙수|부빙/.test(ko),
     theme,
     park: theme > 0 && (THEMES[theme - 1].ko === '한강' || THEMES[theme - 1].ko === '공원'),
+    wild: !eats && p.geo && DARK_NATURE.re.test(ko) && !DARK_NATURE.lit.test(ko) && DARK_NATURE.cities.includes(cityAt(p.geo)) ? (DARK_NATURE.deep.test(ko) ? 2 : 1) : 0,
     tells: tellsRest(p.info?.hours?.ko ?? p.info?.hours?.ja),
     risk: riskKind(p.kind, ko),
   };
@@ -1448,7 +1455,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     readDay(c);
     k.ready[i] = 1;
     opens[i] = c.closed ? Infinity : (c.hours?.open ?? NaN);
-    lastIns[i] = c.hours?.lastEntry ?? NaN;
+    lastIns[i] = c.lastAt === undefined ? (c.hours?.lastEntry ?? NaN) : Math.min(c.hours?.lastEntry ?? c.lastAt, c.lastAt);
     closes[i] = c.hours?.close ?? NaN;
     gapFrom[i] = c.hours?.gap?.[0] ?? NaN;
     gapTo[i] = c.hours?.gap?.[1] ?? NaN;

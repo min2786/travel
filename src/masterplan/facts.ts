@@ -265,6 +265,18 @@ export const VIEW: { at: Record<string, string[]>; night: number; day: number; l
 export const NIGHT_ONLY = ['se-seoultower'];
 export const OFF_HOUR = { score: 5, dark: 9, winter: 11, cold: 16, river: 15, early: 70, nightOnly: 60, warmFrom: 930 };
 
+/**
+ * 해가 지면 도착하지 않는 곳: 불빛 없는 바닷가 · 오름 · 숲 (cities 에서만. 다른 도시는 '실내·야외' 자료와 야경 태그로 봐요).
+ * lit = 밤에도 불이 켜지거나 여는 곳 · deep = 숲과 오름은 돌아 나올 길이 어두워서 early 분 먼저
+ */
+export const DARK_NATURE = {
+  cities: ['jeju'],
+  re: /해변|해수욕장|해안|바닷길|둘레길|산책로|오름|수목원|숲|곶자왈|휴양림|주상절리|폭포|코지|등대|봉$|산$|포구$|습지|목장|분화구|군락|계곡|외돌개|박수기정|알작지|소천지|청굴물|창꼼|쇠소깍|돌염전|논짓물|신비의도로|혼인지|동백포레스트/,
+  lit: /천지연폭포|야시장|새연교|새섬|용두암|용연/,
+  deep: /오름|수목원|숲|곶자왈|휴양림|둘레길|산$|봉$|습지|분화구/,
+  early: 30,
+};
+
 /** 왔던 동네(km 안)로 min 분 넘게 걸려 되돌아가면 빼는 점수 */
 export const TURN_BACK = { km: 1.6, min: 12, score: 8 };
 /** 한 번에 leg 분 넘게 가면 넘은 1분마다, 하루 이동이 day 분을 넘으면 넘은 1분마다 더 빼는 점수 */
