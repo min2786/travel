@@ -812,11 +812,8 @@ interface Near {
   mins: Int16Array;
   /** 불편해서 더 길게 느끼는 분. 묶음에 들 만한 후보만 그때 재요 */
   felt?: (i: number) => number;
-  /** 앞에서부터 몇 칸까지 쟀는지: 볼거리 · 카페 · 가게, 식당 */
-  no: number;
-  eat: number;
-  /** 이 자리에서 역마다 내릴 때까지 걸리는 분 */
-  here?: Float64Array;
+  /** 아직 안 잰 칸을 재서 mins 에 적고 돌려줘요 */
+  time: (i: number) => number;
 }
 
 /** 어떤 곳 다음에 가면 연관 점수를 받는 후보들 (칸 번호 · 바로 다음일 때 점수 · 순위) */
@@ -925,6 +922,11 @@ interface Sweep {
   relAt: Int32Array;
   relVal: Float64Array;
   mark: number;
+  /** 영업시간을 읽은 칸 (1) · 읽기 */
+  ready: Uint8Array;
+  read: (i: number) => void;
+  /** 여기부터는 순위에 못 들어서 멈췄는지 */
+  over: boolean;
   // ---- 결과 (살아남은 후보)
   outIx: Int32Array;
   outStart: Float64Array;
@@ -945,24 +947,34 @@ interface Sweep {
 const SLICE = 96;
 const LINGER = (cfg: MasterConfig) => cfg.search.linger ?? MEAL_NEAR.linger;
 const EASE_ON = (cfg: MasterConfig) => cfg.search.ease ?? EASE.on;
-function sweep(k: Sweep, list: Int32Array, { mins, felt }: Near, cutoff: number, from: number, to: number, far = 0): number {
+function sweep(k: Sweep, list: Int32Array, { mins, time, felt }: Near, cutoff: number, from: number, to: number, far = 0, miss = 0): number {
   let count = 0;
   const { catIx, bases, stays, opens, lastIns, closes, rests, bound, canStop } = k;
   const { tpm, fpm, target, meal, repeatKind, newCat, maxWait, linger, idle, lunch0, lunch1, dinner0, dinner1, deadline } = k;
   const { gapFrom, gapTo, dinAt, stayOn, ours, oursNear, oursLess, missL, missD, lastOne } = k;
-  const { t, score, stayTotal, repCat, cafeFull, lunch, dinner, relAt, relVal, mark } = k;
+  const { ready, t, score, stayTotal, repCat, cafeFull, lunch, dinner, relAt, relVal, mark } = k;
   const { outIx, outStart, outScore, outPart, outMeal, menuBit, menus, sameMenu, themeOfs, themeCut, kinOfs, kin, sameKin, duskAt, fromAt, darkAt, lightLoss, feeds } = k;
   // 오늘 아직 안 넣은 좋아하는 종류
   const firstMask = k.likedMask & ~k.cats;
+  k.over = false;
+  // miss: 이 list 에서 무엇을 골라도 빠지는, 못 먹고 지나가는 감점
   // far: 이 list 의 후보가 꼭 치르는 이동 감점 (아직 식사 때가 아니면 그만큼 먼 식당만 들어갈 수 있어요)
-  const sBase = score + fpm * Math.min(stayTotal, target) - far;
+  const sBase = score + fpm * Math.min(stayTotal, target) - far - miss;
   const sTop = sBase + far + 1e-6;
+  // 식당은 가는 길에 더 빼는 점수까지 미리 봐요 (빼는 값일 때만)
+  const eatMore = catIx[list[0]] === 0 && k.eatFar > 0 ? k.eatFar : 0;
+  const per = tpm + eatMore;
   for (let x = from; x < to; x++) {
     const i = list[x];
-    if (canStop && sBase + bound[i] < cutoff) break;
-    const move1 = mins[i];
+    if (canStop && sBase + bound[i] < cutoff) {
+      k.over = true;
+      break;
+    }
+    // 이동 분과 영업시간은 순위에 들 만한 곳만 그때 재고 읽어요
+    const move1 = mins[i] || time(i);
     // 가는 길만 빼도 묶음에 못 들면 더 볼 것 없어요 (작은 수는 셈 끝자리 차이)
-    if (canStop && sTop + bound[i] - tpm * move1 < cutoff) continue;
+    if (canStop && sTop + bound[i] - per * move1 < cutoff) continue;
+    if (!ready[i]) k.read(i);
     const ci = catIx[i];
     if (ci === 1 && cafeFull) continue;
     const arrive = t + move1;
@@ -1305,6 +1317,9 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
     relAt: new Int32Array(size),
     relVal: new Float64Array(size),
     mark: 0,
+    ready: new Uint8Array(size),
+    read: () => {},
+    over: false,
     outIx: new Int32Array(size),
     outStart: new Float64Array(size),
     outScore: new Float64Array(size),
@@ -1394,64 +1409,43 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   const road = move === 'taxi' ? req.moves?.road : undefined;
   const zoneIx: number[] = new Array(size);
   // 이동 분: kmBetween · legBetween 과 글자 그대로 같은 식이에요 (그쪽을 바꾸면 여기도 같이 바꿔요). 좌표 계산만 미리 해 둔 값을 써요
-  const fill = (v: Near, pos: Geo, idx: Int32Array, from: number, to: number, busy: number, clock: number) => {
+  const timer = (mins: Int16Array, pos: Geo, busy: number, clock: number) => {
     const cosPos = pos ? Math.cos((pos[1] * Math.PI) / 180) : 0;
-    const { mins } = v;
-    let zoneAt: number | undefined;
-    for (let k = from; k < to; k++) {
-      const i = idx[k];
-      // 앞선 날에 이미 잰 칸
-      if (mins[i]) continue;
-      if (!pos || !hasGeo[i]) {
-        mins[i] = 25;
-        continue;
-      }
+    let here: Float64Array | undefined;
+    const zoneAt = road && pos ? road.zone(pos) : -1;
+    return (i: number): number => {
+      if (!pos || !hasGeo[i]) return (mins[i] = 25);
       const dLat = ((lats[i] - pos[1]) * Math.PI) / 180;
       const dLng = ((lngs[i] - pos[0]) * Math.PI) / 180;
       const h = Math.sin(dLat / 2) ** 2 + cosPos * cosLats[i] * Math.sin(dLng / 2) ** 2;
       const d = 2 * 6371 * Math.asin(Math.sqrt(h));
-      mins[i] =
+      return (mins[i] =
         d <= walkMax
           ? Math.max(1, Math.round(d * tr.walkMinPerKm))
           : move === 'taxi'
-            ? road && (zoneAt ??= road.zone(pos)) >= 0 && (zoneIx[i] ??= road.zone(at[i].p.geo!)) >= 0
+            ? road && zoneAt >= 0 && (zoneIx[i] ??= road.zone(at[i].p.geo!)) >= 0
               ? Math.round(ROAD_FIT.get + d * road.pace(zoneAt, zoneIx[i], busy))
               : Math.round(taxiBase + d * taxiPerKm * (road ? req.moves!.at(clock) : busy))
             : transit
-              ? transit.minutes((v.here ??= transit.open(transit.near(pos))), (stations[i] ??= transit.near(at[i].p.geo!)), d, busy)
-              : Math.min(tr.maxTransit, Math.round(tr.transitBase + d * tr.transitPerKm));
-    }
+              ? transit.minutes((here ??= transit.open(transit.near(pos))), (stations[i] ??= transit.near(at[i].p.geo!)), d, busy)
+              : Math.min(tr.maxTransit, Math.round(tr.transitBase + d * tr.transitPerKm)));
+    };
   };
   const sub = <V,>(m: Map<number, Map<Geo, V>>, busy: number) => {
     let v = m.get(busy);
     if (!v) m.set(busy, (v = new Map()));
     return v;
   };
-  /** 점수가 아무리 좋아도 묶음에 못 드는 곳부터는 이동 분도 안 재요 (sweep 이 멈추는 자리와 같은 식). 후보는 가장 좋을 때 점수 순이에요 */
-  const upTo = (list: Int32Array, sBase: number, cutoff: number) => {
-    if (!canStop) return list.length;
-    let lo = 0;
-    let hi = list.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (sBase + bound[list[mid]] < cutoff) hi = mid;
-      else lo = mid + 1;
-    }
-    return lo;
-  };
-  /** 영업시간도 훑을 곳까지만 읽어요. 쉬는 날인 곳은 문을 영영 안 여는 것으로 둬서 sweep 이 걸러요 */
-  const readTo = (list: Int32Array, from: number, to: number) => {
-    for (let x = from; x < to; x++) {
-      const i = list[x];
-      const c = at[i];
-      readDay(c);
-      opens[i] = c.closed ? Infinity : (c.hours?.open ?? NaN);
-      lastIns[i] = c.hours?.lastEntry ?? NaN;
-      closes[i] = c.hours?.close ?? NaN;
-      gapFrom[i] = c.hours?.gap?.[0] ?? NaN;
-      gapTo[i] = c.hours?.gap?.[1] ?? NaN;
-    }
-    return Math.max(from, to);
+  /** 영업시간도 볼 때 읽어요. 쉬는 날인 곳은 문을 영영 안 여는 것으로 둬서 sweep 이 걸러요 */
+  k.read = (i: number) => {
+    const c = at[i];
+    readDay(c);
+    k.ready[i] = 1;
+    opens[i] = c.closed ? Infinity : (c.hours?.open ?? NaN);
+    lastIns[i] = c.hours?.lastEntry ?? NaN;
+    closes[i] = c.hours?.close ?? NaN;
+    gapFrom[i] = c.hours?.gap?.[0] ?? NaN;
+    gapTo[i] = c.hours?.gap?.[1] ?? NaN;
   };
   /** feltBetween 과 같은 값 (한 번 잰 것은 15초 단위에 1 을 더해 적어 둬요. 0 은 아직 안 잰 칸) */
   const feltFrom = (pos: Geo, busy: number) => {
@@ -1466,11 +1460,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       return f;
     };
   };
-  let readNo = 0;
-  let readEat = 0;
-  const nearOf = (pos: Geo, toNo: number, toEat: number, t: Minutes) => {
-    readNo = readTo(noEats, readNo, toNo);
-    readEat = readTo(eats, readEat, toEat);
+  const nearOf = (pos: Geo, t: Minutes) => {
     const busy = move === 'taxi' && req.moves ? (road ? road.key(t) : req.moves.at(t)) : (transit?.at(t) ?? 0);
     const near = sub(nears, busy);
     // 때가 달라도 걸리는 분이 같으면 한 번만 재요
@@ -1480,16 +1470,8 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       const row = sub(keep?.geos.has(pos) ? keep.rows : rows, rowKey);
       let mins = row.get(pos);
       if (!mins) row.set(pos, (mins = new Int16Array(size)));
-      v = { mins, no: 0, eat: 0, felt: k.ease && move !== 'walk' ? feltFrom(pos, busy) : undefined };
+      v = { mins, time: timer(mins, pos, busy, t), felt: k.ease && move !== 'walk' ? feltFrom(pos, busy) : undefined };
       near.set(pos, v);
-    }
-    if (toNo > v.no) {
-      fill(v, pos, noEats, v.no, toNo, busy, t);
-      v.no = toNo;
-    }
-    if (toEat > v.eat) {
-      fill(v, pos, eats, v.eat, toEat, busy, t);
-      v.eat = toEat;
     }
     return v;
   };
@@ -1541,7 +1523,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       const withEats = (!s.lunch && mealNear(s, cfg.meals.lunch)) || (!s.dinner && mealNear(s, cfg.meals.dinner));
       const sBase = s.score + fpm * Math.min(s.stayTotal, target);
       const far = withEats ? farOf(s) : 0;
-      const near = nearOf(s.pos, 0, 0, s.t);
+      const near = nearOf(s.pos, s.t);
       const { mins } = near;
       const picks = s.picks;
       const np = picks.length;
@@ -1592,16 +1574,14 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       // 좋은 후보부터 조금씩 훑어요. 앞에서 묶음이 차면 순위에 못 드는 뒤쪽은 이동 분도 영업시간도 안 봐도 돼요 (남는 묶음은 훑는 순서와 상관없이 같아요)
       let fromNo = 0;
       let fromEat = withEats ? 0 : eats.length;
+      const endEat = eats.length;
+      const missNo = canStop ? (sT > cfg.meals.lunch[1] ? Math.max(0, k.missL) : 0) + (k.lastOne || sT > cfg.meals.dinner[1] ? Math.max(0, k.missD) : 0) : 0;
       let eatTurn = false;
-      for (;;) {
-      const toNo = Math.min(fromNo + SLICE, upTo(noEats, sBase, cutoff));
-      const toEat = withEats ? Math.min(fromEat + SLICE, upTo(eats, sBase - far, cutoff)) : 0;
-      if (toNo <= fromNo && toEat <= fromEat) break;
-      eatTurn = toEat > fromEat && (!eatTurn || toNo <= fromNo);
-      nearOf(s.pos, eatTurn ? 0 : toNo, eatTurn ? toEat : 0, sT);
-      const count = eatTurn ? sweep(k, eats, near, cutoff, fromEat, toEat, far) : sweep(k, noEats, near, cutoff, fromNo, toNo);
-      if (eatTurn) fromEat = toEat;
-      else fromNo = toNo;
+      while (fromNo < noEats.length || fromEat < endEat) {
+      eatTurn = fromEat < endEat && (!eatTurn || fromNo >= noEats.length);
+      const count = eatTurn ? sweep(k, eats, near, cutoff, fromEat, Math.min(endEat, fromEat + SLICE), far) : sweep(k, noEats, near, cutoff, fromNo, Math.min(noEats.length, fromNo + SLICE), 0, missNo);
+      if (eatTurn) fromEat = k.over ? endEat : fromEat + SLICE;
+      else fromNo = k.over ? noEats.length : fromNo + SLICE;
       scan: for (let x = 0; x < count; x++) {
         const i = outIx[x];
         let part = outPart[x];
