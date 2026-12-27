@@ -50,9 +50,11 @@ export const COURSES: Record<string, Course[]> = {
 };
 /** 하루만 들러도 코스를 정하는 곳: 볼거리가 고장마다 멀리 떨어져 있어요 */
 export const COURSE_ONE_DAY = ['gyeonggi'];
+/** 표를 사야 들어가는 곳 안의 식당 → 그곳에 가는 날에만 */
+export const INSIDE: Record<string, string> = { 'hot-yongin-032': 'kg-127797' };
 /** bed: 숙소에서 1분 멀 때마다 (bedFar: 고장이 먼 COURSE_ONE_DAY 도시) · wholeFood: 하루를 보내는 놀이공원 날의 식당 거리(km) · own: 오늘 코스의 중심 장소 (1점마다) · hold: 뒷날 코스의 중심 장소를 오늘 가면 · out: 오늘 코스에서 먼 볼거리에서 · night: 저녁 먹고 한 곳 더 갈 때 오늘 코스의 야경 명소(NIGHT_ONLY)에 · bed: 숙소에서 1분 멀 때마다 · like: 고른 취향을 채우는 곳마다 */
 /** near · nearFood: 고장이 멀리 떨어진 곳(COURSE_ONE_DAY)에서 오늘 코스의 가운데로부터 볼거리와 식당을 찾는 거리(km) */
-export const COURSE = { own: 0.9, out: 8, hold: 12, night: 10, bed: 0.14, bedFar: 0.2, like: 2, near: 18, nearFood: 25, wholeFood: 1, whole: 60 };
+export const COURSE = { own: 0.9, out: 8, hold: 12, night: 10, bed: 0.14, bedFar: 0.2, like: 2, near: 18, nearFood: 25, wholeFood: 3, whole: 60 };
 
 export interface CourseDay extends ZoneDay {
   /** 돌아가는 날이 이른 비행기라 오전만 있어요 */

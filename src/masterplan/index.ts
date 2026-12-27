@@ -20,7 +20,7 @@ import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
 import { ASK, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, NO_DINNER_AGAIN, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
-import { COURSE, COURSE_ONE_DAY, COURSES, coursesOf, type Course } from './courses';
+import { COURSE, COURSE_ONE_DAY, INSIDE, COURSES, coursesOf, type Course } from './courses';
 import { cityAt, dayKind, tripDay, parseHoursFor } from './hours';
 import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
@@ -578,6 +578,7 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
           const sight = c.cat === 'see' || c.cat === 'shop';
           // 놀이공원에서 하루를 보내는 날에는 다른 볼거리와 카페를 더하지 않고, 밥도 안에서 먹어요
           if (big.has(c.p.id) || (whole && (sight || c.cat === 'cafe'))) return false;
+          if (INSIDE[c.p.id] && INSIDE[c.p.id] !== whole) return false;
           return (kmBetween(c.p.geo, mid) ?? 0) <= (sight ? COURSE.near : whole ? COURSE.wholeFood : COURSE.nearFood);
         });
         list.length = 0;
