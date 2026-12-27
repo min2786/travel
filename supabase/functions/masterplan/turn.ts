@@ -5,6 +5,8 @@
  * 넘길 횟수를 다 쓰고, 한 대가 모두 떠안다가 끊겼어요). 쉬는 선(rest)을 넘은 뒤에만 넘기고, 끊길 만큼은 어떤 때도 맡지 않아요.
  * 우리 셈은 어림이라 실제보다 많을 수 있어요. 한가한 대에 요청이 되돌아왔다면 실제로는 아직 1초를 안 쓴 것이라 셈을 맞춰요
  * (2026-12-26: 셈으로만 꽉 찬 대에 같은 요청이 여덟 번 되돌아와 끝내 546 이 나갔어요).
+ * 셈이 너무 적어도 끊겨요 (2026-12-27: 짧은 여행은 여러 벌을 짜서 하루 52밀리초보다 훨씬 많이 드는데, 첫 여행을 마친 대가
+ * 가벼운 줄 알고 둘째 여행을 맡았다가 2초를 넘겼어요. 546 이 난 9대 가운데 8대가 이랬어요). 그래서 costOf 로 넉넉히 잡아요.
  */
 export interface Limits {
   /** 켜지느라 이미 쓴 것 (장소를 읽는 몫은 add 로 더해요) */
@@ -28,6 +30,12 @@ export interface Job<T> {
   /** 이 대가 넘겼다가 되돌아온 요청이에요 (또 넘겨도 되돌아와요) */
   back?: boolean;
 }
+
+/**
+ * 이미 켜진 대에서 여행 하나를 짜는 데 드는 밀리초 (열에 아홉은 이 안에 들어요. 맥에서 200여행을 재고 서버 기록에 맞춰 네 배로 잡았어요).
+ * 짧은 여행은 모자란 것을 채우려고 여러 벌을 짜서 사나흘보다 더 걸려요.
+ */
+export const costOf = (days: number): number => (days === 2 || days === 3 ? 750 : 200 + 90 * days);
 
 /** 맡을 수도 넘길 수도 없을 때. 잠깐 뒤에 다시 보내면 돼요 */
 export class Busy extends Error {}
@@ -54,7 +62,8 @@ export function makeTurns(limits: Limits, now: () => number = () => performance.
     spent: () => spent,
     async run<T>({ cost, work, pass, back }: Job<T>): Promise<T> {
       // 한가한데 되돌아온 요청: 서버가 새 요청을 주는 대는 1초를 안 넘긴 대예요. 넘치게 센 셈을 그 선으로 내려요
-      if (back && !waiting && now() - last >= SETTLED) spent = Math.min(spent, limits.rest);
+      const calm = !!back && !waiting && now() - last >= SETTLED;
+      if (calm) spent = Math.min(spent, limits.rest - limits.each);
       spent += limits.each;
       const here = () => {
         const t = now();
@@ -73,7 +82,9 @@ export function makeTurns(limits: Limits, now: () => number = () => performance.
         // 갓 켜진 대의 첫 일은 늘 여기서 해요
         if (!done) return { value: here() };
         if (pass && !back && spent >= limits.rest && spent + cost > limits.soft) return { over: true as const };
-        if (spent + cost <= limits.hard) return { value: here() };
+        // 쉬고 있는데 되돌아온 요청은 아직 1초를 안 쓴 대라는 뜻이라, 아무리 긴 여행도 그 자리만큼으로 봐요 (또 넘기면 맴돌기만 해요)
+        const fits = calm ? Math.min(cost, limits.hard - limits.rest) : cost;
+        if (spent + fits <= limits.hard) return { value: here() };
         return { over: true as const };
       });
       line = mine.catch(() => {});

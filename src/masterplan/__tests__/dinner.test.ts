@@ -9,7 +9,7 @@ const HOME: [number, number] = [126.98, 37.56];
 /** 북쪽으로 km 만큼 떨어진 자리 */
 const north = (km: number): [number, number] => [HOME[0], HOME[1] + km / 111];
 const c = (id: string, cat: 'eat' | 'see', o: Partial<Cand> & { at?: [number, number] } = {}): Cand =>
-  ({ p: { id, name: { ko: id }, kind: cat === 'eat' ? 'eat' : 'must', geo: o.at ?? HOME } as never, cat, base: 5, parts: [], stay: 60, ...o }) as Cand;
+  ({ p: { id, name: { ko: id }, kind: cat === 'eat' ? 'eat' : 'must', geo: o.at ?? HOME } as never, cat, base: 5, stay: 60, ...o }) as Cand;
 const plan = (cands: Cand[], o: Partial<DayRequest> = {}, pace = 1) =>
   planDay(cands, { start: 960, startPos: HOME, deadline: 1320, finish: () => ({ minutes: 5 }), taste: { likes: [], pace, move: 'transit' } as never, weekday: 3, ...o }, LONG);
 const dinner = (r: ReturnType<typeof plan>) => r.picks.find((x) => x.c.cat === 'eat')!;

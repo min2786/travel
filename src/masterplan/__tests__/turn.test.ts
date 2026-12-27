@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Busy, makeTurns } from '../../../supabase/functions/masterplan/turn';
+import { Busy, costOf, makeTurns } from '../../../supabase/functions/masterplan/turn';
 
 /** 시계를 손으로 돌려요: 일마다 ms 만큼 써요 */
 const setup = (spent = 0) => {
@@ -87,4 +87,18 @@ test('처음 온 요청으로는 셈을 내리지 않아요', async () => {
   rest(5000);
   assert.equal(await job('나', 700), '나→');
   assert.equal(turns.spent(), 1500);
+});
+
+test('첫 여행을 마친 대는 3일 여행을 가볍게 보고 맡지 않아요 (2026-12-27 의 546)', async () => {
+  const { turns, job } = setup(300);
+  await job('첫 여행', 1000);
+  assert.equal(await job('3일', costOf(3)), '3일→');
+  assert.ok(turns.spent() < 1850);
+});
+
+test('되돌아온 아주 긴 여행도 쉬는 대에서는 맡아요 (끝없이 맴돌지 않게)', async () => {
+  const { job, rest } = setup(0);
+  await job('가', 1500);
+  rest(300);
+  assert.equal(await job('14일', costOf(14), { back: true }), '14일');
 });

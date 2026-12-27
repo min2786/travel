@@ -23,7 +23,7 @@ test('K-POP 장소가 없는 도시는 촬영지로 대신한다', () => {
 });
 
 const c = (id: string, cat: 'eat' | 'see', o: Partial<Cand> = {}): Cand =>
-  ({ p: { id, name: { ko: id }, kind: cat === 'eat' ? 'eat' : 'must', geo: HOME } as never, cat, base: 5, parts: [], stay: 60, ...o }) as Cand;
+  ({ p: { id, name: { ko: id }, kind: cat === 'eat' ? 'eat' : 'must', geo: HOME } as never, cat, base: 5, stay: 60, ...o }) as Cand;
 const plan = (cands: Cand[], o: Partial<DayRequest> = {}) =>
   planDay(cands, { start: 960, startPos: HOME, deadline: 1320, finish: () => ({ minutes: 5 }), taste: { likes: [], pace: 1, move: 'transit' } as never, weekday: 3, ...o }, DEFAULT_CONFIG);
 

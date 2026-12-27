@@ -12,7 +12,7 @@ const cfg = mergeConfig();
 const P = (id: string, kind: string, name = id) => ({ id, kind, name: { ko: name, ja: name }, geo: HOME, mtags: [] }) as unknown as CityPlace;
 const score = (p: CityPlace, md: string) => makeCands([p], new Set(), T, cfg, tripDay(md, new Date('2026-12-25')), () => 0)[0].base;
 const c = (id: string, cat: 'eat' | 'see', o: Partial<Cand> & { at?: [number, number] } = {}): Cand =>
-  ({ p: { id, name: { ko: id }, kind: cat === 'eat' ? 'eat' : 'must', geo: o.at ?? HOME } as never, cat, base: 9, parts: [], stay: 60, ...o }) as Cand;
+  ({ p: { id, name: { ko: id }, kind: cat === 'eat' ? 'eat' : 'must', geo: o.at ?? HOME } as never, cat, base: 9, stay: 60, ...o }) as Cand;
 const plan = (cands: Cand[], o: Partial<DayRequest> = {}, search = {}) =>
   planDay(cands, { start: 600, startPos: HOME, deadline: 1260, finish: () => ({ minutes: 5 }), taste: { ...T, move: 'transit' } as never, weekday: 3, ...o }, { ...DEFAULT_CONFIG, search: { ...DEFAULT_CONFIG.search, ...search } });
 

@@ -56,7 +56,7 @@ test('동네는 거리보다 걸리는 시간으로 묶는다', () => {
 });
 
 test('브레이크타임에는 식당에 가지 않고 다시 열 때 간다', () => {
-  const eat = (id: string, hours: object): Cand => ({ p: { id, name: { ko: id }, kind: 'eat', geo: [126.98, 37.56] } as never, cat: 'eat', base: 5, parts: [], stay: 60, hours });
+  const eat = (id: string, hours: object): Cand => ({ p: { id, name: { ko: id }, kind: 'eat', geo: [126.98, 37.56] } as never, cat: 'eat', base: 5, stay: 60, hours });
 const taste = { likes: [], pace: 1, move: 'transit' } as never;
   const r = planDay([eat('밥집', { open: 690, close: 1290, gap: [900, 1050] })], { start: 1030, startPos: [126.98, 37.56], deadline: 1290, finish: () => ({ minutes: 5 }), taste, weekday: 3, had: { lunch: true, dinner: false, cafes: 0, cats: 0, stops: 0 } }, DEFAULT_CONFIG);
   assert.equal(r.picks.length, 1);
