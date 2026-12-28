@@ -6,6 +6,7 @@
 import type { BoostMap } from './modules';
 import type { Leg, Minutes } from '../engine/types';
 import type { CityPlace } from '../lib/cityCore';
+import { WHOLE } from './courses';
 import { cityAt, parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
@@ -563,7 +564,7 @@ export function scoreCands(
       stayNote = '작은 곳이라 짧게';
     }
     if (lay.stayMul !== 1 && cat !== 'eat') {
-      stay = Math.max(10, Math.round(stay * ((known && known <= STAY_MORE.small) || tiny ? Math.min(STAY_MORE.slow, lay.stayMul) : lay.stayMul)));
+      stay = Math.max(10, Math.round(stay * ((known && known <= STAY_MORE.small) || tiny ? Math.min(STAY_MORE.slow, lay.stayMul) : WHOLE.includes(p.id) ? Math.min(1, lay.stayMul) : lay.stayMul)));
       stayNote = `${stayNote ? stayNote + ' · ' : ''}선택에 따라 ×${lay.stayMul.toFixed(2)}`;
     }
     if (stayOver[p.id] != null) {

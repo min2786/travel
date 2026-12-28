@@ -375,7 +375,7 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
           const inAt = inp.fin?.at ?? hm('11:05');
           const outAt = inp.fout?.at ?? hm('19:00');
           const room = i === 0 ? (inAt <= 720 ? 3 : inAt <= 900 ? 2 : inAt <= 1020 ? 1 : 0) : i === n - 1 ? (outAt >= 1140 ? 2 : outAt >= 900 ? 1 : 0) : 4;
-          return { day: tripDay(inp.dates?.[i]), hotel: ll(hotelOf(i === n - 1 ? i - 1 : i)), from: i > 0 && COURSE_ONE_DAY.includes(city) ? ll(hotelOf(i - 1)) : undefined, room, wet: rainCut(cfg, wetOf(i)), early: i === n - 1 && outAt < 960 };
+          return { day: tripDay(inp.dates?.[i]), hotel: ll(hotelOf(i === n - 1 ? i - 1 : i)), from: i > 0 && COURSE_ONE_DAY.includes(city) ? ll(hotelOf(i - 1)) : undefined, room, wet: rainCut(cfg, wetOf(i)), early: i === n - 1 && outAt < 960, gate: i === 0 || i === n - 1, out: i === n - 1 };
         });
         const at = zonesOf(all, zd, feltMin(city), zoneMin, zoneMax);
         ds.forEach((i, k) => z!.set(i, at[k]));
@@ -584,10 +584,28 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
         list.length = 0;
         list.push(...near);
       }
+      // 코스가 없는 날(도착한 날 …)에는 숙소에서 너무 먼 곳과, 다른 날 하루를 보내는 먼 고장은 빼요 (판교에 묵으면서 수원을 이틀 이어서 오가지 않게)
+      const bedNow = ll(hotelOf(last ? d - 1 : d));
+      if (!today && bedNow && COURSE_ONE_DAY.includes(city)) {
+        const taxi = move === 'taxi' ? 1 : 0;
+        const towns = [...(course ?? [])].flatMap(([, v]) => {
+          const top = v.room < 3 ? undefined : Object.entries(v.course.core).sort((a, b) => b[1] - a[1]).map(([id]) => all.find((c) => c.p.id === id)?.p.geo).find((g) => g);
+          return top && acrossMin(bedNow, top, !!taxi) >= COURSE.back[taxi] ? [top] : [];
+        });
+        const rest = list.filter(
+          (c) =>
+            wishes.includes(c.p.id) ||
+            push.some((x) => x.day === d && [...x.ids].includes(c.p.id)) ||
+            !c.p.geo ||
+            (acrossMin(bedNow, c.p.geo, !!taxi) <= COURSE.reach[taxi] && towns.every((t) => (kmBetween(c.p.geo, t) ?? 99) > COURSE.town)),
+        );
+        list.length = 0;
+        list.push(...rest);
+      }
       /** 뒷날 코스의 중심이라 그날까지 아껴 둘 곳 → 얼마나 아낄지 */
       const saved = new Map<string, number>();
       for (const [k, v] of course ?? [])
-        if (k > d) for (const id of Object.keys(v.course.core)) if (!today?.[id]) saved.set(id, Math.max(saved.get(id) ?? 0, v.room >= 3 ? 1 : v.room === 2 ? 0.6 : 0.2));
+        if (k > d) for (const id of Object.keys(v.course.core)) if (!today?.[id]) saved.set(id, Math.max(saved.get(id) ?? 0, v.course.gate ? 0.2 : v.room >= (COURSE_ONE_DAY.includes(city) ? 2 : 3) ? 1 : v.room === 2 ? 0.6 : 0.2));
       const mustSee = soon ? (MUST_SEE[city] ?? []).filter((id) => (saved.get(id) ?? 0) < 0.6) : [];
       // 사고 싶은 것·해 보고 싶은 것: 아직 한 곳도 못 갔으면 오늘 갈 수 있는 곳 가운데 하나를 밀어요
       for (const k of taste.picks ?? []) {
@@ -775,7 +793,9 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
     const lateIn = d === 0 && !last && startT >= LATE_FIRST.from && (cfg.search.tour ?? 1) > 0;
     const deadline = last ? arriveBy! : lateIn ? Math.max(dayEnd, LATE_FIRST.end) : dayEnd;
     /** 밤에 도착한 첫날은 저녁을 늦게라도 먹어요 */
-    const base = route.length === 1 && WIDE.cities.includes(city) ? wideCfg : cfg;
+    const calm = route.length === 1 && WIDE.cities.includes(city) ? wideCfg : cfg;
+    // 놀이공원에서 하루를 보내는 날에는 끼니를 더 챙겨요 (점심도 저녁도 없이 놀이공원만 있던 날)
+    const base = courses.get(city)?.get(d)?.course.whole && COURSE_ONE_DAY.includes(city) ? { ...calm, weights: { ...calm.weights, missingMeal: calm.weights.missingMeal * COURSE.wholeMeal } } : calm;
     const dayCfg: MasterConfig = lateIn ? { ...base, weights: { ...base.weights, travelPerMin: base.weights.travelPerMin * LATE_FIRST.far }, meals: { ...base.meals, dinner: [base.meals.dinner[0], LATE_FIRST.dinner] } } : d === 0 && !last && (cfg.search.tour ?? 1) > 0 && startT >= LATE_LUNCH.from && startT <= LATE_LUNCH.to ? { ...base, meals: { ...base.meals, lunch: [base.meals.lunch[0], LATE_LUNCH.end] } } : base;
     /** 마지막 도시를 짜고 하루를 끝내요 (밤 숙소로, 마지막 날은 공항으로) */
     const finishDay = (more: Partial<DayRequest> = {}, before: Part[] = [], use = cfg): Part => {

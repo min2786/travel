@@ -5,7 +5,7 @@
  */
 import { LIKE_HITS } from './facts';
 import { parseHoursFor } from './hours';
-import type { Scored } from './day';
+import { kmBetween, type Scored } from './day';
 import type { ZoneDay } from './zones';
 
 export interface Course {
@@ -22,6 +22,8 @@ export interface Course {
   cold?: number;
   /** 하루를 다 쓰는 곳 (놀이공원): 이 코스 날에는 꼭 넣고, 다른 코스 날에는 안 넣어요 */
   whole?: string;
+  /** 공항 길목이라 도착하는 날과 돌아가는 날에 더하는 점수 */
+  gate?: number;
 }
 export const COURSES: Record<string, Course[]> = {
   seoul: [
@@ -46,19 +48,28 @@ export const COURSES: Record<string, Course[]> = {
     { ko: '양평 두물머리', core: { 'kg-128918': 7, 'kg-407051': 6, 'kg-2602619': 3, 'kg-129516': 3 }, like: { nature: 7, cafe: 3 }, who: { couple: 2 }, cold: 5 },
     { ko: '이천과 여주', core: { 'kg-2763775': 7, 'kg-2470361': 4, 'kg-690557': 4, 'kg-128870': 3, 'kg-125573': 3 }, like: { shop: 5, sight: 2, food: 2 } },
     { ko: '남한산성', core: { 'kg-1624958': 7, 'kg-2751248': 6 }, like: { nature: 5, sight: 3 }, cold: 3 },
+    // 공항 가는 길목이라 일산에 묵다가 돌아가는 날에 좋아요
+    { ko: '고양 일산', core: { 'kg-127197': 4, 'kg-1917066': 3, 'kg-3111794': 2, 'kg-3018574': 2, 'kg-125562': 2 }, like: { kpop: 4, nature: 1 }, who: { family: 1 }, gate: 5 },
   ],
 };
+/** 하루를 다 쓰는 놀이공원: 느긋한 여행이라도 머무는 시간을 더 늘리지 않아요 */
+export const WHOLE = Object.values(COURSES).flatMap((l) => l.flatMap((c) => (c.whole ? [c.whole] : [])));
 /** 하루만 들러도 코스를 정하는 곳: 볼거리가 고장마다 멀리 떨어져 있어요 */
 export const COURSE_ONE_DAY = ['gyeonggi'];
 /** 표를 사야 들어가는 곳 안의 식당 → 그곳에 가는 날에만 */
 export const INSIDE: Record<string, string> = { 'hot-yongin-032': 'kg-127797' };
 /** bed: 숙소에서 1분 멀 때마다 (bedFar: 고장이 먼 COURSE_ONE_DAY 도시) · wholeFood: 하루를 보내는 놀이공원 날의 식당 거리(km) · own: 오늘 코스의 중심 장소 (1점마다) · hold: 뒷날 코스의 중심 장소를 오늘 가면 · out: 오늘 코스에서 먼 볼거리에서 · night: 저녁 먹고 한 곳 더 갈 때 오늘 코스의 야경 명소(NIGHT_ONLY)에 · bed: 숙소에서 1분 멀 때마다 · like: 고른 취향을 채우는 곳마다 */
+/** wholeMeal: 놀이공원 날에 끼니를 챙기는 정도(배) · leave: 돌아가는 날 공항 길목 코스에 더하는 점수 · back: 숙소에서 이만큼(분, 대중교통과 택시) 멀면 다른 날 가는 고장을 비워 둬요 · reach: 코스가 없는 날에 숙소에서 갈 수 있는 거리(분) · town: 그 고장이라고 보는 거리(km) */
 /** near · nearFood: 고장이 멀리 떨어진 곳(COURSE_ONE_DAY)에서 오늘 코스의 가운데로부터 볼거리와 식당을 찾는 거리(km) */
-export const COURSE = { own: 0.9, out: 8, hold: 12, night: 10, bed: 0.14, bedFar: 0.2, like: 2, near: 18, nearFood: 25, wholeFood: 3, whole: 60 };
+export const COURSE = { own: 0.9, out: 8, hold: 12, night: 10, bed: 0.14, bedFar: 0.2, like: 2, near: 18, nearFood: 25, wholeFood: 3, wholeMeal: 3, whole: 60, leave: 40, back: [40, 28], town: 6, reach: [75, 60] };
 
 export interface CourseDay extends ZoneDay {
   /** 돌아가는 날이 이른 비행기라 오전만 있어요 */
   early?: boolean;
+  /** 공항에서 오거나 공항으로 가는 날 */
+  gate?: boolean;
+  /** 돌아가는 날 */
+  out?: boolean;
   /** 아침에 떠나는 숙소 (고장이 먼 곳만): 숙소를 옮기는 날 아침부터 반대쪽 끝으로 가지 않게 */
   from?: [number, number];
 }
@@ -84,10 +95,13 @@ export function coursesOf(city: string, all: Scored[], days: CourseDay[], taste:
         xs.push(x + taste.likes.filter((l) => hits[l]?.includes(id)).length * COURSE.like - wet);
       }
       if (!xs.length) return -Infinity;
+      // 공항 길목 코스는 거기 묵을 때(일산)만. 서울에 묵으면 수원 화성이 더 나아요 (가린 채점)
+      const stays = c.gate && d.hotel && Object.keys(c.core).some((id) => (kmBetween(by.get(id)?.p.geo, d.hotel) ?? 99) <= COURSE.town);
+      if (c.gate && !stays) return -Infinity;
       const month = d.day.date ? d.day.date.getUTCMonth() + 1 : 0;
       const sum = xs.sort((a, b) => b - a).slice(0, d.room).reduce((a, x) => a + Math.max(0, x), 0);
       const fit = taste.likes.reduce((a, l) => a + (c.like?.[l] ?? 0), 0) + (c.who?.[taste.who ?? ''] ?? 0);
-      return sum + (fit * Math.min(4, d.room)) / 4 - (d.early ? (c.morning ?? 0) : 0) - ([12, 1, 2].includes(month) ? (c.cold ?? 0) : 0) - (Number.isFinite(bed) ? bed * (COURSE_ONE_DAY.includes(city) ? COURSE.bedFar : COURSE.bed) * (COURSE_ONE_DAY.includes(city) && d.room < 4 ? 2 : 1) : 0);
+      return sum + (c.gate && d.gate ? c.gate + (d.out ? COURSE.leave : 0) : 0) + (fit * Math.min(4, d.room)) / 4 - (d.early ? (c.morning ?? 0) : 0) - ([12, 1, 2].includes(month) ? (c.cold ?? 0) : 0) - (Number.isFinite(bed) ? bed * (COURSE_ONE_DAY.includes(city) ? COURSE.bedFar : COURSE.bed) * (COURSE_ONE_DAY.includes(city) && d.room < 4 ? 2 : 1) : 0);
     }),
   );
   // 코스마다 한 번씩만: 쓴 코스 묶음(비트)마다 가장 좋은 합
