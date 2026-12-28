@@ -2621,7 +2621,7 @@ function dtOn(){
 }
 function dtReviews(){
   const R=DT.R,q=DT.rq.trim().toLowerCase();
-  const F={all:['전체',x=>1],shown:['보이는 것',x=>!x.hidden],hidden:['숨긴 것',x=>x.hidden],low:['2점 이하',x=>x.stars<=2]};
+  const F={all:['전체',x=>1],shown:['보이는 것',x=>!x.hidden],hidden:['숨긴 것',x=>x.hidden],low:['2점 이하',x=>x.stars<=2],rep:['신고된 것',x=>x.reports>0]};
   const L=R.filter(x=>F[DT.rv][1](x)&&(!q||[x.body,x.email,x.place_id,x.place_name?.ko,x.place_name?.ja].some(s=>String(s||'').toLowerCase().includes(q))));
   const purl=f=>/^https?:/.test(f)?f:PUB+f;
   const pnm=x=>x.place_name?.ko||x.place_name?.ja||x.place_id;
@@ -2634,7 +2634,7 @@ function dtReviews(){
     <td class="dt-body">${esc(x.body)||'<span class="mut">내용 없음</span>'}</td>
     <td><small>${esc(String(x.email||'').split('@')[0]||'-')}</small>${x.lang?`<br><small class="mut">${esc(x.lang)}</small>`:''}</td>
     <td><small>${fmtD(x.created_at)}</small></td>
-    <td>${x.hidden?`<span class="chip rejected">숨김</span><br><small class="mut">${esc(x.hidden_reason||'')}</small>`:'<span class="chip approved">보임</span>'}</td>
+    <td>${x.hidden?`<span class="chip rejected">숨김</span><br><small class="mut">${esc(x.hidden_reason||'')}</small>`:'<span class="chip approved">보임</span>'}${x.reports?`<br><small>신고 ${x.reports}번</small>`:''}</td>
     <td class="dt-acts">${x.hidden?`<button class="btn g s" data-unhide="${x.id}">다시 보이기</button>`:`<button class="btn g s" data-hide="${x.id}">숨기기</button>`} <button class="btn d s" data-rdel="${x.id}">지우기</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">조건에 맞는 후기가 없어요</div>'}
   <p class="adnote">숨긴 후기는 앱에서 쓴 사람에게만 보여요. 지우기는 되돌릴 수 없으니, 애매하면 숨기기를 써 주세요.</p>`;
 }
