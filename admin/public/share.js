@@ -44,10 +44,11 @@ const user=()=>{const U=S.U;if(!U)return wait();
   return `${S.msg?`<p class="msg ${S.err?'err':'ok'}" role="status">${e(S.msg)}</p>`:''}<section class="pan"><div class="shr-h"><h2>사용자가 올린 일정 ${U.logs.length||''}</h2><span class="sp"></span><button class="btn g s" data-again>새로 고침</button></div>
   ${U.logs.map(x=>`<div class="shr-i"><div>${flag(x)}<b>${e(x.title)}</b>${x.word?`<p>${e(x.word)}</p>`:''}<small>${e(x.name)} · ${e(x.cities.map(c=>CN[c]||c).join('·'))} · ${len(x.days)} · ${x.visited?'다녀온 일정':'짜 둔 일정'} · 좋아요 ${x.likes} · 조회 ${x.views} · 댓글 ${x.comments} · ${when(x.at)}</small><details><summary>장소 보기</summary>${x.stops.map((d,i)=>`<p><small>${i+1}일차</small> ${e(d.join(' → ')||'없음')}</p>`).join('')}</details></div>${btns(x,'log')}</div>`).join('')||'<p class="empty">아직 올라온 일정이 없어요.</p>'}</section>
   <section class="pan"><div class="shr-h"><h2>댓글 ${U.comments.length||''}</h2></div>${U.comments.map(x=>`<div class="shr-i"><div>${flag(x)}<b>${e(x.text)}</b><small>${e(x.name)} · ${e(x.on)} · ${when(x.at)}</small></div>${btns(x,'comment')}</div>`).join('')||'<p class="empty">아직 댓글이 없어요.</p>'}</section>
+  <section class="pan"><div class="shr-h"><h2>추천 일정 ${U.suggests?.length||''}</h2></div>${(U.suggests||[]).map(x=>`<div class="shr-i"><div>${flag(x)}<b>${e(x.text||'한마디 없음')}</b><p><small>${x.day}일차</small> ${e(x.stops.join(' → '))}</p><small>${e(x.name)} · ${e(x.on)} · ${x.applied?`${x.applied}가지 적용됨 · `:''}${when(x.at)}</small></div>${btns(x,'suggest')}</div>`).join('')||'<p class="empty">아직 추천 일정이 없어요.</p>'}</section>
   ${U.banned.length?`<section class="pan"><div class="shr-h"><h2>막은 사람</h2></div>${U.banned.map(b=>`<div class="shr-i"><div><b>${e(b.name)}</b></div><div class="shr-b"><button class="btn g s" data-unban="${e(b.who)}">다시 허용</button></div></div>`).join('')}</section>`:''}
   <section class="pan"><div class="shr-h"><h2>게시판 구성</h2></div><div class="shr-r">
   <div><h3>올릴 수 있는 일정</h3><ul><li>내가 짠 일정</li><li>짜고 다녀온 일정 (다녀온 표시)</li><li>올릴 때 댓글을 받을지 고름</li></ul></div>
-  <div><h3>보는 사람이 하는 것</h3><ul><li>좋아요 누르기</li><li>댓글 쓰기 (내 댓글 지우기, 남의 댓글 신고)</li><li>이 일정 공유하기 (친구에게 보내기)</li><li>인기순·조회순·최신순, 도시와 며칠로 거르기</li><li>내 일정에 적용하기 (날짜·숙소만 다시 고름)</li></ul></div>
+  <div><h3>보는 사람이 하는 것</h3><ul><li>좋아요 누르기</li><li>댓글 쓰기 (내 댓글 지우기, 남의 댓글 신고)</li><li>일정 추천하기 (순서와 장소를 바꿔 글쓴이에게 보내기)</li><li>이 일정 공유하기 (친구에게 보내기)</li><li>인기순·조회순·최신순, 도시와 며칠로 거르기</li><li>내 일정에 적용하기 (날짜·숙소만 다시 고름)</li></ul></div>
   <div><h3>올릴 때 자동으로 빼는 것</h3><ul><li>숙소와 비행기</li><li>나만 보기로 숨긴 장소</li><li>함께 간 사람 이름, 경비</li></ul></div>
   <div><h3>관리자가 하는 것</h3><ul><li>신고 들어온 것부터 확인 (서로 다른 3명이 신고하면 먼저 숨겨져요)</li><li>글과 댓글 숨기기·다시 보이기·지우기</li><li>올린 사람 막기</li><li>좋은 일정을 에디터 픽 템플릿으로 가져오기 (본인 허락 후)</li></ul></div></div></section>`};
 const list=()=>{if(!S.T)return wait();const A=S.T,L=A.filter(t=>S.kind==='all'||t.kind===S.kind),O=old();
@@ -99,7 +100,7 @@ window.shareTab=async()=>{
       else if(D.open){const o=S.T.find(y=>y.id===D.open);if(!o)return;S.ed=structuredClone(o);S.lang='ko';S.dirty=false;say('')}
       else if('close' in D){if(!leave())return;S.ed=null;S.dirty=false;S.find=null;say('');fetchIt()}
       else if('again' in D){S.fail='';if(S.view==='user')S.U=null;else S.T=null;say('');fetchIt()}
-      else if(D.do){if(D.do==='del'&&!confirm(D.k==='log'?'이 일정과 달린 댓글을 지울까요? 되돌릴 수 없어요.':'이 댓글과 답글을 지울까요? 되돌릴 수 없어요.'))return;act('mark',{kind:D.k,id:D.id,what:D.do},{del:'지웠어요',hide:'숨겼어요',show:'앱에 보여요'}[D.do]);return}
+      else if(D.do){if(D.do==='del'&&!confirm(D.k==='log'?'이 일정과 달린 댓글을 지울까요? 되돌릴 수 없어요.':D.k==='suggest'?'이 추천 일정을 지울까요? 되돌릴 수 없어요.':'이 댓글과 답글을 지울까요? 되돌릴 수 없어요.'))return;act('mark',{kind:D.k,id:D.id,what:D.do},{del:'지웠어요',hide:'숨겼어요',show:'앱에 보여요'}[D.do]);return}
       else if(D.ban){if(!confirm(`${D.nm} 님이 글과 댓글을 못 쓰게 하고, 올린 것도 앱에서 안 보이게 할까요? 나중에 다시 허용할 수 있어요.`))return;act('ban',{who:D.ban,on:true},'막았어요');return}
       else if(D.unban){act('ban',{who:D.unban,on:false},'다시 허용했어요');return}
       else if('move' in D){S.busy=true;(async()=>{let n=0,A=old();try{for(const o of A){const {id,at,...src}=o;await call('tpl_save',{id,t:src,live:false});n++;localStorage.setItem(KEY,JSON.stringify(A.slice(n)))}localStorage.removeItem(KEY);say(`${n}개를 옮겼어요`)}catch(z){say(`${n}개를 옮기고 멈췄어요. ${z.message}`,true)}S.busy=false;fetchIt()})();return}

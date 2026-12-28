@@ -70,12 +70,14 @@ async function compile(t: ReturnType<typeof tidy>) {
   return out;
 }
 
+const SUG = 'id,log_id,user_id,note,day,stops,applied,status,hidden_by,checked_at,created_at';
 const TPL = 'id,kind,status,src,likes,views,comments,updated_at';
 const acts: Record<string, (b: Any, me: string) => Promise<unknown>> = {
   async user() {
-    const [logs, cms, reps, bans] = (await Promise.all([
+    const [logs, cms, sgs, reps, bans] = (await Promise.all([
       db.from('share_logs').select('id,owner_id,status,hidden_by,title,word,cities,days,visited,likes,views,comments,checked_at,created_at').eq('kind', 'user').order('created_at', { ascending: false }).limit(200),
       db.from('share_comments').select('id,log_id,user_id,body,status,hidden_by,checked_at,created_at').order('created_at', { ascending: false }).limit(200),
+      db.from('share_suggests').select(SUG).order('created_at', { ascending: false }).limit(200),
       db.from('share_reports').select('target_kind,target_id,created_at').order('created_at', { ascending: false }).limit(1000),
       db.from('share_blocks').select('blocked_id').is('user_id', null).limit(500),
     ])).map((r) => need(r as Any)) as Any[][];
@@ -86,11 +88,12 @@ const acts: Record<string, (b: Any, me: string) => Promise<unknown>> = {
     };
     const L = (await more('share_logs', logs, 'log', 'id,kind,owner_id,status,hidden_by,title,word,cities,days,visited,likes,views,comments,checked_at,created_at')).filter((x) => x.owner_id);
     const C = await more('share_comments', cms, 'comment', 'id,log_id,user_id,body,status,hidden_by,checked_at,created_at');
+    const G = await more('share_suggests', sgs, 'suggest', SUG);
     const banned = bans.map((b) => b.blocked_id);
-    const who = [...new Set([...L.map((x) => x.owner_id), ...C.map((x) => x.user_id), ...banned])];
+    const who = [...new Set([...L.map((x) => x.owner_id), ...C.map((x) => x.user_id), ...G.map((x) => x.user_id), ...banned])];
     const names = new Map<string, string>();
     for (let i = 0; i < who.length; i += 100) for (const p of need(await db.from('profiles').select('id,display_name').in('id', who.slice(i, i + 100))) as Any[]) names.set(p.id, p.display_name || '');
-    const tl = [...new Set(C.map((x) => x.log_id))], title = new Map<string, string>();
+    const tl = [...new Set([...C, ...G].map((x) => x.log_id))], title = new Map<string, string>();
     for (let i = 0; i < tl.length; i += 100) for (const l of need(await db.from('share_logs').select('id,title').in('id', tl.slice(i, i + 100))) as Any[]) title.set(l.id, l.title?.ko ?? '');
     const rn = (x: Any) => reps.filter((r) => r.target_id === x.id && (!x.checked_at || r.created_at > x.checked_at)).length;
     const line = (x: Any, u: string) => ({ who: u, name: names.get(u) || '이름 없음', banned: banned.includes(u), reports: rn(x), status: x.status, byReports: x.hidden_by === 'reports', at: x.created_at });
@@ -98,11 +101,12 @@ const acts: Record<string, (b: Any, me: string) => Promise<unknown>> = {
     return {
       logs: L.map((x) => ({ id: x.id, title: x.title?.ko ?? '', word: x.word?.ko ?? '', cities: x.cities, days: x.days.length, stops: x.days.map((d: Any[]) => d.map((s) => s.name?.ko || s.name?.ja || s.name?.en || '')), visited: x.visited, likes: x.likes, views: x.views, comments: x.comments, ...line(x, x.owner_id) })).sort(top),
       comments: C.map((x) => ({ id: x.id, text: x.body, on: title.get(x.log_id) ?? '', ...line(x, x.user_id) })).sort(top),
+      suggests: G.map((x) => ({ id: x.id, text: x.note, on: title.get(x.log_id) ?? '', day: x.day + 1, stops: x.stops.map((s: Any) => s.name?.ko || s.name?.ja || s.name?.en || ''), applied: x.applied, ...line(x, x.user_id) })).sort(top),
       banned: banned.map((u) => ({ who: u, name: names.get(u) || '이름 없음' })),
     };
   },
   async mark(b, me) {
-    const t = b.kind === 'comment' ? 'share_comments' : 'share_logs', id = id_(b.id);
+    const t = b.kind === 'comment' ? 'share_comments' : b.kind === 'suggest' ? 'share_suggests' : 'share_logs', id = id_(b.id);
     if (b.what === 'del') { const q = db.from(t).delete().eq('id', id); need(await (t === 'share_logs' ? q.eq('kind', 'user') : q)); return { ok: true }; }
     if (b.what !== 'hide' && b.what !== 'show') throw new Bad('모르는 일이에요');
     const q = db.from(t).update({ status: b.what === 'hide' ? 'hidden' : 'live', hidden_by: b.what === 'hide' ? me : null, checked_at: new Date().toISOString() }).eq('id', id);
