@@ -18,10 +18,10 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { ASK, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, NO_DINNER_AGAIN, OFF_HOUR } from './facts';
+import { FAIR_BONUS, HALF_DAY, ASK, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, NO_DINNER_AGAIN, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { COURSE, COURSE_ONE_DAY, INSIDE, COURSES, coursesOf, type Course } from './courses';
-import { cityAt, dayKind, tripDay, parseHoursFor } from './hours';
+import { cityAt, dayKind, tripDay, isFairDay, parseHoursFor } from './hours';
 import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
 import type { TagInfo } from './placeTags';
@@ -602,6 +602,28 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
         list.length = 0;
         list.push(...rest);
       }
+      // 우도·DMZ 반나절 코스: 온전한 하루에 한 번만, 맞는 사람에게만 (꼭 가고 싶다고 고르면 언제나)
+      for (let i = list.length - 1; i >= 0; i--) {
+        const c = list[i];
+        const h = HALF_DAY[c.p.id];
+        if (!h || wishes.includes(c.p.id)) continue;
+        const full = d > 0 && d < n - 1 && route.length === 1;
+        const long = here >= (h.like && taste.likes.includes(h.like) ? (h.likeDays ?? h.days) : h.days);
+        const inCourse = !COURSE_ONE_DAY.includes(city) || !!today?.[c.p.id];
+        if (!full || !long || !inCourse || !(cfg.search.tour ?? 1) || (h.dry && rainCut(cfg, wetOf(d)))) {
+          list.splice(i, 1);
+          continue;
+        }
+        c.base += h.score;
+        c.parts = note(c.parts, () => `반나절 코스 +${h.score}`);
+      }
+      // 장날에만 여는 오일장: 시장을 고른 사람에게는 마침 장날이면 챙겨요
+      if (taste.likes.includes('market') && (cfg.search.tour ?? 1))
+        for (const c of list)
+          if (isFairDay(c.p.info?.hours?.ko, day)) {
+            c.base += FAIR_BONUS;
+            c.parts = note(c.parts, () => `마침 장날 +${FAIR_BONUS}`);
+          }
       /** 뒷날 코스의 중심이라 그날까지 아껴 둘 곳 → 얼마나 아낄지 */
       const saved = new Map<string, number>();
       for (const [k, v] of course ?? [])

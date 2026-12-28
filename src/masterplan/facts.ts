@@ -186,6 +186,26 @@ export const DINNER = { at: 1080, perMin: 0.12, max: 99, leave: 90, after: 360, 
 /** 이름만 다른 같은 곳 (한 여행에 하나만 넣어요) */
 export const SAME_PLACE: string[][] = [["se-seoultower", "sv-35015"], ["bs-bustower", "bv-368"], ["kto-754052", "sv-1136"], ["kto-1590323", "nf-111"], ["kto-2703807", "n-sunset"], ["gj-hwangnam-bread", "gj-sb-012"], ["sk-264311", "hot-seoul-1994"], ["kto-129501", "nf-015"], ["kto-264353", "kto-128553"], ["kgs", "kto-1871383"], ["kto-1019271", "kto-229901", "sv-24663"], ["kto-2492348", "kto-2900115", "sv-21278", "sv-44180"], ["kto-126490", "sv-1853"], ["sv-15338", "sv-4037"], ["kto-130275", "sv-846"], ["bv-2551", "kto-128290"], ["kto-129166", "kto-3006865"], ["gj-national-museum", "kto-3022997"], ["se-seoultower", "sv-36", "kto-126485"], ["kto-128627", "n-83"], ["sk-2900483", "sv-50154"], ["kto-2611146", "n-apcafe"]];
 
+/**
+ * 역사를 고른 사람에게 더하는 국립박물관 (민 2026-12-28 "역사를 좋아하는 사람에게 국립박물관은 좋은점수를 주고").
+ * 덜 알려진 곳이라 빼는 점수도 이 사람에게는 안 빼요. 항공·기상·산악·국악처럼 역사가 아닌 국립박물관은 넣지 않아요
+ */
+export const HISTORY_MUSEUM: { score: number; ids: string[] } = {
+  score: 14,
+  ids: ['sv-433', 'kto-129811', 'kto-2608977', 'gj-national-museum', 'kto-130132', 'kj-130461', 'kg-2738515'],
+};
+/** 시장을 고른 사람에게 장날인 오일장에 더하는 점수 */
+export const FAIR_BONUS = 14;
+/**
+ * 반나절을 통째로 쓰는 코스 (민 2026-12-28 "우도와 dmz는 반나절코스로"). 한 번 여행에 한 번, 온전한 하루에만 넣어요.
+ * stay: 오가는 배·버스와 섬 안 점심까지 더한 분 · from~last: 떠날 수 있는 시각 · close: 이때까지 돌아와요 (배 시간이 철마다 달라서 겨울 막배보다 넉넉하게)
+ * days: 그 도시에 이만큼 있으면 · like/likeDays: 이 취향이면 더 짧아도 · score: 그날 더하는 점수 · dry: 비가 많이 오는 날에는 안 가요
+ */
+export const HALF_DAY: Record<string, { stay: number; from: number; last: number; close: number; days: number; like?: string; likeDays?: number; score: number; dry?: boolean }> = {
+  'kj-udo-half': { stay: 270, from: 540, last: 750, close: 1020, days: 4, like: 'nature', likeDays: 3, score: 50, dry: true },
+  'kg-dmz-half': { stay: 210, from: 560, last: 840, close: 1060, days: 1, score: 45 },
+};
+
 /** 그 철에만 볼 것이 있는 곳 [첫날, 끝날] (월*100+일). 이 밖의 날짜에는 넣지 않아요 */
 export const SEASON_ONLY: Record<string, [number, number]> = {
   'kto-2756689': [920, 1115], // 경주 핑크뮬리

@@ -42,7 +42,7 @@ export const COURSES: Record<string, Course[]> = {
     { ko: '수원 화성', core: { 'kg-125555': 8, 'kg-129437': 6, 'kg-3033047': 4, 'kg-2613658': 3, 'kg-2752971': 2, 'kg-2752650': 2, 'kg-1921150': 1 }, like: { sight: 4, market: 5, cafe: 4, food: 4, night: 2 } },
     { ko: '용인 민속촌', core: { 'kg-125578': 9, 'kg-130136': 2, 'kg-631003': 2, 'kg-562857': 2 }, like: { sight: 3, shop: 1 }, who: { family: 3 } },
     { ko: '에버랜드', core: { 'kg-127797': 19 }, like: { nature: 1 }, who: { family: 5, friends: 3, couple: 1 }, cold: 4, whole: 'kg-127797' },
-    { ko: '파주 임진각과 헤이리', core: { 'kg-127548': 7, 'kg-2724661': 5, 'kg-128168': 5, 'kg-125583': 3, 'kg-2738515': 2 }, like: { sight: 5, cafe: 1 } },
+    { ko: '파주 임진각과 헤이리', core: { 'kg-127548': 7, 'kg-dmz-half': 6, 'kg-2724661': 5, 'kg-128168': 5, 'kg-125583': 3, 'kg-2738515': 2 }, like: { sight: 5, cafe: 1 } },
     { ko: '파주 헤이리와 아울렛', core: { 'kg-128168': 7, 'kg-1238580': 5, 'hot-paju-062': 4, 'kg-129196': 3, 'kg-560481': 2, 'kg-2354323': 2 }, like: { shop: 6, cafe: 6 }, who: { couple: 1 } },
     { ko: '가평 정원과 프랑스마을', core: { 'kg-126668': 8, 'kg-604009': 7, 'kg-2721583': 3 }, like: { nature: 6 }, who: { couple: 5, family: 2 } },
     { ko: '양평 두물머리', core: { 'kg-128918': 7, 'kg-407051': 6, 'kg-2602619': 3, 'kg-129516': 3 }, like: { nature: 7, cafe: 3 }, who: { couple: 2 }, cold: 5 },

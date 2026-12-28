@@ -352,8 +352,14 @@ function marked(t: string): string {
 /** 그 날의 영업시간. 요일만 알 때는 숫자(0 = 일요일)로 넣어도 돼요 */
 export function parseHoursFor(text: string | undefined, day: number | PlanDay): DayHours {
   if (!text) return {};
+  const x: PlanDay = typeof day === 'number' ? { wd: day } : day;
+  // 오일장: "장날(끝자리 5일·0일)만 08:00~14:00" → 그 날이 아니거나 날짜를 모르면 닫은 것으로 봐요
+  const fair = FAIR_DAY.exec(text);
+  if (fair) {
+    if (!x.date || !fair[1].match(/\d/g)!.includes(String(x.date.getUTCDate() % 10))) return { closed: true };
+    text = text.replace(FAIR_DAY, ' ').trim();
+  }
   text = marked(text);
-  const x = typeof day === 'number' ? { wd: day } : day;
   // 같은 글을 같은 날로 여러 번 읽어요 (여러 날 × 장소 수천 곳). 읽은 것을 기억해 서버 계산을 줄여요
   let r = READ.get(text);
   if (!r) {
@@ -375,6 +381,10 @@ function openOf(r: Read, text: string, x: PlanDay): OpenHours | 'closed' | undef
   if (!r.open.has(key)) r.open.set(key, r.byDay ? hoursOn(text, x) : readHours(text));
   return r.open.get(key);
 }
+/** 장날만 여는 시장 (민 2026-12-28 "오일장은 장날에만 나오게") */
+const FAIR_DAY = /장날\s*\(끝자리\s*(\d일(?:\s*[·,]\s*\d일)*)\)만/;
+/** 장날만 여는 시장이고 마침 그 날이 장날인지 */
+export const isFairDay = (text: string | undefined, day: PlanDay): boolean => !!text && FAIR_DAY.test(text) && !parseHoursFor(text, day).closed;
 const DAYISH = /\[|요일|평일|주중|주말|공휴일|매일|(?<![가-힣\d])[일월화수목금토](?![가-힣])/;
 type Read = { shuts: boolean; byDay: boolean; rules?: Shuts; plain?: DayHours; days: Map<number, DayHours>; open: Map<number, OpenHours | 'closed' | undefined> };
 const READ = new Map<string, Read>();

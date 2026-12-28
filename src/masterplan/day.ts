@@ -11,7 +11,7 @@ import { cityAt, parseHoursFor, sunset, type OpenHours, type PlanDay } from './h
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
-import { KPOP_ONLY, SNACK_NAME, ASK, SHOW_GUESS, withOf, CLIMB, KID_FUN, visitOf, FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, DARK_NATURE, OFF_HOUR, TURN_BACK, FAR_MOVE, HOME_MOVE, LATE_SHOP, CARRY_STOP, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK, LUNCH_MARKET } from './facts';
+import { HALF_DAY, HISTORY_MUSEUM, KPOP_ONLY, SNACK_NAME, ASK, SHOW_GUESS, withOf, CLIMB, KID_FUN, visitOf, FAIR_STAY, REST_RISK, AGAIN, BUDGET, DINNER, EASE, MARKET_GUESS, MEAL_NEAR, WANT, WANT_TAG, STAY_PLACE, SAME_PLACE, SEASON_ONLY, STAY_MORE, THEMES, TOUR_MENU, HARD_FOOD, WINTER_COLD, EAT_MARKET, GOOD_HOURS, DARK_NATURE, OFF_HOUR, TURN_BACK, FAR_MOVE, HOME_MOVE, LATE_SHOP, CARRY_STOP, PASS_BY, SIDE_PLACES, MINOR_SIDE, HOME_FOOD, HOME_CUT, BUDGET_FOOD, AVOID_MORE, CAFE_FULL, PALACE_DAY, CARRY_MORE, BAR, OFF_LIKE, ODD_SHOP, VARY_LESS, LANDMARK, LUNCH_MARKET } from './facts';
 import { layer, rx, scoreFor, tagRule } from './profiles';
 import { MENU_RULES } from './menus';
 import { kinOf, KIN_NAME, menuNo, MORE_MENUS, RAIN, RAIN_NOTE, SAME_KIN, GUIDE, type Guide, type TagInfo } from './placeTags';
@@ -283,6 +283,8 @@ export const addTheme = (had: number, theme = 0) => (theme && themeHad(had, them
 const themeHad = (had: number, theme: number) => (had >>> (4 * (theme - 1))) & 15;
 /** 한 곳에서 가장 오래 머무는 시간까지 남은 분 (식사 때를 기다리며 더 머물 때) */
 const moreOf = (c: Cand, cfg: MasterConfig) =>
+  // 배·버스 시간이 정해진 반나절 코스는 더 머물지 않아요
+  HALF_DAY[c.p.id] ? 0 :
   // 하루를 보내는 놀이공원은 안에서 저녁 먹을 때까지 있어요
   (STAY_PLACE[c.p.name.ko] ?? 0) >= 300 && LINGER(cfg) ? 100 : Math.max(0, Math.floor(Math.min(LINGER(cfg), c.stay * ((STAY_PLACE[c.p.name.ko] ?? c.guide?.[1] ?? 999) <= STAY_MORE.small || c.p.kind === 'shop' || (c.p.minor && c.cat !== 'eat') ? STAY_MORE.smallRatio : (cfg.search.stayMore ?? STAY_MORE.ratio)), Math.max(STAY_MORE.least, (cfg.search.stayTop ?? STAY_MORE.top) - c.stay))));
 const isMarket = (p: CityPlace) => p.kind !== 'eat' && p.kind !== 'cafe' && /시장$/.test(p.name.ko);
@@ -299,6 +301,11 @@ export function readDay(c: Cand): void {
     c.guess = true;
   }
   c.closed = !!h.closed;
+  const half = HALF_DAY[c.p.id];
+  if (half) {
+    if (!h.hours) c.guess = true; // 배 시간은 철마다 달라서 영업시간으로 보여 주지 않아요
+    c.hours = { open: half.from, lastEntry: half.last, close: half.close };
+  }
 }
 
 /** 한 사람이 쓸 만한 값(원): 적힌 메뉴 값의 가운데. 여럿이 나눠 먹는 것은 나눠요. 모르면 undefined */
@@ -462,7 +469,14 @@ export function scoreCands(
       s += w.editorPick;
       parts?.push(`에디터 픽 +${w.editorPick}`);
     }
-    if (p.minor) {
+    // 역사를 고른 사람에게 국립박물관은 덜 알려진 곳이 아니에요
+    const history = !!(cfg.search.tour ?? 1) && taste.likes.includes('sight') && HISTORY_MUSEUM.ids.includes(p.id);
+    const minor = p.minor && !history;
+    if (history) {
+      s += HISTORY_MUSEUM.score;
+      parts?.push(`역사를 골라서 국립박물관 +${HISTORY_MUSEUM.score}`);
+    }
+    if (minor) {
       const m = w.minor ?? 6;
       s -= m;
       parts?.push(`덜 알려진 곳 −${m}`);
@@ -558,7 +572,7 @@ export function scoreCands(
       stayNote = '조사에서 머문 시간';
     }
     // 덜 알려진 작은 곳은 잠깐만
-    const tiny = p.minor && !known && (cfg.search.tour ?? 1) && (cat === 'see' || cat === 'shop') ? MINOR_SIDE[cat] : 0;
+    const tiny = minor && !known && (cfg.search.tour ?? 1) && (cat === 'see' || cat === 'shop') ? MINOR_SIDE[cat] : 0;
     if (tiny && stay > tiny) {
       stay = tiny;
       stayNote = '작은 곳이라 짧게';
@@ -566,6 +580,10 @@ export function scoreCands(
     if (lay.stayMul !== 1 && cat !== 'eat') {
       stay = Math.max(10, Math.round(stay * ((known && known <= STAY_MORE.small) || tiny ? Math.min(STAY_MORE.slow, lay.stayMul) : WHOLE.includes(p.id) ? Math.min(1, lay.stayMul) : lay.stayMul)));
       stayNote = `${stayNote ? stayNote + ' · ' : ''}선택에 따라 ×${lay.stayMul.toFixed(2)}`;
+    }
+    if (HALF_DAY[p.id]) {
+      stay = HALF_DAY[p.id].stay;
+      stayNote = '반나절 코스';
     }
     if (stayOver[p.id] != null) {
       stay = stayOver[p.id];
@@ -614,7 +632,7 @@ export function scoreCands(
       s -= pass;
       parts?.push(`지나가며 보는 곳 −${pass}`);
     }
-    if (p.minor && fit && (cat === 'see' || cat === 'shop')) {
+    if (minor && fit && (cat === 'see' || cat === 'shop')) {
       const x = fit * visit.side * MINOR_SIDE.cut * (mt.includes('hot') ? 0.5 : 1);
       s -= x;
       parts?.push(`일부러 갈 만큼 알려진 곳은 아님 −${x}`);
