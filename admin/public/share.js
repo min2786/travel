@@ -11,15 +11,14 @@ const when=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('ko-KR',{
 const S={view:'user',kind:'all',ed:null,lang:'ko',msg:'',U:null,T:null,fail:'',find:null,busy:false};
 const blank=k=>({id:crypto.randomUUID(),kind:k,title:{},by:'',role:'',link:'',city:'부산',word:{},ok:false,ad:false,days:[[],[],[]]});
 const len=n=>n===1?'당일치기':`${n-1}박 ${n}일`;
-/* 앱에 올리기 전에 갖춰야 하는 것 */
-const need=t=>{const m=[];
-  if(!t.title.ko?.trim())m.push('제목');
-  if(!t.by.trim())m.push('만든 사람');
-  if(t.kind==='star'&&!t.ok)m.push('본인 허락');
-  const P=t.days.map(d=>d.filter(p=>p.name.trim()));
-  if(P.some(d=>!d.length))m.push('날마다 장소 1곳 이상');
-  const u=P.flat().filter(p=>!p.pid).length,w=P.flat().filter(p=>!p.at).length;if(u)m.push(`DB와 잇기 ${u}곳`);if(w)m.push(`시간 ${w}곳`);
-  const l=LS.slice(1).filter(([k])=>!t.title[k]?.trim()).map(x=>x[1]);if(l.length)m.push('제목 번역('+l.join('·')+')');
+/* 올리는 데 꼭 필요한 것은 장소 한 곳뿐 (민 2026-12-28). 나머지는 비워도 올라가고, hint 로 어떻게 보일지만 알려 준다 */
+const need=t=>t.days.flat().some(p=>p.name.trim())?[]:['장소 1곳'];
+const hint=t=>{const m=[],P=t.days.flat().filter(p=>p.name.trim()),u=P.filter(p=>!p.pid).length,w=P.filter(p=>!p.at).length,z=t.days.filter(d=>!d.some(p=>p.name.trim())).length;
+  if(!LS.some(([k])=>t.title[k]?.trim()))m.push(`제목은 '${t.city} 여행기'로 보여요`);
+  if(z&&P.length)m.push(`장소가 없는 ${z}일은 빼고 올려요`);
+  if(u)m.push(`DB와 안 이은 ${u}곳은 이름만 보여요 (지도·영업시간 없음)`);
+  if(w)m.push(`시간을 안 적은 ${w}곳은 순서대로 채워요`);
+  if(t.kind==='star'&&!t.ok)m.push('본인 허락을 아직 표시하지 않았어요');
   return m};
 const css=`<style>
 .shr-sw{display:inline-flex;gap:4px;background:#dfe4ee;border-radius:14px;padding:4px;margin-bottom:18px;flex-wrap:wrap}.shr-sw button{border:0;background:none;border-radius:11px;min-height:44px;padding:0 18px;font-weight:700;color:var(--ink-2);cursor:pointer}.shr-sw button[aria-pressed=true]{background:#fff;color:var(--ink)}
@@ -55,19 +54,20 @@ const list=()=>{if(!S.T)return wait();const A=S.T,L=A.filter(t=>S.kind==='all'||
   return `${S.msg?`<p class="msg ${S.err?'err':'ok'}" role="status">${e(S.msg)}</p>`:''}${O.length?`<p class="shr-note">이 브라우저에만 저장된 초안이 ${O.length}개 있어요. <button class="btn g s" data-move>서버로 옮기기</button></p>`:''}
   <section class="pan"><div class="shr-h"><div class="shr-f" role="group" aria-label="구분">${[['all','전체'],['star','유명인'],['pick','에디터 픽']].map(([k,l])=>`<button data-kind="${k}" aria-pressed="${S.kind===k}">${l} ${k==='all'?A.length:A.filter(t=>t.kind===k).length}</button>`).join('')}</div><span class="sp"></span><button class="btn g" data-new="pick">+ 에디터 픽</button><button class="btn p" data-new="star">+ 유명인 여행기</button></div>
   ${L.length?`<ul class="shr-l">${L.map(t=>{const n=need(t);return `<li><button data-open="${e(t.id)}"><span class="shr-k ${t.kind==='star'?'star':'pick'}">${KIND[t.kind]||''}</span><span><b>${e(t.title.ko||'제목 없음')}</b><small>${e(t.by||'만든 사람 없음')} · ${e(t.city)} · ${len(t.days.length)} · 장소 ${t.days.flat().filter(p=>p.name.trim()).length}곳</small></span><span class="chip ${t.live?'approved':n.length?'pending':''}">${t.live?`앱에 있음 · 좋아요 ${t.likes}`:n.length?`${n.length}가지 남음`:'준비됨'}</span></button></li>`}).join('')}</ul>`:'<p class="empty">아직 만든 여행기가 없어요.</p>'}</section>`};
-const fld=(l,k,v,ph='',s='')=>`<label class="fld"><span>${l}</span><input data-f="${k}" value="${e(v)}" placeholder="${e(ph)}" maxlength="200">${s}</label>`;
+const fld=(l,k,v,ph='',s='',mx=100)=>`<label class="fld"><span>${l}</span><input data-f="${k}" value="${e(v)}" placeholder="${e(ph)}" maxlength="${mx}">${s}</label>`;
 const edit=t=>{const n=need(t),l=S.lang,ln=LS.find(x=>x[0]===l)[1];
   return `<section class="pan"><div class="shr-h"><button class="btn g s" data-close>← 목록</button><h2>${KIND[t.kind]} 여행기</h2><span class="sp"></span><button class="btn d s" data-del>지우기</button></div>
   <div class="shr-g"><label class="fld"><span>구분</span><select data-f="kind">${Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${k===t.kind?'selected':''}>${v}</option>`).join('')}</select></label>
   <label class="fld"><span>도시</span><select data-f="city">${CITY.map(c=>`<option ${c===t.city?'selected':''}>${c}</option>`).join('')}</select></label>
-  <label class="fld"><span>며칠</span><select data-f="len">${[1,2,3,4,5,6,7,8].map(i=>`<option value="${i}" ${i===t.days.length?'selected':''}>${len(i)}</option>`).join('')}</select></label></div>
-  <div class="shr-g">${fld('만든 사람','by',t.by,'앱에 보이는 이름')}${fld('소개','role',t.role,'예: 여행 유튜버')}${fld('채널 주소 (관리용)','link',t.link,'https://')}</div>
+  <label class="fld"><span>며칠</span><select data-f="len">${Array.from({length:Math.max(14,t.days.length)},(_,i)=>i+1).map(i=>`<option value="${i}" ${i===t.days.length?'selected':''}>${len(i)}</option>`).join('')}</select></label></div>
+  <div class="shr-g">${fld('만든 사람','by',t.by,'앱에 보이는 이름')}${fld('소개','role',t.role,'예: 여행 유튜버')}${fld('채널 주소 (관리용)','link',t.link,'https://','',500)}</div>
   <div class="shr-f" role="group" aria-label="언어" style="flex-wrap:wrap;margin:6px 0 12px">${LS.map(([k,v])=>`<button data-lang="${k}" aria-pressed="${k===l}">${v}${t.title[k]?.trim()?' ✓':''}</button>`).join('')}</div>
-  <div class="shr-g">${fld(`제목 (${ln})`,'title',t.title[l]||'',l==='ko'?'예: ○○○의 부산 맛집 여행기':'')}${fld(`한마디 (${ln})`,'word',t.word[l]||'')}</div>
+  <div class="shr-g">${fld(`제목 (${ln})`,'title',t.title[l]||'',l==='ko'?'예: ○○○의 부산 맛집 여행기':'')}${fld(`한마디 (${ln})`,'word',t.word[l]||'','','',1000)}</div>
+  <p class="mut">한국어만 적어도 돼요. 비워 둔 언어에서는 한국어로 보여요.</p>
   <div class="shr-g"><label class="shr-c"><input type="checkbox" data-f="ok" ${t.ok?'checked':''}>이름·사진·일정을 써도 된다고 본인이 허락함</label><label class="shr-c"><input type="checkbox" data-f="ad" ${t.ad?'checked':''}>협찬·광고 (앱에 표시)</label></div></section>
-  <section class="pan"><div class="shr-h"><h2>날짜별 장소</h2></div>${t.days.map((d,i)=>`<div class="shr-d"><h3>${i+1}일차</h3>${d.map((p,j)=>`<div class="shr-p" data-d="${i}" data-j="${j}"><input type="time" data-p="at" value="${e(p.at)}" aria-label="시간"><input data-p="name" value="${e(p.name)}" placeholder="장소 이름" aria-label="장소 이름" maxlength="80"><button class="shr-j ${p.pid?'on':''}" data-find title="${p.pid?'이어진 장소를 바꾸려면 누르세요':'우리 DB에서 찾아 잇기'}">${p.pid?'이음 ✓':'DB 찾기'}</button><input data-p="memo" value="${e(p.memo)}" placeholder="한 줄 메모" aria-label="한 줄 메모" maxlength="120"><span><button data-mv="-1" aria-label="위로" ${j?'':'disabled'}>↑</button><button data-mv="1" aria-label="아래로" ${j<d.length-1?'':'disabled'}>↓</button><button data-rm aria-label="장소 빼기">×</button></span></div>${S.find&&S.find.d===i&&S.find.j===j?`<div class="shr-q" role="status">${S.find.rows?S.find.rows.map(r=>`<button data-link="${e(r.id)}"><b>${e(r.name)}</b><small>${KN[r.kind]||''} · ${e(r.addr||'주소 없음')}</small></button>`).join('')||'<p>맞는 장소가 없어요. 이름을 짧게 적어 다시 찾아 보세요.</p>':`<p>${e(S.find.err||'찾는 중이에요')}</p>`}</div>`:''}`).join('')}<button class="btn g s" data-add="${i}">+ 장소</button></div>`).join('')}
-  <p class="mut">장소 이름을 적고 'DB 찾기'로 우리 장소와 이어 주세요. 이어야 앱에서 지도와 영업시간이 나와요.</p></section>
-  <section class="pan"><div class="shr-h"><div style="flex:1 1 260px"><b>${n.length?'앱에 올리기 전에 남은 것':t.live?'앱에 올라가 있어요':'앱에 올릴 준비가 됐어요'}</b><div class="mut">${e(n.join(', '))}</div></div><span class="msg ${S.err?'err':'ok'}" role="status" style="margin:0">${e(S.msg)}</span>${t.live?`<button class="btn g" data-off>앱에서 내리기</button><button class="btn p" data-pub ${n.length||S.busy?'disabled':''}>고친 내용 올리기</button>`:`<button class="btn g" data-save ${S.busy?'disabled':''}>초안 저장</button><button class="btn p" data-pub ${n.length||S.busy?'disabled':''}>앱에 올리기</button>`}</div></section>`};
+  <section class="pan"><div class="shr-h"><h2>날짜별 장소</h2></div>${t.days.map((d,i)=>`<div class="shr-d"><h3>${i+1}일차</h3>${d.map((p,j)=>`<div class="shr-p" data-d="${i}" data-j="${j}"><input type="time" data-p="at" value="${e(p.at)}" aria-label="시간"><input data-p="name" value="${e(p.name)}" placeholder="장소 이름" aria-label="장소 이름" maxlength="120"><button class="shr-j ${p.pid?'on':''}" data-find title="${p.pid?'이어진 장소를 바꾸려면 누르세요':'우리 DB에서 찾아 잇기'}">${p.pid?'이음 ✓':'DB 찾기'}</button><input data-p="memo" value="${e(p.memo)}" placeholder="한 줄 메모" aria-label="한 줄 메모" maxlength="500"><span><button data-mv="-1" aria-label="위로" ${j?'':'disabled'}>↑</button><button data-mv="1" aria-label="아래로" ${j<d.length-1?'':'disabled'}>↓</button><button data-rm aria-label="장소 빼기">×</button></span></div>${S.find&&S.find.d===i&&S.find.j===j?`<div class="shr-q" role="status">${S.find.rows?S.find.rows.map(r=>`<button data-link="${e(r.id)}"><b>${e(r.name)}</b><small>${KN[r.kind]||''} · ${e(r.addr||'주소 없음')}</small></button>`).join('')||'<p>맞는 장소가 없어요. 이름을 짧게 적어 다시 찾아 보세요.</p>':`<p>${e(S.find.err||'찾는 중이에요')}</p>`}</div>`:''}`).join('')}<button class="btn g s" data-add="${i}">+ 장소</button></div>`).join('')}
+  <p class="mut">장소 이름을 적고 'DB 찾기'로 우리 장소와 이으면 앱에서 지도와 영업시간이 나와요. 안 이어도 올릴 수 있어요.</p></section>
+  <section class="pan"><div class="shr-h"><div style="flex:1 1 260px"><b>${n.length?'앱에 올리기 전에 남은 것':t.live?'앱에 올라가 있어요':'앱에 올릴 준비가 됐어요'}</b><div class="mut">${n.length?e(n.join(', ')):hint(t).map(e).join('<br>')}</div></div><span class="msg ${S.err?'err':'ok'}" role="status" style="margin:0">${e(S.msg)}</span>${t.live?`<button class="btn g" data-off>앱에서 내리기</button><button class="btn p" data-pub ${n.length||S.busy?'disabled':''}>고친 내용 올리기</button>`:`<button class="btn g" data-save ${S.busy?'disabled':''}>초안 저장</button><button class="btn p" data-pub ${n.length||S.busy?'disabled':''}>앱에 올리기</button>`}</div></section>`};
 window.shareTab=async()=>{
   const paint=()=>{put('share',S.view==='user'?'앱 사용자가 올리는 일정':'우리가 올리는 유명인·에디터 픽 여행기',`${css}<div id="shr"><div class="shr-sw" role="group" aria-label="여행공유 구분"><button data-view="user" aria-pressed="${S.view==='user'}">사용자 여행공유</button><button data-view="tpl" aria-pressed="${S.view==='tpl'}">여행기 템플릿</button></div>${S.view==='user'?user():S.ed?edit(S.ed):list()}</div>`);bind()};
   const draw=()=>{if(tab==='share')paint()};

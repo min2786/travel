@@ -38,38 +38,36 @@ const id_ = (v: unknown) => { if (typeof v !== 'string' || !UUID.test(v)) throw 
 type Any = any;
 const need = <T>(r: { data: T; error: unknown }): T => { if (r.error) { console.error(r.error); throw new Error('db'); } return r.data; };
 const langs = (o: Any, n: number) => Object.fromEntries(LS.map((l) => [KEY[l] ?? l, str(o?.[l], n)]).filter(([, v]) => v));
-const same = (s: string) => (s ? Object.fromEntries(LS.map((l) => [KEY[l] ?? l, s])) : {});
+/** 한국어로만 적은 글. 앱은 빈 언어를 한국어로 보여 줘요 */
+const same = (s: string) => (s ? { ko: s } : {});
 
 /** 편집기에 적은 것을 아는 칸만 남겨 담아요 */
 function tidy(t: Any) {
   const pick = (o: Any, n: number) => Object.fromEntries(LS.map((l) => [l, str(o?.[l], n)]).filter(([, v]) => v));
-  const days = (Array.isArray(t?.days) ? t.days : []).slice(0, 14).map((d: Any) => (Array.isArray(d) ? d : []).slice(0, 30).map((p: Any) => ({
-    at: /^\d\d:\d\d$/.test(p?.at) ? p.at : '', name: str(p?.name, 80), memo: str(p?.memo, 120), pid: /^[A-Za-z0-9_-]{1,60}$/.test(p?.pid ?? '') ? p.pid : '' })));
-  return { kind: t?.kind === 'pick' ? 'pick' : 'star', title: pick(t?.title, 40), word: pick(t?.word, 200), by: str(t?.by, 40), role: str(t?.role, 40), link: str(t?.link, 200),
+  const days = (Array.isArray(t?.days) ? t.days : []).slice(0, 30).map((d: Any) => (Array.isArray(d) ? d : []).slice(0, 60).map((p: Any) => ({
+    at: /^\d\d:\d\d$/.test(p?.at) ? p.at : '', name: str(p?.name, 120), memo: str(p?.memo, 500), pid: /^[A-Za-z0-9_-]{1,60}$/.test(p?.pid ?? '') ? p.pid : '' })));
+  return { kind: t?.kind === 'pick' ? 'pick' : 'star', title: pick(t?.title, 100), word: pick(t?.word, 1000), by: str(t?.by, 100), role: str(t?.role, 100), link: str(t?.link, 500),
     city: CITY[t?.city] ? t.city : '부산', ok: t?.ok === true, ad: t?.ad === true, days: days.length ? days : [[]] };
 }
 
-/** 앱에 올릴 모양으로 바꿔요. 빠진 것이 있으면 무엇인지 말해 줘요 */
+/** 앱에 올릴 모양으로 바꿔요. 장소가 한 곳도 없을 때만 막고, 나머지 빈칸은 채우거나 비워 둔 채 올려요 (민 2026-12-28) */
 async function compile(t: ReturnType<typeof tidy>) {
-  const miss: string[] = [];
-  const lack = LS.filter((l) => !t.title[l]);
-  if (lack.length) miss.push('제목 5개 언어');
-  if (!t.by) miss.push('만든 사람');
-  if (t.kind === 'star' && !t.ok) miss.push('본인 허락');
-  const days = t.days.map((d: Any[]) => d.filter((p) => p.name || p.pid));
-  if (days.some((d: Any[]) => !d.length)) miss.push('날마다 장소 1곳 이상');
-  const all = days.flat();
-  if (all.some((p: Any) => !p.pid)) miss.push('장소를 모두 DB와 잇기');
-  if (all.some((p: Any) => !p.at)) miss.push('장소마다 시간');
-  if (miss.length) throw new Bad('아직 남은 것: ' + miss.join(', '));
-  const rows = need(await db.from('places').select('id,kind,name,lat,lng').in('id', [...new Set(all.map((p: Any) => p.pid))])) as Any[];
-  const by = new Map(rows.map((r) => [r.id, r]));
-  const gone = all.filter((p: Any) => !by.has(p.pid) || !STAY[by.get(p.pid).kind]);
-  if (gone.length) throw new Bad('DB에 없거나 쓸 수 없는 장소: ' + gone.map((p: Any) => p.name).join(', '));
-  return days.map((d: Any[]) => d.map((p) => {
-    const r = by.get(p.pid), [h, m] = p.at.split(':').map(Number);
-    return { placeId: r.id, kind: r.kind, name: langs(r.name, 120), memo: same(p.memo), lat: r.lat, lng: r.lng, start: h * 60 + m, stay: STAY[r.kind] };
-  }).sort((a, b) => a.start - b.start));
+  const days = t.days.map((d: Any[]) => d.filter((p) => p.name || p.pid)).filter((d: Any[]) => d.length); // 빈 날은 빼요
+  if (!days.length) throw new Bad('장소를 한 곳이라도 적어 주세요');
+  const ids = [...new Set(days.flat().map((p: Any) => p.pid).filter(Boolean))], rows: Any[] = [];
+  for (let i = 0; i < ids.length; i += 100) rows.push(...(need(await db.from('places').select('id,kind,name,lat,lng').in('id', ids.slice(i, i + 100))) as Any[]));
+  const by = new Map(rows.filter((r) => STAY[r.kind]).map((r) => [r.id, r]));
+  const out = days.map((d: Any[]) => {
+    let next = 600; // 시간을 안 적은 곳은 앞 장소가 끝나고 30분 뒤 (첫 곳은 10:00)
+    return d.map((p) => {
+      const r = by.get(p.pid), kind = r?.kind ?? 'must', [h, m] = p.at ? p.at.split(':').map(Number) : [0, Math.min(next, 1410)], start = h * 60 + m;
+      next = start + STAY[kind] + 30;
+      // DB와 안 이은 곳은 적은 이름만 보여요 (지도 위치와 영업시간은 없어요)
+      return { placeId: r?.id ?? null, kind, name: r ? langs(r.name, 120) : same(p.name), memo: same(p.memo), lat: r?.lat ?? null, lng: r?.lng ?? null, start, stay: STAY[kind] };
+    }).sort((a, b) => a.start - b.start);
+  });
+  if (enc.encode(JSON.stringify(out)).length > 180000) throw new Bad('내용이 너무 길어요. 메모나 장소를 조금 줄여 주세요');
+  return out;
 }
 
 const TPL = 'id,kind,status,src,likes,views,comments,updated_at';
@@ -125,7 +123,7 @@ const acts: Record<string, (b: Any, me: string) => Promise<unknown>> = {
     if (old && b.seen && old.updated_at !== b.seen) throw new Bad('다른 곳에서 먼저 고쳤어요. 목록에서 다시 열어 주세요');
     const live = b.live === true || (b.live !== false && old?.status === 'live');
     const row: Any = { id, kind: t.kind, src: t, updated_at: now, status: live ? 'live' : 'draft', hidden_by: live ? null : me };
-    if (live) Object.assign(row, { title: langs(t.title, 40), word: langs(t.word, 200), maker: t.by, job: same(t.role), ad: t.ad, cities: [CITY[t.city]], days: await compile(t), visited: true });
+    if (live) Object.assign(row, { title: Object.keys(t.title).length ? langs(t.title, 100) : same(`${t.city} 여행기`), word: langs(t.word, 1000), maker: t.by, job: same(t.role), ad: t.ad, cities: [CITY[t.city]], days: await compile(t), visited: true });
     const r = need(old ? await db.from('share_logs').update(row).eq('id', id).select(TPL).single() : await db.from('share_logs').insert(row).select(TPL).single());
     return { row: r };
   },
