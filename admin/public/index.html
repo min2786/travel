@@ -526,6 +526,17 @@ ol.how{padding-left:20px;margin:8px 0 14px;color:var(--ink-2)}ol.how li{margin:3
 /* 앱 관리 편집 */
 .am-vt{max-width:300px;margin:0 0 14px}
 /* 하위 메뉴: 밑줄 탭 (페이지 이동) */
+/* 가볼만한곳디비 */
+.sp-city{max-width:320px}.sp-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-bottom:14px}
+.sp-k button{font:inherit;text-align:left;background:#fff;border:1.5px solid var(--line-2);border-radius:var(--r-s);padding:10px 12px;cursor:pointer;color:var(--ink)}.sp-k span,.sp-k small{display:block;font-size:13px;color:var(--ink-2)}.sp-k b{font-size:20px}
+.sp-k button[aria-pressed=true]{border-color:var(--ink);background:var(--sea)}
+.sp-f{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.sp-f .btn{min-height:40px}.sp-f .btn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sp-q{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,240px);gap:10px;margin-top:14px}
+.sp-c{margin:4px 0 8px;color:var(--ink-2)}.sp-l{list-style:none;margin:0;padding:0}.sp-l>li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 10px;padding:14px 0;border-top:1px solid var(--line)}
+.sp-l p{margin:3px 0 0;font-size:14px;color:var(--ink-2)}.sp-i{color:var(--ink-3);padding-top:1px}.sp-ct{text-align:right}.sp-ct b{font-size:22px;line-height:1.1}.sp-ct small{display:block;font-size:12px;color:var(--ink-2)}
+.chip.sp-p,.chip.sp-r{background:#e6f5ef;color:var(--good)}.chip.sp-n{background:var(--coral-wash);color:var(--bad)}
+.sp-l summary{cursor:pointer;font-size:13.5px;color:var(--ink-2);padding:8px 0}.sp-l details ul{margin:0 0 6px;padding-left:18px}.sp-l details li{padding:4px 0;font-size:14px;overflow-wrap:anywhere}.sp-l details li span{color:var(--ink-2)}
+@media(max-width:600px){.sp-q{grid-template-columns:minmax(0,1fr)}.sp-l>li{grid-template-columns:26px minmax(0,1fr) auto}}
 .gbar{display:flex;gap:20px;border-bottom:1px solid var(--line-2);margin:-12px 0 22px;overflow-x:auto;scrollbar-width:none}
 .gbar::-webkit-scrollbar{display:none}
 .gbar button{position:relative;flex:none;border:0;background:none;min-height:44px;padding:0 2px;font-size:15px;font-weight:500;color:var(--ink-2);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;transition:color .15s}
@@ -772,9 +783,9 @@ textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
 <body>
 <div id="app"></div>
 <div class="tip" id="tip" role="status"></div>
-<script src="/modcheck.js"></script><script src="/modules.js"></script><script src="/infomod.js"></script><script src="/localmod.js"></script><script src="/share.js"></script>
+<script src="/modcheck.js"></script><script src="/modules.js"></script><script src="/infomod.js"></script><script src="/localmod.js"></script><script src="/spotlist.js"></script><script src="/share.js"></script>
 <script>
-const API='https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/admin-api',APIP=API.replace('admin-api','admin-places'),APIS=API.replace('admin-api','admin-strategy'),APIM=API.replace('admin-api','admin-modules');
+const API='https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/admin-api',APIP=API.replace('admin-api','admin-places'),APIS=API.replace('admin-api','admin-strategy'),APIM=API.replace('admin-api','admin-modules'),APIL=API.replace('admin-api','admin-spotlist');
 const PUB='https://pmxvusgfgrkopwblrrpo.supabase.co/storage/v1/object/public/review-photos/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -805,9 +816,9 @@ const IC={
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
 /* 현황은 뺐어요 (민 2026-12-17). 로고를 누르면 첫 메뉴(앱 관리)로 가요 */
-const TABS=[['dash','메인'],['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['paidapi','유료 API 설정'],['upd','업데이트 기록'],['share','여행공유'],['masterplan','마스터플랜'],['person','개인화 모듈'],['strategy','취향 모듈'],['localmod','K-Pick 모듈'],['admod','광고 모듈'],['infomod','정보 모듈'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','메인'],['apps','앱 관리'],['data','데이터'],['spots','가볼만한곳디비'],['kto','공공데이터'],['paidapi','유료 API 설정'],['upd','업데이트 기록'],['share','여행공유'],['masterplan','마스터플랜'],['person','개인화 모듈'],['strategy','취향 모듈'],['localmod','K-Pick 모듈'],['admod','광고 모듈'],['infomod','정보 모듈'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 데이터·수정요청·오류 발송건은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
-const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',share:'apps',person:'masterplan',strategy:'masterplan',localmod:'masterplan',admod:'masterplan',infomod:'masterplan',paidapi:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
+const PARENT={adsai:'ads',adsnear:'ads',data:'apps',spots:'apps',kto:'apps',share:'apps',person:'masterplan',strategy:'masterplan',localmod:'masterplan',admod:'masterplan',infomod:'masterplan',paidapi:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert',masterplan:'person'};
 let updNew=0,verNew=false;
 async function updCount(){try{updSet(await api('upd_count'))}catch{}}
@@ -815,7 +826,7 @@ function updSet(j){if(j.unseen!==updNew||j.ver_new!==verNew){updNew=j.unseen;ver
 const NAV=()=>TABS.filter(([k])=>!PARENT[k]&&k!=='req');
 const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
-const SUBS={masterplan:[['person','개인화 모듈'],['strategy','취향 모듈'],['localmod','K-Pick 모듈'],['admod','광고 모듈'],['infomod','정보 모듈'],['masterplan','마스터플랜엔진']],ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['share','여행공유'],['paidapi','유료 API 설정'],['apps:ver','앱 버전'],['upd','업데이트 기록'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
+const SUBS={masterplan:[['person','개인화 모듈'],['strategy','취향 모듈'],['localmod','K-Pick 모듈'],['admod','광고 모듈'],['infomod','정보 모듈'],['masterplan','마스터플랜엔진']],ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['spots','가볼만한곳디비'],['kto','공공데이터'],['share','여행공유'],['paidapi','유료 API 설정'],['apps:ver','앱 버전'],['upd','업데이트 기록'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
 const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
 const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}${v==='upd'&&updNew?` <i class="bd" aria-label="새 업데이트 ${updNew}건">${updNew}</i>`:''}${v==='apps:ver'&&verNew?' <i class="nw">NEW</i>':''}</button>`).join('')}</div>`};
 function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
@@ -903,11 +914,11 @@ async function apiRaw(action,extra={},url=API,quiet){
   const step=LD&&!quiet&&LDN[action]?ldStep(LDN[action]):null;let r,j;
   try{r=await fetchAgain(url,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})},url===APIP||LV_READ.has(action)||action==='mod_get',step);
     j=await r.json().catch(()=>({error:'서버 응답 오류'}))}finally{if(step)ldEnd(step,!!r?.ok)}
-  if(!r.ok){if(r.status===401&&token&&(url===API||url===APIM)&&!quiet)logout(true);const e=new Error(j.error||'오류');e.status=r.status;throw e}
+  if(!r.ok){if(r.status===401&&token&&(url===APIL||(url===API||url===APIM)&&!quiet))logout(true);const e=new Error(j.error||'오류');e.status=r.status;throw e}
   if(!quiet&&url===API&&LV_READ.has(action))LV.seen[lvKey(action,extra)]=JSON.stringify(j);
   return j;
 }
-function logout(expired){RCM.clear();INF.clear();lvStop();LV.seen={};if(!expired){PL.last={};PL.log=0;PL.regs=null;DT.X={};DT.C=DT.R=DT.L=null;window.DTAB?.clear()}window.STRAT?.int(null);token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
+function logout(expired){spClear();RCM.clear();INF.clear();lvStop();LV.seen={};if(!expired){PL.last={};PL.log=0;PL.regs=null;DT.X={};DT.C=DT.R=DT.L=null;window.DTAB?.clear()}window.STRAT?.int(null);token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
 async function boot(){
   if(!token)return gate();
   try{me=await api('me');start()}catch{gate()}
@@ -1035,7 +1046,7 @@ function labelTables(){
 const mob=()=>`<div class="mobtop"><div class="brand home" role="button" tabindex="0" title="첫 메뉴로" onclick="goHome()"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
 /* 제목: 하위 메뉴가 있는 묶음이면 위에 묶음 이름을 작게, 제목은 지금 보는 메뉴 이름 */
 const head=(t,s,k,r)=>{const g=k&&SUBS[top_(k)],c=g&&g.find(x=>x[0]===subKey(k));return `${mob()}${k?gbar(k):''}<div class="top"><div><h1>${c?c[1]:t}</h1>${s?`<p>${s}</p>`:''}</div>${r||''}</div>`};
-const TABF=()=>({dash,ads:adsPick,data:dataTab,kto:ktoTab,share:()=>shareTab(),masterplan,person:masterplan,strategy:strategyTab,localmod:localModTab,admod:adModTab,infomod:infoModTab,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct});
+const TABF=()=>({dash,ads:adsPick,data:dataTab,spots:spotTab,kto:ktoTab,share:()=>shareTab(),masterplan,person:masterplan,strategy:strategyTab,localmod:localModTab,admod:adModTab,infomod:infoModTab,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct});
 async function show(k){
   lvStop();
   if(k==='req'||window._lastTab==='req')rqCount();window._lastTab=k;
