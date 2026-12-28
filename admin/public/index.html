@@ -772,7 +772,7 @@ textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
 <body>
 <div id="app"></div>
 <div class="tip" id="tip" role="status"></div>
-<script src="/modcheck.js"></script><script src="/modules.js"></script><script src="/infomod.js"></script><script src="/localmod.js"></script>
+<script src="/modcheck.js"></script><script src="/modules.js"></script><script src="/infomod.js"></script><script src="/localmod.js"></script><script src="/share.js"></script>
 <script>
 const API='https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/admin-api',APIP=API.replace('admin-api','admin-places'),APIS=API.replace('admin-api','admin-strategy'),APIM=API.replace('admin-api','admin-modules');
 const PUB='https://pmxvusgfgrkopwblrrpo.supabase.co/storage/v1/object/public/review-photos/';
@@ -805,9 +805,9 @@ const IC={
   acct:'<path d="M12 3l7 3v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
 };
 /* 현황은 뺐어요 (민 2026-12-17). 로고를 누르면 첫 메뉴(앱 관리)로 가요 */
-const TABS=[['dash','메인'],['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['paidapi','유료 API 설정'],['upd','업데이트 기록'],['masterplan','마스터플랜'],['person','개인화 모듈'],['strategy','취향 모듈'],['localmod','K-Pick 모듈'],['admod','광고 모듈'],['infomod','정보 모듈'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
+const TABS=[['dash','메인'],['apps','앱 관리'],['data','데이터'],['kto','공공데이터'],['paidapi','유료 API 설정'],['upd','업데이트 기록'],['share','여행공유'],['masterplan','마스터플랜'],['person','개인화 모듈'],['strategy','취향 모듈'],['localmod','K-Pick 모듈'],['admod','광고 모듈'],['infomod','정보 모듈'],['ads','앱 광고'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고'],['users','사용자'],['reviews','후기'],['screens','앱 분석'],['support','고객문의'],['tpl','답변 틀'],['partner','제휴문의'],['errors','오류 발송건'],['req','수정요청·건의'],['cost','유지관리'],['set','설정'],['alert','알림'],['backup','백업'],['acct','관리자']];
 /* 묶음 메뉴: 데이터·수정요청·오류 발송건은 앱 관리 안, 사용자·후기는 앱 분석 안의 탭이에요 */
-const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',person:'masterplan',strategy:'masterplan',localmod:'masterplan',admod:'masterplan',infomod:'masterplan',paidapi:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
+const PARENT={adsai:'ads',adsnear:'ads',data:'apps',kto:'apps',share:'apps',person:'masterplan',strategy:'masterplan',localmod:'masterplan',admod:'masterplan',infomod:'masterplan',paidapi:'apps',upd:'apps',errors:'apps',tpl:'support',users:'screens',reviews:'screens',alert:'set',backup:'set',acct:'set'};
 const ENTRY={set:'alert',masterplan:'person'};
 let updNew=0,verNew=false;
 async function updCount(){try{updSet(await api('upd_count'))}catch{}}
@@ -815,7 +815,7 @@ function updSet(j){if(j.unseen!==updNew||j.ver_new!==verNew){updNew=j.unseen;ver
 const NAV=()=>TABS.filter(([k])=>!PARENT[k]&&k!=='req');
 const top_=k=>PARENT[k]||k;
 const LBL=k=>TABS.find(x=>x[0]===k)[1];
-const SUBS={masterplan:[['person','개인화 모듈'],['strategy','취향 모듈'],['localmod','K-Pick 모듈'],['admod','광고 모듈'],['infomod','정보 모듈'],['masterplan','마스터플랜엔진']],ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['paidapi','유료 API 설정'],['apps:ver','앱 버전'],['upd','업데이트 기록'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
+const SUBS={masterplan:[['person','개인화 모듈'],['strategy','취향 모듈'],['localmod','K-Pick 모듈'],['admod','광고 모듈'],['infomod','정보 모듈'],['masterplan','마스터플랜엔진']],ads:[['ads','에디터 픽'],['adsai','AI 자동노출광고'],['adsnear','주변검색광고']],apps:[['apps:scr','화면 편집'],['data','데이터'],['kto','공공데이터'],['share','여행공유'],['paidapi','유료 API 설정'],['apps:ver','앱 버전'],['upd','업데이트 기록'],['errors','오류 발송건']],screens:[['screens','지금 분석'],['users','사용자'],['reviews','후기']],support:[['support','받은 문의'],['tpl','답변 틀']],set:[['alert','알림'],['backup','백업'],['acct','관리자']]};
 const subKey=k=>k==='apps'?'apps:'+(window._amv==='ver'?'ver':'scr'):k;
 const gbar=k=>{const g=SUBS[top_(k)];if(!g)return '';const cur=subKey(k);return `<div class="gbar" role="tablist" aria-label="${LBL(top_(k))} 안 메뉴">${g.map(([v,l])=>`<button role="tab" data-g="${v}" class="${v===cur?'on':''}" aria-selected="${v===cur}">${l}${v==='acct'&&pend?` <i class="bd">${pend}</i>`:''}${v==='upd'&&updNew?` <i class="bd" aria-label="새 업데이트 ${updNew}건">${updNew}</i>`:''}${v==='apps:ver'&&verNew?' <i class="nw">NEW</i>':''}</button>`).join('')}</div>`};
 function goSub(v){if(v.startsWith('apps:')){window._amv=v.slice(5);v='apps'}tab=v;drawNav();show(v);scrollTo(0,0)}
@@ -1035,7 +1035,7 @@ function labelTables(){
 const mob=()=>`<div class="mobtop"><div class="brand home" role="button" tabindex="0" title="첫 메뉴로" onclick="goHome()"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
 /* 제목: 하위 메뉴가 있는 묶음이면 위에 묶음 이름을 작게, 제목은 지금 보는 메뉴 이름 */
 const head=(t,s,k,r)=>{const g=k&&SUBS[top_(k)],c=g&&g.find(x=>x[0]===subKey(k));return `${mob()}${k?gbar(k):''}<div class="top"><div><h1>${c?c[1]:t}</h1>${s?`<p>${s}</p>`:''}</div>${r||''}</div>`};
-const TABF=()=>({dash,ads:adsPick,data:dataTab,kto:ktoTab,masterplan,person:masterplan,strategy:strategyTab,localmod:localModTab,admod:adModTab,infomod:infoModTab,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct});
+const TABF=()=>({dash,ads:adsPick,data:dataTab,kto:ktoTab,share:()=>shareTab(),masterplan,person:masterplan,strategy:strategyTab,localmod:localModTab,admod:adModTab,infomod:infoModTab,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct});
 async function show(k){
   lvStop();
   if(k==='req'||window._lastTab==='req')rqCount();window._lastTab=k;
