@@ -102,6 +102,25 @@ describe('K-Pick 모듈', () => {
     assert.match(check('local', { ...p, why: { 딴곳: 'l' } })!, /까닭/);
     assert.match(check('local', { ...p, strength: 1 })!, /없는 칸/);
   });
+  it('저절로 넣는 목록이 300곳이 넘어도 받고, 고치지 않은 옛 임시본은 새 버전을 가리지 않아요', async () => {
+    const ids = Array.from({ length: 1200 }, (_, i) => `g-${i}`);
+    const p = { picks: Object.fromEntries(ids.map((x) => [x, 0.4])), score: 6, back: 6, why: Object.fromEntries(ids.map((x) => [x, 'p'])), list: { on: true, ids, skip: ['z-1'] } };
+    assert.equal(check('local', p), null);
+    assert.match(check('local', { ...p, list: { ...p.list, on: 1 } })!, /저절로/);
+    assert.match(check('local', { ...p, list: { ...p.list, ids: ['<b>'] } })!, /저절로/);
+    assert.match(check('local', { ...p, list: { ...p.list, etc: 1 } })!, /저절로/);
+    const p2 = { ...p, score: 5 }, p3 = { ...p, score: 4 };
+    const rel = [[3, p3, '03'], [2, p2, '02'], [1, p, '01']].map(([version, payload, d]) => ({ version, payload, created_at: `2026-12-${d}T00:00:00+00:00` }));
+    const at = async (payload: object, updated_at: string) => {
+      const s = { ...fake(), draft: async (m: string) => (m === 'local' ? { payload, updated_at } : null), releases: async (m: string) => (m === 'local' ? rel : []), release: async (_: string, v: number) => rel.find((r) => r.version === v) ?? null } as unknown as Store;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const l = ((await handle(s, 'mod_get', {}, 'me')) as any).modules.local;
+      return [l.draft.payload.score, l.changed];
+    };
+    assert.deepEqual(await at(p, '2026-11-30T23:59:59Z'), [4, false]); // 저장한 뒤 새 버전이 저절로 생김
+    assert.deepEqual(await at(p2, '2026-12-02T09:00:00Z'), [4, false]); // 2판을 불러오기만 함
+    assert.deepEqual(await at({ ...p, score: 9 }, '2026-12-01T09:00:00Z'), [9, true]); // 고친 내용은 그대로
+  });
 });
 describe('모듈별 버전', () => {
   it('저장만 해서는 엔진이 안 바뀌고, 업데이트·되돌리기는 그 모듈만 바꿔요', async () => {

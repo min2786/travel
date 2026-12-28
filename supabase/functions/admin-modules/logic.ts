@@ -32,7 +32,8 @@ const day = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(
 export function check(module: Module, p: Any): string | null {
   if (!isObj(p)) return '내용의 모양이 올바르지 않아요';
   if (JSON.stringify(p).length > 200_000) return '내용이 너무 커요';
-  if (!shapeOk(p)) return '숫자나 목록이 올바르지 않아요';
+  // K-Pick 의 저절로 든 곳 목록은 300개가 넘어서 아래에서 따로 봐요
+  if (!shapeOk(module === 'local' ? { ...p, list: null } : p)) return '숫자나 목록이 올바르지 않아요';
   if (module === 'info') return checkTraffic(p);
   if (module === 'taste') {
     if (!between(p.strength, 0, 40)) return '세기는 0에서 40 사이여야 해요';
@@ -48,13 +49,16 @@ export function check(module: Module, p: Any): string | null {
     return null;
   }
   if (module === 'local') {
-    for (const k of Object.keys(p)) if (!['picks', 'score', 'back', 'why'].includes(k)) return `이 모듈에 없는 칸이에요: ${k}`;
+    for (const k of Object.keys(p)) if (!['picks', 'score', 'back', 'why', 'list'].includes(k)) return `이 모듈에 없는 칸이에요: ${k}`;
     if (!isObj(p.picks) || !Object.keys(p.picks).length) return 'K-Pick이 한 곳도 없어요';
     if (Object.keys(p.picks).length > 3000) return 'K-Pick은 3,000곳까지예요';
     if (!Object.entries(p.picks).every(([id, v]) => /^[\w-]{1,80}$/.test(id) && between(v, 0.01, 1))) return 'K-Pick 목록이 올바르지 않아요';
     if (!between(p.score, 0, 10) || !between(p.back, 0, 10)) return 'K-Pick 점수는 0에서 10 사이여야 해요';
-    // 왜 뽑았는지 (화면에만 보여요). l 현지인 검색 · v 외지인 검색 · g 공무원 · m 국회의원 · h 직접 넣음
-    if (p.why !== undefined && !(isObj(p.why) && Object.entries(p.why).every(([id, w]) => id in p.picks && typeof w === 'string' && /^[lvgmh]{1,5}$/.test(w)))) return '뽑은 까닭이 올바르지 않아요';
+    // 왜 뽑았는지 (화면에만 보여요). l 현지인 검색 · v 외지인 검색 · g 공무원 · m 국회의원 · p 여러 사람이 추천 · h 직접 넣음
+    if (p.why !== undefined && !(isObj(p.why) && Object.entries(p.why).every(([id, w]) => id in p.picks && typeof w === 'string' && /^[lvgmph]{1,6}$/.test(w)))) return '뽑은 까닭이 올바르지 않아요';
+    // 우리 리스트에서 저절로 넣기 (DB 의 engine_local_sync 가 읽고 써요): on 켜짐 · ids 저절로 든 곳 · skip 저절로 넣지 않을 곳
+    const ids = (x: unknown) => Array.isArray(x) && x.length <= 6000 && x.every((id) => typeof id === 'string' && /^[\w-]{1,80}$/.test(id));
+    if (p.list !== undefined && !(isObj(p.list) && Object.keys(p.list).every((k) => ['on', 'ids', 'skip'].includes(k)) && typeof p.list.on === 'boolean' && ids(p.list.ids) && ids(p.list.skip))) return '저절로 넣는 목록이 올바르지 않아요';
     return null;
   }
   if (module === 'ads') {
@@ -141,13 +145,24 @@ export const infoSync = (s: Store, by: string, now?: Date) =>
   );
 export { AUTO };
 
+/** 저절로 생긴 K-Pick 새 버전이 있을 때, 고치지 않은 옛 임시본이 화면을 가리지 않게 해요.
+    임시본이 저장되기 바로 앞뒤의 버전과 같으면 고친 게 없는 것이라 가장 새 버전을 보여 줘요. 고친 내용이 있으면 그대로 둬요 */
+async function untouched(s: Store, m: Module, d: { payload: Any; updated_at: string }, rel: { version: number; created_at: string }[]) {
+  const at = Date.parse(d.updated_at);
+  const near = [rel.filter((r) => Date.parse(r.created_at) >= at).at(-1), rel.find((r) => Date.parse(r.created_at) < at)];
+  for (const r of near) if (r && canon((await s.release(m, r.version))?.payload) === canon(d.payload)) return true;
+  return false;
+}
+
 export async function handle(s: Store, action: string, b: Record<string, Any>, actor: string): Promise<unknown> {
   if (action === 'mod_get') {
     const one = async (m: Module) => {
-      const [draft, releases, applied] = await Promise.all([s.draft(m), s.releases(m), s.applied(m)]);
+      const [saved, releases, applied] = await Promise.all([s.draft(m), s.releases(m), s.applied(m)]);
       const top = releases[0]?.version ?? null;
       const live = applied[0]?.version ?? null;
       const latest = top ? (await s.release(m, top))?.payload : null;
+      const old = m === 'local' && !!saved && !!top && canon(saved.payload) !== canon(latest) && (await untouched(s, m, saved, releases));
+      const draft = old ? { ...saved!, payload: latest } : saved;
       const now = !live ? null : live === top ? latest : (await s.release(m, live))?.payload; // 앱에 들어간 내용 (고친 뒤와 견줘요)
       return [m, { draft, releases, applied, live, now, latest: top, changed: !!draft && canon(draft.payload) !== canon(latest) }];
     };

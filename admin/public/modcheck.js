@@ -65,8 +65,8 @@ const mcTaste=(c,e)=>{const p=MD.w.taste;return p?.cities?.[c]?p.cities[c].spots
 async function mcA(s,c){
   const R=await mcMany(s,c,MC_16),by=mcById(c),o={move:0,meal:0,early:0,rows:0,noh:0,cnt:{},fit:0,ads:{},eat:0,pick:0,picks:new Set()},PK=s.local?.picks||{};
   R.forEach((r,i)=>{o.move+=r.move;o.meal+=r.meal;o.early+=r.early;const nm=new Set();
-    for(const id of new Set(r.ids)){const p=by.get(id);o.rows++;if(p&&!p.info?.hours)o.noh++;o.cnt[id]=(o.cnt[id]||0)+1;if(p)nm.add(p.name.ko);
-      if(p&&(p.kind==='eat'||p.kind==='cafe')){o.eat++;if(PK[id]){o.pick++;o.picks.add(id)}}}
+    for(const id of new Set(r.ids)){const p=by.get(id);o.rows++;if(p&&!p.info?.hours)o.noh++;o.cnt[id]=(o.cnt[id]||0)+1;if(p)nm.add(p.name.ko);if(p&&PK[id])o.picks.add(id);
+      if(p&&(p.kind==='eat'||p.kind==='cafe')){o.eat++;if(PK[id])o.pick++}}
     for(const id of new Set(r.ads))o.ads[id]=(o.ads[id]||0)+1;
     for(const [sp,v] of mcTaste(c,MC_16[i].expect))if(sp.give.some(g=>nm.has(g)))o.fit+=v});
   o.move/=48;o.fit/=16;o.always=Object.entries(o.cnt).filter(x=>x[1]>=12).sort((a,b)=>b[1]-a[1]).map(([id,n])=>[by.get(id)?.name.ko||id,n]);return o;
