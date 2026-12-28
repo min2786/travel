@@ -244,7 +244,7 @@ table.mx-m tr.tot td{background:#f7f8fb;font-weight:800;border-bottom:0}table.mx
 .me{padding:12px;border-top:1px solid rgba(255,255,255,.1);font-size:13px;display:flex;flex-direction:column;gap:8px}
 .me b{color:#fff;word-break:break-all}
 .me button{align-self:flex-start;background:none;border:0;color:#aab3cb;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
-.main{padding:28px clamp(16px,3vw,40px) 56px;max-width:1180px;width:100%}
+.main{padding:28px clamp(16px,3vw,40px) 56px;max-width:1180px;width:100%;min-width:0}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
 .top h1{font-size:26px;line-height:1.3;letter-spacing:-.02em}.top>div:first-child{margin-right:auto}
 .top p{margin:2px 0 0;color:var(--ink-3)}
@@ -785,7 +785,7 @@ textarea.am-in{resize:vertical;min-height:38px;line-height:1.4}
 <div class="tip" id="tip" role="status"></div>
 <script src="/modcheck.js"></script><script src="/modules.js"></script><script src="/infomod.js"></script><script src="/localmod.js"></script><script src="/spotlist.js"></script><script src="/share.js"></script>
 <script>
-const API='https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/admin-api',APIP=API.replace('admin-api','admin-places'),APIS=API.replace('admin-api','admin-strategy'),APIM=API.replace('admin-api','admin-modules'),APIL=API.replace('admin-api','admin-spotlist');
+const API='https://pmxvusgfgrkopwblrrpo.supabase.co/functions/v1/admin-api',APIP=API.replace('admin-api','admin-places'),APIS=API.replace('admin-api','admin-strategy'),APIM=API.replace('admin-api','admin-modules'),APIL=API.replace('admin-api','admin-spotlist'),APIR=API.replace('admin-api','admin-share');
 const PUB='https://pmxvusgfgrkopwblrrpo.supabase.co/storage/v1/object/public/review-photos/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -914,11 +914,11 @@ async function apiRaw(action,extra={},url=API,quiet){
   const step=LD&&!quiet&&LDN[action]?ldStep(LDN[action]):null;let r,j;
   try{r=await fetchAgain(url,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})},url===APIP||LV_READ.has(action)||action==='mod_get',step);
     j=await r.json().catch(()=>({error:'서버 응답 오류'}))}finally{if(step)ldEnd(step,!!r?.ok)}
-  if(!r.ok){if(r.status===401&&token&&(url===APIL||(url===API||url===APIM)&&!quiet))logout(true);const e=new Error(j.error||'오류');e.status=r.status;throw e}
+  if(!r.ok){if(r.status===401&&token&&(url===APIL||url===APIR||(url===API||url===APIM)&&!quiet))logout(true);const e=new Error(j.error||'오류');e.status=r.status;throw e}
   if(!quiet&&url===API&&LV_READ.has(action))LV.seen[lvKey(action,extra)]=JSON.stringify(j);
   return j;
 }
-function logout(expired){spClear();RCM.clear();INF.clear();lvStop();LV.seen={};if(!expired){PL.last={};PL.log=0;PL.regs=null;DT.X={};DT.C=DT.R=DT.L=null;window.DTAB?.clear()}window.STRAT?.int(null);token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
+function logout(expired){spClear();window.shareClear?.();RCM.clear();INF.clear();lvStop();LV.seen={};if(!expired){PL.last={};PL.log=0;PL.regs=null;DT.X={};DT.C=DT.R=DT.L=null;window.DTAB?.clear()}window.STRAT?.int(null);token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
 async function boot(){
   if(!token)return gate();
   try{me=await api('me');start()}catch{gate()}
