@@ -576,6 +576,8 @@ export const TRIP = {
   other: 0.5,
   /** 다시 짜는 날 수의 한도 (여행 일수별). 서버 계산 한도를 넘지 않게 */
   builds: [0, 0, 7, 10],
+  /** 꼭 가고 싶은 곳을 고른 여행의 한도. 그곳을 넣으며 짜는 날이 무거워서 조금 덜 짜요 */
+  wishBuilds: [0, 0, 7, 8],
   together: { seoul: [['se-gyeongbokgung', 'se-bukchon']] } as Record<string, [string, string][]>,
   view: 7,
   viewNight: 13,

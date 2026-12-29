@@ -141,7 +141,7 @@ export function buildMasterPlans(ask: MasterInput): MasterOut {
   const tries = Math.round(on * (short ? (TRIP.tries[n] ?? 0) : wishOf(inp.taste.picks).length || (inp.taste.picks ?? []).some((k) => inp.days.flat().some((c) => ASK[c]?.[k])) ? WISH.tries : 0));
   if (!tries) return buildOnce(inp).out;
   const kept = newKept();
-  return bestTrip((push) => buildOnce(inp, push, kept), tries, () => kept.days.size < (short ? TRIP.builds[n] : n + WISH.tries * 2), short);
+  return bestTrip((push) => buildOnce(inp, push, kept), tries, () => kept.days.size < (short ? (wishOf(inp.taste.picks).length ? TRIP.wishBuilds : TRIP.builds)[n] : n + WISH.tries * 2), short);
 }
 
 /** 같은 여행을 여러 벌 짤 때 함께 쓰는 것. 앞날이 똑같고 그날 밀어 넣을 것도 같으면 그날은 다시 짜지 않아요 */
@@ -644,6 +644,14 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
         c.base += WISH.score;
         if (c.lightLoss && !c.offHour) c.lightLoss += WISH.score;
         c.parts = note(c.parts, () => `고른 답을 채우는 곳 +${WISH.score}`);
+      }
+      // 고른 곳 바로 옆(서울타워의 케이블카)에 먼저 가면 고른 곳을 못 가게 돼요. 오늘이나 뒷날 갈 수 있으면 옆은 빼 둬요
+      for (const id of wishes) {
+        if (used.has(placeKey(id))) continue;
+        const p = inp.places(city).find((q) => q.id === id);
+        if (!p) continue;
+        const later = list.some((c) => c.p.id === id) || routes.some((r, k) => k > d && k < n - 1 && r.includes(city) && !parseHoursFor(p.info?.hours?.ko ?? undefined, tripDay(inp.dates?.[k])).closed);
+        if (later) for (let i = list.length - 1; i >= 0; i--) if (list[i].p.id !== id && !wishes.includes(list[i].p.id) && placeKey(list[i].p.id) === placeKey(id)) list.splice(i, 1);
       }
       const asked = wishes.filter((id) => today?.[id] || (saved.get(id) ?? 0) < 0.6);
       for (const c of list)

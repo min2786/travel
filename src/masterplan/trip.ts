@@ -55,7 +55,12 @@ export function tripCheck(t: TripSeen, short = true): { score: number; lacks: La
     if (days.length) lacks.push({ key, cut, ids, days: days.sort((a, b) => t.days[b].free - t.days[a].free) });
   };
   for (const ids of t.asks) if (!ids.some(has)) miss(`ask ${ids[0]}`, WISH.ask[0], ids);
-  for (const id of t.wishes) if (!has(id)) miss(`wish ${id}`, WISH.cut, twins(id));
+  // 바로 옆(케이블카 · 같은 건물 백화점)만 가면 고른 곳에 간 것이 아니에요. 고른 곳이 여행 내내 닫을 때만 옆으로 채워요
+  for (const id of t.wishes) {
+    if (all.has(id)) continue;
+    if (daysOf(id).length) miss(`wish ${id}`, WISH.cut, [id]);
+    else if (!has(id)) miss(`wish ${id}`, WISH.cut, twins(id));
+  }
   for (const [id, [full, like]] of Object.entries((short && TRIP.must[t.city]) || {})) {
     const cut = full * (!t.likes.length || t.likes.includes(like) ? 1 : TRIP.other) * t.fame;
     if (!cut) continue;
