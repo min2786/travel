@@ -40,3 +40,16 @@ test('돼지고기만 못 먹으면 고기 전체 대신 돼지고기만 걸러�
   assert.deepEqual(avoidOf(['no:돼지고기', 'diet:할랄'], ['meat', 'offal'])!.avoid.sort(), ['meat', 'offal', 'pork']);
   assert.equal(avoidOf(['visit_first'], ['meat']), undefined);
 });
+
+test('마지막 날 다른 도시의 공연 뒤에도 공항 마감은 그날 안이에요', () => {
+  const H = { name: 'h', lat: 37.56, lng: 126.98, checkIn: 900, checkOut: 660 };
+  const all = { ...rows, busan: Array.from({ length: 30 }, (_, i) => row(`b${i}`, i % 3 ? 'must' : 'eat', 35.15 + (i % 6) * 0.004, 129.1 + (i % 5) * 0.004)) };
+  const go = (w: object, fout: object | null) =>
+    runMasterplan({ ...base, days: [['seoul'], ['seoul'], ['busan']], hotels: [H, H], fout, wants: [{ key: 'w', name: 'w', city: 'busan', lat: 35.169, lng: 129.136, day: 2, ...w }] } as unknown as MasterRequest, all);
+  for (const w of [{ at: 840, dur: 120 }, {}])
+    for (const fout of [null, { airport: 'ICN' }]) {
+      const r = go(w, fout);
+      assert.deepEqual(r.wants!.placed, ['w']);
+      assert.ok(r.plans[2].stops.at(-1)!.arriveBy! <= 1440);
+    }
+});

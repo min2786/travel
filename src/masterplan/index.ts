@@ -19,7 +19,7 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { FAMILY, familyOf, FAIR_BONUS, HALF_DAY, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, NO_DINNER_AGAIN, OFF_HOUR } from './facts';
+import { STAY_PLACE, FAMILY, familyOf, FAIR_BONUS, HALF_DAY, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, NO_DINNER_AGAIN, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { askIds, asksOf, avoidOf, isEat, isOnce, lifeAt, livesOf, LIFE_DAY, type LifeDay } from './answers';
 import { COURSE, COURSE_ONE_DAY, INSIDE, COURSES, coursesOf, type Course } from './courses';
@@ -478,7 +478,7 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
       const a = apOf(inAp);
       let at = inp.fin?.at ?? hm('11:05');
       // 첫날에 시간이 정해진 일정이 있는데 비행기 시간을 모르면, 그 전에 닿는 비행기로 봐요
-      const bed0 = ll(hotelOf(0));
+      const bed0 = n > 1 && nightCity(0) === city ? ll(hotelOf(0)) : undefined;
       const toFix = (drop: boolean) => {
         const f = fixes[0];
         const a1 = cfg.day.arrivalBuffer + (drop ? airportIn(inAp, city, bed0).minutes + cfg.day.bagDrop : airportIn(inAp, city, f.p.geo).minutes);
@@ -573,7 +573,14 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
     let arriveBy = last ? (inp.fout && !(plan && inp.fout.at == null) ? inp.fout.at - cfg.day.airportBuffer : hm('16:30')) : undefined;
     // 마지막 날에 시간이 정해진 일정이 있는데 비행기 시간을 모르면, 그 뒤에 떠나는 것으로 봐요
     if (last && fixes.length && inp.fout?.at == null)
-      for (const f of fixes) arriveBy = Math.max(arriveBy!, Math.ceil((f.at + f.dur + 10 + Math.max(airportIn(outAp, f.city, f.p.geo).minutes, f.city === endCity ? toBed(f.p.geo).minutes + cfg.day.bagPick + airportIn(outAp, endCity, hg).minutes : 0)) / 5) * 5);
+      for (const f of fixes) arriveBy = Math.max(arriveBy!, Math.ceil((f.at + f.dur + 10 + Math.max(airportIn(outAp, f.city, f.p.geo).minutes, f.city === endCity && hotelCity === endCity ? toBed(f.p.geo).minutes + cfg.day.bagPick + airportIn(outAp, endCity, hg).minutes : 0)) / 5) * 5);
+    // 시각은 없어도 마지막 날에 갈 곳을 담았으면, 거기 들를 만큼은 늦게 떠나는 것으로 봐요 (밤 10시까지 공항)
+    const stay = last && inp.fout?.at == null ? (plan?.on.get(d) ?? []) : [];
+    if (stay.length) {
+      const hops0 = route.slice(1).reduce((a, c, i) => a + between(route[i], c).leg.minutes, 0);
+      const goes = startT + hops0 + stay.reduce((a, p) => a + (STAY_PLACE[p.name.ko] ?? 80) + 30, 0) + (stay.some((p) => p.kind === 'eat') ? 0 : 75) + airportIn(outAp, endCity, stay[stay.length - 1].geo).minutes;
+      arriveBy = Math.max(arriveBy!, Math.min(hm('22:00'), Math.ceil(goes / 5) * 5));
+    }
     const candMemo = new Map<string, Cand[]>();
     const cands = (city: string, adOff: Set<string>) => {
       const key = [city, ...adOff].join();
