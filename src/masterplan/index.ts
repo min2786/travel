@@ -144,6 +144,8 @@ export function buildMasterPlans(ask: MasterInput): MasterOut {
   const no = avoidOf(inp.taste.picks, inp.taste.avoid);
   if (no) inp = { ...inp, taste: { ...inp.taste, avoid: no.avoid }, config: { ...inp.config, avoidRules: { ...no.rules, ...inp.config?.avoidRules } } };
   const cfg = mergeConfig(inp.config);
+  // 앱은 비행기 시간을 묻지 않았으면 guess 를 붙여 보내요. 꼭 갈 곳이 있으면 시간을 모르는 것으로 봐요 (없으면 보낸 시간 그대로라 예전과 같아요)
+  if (inp.wants) inp = { ...inp, fin: unsure(inp.fin), fout: unsure(inp.fout) };
   const plan = inp.wants ? planWants(inp, maxStopsOf(cfg, inp.taste)) : undefined;
   // 옛 서버를 위해 함께 보낸 wish: 는 겹쳐 세지 않아요
   if (plan) inp = { ...inp, plan, days: plan.days, places: plan.places, taste: { ...inp.taste, picks: inp.taste.picks?.filter((x) => !x.startsWith(WISH.key)) } };
@@ -183,6 +185,12 @@ interface FixDay {
   at?: LL;
   startAt: Minutes;
 }
+/** guess 가 붙은 비행기는 공항만 남겨요 */
+const unsure = <T,>(f: T): T => {
+  if (!f || (f as { guess?: unknown }).guess !== true) return f;
+  const { at: _, guess: __, ...rest } = f as { at?: number; guess?: boolean };
+  return rest as T;
+};
 /** 이어지는 이동을 한 줄로: 도시 사이 기차가 들어 있으면 기차, 아니면 긴 쪽 */
 const joinLegs = (x: Leg | undefined, y: Leg): Leg =>
   !x ? y : { ...(((x.mode === 'train') !== (y.mode === 'train') ? x.mode === 'train' : x.minutes >= y.minutes) ? x : y), minutes: x.minutes + y.minutes };
@@ -574,6 +582,8 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
     // 마지막 날에 시간이 정해진 일정이 있는데 비행기 시간을 모르면, 그 뒤에 떠나는 것으로 봐요
     if (last && fixes.length && inp.fout?.at == null)
       for (const f of fixes) arriveBy = Math.max(arriveBy!, Math.ceil((f.at + f.dur + 10 + Math.max(airportIn(outAp, f.city, f.p.geo).minutes, f.city === endCity && hotelCity === endCity ? toBed(f.p.geo).minutes + cfg.day.bagPick + airportIn(outAp, endCity, hg).minutes : 0)) / 5) * 5);
+    // 공항 마감이 자정을 넘지 않게
+    if (last && fixes.length && inp.fout?.at == null) arriveBy = Math.min(arriveBy!, hm('23:55'));
     // 시각은 없어도 마지막 날에 갈 곳을 담았으면, 거기 들를 만큼은 늦게 떠나는 것으로 봐요 (밤 10시까지 공항)
     const stay = last && inp.fout?.at == null ? (plan?.on.get(d) ?? []) : [];
     if (stay.length) {

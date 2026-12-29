@@ -53,3 +53,14 @@ test('마지막 날 다른 도시의 공연 뒤에도 공항 마감은 그날 �
       assert.ok(r.plans[2].stops.at(-1)!.arriveBy! <= 1440);
     }
 });
+
+test('guess 가 붙은 비행기 시간은 모르는 것으로 봐서 마지막 날 저녁 공연을 빼지 않아요', () => {
+  const show = [{ key: 'c', name: '공연', city: 'seoul', lat: 37.52, lng: 127.12, day: 2, at: 1140, dur: 120 }];
+  const at = { airport: 'GMP', at: 1110 };
+  assert.deepEqual(run({ wants: show, fout: at }).wants!.missed, [{ key: 'c', why: 'flight' }]);
+  const r = run({ wants: show, fout: { ...at, guess: true } });
+  assert.deepEqual(r.wants, { placed: ['c'], missed: [] });
+  assert.ok(!JSON.stringify(r).includes('NaN') && !r.content.fly.note.ko.includes('18:30'));
+  // 꼭 갈 곳이 없으면 guess 가 있어도 결과가 같아요
+  assert.deepEqual(run({ fout: { ...at, guess: true } }).plans, run({ fout: at }).plans);
+});
