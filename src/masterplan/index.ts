@@ -170,6 +170,10 @@ interface Kept {
   memos: Map<string, LegMemo>;
   /** 숙소 · 공항까지 걸리는 분 (어디로 → 떠나는 자리) */
   ends: Map<string, Map<LL | undefined, number>>;
+  /** 조여 봐도 꼭 갈 곳이 안 들어간 날 */
+  stuck: Set<string>;
+  /** 꼭 갈 곳을 넣느라 조인 만큼 (날과 넣을 곳마다) */
+  need: Map<string, number>;
   days: Map<string, { parts: Part[]; score: number; notes: string[]; hops: (Partial<Ride> & Pick<Ride, 'leg' | 'after'>)[]; sleepIn: number; begin?: Begin; fix?: FixDay }>;
 }
 /** 다른 도시에서 자고 넘어온 날의 시작: 오늘 처음 갈 곳까지 바로 가요 */
@@ -185,6 +189,10 @@ interface FixDay {
   at?: LL;
   startAt: Minutes;
 }
+/** 늘 열려 있는 바닷가 */
+const SHORE = /해수욕장|해변/;
+/** 꼭 갈 곳을 넣으려고 줄인 머무는 시간. 하루를 보내는 놀이공원도 네 시간은 있어요 */
+const shorter = (stay: number, tight: number) => (stay >= 300 ? (tight > 1 ? 240 : 300) : Math.max(Math.min(stay, 45), Math.round((stay * (tight > 1 ? 0.6 : 0.75)) / 5) * 5));
 /** guess 가 붙은 비행기는 공항만 남겨요 */
 const unsure = <T,>(f: T): T => {
   if (!f || (f as { guess?: unknown }).guess !== true) return f;
@@ -194,7 +202,7 @@ const unsure = <T,>(f: T): T => {
 /** 이어지는 이동을 한 줄로: 도시 사이 기차가 들어 있으면 기차, 아니면 긴 쪽 */
 const joinLegs = (x: Leg | undefined, y: Leg): Leg =>
   !x ? y : { ...(((x.mode === 'train') !== (y.mode === 'train') ? x.mode === 'train' : x.minutes >= y.minutes) ? x : y), minutes: x.minutes + y.minutes };
-const newKept = (): Kept => ({ scored: new Map(), zones: new Map(), courses: new Map(), lives: new Map(), memos: new Map(), ends: new Map(), days: new Map() });
+const newKept = (): Kept => ({ scored: new Map(), zones: new Map(), courses: new Map(), lives: new Map(), memos: new Map(), ends: new Map(), stuck: new Set(), need: new Map(), days: new Map() });
 
 function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { out: MasterOut; seen: TripSeen } {
   const cfg = mergeConfig(inp.config);
@@ -591,6 +599,10 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
       const goes = startT + hops0 + stay.reduce((a, p) => a + (STAY_PLACE[p.name.ko] ?? 80) + 30, 0) + (stay.some((p) => p.kind === 'eat') ? 0 : 75) + airportIn(outAp, endCity, stay[stay.length - 1].geo).minutes;
       arriveBy = Math.max(arriveBy!, Math.min(hm('22:00'), Math.ceil(goes / 5) * 5));
     }
+    /** 오늘 넣기로 한, 꼭 갈 곳 */
+    const today0 = new Set(plan ? push.filter((v) => v.day === d).flatMap((v) => [...v.ids]).filter((id) => asking!.has(id) && !used.has(placeKey(id))) : []);
+    /** 꼭 갈 곳이 안 들어간 날을 다시 짤 때 얼마나 조일지 (0: 안 조임) */
+    let tight = 0;
     const candMemo = new Map<string, Cand[]>();
     const cands = (city: string, adOff: Set<string>) => {
       const key = [city, ...adOff].join();
@@ -641,6 +653,9 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
           const id = list[i].p.id;
           if (!asking.has(id)) continue;
           list[i].asked = true;
+          // 바닷가는 밤에도 걸을 수 있어요 (자료의 영업시간은 물놀이하는 시간이에요)
+          if (SHORE.test(list[i].p.name.ko)) list[i] = { ...list[i], day: undefined, hours: undefined, closed: false };
+          if (tight && today0.has(id)) list[i].stay = shorter(list[i].stay, tight);
           if ((plan!.pin.get(id) ?? d) !== d) list.splice(i, 1);
         }
       // 저녁이 있는 날에는 야경 명소를 낮에 가지 않아요
@@ -989,14 +1004,21 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
       const fits = fixes.length ? tries.filter((x) => x.r.slack >= 0) : tries;
       return (fits.length ? fits : tries).sort((a, b) => b.r.score - a.r.score)[0];
     };
-    let parts: Part[];
-    let score: number;
-    let notes: string[];
+    let parts!: Part[];
+    let score!: number;
+    let notes!: string[];
     /** 도시 사이 이동 (hops[i] = route[i] → route[i + 1]). 떠나는 자리를 알면 거기서 가까운 역으로 다시 재요 */
     let hops = route.slice(1).map((c, i) => between(route[i], c));
     const dayKey = `${d}|${past}|${push.filter((v) => v.day === d).map((v) => [...v.ids].join()).sort().join(';')}`;
     const again = kept.days.get(dayKey);
     let fix: FixDay | undefined = again?.fix;
+    /** 다시 짤 때: 꼭 갈 곳이 i 번째 도시에만 남았는지 */
+    const owes = (seq: string[], i: number, got: Part[]) => {
+      if (!tight) return false;
+      const gone = new Set(got.flatMap((p) => p.r.picks.map((x) => x.c.p.id)));
+      const at = (c: string) => inp.places(c).some((p) => today0.has(p.id) && !gone.has(p.id));
+      return at(seq[i]) && !seq.slice(i + 1).some(at);
+    };
     /** 시간이 정해진 일정(공연·예약)이 있는 날: 그 앞뒤를 따로 짜서 이어요 */
     const runFixed = () => {
       const got: Part[] = [];
@@ -1087,7 +1109,9 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
             hop(seq[i]);
           }
           const lastOne = i === seq.length - 1;
-          fill(here, lastOne ? lim : t + Math.max(0, lim - t - hopMin(seq.slice(i)) - 30) / (seq.length - i), lastOne ? f : undefined);
+          // 꼭 갈 곳이 이 도시에 남아 있고 다음 도시에는 없으면, 다음 일정에 닿을 만큼만 남기고 여기서 다 써요
+          const whole = lastOne || owes(seq, i, got);
+          fill(here, whole ? lim : t + Math.max(0, lim - t - hopMin(seq.slice(i)) - 30) / (seq.length - i), whole ? f : undefined);
         }
         if (nx > ri) ri = nx;
         // 남는 시간은 앞 장소에서 조금 더 있거나, 아침이면 늦게 나서요
@@ -1135,7 +1159,7 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
       const until = last ? deadline : Math.max(deadline, supper ? Math.min(hm('23:30'), t + 150) : 0);
       for (let i = 0; i < seq.length - 1; i++) {
         const tail = last ? airportIn(outAp, endCity).minutes : 40;
-        fill(here, t + Math.max(0, until - tail - t - hopMin(seq.slice(i))) / (seq.length - i));
+        fill(here, t + Math.max(0, until - tail - t - hopMin(seq.slice(i))) / (owes(seq, i, got) ? 1 : seq.length - i));
         hop(seq[i + 1]);
       }
       const use = mealsAt(had.lunch || t <= L1 - 60 || t > 930 ? [L0, L1] : [L0, t + 60], supper ? [D0, t + 60] : [D0, D1]);
@@ -1145,75 +1169,109 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
       const lost = dayMiss(had, taste, cfg, t0, stay);
       return { parts: got, score: got.reduce((a, p) => a + p.r.score, 0) - lost.minus, notes: lost.notes, hops: [] as typeof hops, fix: { miss, hop: pend, at: pos, startAt: from } as FixDay };
     };
+    const needKey = `${d}|${[...today0].sort().join()}`;
+    /** 짜기 전의 출발 (다시 짤 때 되돌려요) */
+    const first0 = { startAt, startT, startPos, leg: stops[0].legToNext };
+    const make = () => {
+      if (fixes.length) {
+        ({ parts, score, notes, hops, fix } = runFixed());
+        startAt = fix.startAt;
+      } else if (!hops.length) {
+        parts = [finishDay(lateIn ? { maxStops: LATE_FIRST.stops, dinnerFirst: startT + 20 <= LATE_FIRST.dinner } : {}, [], dayCfg)];
+        // 처음 갈 곳이 정해지면 거기까지 바로 가는 시간으로 한 번 더 짜요 (코스 가운데를 돌아서 가지 않게)
+        const to = across ? parts[0].r.picks[0]?.c.p.geo : undefined;
+        if (to && (kmBetween(to, startPos) ?? 0) > cfg.travel.walkMaxKm) {
+          const b = beginAt(to);
+          const x = finishDay({ start: b.start, startPos: b.at }, [], dayCfg);
+          if (x.r.picks[0]?.c.p.geo === to) {
+            parts = [x];
+            begin(b);
+          }
+        }
+        score = parts[0].r.score;
+        notes = parts[0].r.notes;
+      } else {
+        // 도시를 옮기는 날: 떠나는 때를 몇 가지로 바꿔 도시마다 차례로 짜 보고, 하루 점수가 가장 높은 것을 써요
+        const n1 = hops.length;
+        const near = hops[n1 - 1].at;
+        const tail = last ? airportIn(outAp, endCity, near).minutes : toHotel(near).minutes;
+        const free = Math.max(0, deadline - tail - startT - hops.reduce((a, h) => a + h.leg.minutes, 0));
+        const most = maxStopsOf(cfg, taste);
+        const quick: MasterConfig = { ...cfg, search: { ...cfg.search, beam: Math.min(TRY_BEAM, cfg.search.beam) } };
+        const run = (cuts: number[], use: MasterConfig) => {
+          const got: Part[] = [];
+          const went: typeof hops = [];
+          let had = NOTHING_YET;
+          let t = startT;
+          let pos = startPos;
+          let ate = menus;
+          let ateKin = kin;
+          let saw = themes;
+          let hopped = 0;
+          route.forEach((c, i) => {
+            const more = { start: t, startPos: pos, menus: ate, kin: ateKin, themes: saw, had, maxStops: Math.max(1, most - had.stops - (n1 - i)) };
+            const part: Part =
+              i === n1
+                ? finishDay(more, got, use)
+                : { city: c, ...capped({ ...baseReq, ...more, memo: memoOf(c), moves: movesAt(c, kind), deadline: Math.round(startT + free * cuts[i]) + hopped, finish: () => ({ minutes: 0 }) }, c, got, use) };
+            got.push(part);
+            had = part.r.had;
+            for (const p of part.r.picks) ate |= p.c.menu ?? 0;
+            for (const p of part.r.picks) saw = addTheme(saw, p.c.theme);
+            for (const p of part.r.picks) if (p.c.cat === 'eat') ateKin = p.c.kin ?? 0;
+            if (i === n1) return;
+            const lastPick = part.r.picks[part.r.picks.length - 1];
+            if (lastPick) t = lastPick.end;
+            const r = between(c, route[i + 1], lastPick?.c.p.geo ?? pos);
+            went.push(r);
+            t += r.leg.minutes;
+            hopped += r.leg.minutes;
+            pos = r.at;
+          });
+          const miss = dayMiss(had, taste, cfg, startT, deadline - tail);
+          const x = got.reduce((a, p) => a + p.r.score - (p.r.picks.length ? 0 : EMPTY_CITY), 0) - miss.minus;
+          return { parts: got, score: x, notes: miss.notes, cuts, hops: went };
+        };
+        const tries = splitsOf(route.length).map((cuts) => run(cuts, quick));
+        const bestOf = () => tries.reduce((a, b) => (b.score > a.score ? b : a)).cuts;
+        const further = route.length === 2 ? FURTHER[bestOf()[0]] : undefined;
+        if (further) tries.push(run(further, quick));
+        ({ parts, score, notes, hops } = run(bestOf(), cfg));
+      }
+    };
     if (again) {
       ({ parts, score, notes, hops } = again);
       if (again.begin) begin(again.begin);
       sleepIn = again.sleepIn;
       if (fix) startAt = fix.startAt;
-    } else if (fixes.length) {
-      ({ parts, score, notes, hops, fix } = runFixed());
-      startAt = fix.startAt;
-    } else if (!hops.length) {
-      parts = [finishDay(lateIn ? { maxStops: LATE_FIRST.stops, dinnerFirst: startT + 20 <= LATE_FIRST.dinner } : {}, [], dayCfg)];
-      // 처음 갈 곳이 정해지면 거기까지 바로 가는 시간으로 한 번 더 짜요 (코스 가운데를 돌아서 가지 않게)
-      const to = across ? parts[0].r.picks[0]?.c.p.geo : undefined;
-      if (to && (kmBetween(to, startPos) ?? 0) > cfg.travel.walkMaxKm) {
-        const b = beginAt(to);
-        const x = finishDay({ start: b.start, startPos: b.at }, [], dayCfg);
-        if (x.r.picks[0]?.c.p.geo === to) {
-          parts = [x];
-          begin(b);
+    } else {
+      tight = kept.need.get(needKey) ?? 0;
+      make();
+    }
+    if (!again && today0.size) {
+      const count = () => parts.reduce((a, p) => a + p.r.picks.filter((x) => today0.has(x.c.p.id)).length, 0) - 100 * (fix?.miss.length ?? 0);
+      const state = () => ({ parts, score, notes, hops, fix, startAt, startT, startPos, leg: stops[0].legToNext, tight });
+      const back = (x: ReturnType<typeof state>) => {
+        ({ parts, score, notes, hops, fix, startAt, startT, startPos, tight } = x);
+        stops[0].legToNext = x.leg;
+        candMemo.clear();
+      };
+      // 조금 조여 보고, 안 되면 더 조여요. 이 여행을 다시 짤 때 같은 일을 되풀이하지 않게, 통한 만큼(need)과 안 통한 날(stuck)을 적어 둬요
+      const lost = () => `${d}|${[...today0].filter((id) => !parts.some((p) => p.r.picks.some((x) => x.c.p.id === id))).sort().join()}|${fix?.miss.length ?? 0}`;
+      for (const t of [1, 2]) {
+        const most = count();
+        const key = `${lost()}|${t}`;
+        if (most >= today0.size) break;
+        if (t <= tight || kept.stuck.has(key)) continue;
+        const old = state();
+        back({ ...old, startAt: first0.startAt, startT: first0.startT, startPos: first0.startPos, leg: first0.leg, tight: t });
+        make();
+        if (count() > most) kept.need.set(needKey, t);
+        else {
+          kept.stuck.add(key);
+          back(old);
         }
       }
-      score = parts[0].r.score;
-      notes = parts[0].r.notes;
-    } else {
-      // 도시를 옮기는 날: 떠나는 때를 몇 가지로 바꿔 도시마다 차례로 짜 보고, 하루 점수가 가장 높은 것을 써요
-      const n1 = hops.length;
-      const near = hops[n1 - 1].at;
-      const tail = last ? airportIn(outAp, endCity, near).minutes : toHotel(near).minutes;
-      const free = Math.max(0, deadline - tail - startT - hops.reduce((a, h) => a + h.leg.minutes, 0));
-      const most = maxStopsOf(cfg, taste);
-      const quick: MasterConfig = { ...cfg, search: { ...cfg.search, beam: Math.min(TRY_BEAM, cfg.search.beam) } };
-      const run = (cuts: number[], use: MasterConfig) => {
-        const got: Part[] = [];
-        const went: typeof hops = [];
-        let had = NOTHING_YET;
-        let t = startT;
-        let pos = startPos;
-        let ate = menus;
-        let ateKin = kin;
-        let saw = themes;
-        let hopped = 0;
-        route.forEach((c, i) => {
-          const more = { start: t, startPos: pos, menus: ate, kin: ateKin, themes: saw, had, maxStops: Math.max(1, most - had.stops - (n1 - i)) };
-          const part: Part =
-            i === n1
-              ? finishDay(more, got, use)
-              : { city: c, ...capped({ ...baseReq, ...more, memo: memoOf(c), moves: movesAt(c, kind), deadline: Math.round(startT + free * cuts[i]) + hopped, finish: () => ({ minutes: 0 }) }, c, got, use) };
-          got.push(part);
-          had = part.r.had;
-          for (const p of part.r.picks) ate |= p.c.menu ?? 0;
-          for (const p of part.r.picks) saw = addTheme(saw, p.c.theme);
-          for (const p of part.r.picks) if (p.c.cat === 'eat') ateKin = p.c.kin ?? 0;
-          if (i === n1) return;
-          const lastPick = part.r.picks[part.r.picks.length - 1];
-          if (lastPick) t = lastPick.end;
-          const r = between(c, route[i + 1], lastPick?.c.p.geo ?? pos);
-          went.push(r);
-          t += r.leg.minutes;
-          hopped += r.leg.minutes;
-          pos = r.at;
-        });
-        const miss = dayMiss(had, taste, cfg, startT, deadline - tail);
-        const x = got.reduce((a, p) => a + p.r.score - (p.r.picks.length ? 0 : EMPTY_CITY), 0) - miss.minus;
-        return { parts: got, score: x, notes: miss.notes, cuts, hops: went };
-      };
-      const tries = splitsOf(route.length).map((cuts) => run(cuts, quick));
-      const bestOf = () => tries.reduce((a, b) => (b.score > a.score ? b : a)).cuts;
-      const further = route.length === 2 ? FURTHER[bestOf()[0]] : undefined;
-      if (further) tries.push(run(further, quick));
-      ({ parts, score, notes, hops } = run(bestOf(), cfg));
     }
     if (!again && nights?.add && !last && !lateIn) {
       // 저녁을 먹고 한 곳 더 (낮에 갈 곳 수와 따로 세요)

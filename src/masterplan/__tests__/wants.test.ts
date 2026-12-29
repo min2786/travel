@@ -64,3 +64,33 @@ test('guess 가 붙은 비행기 시간은 모르는 것으로 봐서 마지막 
   // 꼭 갈 곳이 없으면 guess 가 있어도 결과가 같아요
   assert.deepEqual(run({ fout: { ...at, guess: true } }).plans, run({ fout: at }).plans);
 });
+
+test('꼭 갈 곳은 안 담은 곳을 빼고 머무는 시간을 줄여서라도 넣어요', () => {
+  const H = { name: 'h', lat: 37.56, lng: 126.98, checkIn: 900, checkOut: 660 };
+  const near = (id: string, kind: string, lat: number, lng: number, ko = id) => ({ ...row(id, kind, lat, lng), name: { ko, ja: ko } });
+  // 12:30 예약 앞에 궁 하나
+  const palace = run({
+    days: [['seoul'], ['seoul']],
+    hotels: [H],
+    wants: [
+      { key: 'lunch', name: '예약', city: 'seoul', lat: 37.578, lng: 126.972, day: 1, at: 750, dur: 60, kind: 'eat' },
+      { key: 'gung', id: 'gung', name: '창덕궁', city: 'seoul', lat: 37.579, lng: 126.993, day: 1 },
+    ],
+  });
+  assert.deepEqual(palace.wants!.missed, []);
+  // 저녁 공연 앞에 다른 도시의 놀이공원
+  const all = { ...rows, gyeonggi: [near('park', 'must', 37.294, 127.202, '에버랜드'), ...Array.from({ length: 24 }, (_, i) => row(`g${i}`, i % 3 ? 'must' : 'eat', 37.26 + (i % 6) * 0.01, 127.01 + (i % 5) * 0.01))], busan: [{ ...near('sea', 'must', 35.159, 129.16, '해운대해수욕장'), detail: { info: { hours: { ko: '09:00~18:00' } } } }, ...Array.from({ length: 24 }, (_, i) => row(`b${i}`, i % 3 ? 'must' : 'eat', 35.15 + (i % 6) * 0.004, 129.1 + (i % 5) * 0.004))] };
+  const go = (q: object) => runMasterplan({ ...base, ...q } as unknown as MasterRequest, all as typeof rows);
+  const park = go({
+    days: [['seoul'], ['gyeonggi', 'seoul'], ['seoul']],
+    hotels: [H, H],
+    wants: [
+      { key: 'show', name: '공연', city: 'seoul', lat: 37.499, lng: 126.867, day: 1, at: 1140, dur: 150 },
+      { key: 'park', id: 'park', name: '에버랜드', city: 'gyeonggi', lat: 37.294, lng: 127.202, day: 1 },
+    ],
+  });
+  assert.deepEqual(park.wants!.missed, []);
+  // 저녁에 닿아도 바닷가는 갈 수 있어요
+  const sea = go({ days: [['busan'], ['seoul'], ['seoul']], hotels: [null, null], fin: { airport: 'ICN', at: 665 }, wants: [{ key: 'sea', id: 'sea', name: '해운대해수욕장', city: 'busan', lat: 35.159, lng: 129.16 }] });
+  assert.deepEqual(sea.wants!.placed, ['sea']);
+});
