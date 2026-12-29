@@ -42,6 +42,8 @@ export interface MasterResponse {
   trace?: MasterOut['trace'];
   /** 도시마다 쓴 장소 수 (0 이면 그 도시 자료가 없어요) */
   counts: Record<string, number>;
+  /** 꼭 갈 곳(wants)을 보냈을 때만: 넣은 것과 못 넣은 것 (앱이 보낸 key) */
+  wants?: MasterOut['wants'];
   /** 광고로 들어간 장소 id (앱이 "광고"라고 보여 줘요) */
   ads?: string[];
   /** 이 일정에 쓴 모듈 버전 */
@@ -141,6 +143,7 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
     ...(trace ? { trace: out.trace.map((d) => ({ ...d, rows: d.rows.map((r) => ({ ...r, why: r.why.map((w) => w.replace(/^(취향 모듈|K-Pick 모듈|광고) .*$/, '$1')) })) })) } : {}),
     ...(out.ads?.length ? { ads: out.ads } : {}),
     ...(out.wishes ? { wishes: out.wishes } : {}),
+    ...(out.wants ? { wants: out.wants } : {}),
     ...versions,
     counts,
   };

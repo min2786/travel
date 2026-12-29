@@ -138,6 +138,8 @@ export interface Cand {
   risk?: number[];
   /** 좋아한다고 고른 것 가운데 이 장소에 있는 태그 */
   wants?: string[];
+  /** 꼭 갈 곳으로 담은 곳 (바로 옆의 같은 종류라도, 늦은 시각이라도 넣어요) */
+  asked?: boolean;
 }
 /** 쉬는 날(또는 여는 요일)을 알 수 있는 글인지 */
 export const tellsRest = (t?: string) => !!t && /휴[무관궁점업]|무휴|매일|상시|24\s*시간|[일월화수목금토](?:요일)?\s*[~\-–]\s*[일월화수목금토]|\/\s*-?\s*(?:매주\s*)?[일월화수목금토]요일/.test(t);
@@ -282,7 +284,7 @@ const themeNo = (name: string) => {
 export const addTheme = (had: number, theme = 0) => (theme && themeHad(had, theme) < 15 ? had + (1 << (4 * (theme - 1))) : had);
 const themeHad = (had: number, theme: number) => (had >>> (4 * (theme - 1))) & 15;
 /** 한 곳에서 가장 오래 머무는 시간까지 남은 분 (식사 때를 기다리며 더 머물 때) */
-const moreOf = (c: Cand, cfg: MasterConfig) =>
+export const moreOf = (c: Cand, cfg: MasterConfig) =>
   // 배·버스 시간이 정해진 반나절 코스는 더 머물지 않아요
   HALF_DAY[c.p.id] ? 0 :
   // 하루를 보내는 놀이공원은 안에서 저녁 먹을 때까지 있어요
@@ -403,6 +405,8 @@ export function scoreCands(
   seed?: string,
   /** 장소 태그 (./placeTags). 없으면 글자로 알아맞힌 메뉴만 써요 */
   tags?: TagInfo,
+  /** 꼭 갈 곳으로 담은 곳: 취향 때문에 빼지 않아요 (못 먹는 것은 그대로 빼요) */
+  asked?: Set<string>,
 ): Scored[] {
   const w = cfg.weights;
   const out: Scored[] = [];
@@ -428,12 +432,13 @@ export function scoreCands(
   const one = (p: CityPlace, parts?: string[]): Scored | undefined => {
     const cat = CAT[p.kind];
     if (!cat || excluded.has(p.id)) return undefined;
+    const want = !!asked?.has(p.id);
     const mt = mtagsOf(p);
     const f = fixedOf(p);
     // 꼭 있어야 · 빼 주세요 (태그로 걸러요)
     const soft = (hasMust[p.kind] ?? 0) < MUST_MIN;
-    if (!soft && tr.must.some((t) => !mt.includes(t))) return undefined;
-    if (tr.no.some((t) => mt.includes(t))) return undefined;
+    if (!want && !soft && tr.must.some((t) => !mt.includes(t))) return undefined;
+    if (!want && tr.no.some((t) => mt.includes(t))) return undefined;
     let s = 0;
     const liked = (soft && tr.must.length ? [...new Set([...tr.must, ...trLike])] : trLike).filter((t) => mt.includes(t));
     if (liked.length && w.likeTag) {
@@ -482,7 +487,7 @@ export function scoreCands(
       parts?.push(`덜 알려진 곳 −${m}`);
     }
     const nm = `${p.name.ko} ${p.name.ja}`;
-    if (lay.exclude.some((re) => re.test(nm))) return undefined;
+    if (!want && lay.exclude.some((re) => re.test(nm))) return undefined;
     if (cat === 'eat') {
       if (cannotEat(p, taste.avoid, cfg) || taste.avoid?.some((a) => tags?.no?.[p.id]?.includes(a))) return undefined;
       if (taste.avoid?.some((a) => cfg.avoidRules[a])) {
@@ -759,6 +764,8 @@ export interface DayRequest {
    * 못 넣은 식사·종류의 감점은 여기서 안 빼고, 하루를 다 짠 뒤에 dayMiss 로 한 번만 빼요
    */
   had?: DayHad;
+  /** 하루의 일부만 짜지만 이 끼니는 꼭 여기서 먹어야 할 때 (공연 앞뒤) */
+  need?: { lunch?: boolean; dinner?: boolean };
   /** 이 도시에서 넣을 수 있는 가장 많은 곳 수 (had 가 있을 때) */
   /** 저녁을 못 넣은 날에 늘리는 곳 수 */
   moreStops?: number;
@@ -1144,8 +1151,8 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
   const target = Math.max(0, free0 * ratio);
   // 식사가 들어갈 시간대인지. 하루의 일부만 짤 때(had)는 여기서 안 보고 dayMiss 가 하루를 통째로 봐요
   const lastFree = req.deadline - (tail(req.startPos) ?? 0);
-  const needLunch = !had && needMeal(cfg.meals.lunch, req.start, lastFree);
-  const needDinner = !had && (!!req.dinnerFirst || needMeal(cfg.meals.dinner, req.start, lastFree));
+  const needLunch = req.need ? !!req.need.lunch : !had && needMeal(cfg.meals.lunch, req.start, lastFree);
+  const needDinner = req.need ? !!req.need.dinner : !had && (!!req.dinnerFirst || needMeal(cfg.meals.dinner, req.start, lastFree));
   const likedCats = had ? [] : likedCatsOf(req.taste);
   const homePer = cfg.search.homePer ?? HOME_MOVE.per * (cfg.search.tour ?? 1);
   const finalScore = (s: State) => {
@@ -1633,11 +1640,11 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
           rest = rests[i] = r == null ? Infinity : r;
         }
         if (rest === Infinity || end + rest > req.deadline) continue;
-        if (fit && (ci === catCafe || ci === catShop) && start >= LATE_SHOP.from && mins[i] > LATE_SHOP.min) continue;
+        if (fit && !c.asked && (ci === catCafe || ci === catShop) && start >= LATE_SHOP.from && mins[i] > LATE_SHOP.min) continue;
         // 오늘 이미 넣은 곳
         for (let q = 0; q < np; q++) if (placeKey(picks[q].c.p.id) === placeKey(c.p.id)) continue scan;
         // 바로 옆(같은 건물·같은 몰)에 같은 종류를 또 넣지 않아요
-        if (ci !== 0)
+        if (ci !== 0 && !c.asked)
           for (let q = 0; q < np; q++)
             if (picks[q].c.cat === c.cat && (kmBetween(picks[q].c.p.geo, c.p.geo) ?? 9) < cfg.search.sameSpotKm) continue scan;
         // 왔던 동네로 멀리 되돌아가는 것 · 먹는 시장과 식사, 점심과 저녁이 너무 가까운 것

@@ -93,8 +93,8 @@ export function tripCheck(t: TripSeen, short = true): { score: number; lacks: La
 }
 
 /** 여러 벌 짜 보고 가장 나은 여행을 골라요. build 는 밀어 넣을 것을 받아 여행을 하나 짜요 */
-export function bestTrip<T>(build: (push: Push[]) => { out: T; seen: TripSeen }, tries: number, more: () => boolean = () => true, short = true): T {
-  let push: Push[] = [];
+export function bestTrip<T>(build: (push: Push[]) => { out: T; seen: TripSeen }, tries: number, more: () => boolean = () => true, short = true, first: Push[] = []): T {
+  let push: Push[] = first;
   let now = build(push);
   let best = tripCheck(now.seen, short);
   const tried = new Set<string>();
