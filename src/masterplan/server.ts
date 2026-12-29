@@ -140,6 +140,7 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
     // 취향·K-Pick·광고 점수는 회사 안에서만 보는 값이라 이유 글에서 숫자를 빼요
     ...(trace ? { trace: out.trace.map((d) => ({ ...d, rows: d.rows.map((r) => ({ ...r, why: r.why.map((w) => w.replace(/^(취향 모듈|K-Pick 모듈|광고) .*$/, '$1')) })) })) } : {}),
     ...(out.ads?.length ? { ads: out.ads } : {}),
+    ...(out.wishes ? { wishes: out.wishes } : {}),
     ...versions,
     counts,
   };

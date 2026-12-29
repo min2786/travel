@@ -54,7 +54,7 @@ export function tripCheck(t: TripSeen, short = true): { score: number; lacks: La
     const days = [...new Set(ids.flatMap(daysOf))].filter((d) => only === undefined || d === only);
     if (days.length) lacks.push({ key, cut, ids, days: days.sort((a, b) => t.days[b].free - t.days[a].free) });
   };
-  for (const ids of t.asks) if (!ids.some(has)) miss(`wish ${ids[0]}`, WISH.cut, ids);
+  for (const ids of t.asks) if (!ids.some(has)) miss(`ask ${ids[0]}`, WISH.ask[0], ids);
   for (const id of t.wishes) if (!has(id)) miss(`wish ${id}`, WISH.cut, twins(id));
   for (const [id, [full, like]] of Object.entries((short && TRIP.must[t.city]) || {})) {
     const cut = full * (!t.likes.length || t.likes.includes(like) ? 1 : TRIP.other) * t.fame;
@@ -95,7 +95,7 @@ export function bestTrip<T>(build: (push: Push[]) => { out: T; seen: TripSeen },
   const tried = new Set<string>();
   /** 하나를 넣었더니 다른 것이 밀려났으면 둘을 함께 넣어 봐요 */
   const both: { add: Push[]; key: string }[] = [];
-  const pushOf = (l: Lack, day: number): Push => ({ ids: new Set(l.ids), day, x: l.key.startsWith('wish') ? WISH.push : TRIP.push });
+  const pushOf = (l: Lack, day: number): Push => ({ ids: new Set(l.ids), day, x: l.key.startsWith('wish') ? WISH.push : l.key.startsWith('ask') ? WISH.ask[1] : TRIP.push });
   while (tries > 0 && more()) {
     let next = both.shift();
     const one = next

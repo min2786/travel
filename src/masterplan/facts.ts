@@ -613,9 +613,10 @@ export const FAMOUS: Record<string, string[]> = {
 export const visitOf = (picks?: string[]) => VISIT[(picks ?? []).find((x) => VISIT[x]) ?? 'visit_first'];
 /**
  * 꼭 가고 싶은 곳 (앱이 taste.picks 에 'wish:장소id' 로 보내요. 셋까지).
+ * cut · push 가 작으면 먼 곳은 다녀오는 시간 때문에 빼 버려요 (2026-12-29 시험: 잘 빠지던 곳이 71% → 98%). ask: 사고 싶은 것 · 해 보고 싶은 것의 [cut, push]
  * score: 날마다 더하는 점수 · rush: 남은 날이 이틀 이하일 때 더 · cut: 여행 전체에서 빠졌을 때 빼는 점수 · tries: 긴 여행에서 다시 짜 보는 횟수
  */
-export const WISH = { key: 'wish:', max: 3, score: 20, rush: 14, cut: 40, push: 90, tries: 4 };
+export const WISH = { key: 'wish:', max: 3, score: 20, rush: 14, cut: 150, push: 200, ask: [40, 90], tries: 4 };
 export const wishOf = (picks?: string[]) => [...new Set((picks ?? []).filter((x) => x.startsWith(WISH.key)).map((x) => x.slice(WISH.key.length)))].slice(0, WISH.max);
 /** 이미 가 본 곳 ('been:장소id'): 이번에는 넣지 않아요 */
 export const beenOf = (picks?: string[]) => (picks ?? []).filter((x) => x.startsWith('been:')).map((x) => x.slice(5));

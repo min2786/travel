@@ -120,7 +120,10 @@ export interface MasterOut extends CityPlanOut {
   fallback?: string;
   /** 광고 점수를 받아 일정에 든 장소 id. 앱은 여기에 꼭 "광고"라고 보여 줘야 해요 */
   ads?: string[];
+  /** 꼭 가고 싶다고 고른 곳마다: in 넣음 · near 바로 옆(같은 곳으로 보는 곳)만 넣음 · closed 여행 내내 닫음 · missed 시간이 안 맞아 못 넣음 · away 이 여행에 없는 도시. 앱이 못 넣은 까닭을 알려 줄 때 써요 */
+  wishes?: Record<string, WishState>;
 }
+export type WishState = 'in' | 'near' | 'closed' | 'missed' | 'away';
 
 /** 화면에 보내는 영업시간 (중간에 쉬는 시간은 엔진만 써요) */
 const seen = ({ gap: _, ...h }: OpenHours) => h;
@@ -754,7 +757,7 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
             if (v.ids.has(c.p.id)) {
               c.base += v.x;
               // 고른 곳이 저녁에 안 들어가면(여름에는 해가 늦게 져요) 빠지는 것보다 낮에라도 가는 게 나아요
-              if (c.lightLoss && !c.offHour && v.x !== WISH.push) c.lightLoss += v.x;
+              if (c.lightLoss && !c.offHour && v.x !== WISH.push && v.x !== WISH.ask[1]) c.lightLoss += v.x;
               c.parts = note(c.parts, () => `여행 전체로 볼 때 빠진 곳 +${v.x}`);
             }
       return list;
@@ -1105,8 +1108,18 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
     const { from, to } = seenDays[d];
     return !!h && !h.closed && Math.max(from + 20, h.hours?.open ?? 0) + 40 <= Math.min(to, h.hours?.close ?? 1440, (h.hours?.lastEntry ?? 1440) + 40);
   };
+  const wishState = (id: string): WishState => {
+    const at = plans.flatMap((p) => p.stops.map((s) => s.id));
+    if (at.includes(id)) return 'in';
+    const where = routes.flatMap((r, d) => (r.some((c) => inp.places(c).some((p) => p.id === id)) ? [d] : []));
+    if (!where.length) return 'away';
+    const p = routes.flat().flatMap((c) => inp.places(c)).find((q) => q.id === id)!;
+    const shut = where.every((d) => parseHoursFor(p.info?.hours?.ko ?? undefined, tripDay(inp.dates?.[d])).closed || !candsOn([{ p } as Scored], [p], new Set(), tripDay(inp.dates?.[d])).length);
+    if (shut) return 'closed';
+    return at.some((x) => placeKey(x) === placeKey(id)) ? 'near' : 'missed';
+  };
   return {
-    out: { plans, content, geo, trace, ...(adsUsed.length ? { ads: adsUsed } : {}) },
+    out: { plans, content, geo, trace, ...(adsUsed.length ? { ads: adsUsed } : {}), ...(wishes.length ? { wishes: Object.fromEntries(wishes.map((id) => [id, wishState(id)])) } : {}) },
     seen: { days: seenDays, tally, hits: hitsOf(home) ?? {}, likes: taste.likes, city: home, fame: visit.fame, wishes, asks: (taste.picks ?? []).map((k) => ASK[home]?.[k]).filter(Boolean), open },
   };
 }
