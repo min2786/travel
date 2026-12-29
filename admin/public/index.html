@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#17203a">
-<title>ミチクサ 관리실</title>
+<title>Local-Picks 관리실</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
@@ -927,7 +927,7 @@ async function boot(){
 /* ── 로그인 · 가입 ── */
 const ART=`<svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-20 700C120 640 140 520 260 500s200 60 260-70 40-250-60-330" fill="none" stroke="#ff5a45" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round" opacity=".9"/><circle cx="260" cy="500" r="9" fill="#17203a" stroke="#ff5a45" stroke-width="4"/><circle cx="460" cy="100" r="11" fill="#ff5a45"/><path d="M-20 780C160 740 300 760 640 690" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="40"/></svg>`;
 function gate(msg,mode='login'){
-  app.innerHTML=`<div class="gate"><div class="gate-art">${ART}<div class="brand"><b>ミチクサ<i>韓国</i></b><span>관리실</span></div><p>길에서 잠깐 벗어난 여행이 어떻게 가고 있는지, 여기서 봐요.</p></div>
+  app.innerHTML=`<div class="gate"><div class="gate-art">${ART}<div class="brand"><b>Local-<i>Picks</i></b><span>관리실</span></div><p>길에서 잠깐 벗어난 여행이 어떻게 가고 있는지, 여기서 봐요.</p></div>
   <div class="gate-form"><div class="gate-box"><h1>${mode==='login'?'로그인':'가입 신청'}</h1><p class="mut" style="margin:4px 0 0">개발·비공개 관리 전용이에요.</p>
   <div class="tabs2" role="tablist"><button class="${mode==='login'?'on':''}" id="m1">로그인</button><button class="${mode==='signup'?'on':''}" id="m2">가입 신청</button></div>
   ${mode==='signup'?'<label class="fld"><span>이름</span><input id="nm" autocomplete="name"></label>':''}
@@ -946,7 +946,7 @@ function gate(msg,mode='login'){
   $('go').onclick=go;$('pw').onkeydown=e=>{if(e.key==='Enter')go()};
 }
 function changeView(){
-  app.innerHTML=`<div class="gate"><div class="gate-art">${ART}<div class="brand"><b>ミチクサ<i>韓国</i></b><span>관리실</span></div><p>처음 오셨네요. 나만의 비밀번호부터 정해요.</p></div>
+  app.innerHTML=`<div class="gate"><div class="gate-art">${ART}<div class="brand"><b>Local-<i>Picks</i></b><span>관리실</span></div><p>처음 오셨네요. 나만의 비밀번호부터 정해요.</p></div>
   <div class="gate-form"><div class="gate-box"><h1>새 비밀번호 정하기</h1><p class="mut" style="margin:4px 0 18px">임시 비밀번호는 한 번만 쓸 수 있어요.</p>
   <label class="fld"><span>현재(임시) 비밀번호</span><input id="o" type="password" autocomplete="current-password"></label>
   <label class="fld"><span>새 비밀번호 (10자 이상)</span><input id="n" type="password" autocomplete="new-password"></label>
@@ -961,7 +961,7 @@ function changeView(){
 /* ── 셸 ── */
 function start(){
   if(me.must_change)return changeView();
-  app.innerHTML=`<div class="shell"><aside class="side"><div class="brand home" role="button" tabindex="0" title="첫 메뉴로" onclick="goHome()"><b>ミチクサ<i>韓国</i></b></div><nav id="nav" style="display:contents"></nav><button class="rqb" id="rqb" data-k="req"></button><div class="sp"></div>
+  app.innerHTML=`<div class="shell"><aside class="side"><div class="brand home" role="button" tabindex="0" title="첫 메뉴로" onclick="goHome()"><b>Local-<i>Picks</i></b></div><nav id="nav" style="display:contents"></nav><button class="rqb" id="rqb" data-k="req"></button><div class="sp"></div>
   <button class="ustat" id="ustat" aria-label="앱 사용자 통계, 누르면 사용자 탭으로 가요"></button>
   <div class="me"><span class="mut">로그인 중</span><b>${esc(me.name||me.email)}</b><button id="out">로그아웃</button></div></aside><main class="main" id="main"></main></div>
   <nav class="mnav" id="mnav" aria-label="관리 메뉴"></nav>
@@ -1043,7 +1043,7 @@ function labelTables(){
   });
   new MutationObserver(run).observe(main,{childList:true,subtree:true});run();
 }
-const mob=()=>`<div class="mobtop"><div class="brand home" role="button" tabindex="0" title="첫 메뉴로" onclick="goHome()"><b>ミチクサ<i>韓国</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
+const mob=()=>`<div class="mobtop"><div class="brand home" role="button" tabindex="0" title="첫 메뉴로" onclick="goHome()"><b>Local-<i>Picks</i></b><span class="mut">관리실</span></div><button class="btn g s" onclick="logout()">로그아웃</button></div>`;
 /* 제목: 하위 메뉴가 있는 묶음이면 위에 묶음 이름을 작게, 제목은 지금 보는 메뉴 이름 */
 const head=(t,s,k,r)=>{const g=k&&SUBS[top_(k)],c=g&&g.find(x=>x[0]===subKey(k));return `${mob()}${k?gbar(k):''}<div class="top"><div><h1>${c?c[1]:t}</h1>${s?`<p>${s}</p>`:''}</div>${r||''}</div>`};
 const TABF=()=>({dash,ads:adsPick,data:dataTab,spots:spotTab,kto:ktoTab,share:()=>shareTab(),masterplan,person:masterplan,strategy:strategyTab,localmod:localModTab,admod:adModTab,infomod:infoModTab,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct});
@@ -1198,7 +1198,7 @@ const AM=[
    {k:'intro',l:'로그인 안내 문구',d:'로고 아래에 나오는 한 줄이에요.',t:'txt',def:J('ログインして、旅程の保存から共有までぜんぶ使ってみてください。','로그인하고 일정 저장부터 공유까지 모두 써 보세요.')},
    {k:'notice',l:'첫 화면 공지',d:'점검·이벤트 같은 알림을 로그인 버튼 위에 띄워요.',t:'notice',def:{on:false,ja:'',ko:''}},
    {k:'hide',l:'로그인 방법 숨기기',d:'체크한 방법은 로그인 화면에서 잠시 감춰요.',t:'flags',o:[['google','Google'],['apple','Apple'],['line','LINE'],['kakao','카카오'],['mail','메일']],def:{}},
-  ],pv:g=>{const h=g('hide')||{},n=g('notice');return `<div class="pv-logo">ミチクサ<i>韓国</i></div>${PV.s(T(g('intro')))}<div class="pv-gap"></div>${n.on&&T(n)?`<div class="pv-banner">📢 ${esc(T(n))}</div>`:''}${[['google','Google'],['apple','Apple'],['line','LINE'],['kakao','카카오'],['mail','메일']].filter(([k])=>!h[k]).slice(0,4).map(([k,l],i)=>PV.btn(PVL==='ja'?`${l==='메일'?'メール':l==='카카오'?'カカオ':l}で続ける`:PVL==='en'?`Continue with ${l==='메일'?'email':l==='카카오'?'Kakao':l}`:PVL==='zh-Hans'?`使用${l==='메일'?'邮箱':l==='카카오'?'Kakao':l}登录`:PVL==='zh-Hant'?`使用${l==='메일'?'電子郵件':l==='카카오'?'Kakao':l}登入`:`${l}로 계속하기`,i>0)).join('')}<div class="pv-link">${L3('ログインせずに見る','로그인 없이 둘러보기')}</div>`}},
+  ],pv:g=>{const h=g('hide')||{},n=g('notice');return `<div class="pv-logo">${PVL==='ko'||PVL==='en'?'Local-<i>Picks</i>':'ミチクサ<i>韓国</i>'}</div>${PV.s(T(g('intro')))}<div class="pv-gap"></div>${n.on&&T(n)?`<div class="pv-banner">📢 ${esc(T(n))}</div>`:''}${[['google','Google'],['apple','Apple'],['line','LINE'],['kakao','카카오'],['mail','메일']].filter(([k])=>!h[k]).slice(0,4).map(([k,l],i)=>PV.btn(PVL==='ja'?`${l==='메일'?'メール':l==='카카오'?'カカオ':l}で続ける`:PVL==='en'?`Continue with ${l==='메일'?'email':l==='카카오'?'Kakao':l}`:PVL==='zh-Hans'?`使用${l==='메일'?'邮箱':l==='카카오'?'Kakao':l}登录`:PVL==='zh-Hant'?`使用${l==='메일'?'電子郵件':l==='카카오'?'Kakao':l}登入`:`${l}로 계속하기`,i>0)).join('')}<div class="pv-link">${L3('ログインせずに見る','로그인 없이 둘러보기')}</div>`}},
  {id:'region',name:'도시 고르기',where:'1단계',items:[
    HEAD('どこへ旅行しますか？','어디로 여행 가세요?','いくつか選ぶと、選んだ順につないで旅程を作ります。','여러 곳을 고르면 고른 순서대로 이어서 일정을 짜요.'),
    {k:'cities',l:'도시 카드',d:'도시를 추가·숨기기, 순서·설명·대표 사진·"곧 추가" 표시를 바꿔요.',t:'cities',def:[
@@ -1770,7 +1770,7 @@ async function edOpen(id,done){
   const img=(x,c='')=>`<img src="${esc(x.url)}" alt="" class="${c}">`;
   const pv=()=>{
     const ps=S.body.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean),f=S.photos,mon=+S.visited.slice(5),h=v=>v?esc(v):'<span class="ph0">제목이 여기에 보여요</span>';
-    const who=`<div class="who"><i>ミ</i><div><b>미치쿠사 에디터</b>${mon?`<br><span class="m">${mon}월에 다녀왔어요</span>`:''}</div></div>`;
+    const who=`<div class="who"><i>L</i><div><b>Local-Picks 에디터</b>${mon?`<br><span class="m">${mon}월에 다녀왔어요</span>`:''}</div></div>`;
     const cap=x=>`<div style="margin-top:12px">${img(x)}${x.caption?`<span class="m">${esc(x.caption)}</span>`:''}</div>`;
     let b='';
     if(view==='band')b=`<div class="band">${who}<h4>${h(S.title)}</h4>${f.length>2?`<div class="g3">${f.slice(0,3).map(x=>img(x)).join('')}</div>`:f.length?`<div class="${f.length>1?'g2':''}" style="margin-top:12px">${f.map(x=>img(x)).join('')}</div>`:''}<p>${esc(ps[0]||'')}</p><div class="go">에디터 글 이어서 읽기</div></div>`;
@@ -1793,7 +1793,7 @@ async function edOpen(id,done){
     <label class="fld" style="max-width:220px"><span>다녀온 달</span><input id="edM" type="month" value="${esc(S.visited)}"></label>
     <h3>사진</h3><div class="ed-ph" id="edPh"></div>
     <label class="dt-up" tabindex="0"><input type="file" id="edF" accept="image/jpeg,image/png,image/webp" multiple hidden><span>+ 사진 올리기</span></label>
-    <p class="adnote">직접 찍은 사진만 올려 주세요. 앱에 "사진: 미치쿠사 에디터"라고 적혀요. 12장까지 넣을 수 있어요.</p>
+    <p class="adnote">직접 찍은 사진만 올려 주세요. 앱에 "사진: Local-Picks 에디터"라고 적혀요. 12장까지 넣을 수 있어요.</p>
     <h3>팁</h3><div id="edTp"></div><button class="btn g s" id="edTa">+ 팁 넣기</button>
     <p class="adnote" style="margin-top:18px">글을 올리면 에디터 픽으로 보여요. 한국어로 쓰면 돼요. 번역을 넣기 전에는 다른 언어를 쓰는 사람에게도 한국어로 보여요.</p>
   </div><div class="ed-pv" id="edPv"></div></div>

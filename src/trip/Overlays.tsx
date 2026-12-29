@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { StopContent } from '../data/daegu';
 import type { Ask } from '../data/scenario';
 import { fmt, type StopKind } from '../engine';
-import { useI18n } from '../i18n';
+import { brandName, isRenamed, useI18n } from '../i18n';
 import { RCBoundary, noticeLive, pickTxt, useRC, type Notice, type Txt } from '../lib/remoteConfig';
 import { CORAL_DEPTH, depthStyle } from '../ui/depth';
 import { StampArt, stampKindOf } from '../ui/StampArt';
@@ -299,7 +299,7 @@ export function LoginOverlay({
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 70 }}
           />
           <Image source={require('../../assets/splash-icon.png')} style={o.lgLogo} resizeMode="contain" />
-          <Text style={[o.lgName, o.lgGlow]}>ミチクサ韓国</Text>
+          <Text style={[o.lgName, o.lgGlow]}>{brandName(lang)}</Text>
           <Text style={[o.lgTag, o.lgGlow]}>{tx('一緒に旅しよう', '함께 여행해요')}</Text>
           <Text style={[o.lgCopy, o.lgGlow]}>
             {tx(
@@ -600,7 +600,7 @@ export function Passport({
   onShare: () => void;
   onNote: (ja: string, ko: string) => void;
 }) {
-  const { tx } = useI18n();
+  const { tx, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const [hit, setHit] = useState(0);
   const [sum, setSum] = useState(false);
@@ -700,11 +700,12 @@ export function Passport({
             }}
           >
             <ImageBackground
-              source={require('../../assets/visa-page.jpg')}
+              source={isRenamed(lang) ? require('../../assets/visa-page-plain.jpg') : require('../../assets/visa-page.jpg')}
               style={o.ppBook}
               imageStyle={{ borderRadius: 10 }}
               resizeMode="stretch"
             >
+              {isRenamed(lang) ? <Text style={o.ppVisaName}>VISAS · {brandName(lang)}</Text> : null}
               <View style={o.ppGrid}>
                 {stamps.map((s, i) => (
                   <PassportStamp key={`${s.day}-${i}`} s={s} i={i} hit={hit > i} />
@@ -735,7 +736,12 @@ export function Passport({
               />
             </Animated.View>
             <Animated.View style={[o.ppFace, { opacity: frontOp }]}>
-              <Image source={require('../../assets/passport-cover.jpg')} resizeMode="stretch" style={o.ppCoverImg} />
+              <Image
+                source={isRenamed(lang) ? require('../../assets/passport-cover-plain.jpg') : require('../../assets/passport-cover.jpg')}
+                resizeMode="stretch"
+                style={o.ppCoverImg}
+              />
+              {isRenamed(lang) ? <Text style={o.ppCoverName}>{brandName(lang)}</Text> : null}
               <LinearGradient
                 colors={['rgba(0,0,0,0.45)', 'rgba(255,255,255,0.08)', 'rgba(0,0,0,0.15)']}
                 start={{ x: 0, y: 0 }}
@@ -757,7 +763,7 @@ export function Passport({
         {sum ? (
           <View style={o.ppSum} onLayout={(e) => (sumY.current = e.nativeEvent.layout.y)}>
             <Text style={o.ppTitle}>
-              🏅 {tx('称号ゲット・大邱ミチクサマスター', '칭호 획득 · 대구 미치쿠사 마스터')}
+              🏅 {tx('称号ゲット・大邱ミチクサマスター', '칭호 획득 · 대구 Local-Picks 마스터')}
             </Text>
             <Text style={o.ppH3}>{tx(`スタンプ${n}個をぜんぶ集めました！`, `도장 ${n}개를 모두 모았어요!`)}</Text>
             <Text style={o.ppP}>
@@ -926,6 +932,8 @@ const o = StyleSheet.create({
     transformOrigin: 'left center',
   },
   ppFace: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 12, overflow: 'hidden' },
+  ppCoverName: { position: 'absolute', left: 0, right: 0, top: '46.6%', textAlign: 'center', color: '#edc163', fontSize: 34, lineHeight: 36, fontWeight: '900' },
+  ppVisaName: { position: 'absolute', left: 0, right: 0, top: '2.5%', textAlign: 'center', color: '#fdf1e4', fontSize: 11, lineHeight: 14, fontWeight: '700' },
   ppCoverImg: { width: '100%', height: '100%' },
   ppHinge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 14 },
   ppInner: { backgroundColor: '#2c4677', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },

@@ -13,7 +13,7 @@ import { firstLang } from './firstLang';
 import { PREVIEW } from '../lib/rcPreview';
 
 export * from './lookup';
-import { isLang, pickText, txFor, type Lang, type Localized } from './lookup';
+import { brandName, isLang, pickText, txFor, type Lang, type Localized } from './lookup';
 
 const STRINGS = {
   arrived: { ja: '到着しました', ko: '도착했어요' },
@@ -117,6 +117,10 @@ const Ctx = createContext<I18n | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(firstLang);
+  // 웹 탭 제목도 고른 언어의 앱 이름으로
+  useEffect(() => {
+    if (typeof document !== 'undefined') document.title = brandName(lang);
+  }, [lang]);
   // 예전에 직접 고른 언어가 있으면 그걸로
   useEffect(() => {
     AsyncStorage.getItem('lang').then((v) => {

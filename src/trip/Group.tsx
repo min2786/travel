@@ -397,7 +397,7 @@ export function IosLocAlert({ onPick }: { onPick: (l: 0 | 1 | 2) => void }) {
           <Text style={st.lpaT}>
             {tx(
               '“ミチクサ韓国”に位置情報の使用を許可しますか？',
-              "'ミチクサ韓国'이(가) 사용자의 위치를 사용하도록 허용하겠습니까?",
+              "'Local-Picks'이(가) 사용자의 위치를 사용하도록 허용하겠습니까?",
             )}
           </Text>
           <Text style={st.lpaP}>

@@ -67,7 +67,7 @@ export async function shareOther(text: string) {
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /** 날짜별 시간표 HTML (A4). 앱 색: 코랄 #FC573F, 네이비 #1f2d3d */
-export function itineraryHtml(title: string, rows: PdfRow[], footer: string) {
+export function itineraryHtml(title: string, rows: PdfRow[], footer: string, brand: string) {
   const days = [...new Set(rows.map((r) => r.day))];
   const body = days
     .map((d) => {
@@ -90,7 +90,7 @@ export function itineraryHtml(title: string, rows: PdfRow[], footer: string) {
   table{width:100%;border-collapse:collapse}td{padding:7px 6px;border-bottom:1px solid #e6e9ee;vertical-align:top;font-size:13px}
   td.t{width:54px;font-weight:700;color:#0b6e69}.n{color:#5b6876;font-size:11.5px;margin-top:2px}
   footer{margin-top:18px;color:#5b6876;font-size:11px}
-  </style></head><body><header><h1>${esc(title)}</h1><p>ミチクサ韓国</p></header>${body}<footer>${esc(footer)}</footer></body></html>`;
+  </style></head><body><header><h1>${esc(title)}</h1><p>${esc(brand)}</p></header>${body}<footer>${esc(footer)}</footer></body></html>`;
 }
 
 /** PDF 만들고 공유 시트 열기 (LINE·메일 등에 첨부). 웹은 인쇄 창 */
