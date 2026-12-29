@@ -16,6 +16,8 @@ export interface Course {
   like?: Record<string, number>;
   /** 이 일행이면 더하는 점수 */
   who?: Record<string, number>;
+  /** 가족 여행이면 이 코스의 중심에 더 넣는 곳 */
+  kin?: Record<string, number>;
   /** 오전만 있는 날(돌아가는 날)에는 빼는 점수: 가게가 늦게 열거나 밤이 좋은 동네 */
   morning?: number;
   /** 추운 철(12~2월)에 빼는 점수 */
@@ -32,7 +34,7 @@ export const COURSES: Record<string, Course[]> = {
     { ko: '홍대와 연남', core: { 'kto-781031': 8, 'st-028': 4, 'kto-2499807': 3, 'sv-50154': 1 }, like: { kpop: 6, shop: 3, cafe: 3, market: 2 }, morning: 7 },
     { ko: '성수와 서울숲', core: { 'sk-2930901': 7, 'kto-128611': 5, 'sk-2988778': 1 }, like: { cafe: 6, nature: 7, kpop: 3, shop: 4 }, morning: 4, cold: 1 },
     { ko: '종로와 동대문', core: { 'se-gwangjangmarket': 7, 'se-changdeokgung': 5, 'kto-126510': 2, 'sv-24679': 4, 'kto-129501': 3, 'kto-2650046': 3, 'sw-8': 2 }, like: { market: 4, sight: 3, food: 2 } },
-    { ko: '잠실', core: { 'kto-2492348': 6, 'kto-754052': 5 }, like: { night: 3, nature: 1 }, who: { family: 3 }, cold: 1 },
+    { ko: '잠실', core: { 'kto-2492348': 6, 'kto-754052': 5 }, kin: { 'kto-2476731': 9, 'kto-126498': 6 }, like: { night: 3, nature: 1 }, who: { family: 3 }, cold: 1 },
     { ko: '강남', core: { 'sv-26558': 5, 'kto-126504': 4, 'sk-3074805': 2, 'kto-987720': 2, 'kto-2763875': 2 }, like: { kpop: 4, shop: 2 }, morning: 2, cold: 1 },
     { ko: '여의도와 한강', core: { 'se-thehyundai-seoul': 5, 'kto-1059479': 5, 'sk-126701': 2 }, like: { nature: 4, shop: 3, night: 2 }, cold: 6 },
     { ko: '용산과 이태원', core: { 'sv-433': 5, 'kto-130525': 3, 'sk-2761544': 2, 'kto-130431': 2 }, like: { sight: 4 } },
@@ -76,7 +78,7 @@ export interface CourseDay extends ZoneDay {
 
 /** 날마다 갈 코스 (맞는 것이 없으면 undefined). 모두 합쳐 가장 좋은 짝을 골라요 */
 export function coursesOf(city: string, all: Scored[], days: CourseDay[], taste: { likes: string[]; who?: string | null }, far: (a: [number, number], b: [number, number]) => number, dim?: (id: string) => number): (Course | undefined)[] | undefined {
-  const base = COURSES[city];
+  const base = taste.who === 'family' ? COURSES[city]?.map((c) => (c.kin ? { ...c, core: { ...c.core, ...c.kin } } : c)) : COURSES[city];
   const list = dim ? base?.map((c) => ({ ...c, core: Object.fromEntries(Object.entries(c.core).map(([id, x]) => [id, x * dim(id)])) })) : base;
   if (!list) return undefined;
   const by = new Map(all.map((c) => [c.p.id, c]));

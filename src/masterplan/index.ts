@@ -18,7 +18,7 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { FAIR_BONUS, HALF_DAY, ASK, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, NO_DINNER_AGAIN, OFF_HOUR } from './facts';
+import { FAMILY, familyOf, FAIR_BONUS, HALF_DAY, ASK, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, NO_DINNER_AGAIN, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
 import { COURSE, COURSE_ONE_DAY, INSIDE, COURSES, coursesOf, type Course } from './courses';
 import { cityAt, dayKind, tripDay, isFairDay, parseHoursFor } from './hours';
@@ -645,6 +645,20 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
         if (c.lightLoss && !c.offHour) c.lightLoss += WISH.score;
         c.parts = note(c.parts, () => `고른 답을 채우는 곳 +${WISH.score}`);
       }
+      // 가족 여행: 함께 즐길 곳을 아직 못 갔으면 오늘 갈 수 있는 곳 가운데 하나를 밀어요
+      const fun = (cfg.search.tour ?? 1) ? familyOf(taste, city) : undefined;
+      if (fun && Object.keys(fun).filter((id) => used.has(id)).length < (routes.filter((r) => r.includes(city)).length >= FAMILY.long ? 2 : 1)) {
+        const like = (c: Cand) => c.base + fun[c.p.id];
+        const c = list.filter((x) => x.p.id in fun && (today?.[x.p.id] || (saved.get(x.p.id) ?? 0) < 0.6)).sort((a, b) => like(b) - like(a))[0];
+        if (c) {
+          // 큰 나들이는 하루에 하나만 (어린이대공원 · 롯데월드 · 아쿠아리움이 한날 몰리지 않게)
+          for (let i = list.length - 1; i >= 0; i--) if (list[i] !== c && list[i].p.id in fun && !wishes.includes(list[i].p.id)) list.splice(i, 1);
+          const x = FAMILY.score + fun[c.p.id] + (left <= 2 && !Object.keys(fun).some((id) => used.has(id)) ? FAMILY.rush : 0);
+          c.base += x;
+          if (c.lightLoss && !c.offHour) c.lightLoss += x;
+          c.parts = note(c.parts, () => `가족이 함께 즐길 곳 +${x}`);
+        }
+      }
       // 고른 곳 바로 옆(서울타워의 케이블카)에 먼저 가면 고른 곳을 못 가게 돼요. 오늘이나 뒷날 갈 수 있으면 옆은 빼 둬요
       for (const id of wishes) {
         if (used.has(placeKey(id))) continue;
@@ -1128,6 +1142,6 @@ function buildOnce(inp: MasterInput, push: Push[] = [], kept: Kept = newKept()):
   };
   return {
     out: { plans, content, geo, trace, ...(adsUsed.length ? { ads: adsUsed } : {}), ...(wishes.length ? { wishes: Object.fromEntries(wishes.map((id) => [id, wishState(id)])) } : {}) },
-    seen: { days: seenDays, tally, hits: hitsOf(home) ?? {}, likes: taste.likes, city: home, fame: visit.fame, wishes, asks: (taste.picks ?? []).map((k) => ASK[home]?.[k]).filter(Boolean), open },
+    seen: { days: seenDays, tally, hits: hitsOf(home) ?? {}, likes: taste.likes, city: home, fame: visit.fame, wishes, asks: [...(taste.picks ?? []).map((k) => ASK[home]?.[k]), Object.keys(familyOf(taste, home) ?? {})].filter((x) => x?.length), open },
   };
 }
