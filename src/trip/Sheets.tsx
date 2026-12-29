@@ -436,7 +436,7 @@ export function ShareSheet({
   const card = (recv?: boolean) => (
     <View style={s.card}>
       <View style={[s.cardHero, recv && { height: 96 }]}>
-        <Text style={s.cardBrand}>{tx('ミチクサ韓国・1泊2日', 'ミチクサ韓国 · 1박 2일')}</Text>
+        <Text style={s.cardBrand}>{tx('ミチクサ韓国・1泊2日', 'Local-Picks · 1박 2일')}</Text>
         <Text style={s.cardTitle}>
           {title} · {TRIP_DATES[0]}–{TRIP_DATES[1].split('.')[1]}
         </Text>
@@ -515,7 +515,7 @@ export function ShareSheet({
           <Text style={s.a4Sub}>
             {tx(
               'ミチクサ韓国・営業時間と移動時間は作成時点のものです',
-              'ミチクサ韓国 · 영업시간과 이동 시간은 만든 시점 기준이에요',
+              'Local-Picks · 영업시간과 이동 시간은 만든 시점 기준이에요',
             )}
           </Text>
           <Text style={s.a4Day}>
@@ -1107,8 +1107,8 @@ export function QrInviteSheet({
   const { tx, pick } = useI18n();
   const tt = pick(TRIP_TITLE);
   const msg = coEdit
-    ? tx(`${tt}の旅程を一緒に作ろう！ミチクサ韓国で参加→ ${link}`, `${tt} 일정 같이 짜요! 미치쿠사 칸코쿠에서 참가 → ${link}`)
-    : tx(`${tt}の旅程を一緒に見よう！ミチクサ韓国で開く→ ${link}`, `${tt} 일정 같이 봐요! 미치쿠사 칸코쿠에서 열기 → ${link}`);
+    ? tx(`${tt}の旅程を一緒に作ろう！ミチクサ韓国で参加→ ${link}`, `${tt} 일정 같이 짜요! Local-Picks에서 참가 → ${link}`)
+    : tx(`${tt}の旅程を一緒に見よう！ミチクサ韓国で開く→ ${link}`, `${tt} 일정 같이 봐요! Local-Picks에서 열기 → ${link}`);
   return (
     <Sheet
       onClose={onClose}

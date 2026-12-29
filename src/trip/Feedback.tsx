@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { StopContent } from '../data/daegu';
 import { StampArt, type StampKind } from '../ui/StampArt';
-import { useI18n } from '../i18n';
+import { brandName, useI18n } from '../i18n';
 import { colors } from '../ui/theme';
 import type { FxEvent } from './useTrip';
 
@@ -110,7 +110,7 @@ function Snack({ text, k }: { text: string; k: number }) {
 }
 
 function Push({ title, msg, k, onTap }: { title: string; msg: string; k: number; onTap?: () => void }) {
-  const { tx } = useI18n();
+  const { tx, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const v = useRef(new Animated.Value(0)).current;
   const [gone, setGone] = useState(false);
@@ -138,7 +138,7 @@ function Push({ title, msg, k, onTap }: { title: string; msg: string; k: number;
         <Image source={require('../../assets/icon.png')} style={st.pushIcon} />
         <View style={{ flex: 1 }}>
           <View style={st.pushTop}>
-            <Text style={st.pushApp}>ミチクサ韓国</Text>
+            <Text style={st.pushApp}>{brandName(lang)}</Text>
             <Text style={st.pushNow}>{tx('今', '지금')}</Text>
           </View>
           <Text style={st.pushTitle}>{title}</Text>

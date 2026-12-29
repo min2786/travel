@@ -9,6 +9,9 @@ export type Lang = 'ja' | 'ko' | 'en' | 'zh-Hans' | 'zh-Hant';
 export const LANGS: Lang[] = ['ja', 'ko', 'en', 'zh-Hans', 'zh-Hant'];
 export const isLang = (v: unknown): v is Lang => typeof v === 'string' && (LANGS as string[]).includes(v);
 export const isZh = (l: Lang): l is 'zh-Hans' | 'zh-Hant' => l === 'zh-Hans' || l === 'zh-Hant';
+/** 앱 이름. 한국어·영어는 Local-Picks, 일본어·중국어는 새 이름이 정해질 때까지 예전 이름 그대로 (민 2026-12-30) */
+export const isRenamed = (l: Lang) => l === 'ko' || l === 'en';
+export const brandName = (l: Lang) => (isRenamed(l) ? 'Local-Picks' : 'ミチクサ韓国');
 export interface Localized {
   ja: string;
   ko: string;

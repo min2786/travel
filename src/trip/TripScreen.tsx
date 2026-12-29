@@ -29,7 +29,7 @@ import {
 import { DETAILS, type PlaceDetail } from '../data/daeguDetails';
 import { ASK, CTX, NEAR_KIND, areaOf, greetAsk, routePoint, type Ask, type NearPlace } from '../data/scenario';
 import { fmt, mustLeaveBy, type StopKind, type TimelineStop } from '../engine';
-import { useI18n, type Lang, type Localized, type StringKey } from '../i18n';
+import { brandName, isRenamed, useI18n, type Lang, type Localized, type StringKey } from '../i18n';
 import { PlaceSheet } from '../ui/PlaceSheet';
 import { LegRow, StopCard, navStepCount } from '../ui/StopCard';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -1426,12 +1426,21 @@ export function TripScreen() {
         <View style={styles.bar}>
           {/* 시연용: 로고를 길게 누르면 첫 실행(로그인 → 지역 고르기)을 다시 보여 줘요 */}
           <Pressable onLongPress={asFr ? undefined : startFirstRun} delayLongPress={700}>
-            <Image
-              source={require('../../assets/brand/wordmark.png')}
-              style={styles.brand}
-              resizeMode="contain"
-              accessibilityLabel="ミチクサ韓国"
-            />
+            {isRenamed(lang) ? (
+              <View style={styles.brandNew} accessible accessibilityLabel={brandName(lang)}>
+                <Image source={require('../../assets/brand/mark.png')} style={styles.brandMark} resizeMode="contain" />
+                <Text style={styles.brandText} numberOfLines={1}>
+                  Local-<Text style={styles.brandPicks}>Picks</Text>
+                </Text>
+              </View>
+            ) : (
+              <Image
+                source={require('../../assets/brand/wordmark.png')}
+                style={styles.brand}
+                resizeMode="contain"
+                accessibilityLabel={brandName(lang)}
+              />
+            )}
           </Pressable>
           <Pressable style={styles.dateCap} onPress={() => setMenu((m) => (m === 'days' ? null : 'days'))}>
             <Text style={styles.dateCapText} numberOfLines={1}>
@@ -2074,11 +2083,11 @@ export function TripScreen() {
               const msg = coEdit
                 ? tx(
                     `${tt}の旅程を一緒に作ろう！ミチクサ韓国で参加→ ${link}`,
-                    `${tt} 일정 같이 짜요! 미치쿠사 칸코쿠에서 참가 → ${link}`,
+                    `${tt} 일정 같이 짜요! Local-Picks에서 참가 → ${link}`,
                   )
                 : tx(
                     `${tt}の旅程を一緒に見よう！ミチクサ韓国で開く→ ${link}`,
-                    `${tt} 일정 같이 봐요! 미치쿠사 칸코쿠에서 열기 → ${link}`,
+                    `${tt} 일정 같이 봐요! Local-Picks에서 열기 → ${link}`,
                   );
               // 웹은 미리 열어 둔 창으로 LINE 먼저 (PDF 인쇄 창이 뜨면 팝업이 막혀요)
               if (pre) pre.go(lineShareUrl(msg));
@@ -2096,8 +2105,9 @@ export function TripScreen() {
                     })),
                     tx(
                       'ミチクサ韓国アプリなら、GPSスタンプ・AIのおすすめ・一緒に編集が使えます。',
-                      '미치쿠사 칸코쿠 앱에서는 GPS 도장·AI 추천·함께 편집을 쓸 수 있어요.',
+                      'Local-Picks 앱에서는 GPS 도장·AI 추천·함께 편집을 쓸 수 있어요.',
                     ),
+                    brandName(lang),
                   ),
                   tt,
                 ).catch(() => {});
@@ -3142,6 +3152,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
+  brandNew: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 22, flexShrink: 1 },
+  brandMark: { width: 20, height: 21 },
+  brandText: { fontSize: 17, lineHeight: 22, fontWeight: '900', letterSpacing: -0.3, color: '#1f2d3d', flexShrink: 1 },
+  brandPicks: { color: '#FC573F' },
   brand: { width: 110, minWidth: 60, height: 22, marginRight: 0, flexShrink: 1 },
   dateCap: {
     flexDirection: 'row',

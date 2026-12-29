@@ -111,7 +111,7 @@ export const PRIVACY: Doc = {
   ],
   ko: [
     {
-      p: '이승훈(이하 "운영자")는 여행 앱 「ミチクサ韓国(미치쿠사 한국)」(이하 "서비스")를 운영하며, 「개인정보 보호법」 및 이용자가 사는 나라의 개인정보 관련 법령을 지킵니다.',
+      p: '이승훈(이하 "운영자")는 여행 앱 「Local-Picks」(이하 "서비스")를 운영하며, 「개인정보 보호법」 및 이용자가 사는 나라의 개인정보 관련 법령을 지킵니다.',
     },
     { h: '1. 모으는 정보와 목적' },
     {
@@ -205,7 +205,7 @@ export const PRIVACY: Doc = {
   ],
   en: [
     {
-      p: 'Seunghoon Lee (“we”) runs the travel app “Michikusa Kankoku” (“the Service”) and follows Korea’s Personal Information Protection Act, Japan’s Act on the Protection of Personal Information and other laws that apply where you live.',
+      p: 'Seunghoon Lee (“we”) runs the travel app “Local-Picks” (“the Service”) and follows Korea’s Personal Information Protection Act, Japan’s Act on the Protection of Personal Information and other laws that apply where you live.',
     },
     { h: '1. What we collect and why' },
     {
@@ -420,7 +420,7 @@ export const TERMS: Doc = {
   ko: [
     { h: '제1조 (목적)' },
     {
-      p: '이 약관은 이승훈(이하 "운영자")가 제공하는 여행 앱 「ミチクサ韓国(미치쿠사 한국)」(이하 "서비스")를 이용하는 조건을 정합니다.',
+      p: '이 약관은 이승훈(이하 "운영자")가 제공하는 여행 앱 「Local-Picks」(이하 "서비스")를 이용하는 조건을 정합니다.',
     },
     { h: '제2조 (약관의 효력과 변경)' },
     {
@@ -509,7 +509,7 @@ export const TERMS: Doc = {
   en: [
     { h: '1. Purpose' },
     {
-      p: 'These terms set the conditions for using the travel app “Michikusa Kankoku” (“the Service”) provided by Seunghoon Lee (“we”).',
+      p: 'These terms set the conditions for using the travel app “Local-Picks” (“the Service”) provided by Seunghoon Lee (“we”).',
     },
     { h: '2. Agreement and changes' },
     {

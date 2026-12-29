@@ -455,7 +455,7 @@ function Detail({ t, onBack }: { t: Ticket; onBack: () => void }) {
       {t.answer ? (
         <View style={[s.card, s.answer]} testID="sup-answer">
           <Text style={s.aHead}>
-            {tx('ミチクサ韓国からの回答', '미치쿠사 한국의 답변', 'Reply from Michikusa Korea')}
+            {tx('ミチクサ韓国からの回答', 'Local-Picks의 답변', 'Reply from Local-Picks')}
           </Text>
           {t.answered_at ? <Text style={s.itemSub}>{when(t.answered_at, lang)}</Text> : null}
           <Text style={s.dBody} selectable>
