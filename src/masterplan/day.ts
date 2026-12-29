@@ -163,6 +163,22 @@ export const foodText = (p: CityPlace) => [p.name.ko, p.info?.price?.ko, p.info?
 /** 못 먹는 것이 적혀 있는 식당인지 */
 export const cannotEat = (p: CityPlace, avoid: string[] | undefined, cfg: MasterConfig): boolean =>
   p.kind === 'eat' && !!avoid?.some((a) => cfg.avoidRules[a] && (rx(cfg.avoidRules[a]).test(foodText(p)) || AVOID_MORE[a]?.test(foodText(p))));
+/** 짧은 소개를 쓰는 곳의 긴 소개 글 (server.ts 가 채워요). 새 설문의 못 먹는 것(no: · diet:)만 이것까지 읽어요 */
+export const FOOD_MORE = new WeakMap<CityPlace, string>();
+const HENS = '닭|오리|양고기|양갈비|양꼬치';
+/** 고기집 표시(tags.no 의 meat)만 있고 무슨 고기인지 글에 없으면, 돼지나 소를 못 먹는 사람에게는 넣지 않아요 */
+const OTHER_MEAT: Record<string, string> = { pork: `한우|소고기|쇠고기|소갈비|갈비탕|등심|안심|차돌|불고기|육회|설렁탕|곰탕|${HENS}`, beef: `돼지|한돈|삼겹|목살|족발|보쌈|${HENS}` };
+/** 이 식당에 못 먹는 것이 있는지 (글과 태그를 함께) */
+export function noFood(p: CityPlace, avoid: string[] | undefined, cfg: MasterConfig, no?: string[]): boolean {
+  if (p.kind !== 'eat' || !avoid?.length) return false;
+  if (cannotEat(p, avoid, cfg) || avoid.some((a) => no?.includes(a))) return true;
+  // 새 답의 규칙은 answers.ts 가 넣어 줘요. 없으면 여기까지
+  if (!cfg.avoidRules.pork) return false;
+  const all = `${foodText(p)} ${FOOD_MORE.get(p) ?? ''}`;
+  if (avoid.some((a) => cfg.avoidRules[a] && rx(cfg.avoidRules[a]).test(all))) return true;
+  const kinds = ['pork', 'beef'].filter((a) => avoid.includes(a));
+  return !!no?.includes('meat') && kinds.length > 0 && !rx(kinds.length > 1 ? HENS : OTHER_MEAT[kinds[0]]).test(all);
+}
 /** 무슨 음식인지 알 수 있는 말 ('한식당이에요' 만으로는 몰라요) */
 const KNOWN_FOOD =
   /국수|소바|우동|막국|냉면|쫄면|라면|제면|쌀국|수제비|옹심이|두부|비지|콩국|콩나물|떡볶|파스타|스파게|피자|카레|커리|보리밥|쌈밥|비빔밥|돌솥|찌개|된장|청국장|메밀|묵[밥집]|나물|버섯|파전|감자전|빈대떡|부침|빵|베이글|와플|브런치|샐러드|샌드|토스트|팥|떡|죽[ ,집/]|도넛|케이크|커피|디저트|타코|고랭|락사/;
@@ -489,7 +505,7 @@ export function scoreCands(
     const nm = `${p.name.ko} ${p.name.ja}`;
     if (!want && lay.exclude.some((re) => re.test(nm))) return undefined;
     if (cat === 'eat') {
-      if (cannotEat(p, taste.avoid, cfg) || taste.avoid?.some((a) => tags?.no?.[p.id]?.includes(a))) return undefined;
+      if (noFood(p, taste.avoid, cfg, tags?.no?.[p.id])) return undefined;
       if (taste.avoid?.some((a) => cfg.avoidRules[a])) {
         const food = f.food;
         // 무슨 음식인지 적혀 있지 않은 식당은 못 먹는 것이 나올 수 있어서, 달리 갈 곳이 없을 때만 넣어요

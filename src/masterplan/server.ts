@@ -6,6 +6,7 @@
 import { parsePlace, type CityPlace } from '../lib/cityCore';
 import { buildMasterPlans, type MasterInput, type MasterOut } from './index';
 import { adPlan, tasteBoost, withLocal, type AdsPayload, type LocalPayload, type TastePayload } from './modules';
+import { FOOD_MORE } from './day';
 import { SNACK_NAME, MEAL_PLACE, SNACK_PLACE } from './facts';
 import { rainSwap, type SwapOut, type SwapReq } from './rainSwap';
 import { relatedRank } from './related';
@@ -65,7 +66,14 @@ const PARSED = new WeakMap<unknown[], CityPlace[]>();
 /** 서버는 장소를 5분 동안 같은 목록으로 들고 있어서, 한 번 읽은 것을 다음 요청에서도 써요 */
 function parsed(rows: unknown[]): CityPlace[] {
   let v = PARSED.get(rows);
-  if (!v) PARSED.set(rows, (v = rows.map(parsePlace).filter((p): p is CityPlace => !!p).map(asSnack)));
+  if (!v) PARSED.set(rows, (v = rows.flatMap((row) => {
+    const p = parsePlace(row);
+    if (!p) return [];
+    const q = asSnack(p);
+    const info = (row as { detail?: { info?: { summary?: unknown; desc?: { ko?: unknown } } } }).detail?.info;
+    if (q.kind === 'eat' && info?.summary && typeof info.desc?.ko === 'string') FOOD_MORE.set(q, info.desc.ko);
+    return [q];
+  })));
   return v;
 }
 

@@ -19,15 +19,16 @@ import type { CityPlace } from '../lib/cityCore';
 import { cityLabel, hasSubway, interMin, type CityPlanInput, type CityPlanOut, type PlanHotel } from '../lib/cityPlan';
 import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
-import { FAMILY, familyOf, FAIR_BONUS, HALF_DAY, ASK, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, NO_DINNER_AGAIN, OFF_HOUR } from './facts';
+import { FAMILY, familyOf, FAIR_BONUS, HALF_DAY, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, NO_DINNER_AGAIN, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
+import { askIds, asksOf, avoidOf, isEat, isOnce, lifeAt, livesOf, LIFE_DAY, type LifeDay } from './answers';
 import { COURSE, COURSE_ONE_DAY, INSIDE, COURSES, coursesOf, type Course } from './courses';
 import { cityAt, dayKind, tripDay, isFairDay, parseHoursFor } from './hours';
 import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
 import type { TagInfo } from './placeTags';
 import { acrossMin, airRide, cityRide, flyFromAirport, flyRide, DEFAULT_TRANSPORT, movesOf, type LL, type Moves, type Ride, type TransportInfo } from './transport';
-import { cannotEat, moreOf, chance, NO_DINNER, note, dayMiss, rainCut, keepLegs, legBetween, feltBetween, candsOn, placeKey, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, addTheme, planDay, kmBetween, mtagsOf, type Cand, type DayHad, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
+import { noFood, moreOf, chance, NO_DINNER, note, dayMiss, rainCut, keepLegs, legBetween, feltBetween, candsOn, placeKey, scoreCands, makeLegMemo, maxStopsOf, NOTHING_YET, addTheme, planDay, kmBetween, mtagsOf, type Cand, type DayHad, type DayRequest, type DayResult, type LegMemo, type Scored } from './day';
 
 export { DEFAULT_CONFIG, mergeConfig } from './config';
 export type { MasterConfig } from './config';
@@ -140,6 +141,8 @@ export function buildMasterPlans(ask: MasterInput): MasterOut {
   // 아이·어르신과 함께면 하루 속도를 한 단계 낮춰요
   const slow = Math.max(0, ...withOf(ask.taste.picks).map((m) => m.slow));
   let inp: Planned = slow ? { ...ask, taste: { ...ask.taste, pace: Math.max(0, (ask.taste.pace ?? 1) - slow) } } : ask;
+  const no = avoidOf(inp.taste.picks, inp.taste.avoid);
+  if (no) inp = { ...inp, taste: { ...inp.taste, avoid: no.avoid }, config: { ...inp.config, avoidRules: { ...no.rules, ...inp.config?.avoidRules } } };
   const cfg = mergeConfig(inp.config);
   const plan = inp.wants ? planWants(inp, maxStopsOf(cfg, inp.taste)) : undefined;
   // 옛 서버를 위해 함께 보낸 wish: 는 겹쳐 세지 않아요
@@ -149,7 +152,7 @@ export function buildMasterPlans(ask: MasterInput): MasterOut {
   const n = inp.days.length;
   const on = (cfg.search.tour ?? 1) * (cfg.search.trip ?? 1);
   const short = !!city && !!TRIP.must[city] && n > 1 && n <= TRIP.days && inp.days.every((d) => d.every((c) => c === city));
-  const tries = Math.round(on * (short ? (TRIP.tries[n] ?? 0) : wished.length || (inp.taste.picks ?? []).some((k) => inp.days.flat().some((c) => ASK[c]?.[k])) ? WISH.tries : 0));
+  const tries = Math.round(on * (short ? (TRIP.tries[n] ?? 0) : wished.length || (inp.taste.picks ?? []).some((k) => isEat(k) || inp.days.flat().some((c) => askIds(c, k, inp.places(c), inp.tags))) ? WISH.tries : 0));
   if (!tries) return buildOnce(inp, plan?.push).out;
   const kept = newKept();
   return bestTrip((push) => buildOnce(inp, push, kept), tries, () => kept.days.size < (short ? (wished.length ? TRIP.wishBuilds : TRIP.builds)[n] : n + WISH.tries * 2), short, plan?.push);
@@ -160,6 +163,8 @@ interface Kept {
   scored: Map<string, Scored[]>;
   zones: Map<string, Map<number, [number, number] | undefined>>;
   courses: Map<string, Map<number, { course: Course; room: number }>>;
+  /** 살아보기 날: 날 → 그날 갈 곳들 */
+  lives: Map<number, LifeDay>;
   memos: Map<string, LegMemo>;
   /** 숙소 · 공항까지 걸리는 분 (어디로 → 떠나는 자리) */
   ends: Map<string, Map<LL | undefined, number>>;
@@ -181,7 +186,7 @@ interface FixDay {
 /** 이어지는 이동을 한 줄로: 도시 사이 기차가 들어 있으면 기차, 아니면 긴 쪽 */
 const joinLegs = (x: Leg | undefined, y: Leg): Leg =>
   !x ? y : { ...(((x.mode === 'train') !== (y.mode === 'train') ? x.mode === 'train' : x.minutes >= y.minutes) ? x : y), minutes: x.minutes + y.minutes };
-const newKept = (): Kept => ({ scored: new Map(), zones: new Map(), courses: new Map(), memos: new Map(), ends: new Map(), days: new Map() });
+const newKept = (): Kept => ({ scored: new Map(), zones: new Map(), courses: new Map(), lives: new Map(), memos: new Map(), ends: new Map(), days: new Map() });
 
 function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { out: MasterOut; seen: TripSeen } {
   const cfg = mergeConfig(inp.config);
@@ -238,7 +243,9 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
   let sleepIn = 0;
   const wetOf = (d: number) => (inp.tags?.air ? Math.max(0, Math.min(1, Number(inp.rain?.[d]) || 0)) : 0);
   // 같은 도시의 날끼리 이동 분 표를 함께 써요 (이동 방법과 규칙 값은 여행 안에서 같아요)
-  const { memos, scored, zones, courses } = kept;
+  const { memos, scored, zones, courses, lives } = kept;
+  const lifeOf = livesOf(taste.picks, n);
+  const asks = asksOf(taste.picks);
   const memoOf = (city: string) => {
     let m = memos.get(city);
     if (!m) {
@@ -402,15 +409,28 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
     if (!z) {
       zones.set(city, (z = new Map()));
       const ds = routes.map((r, i) => (r.length === 1 && r[0] === city ? i : -1)).filter((i) => i >= 0);
-      if (ds.length > (COURSE_ONE_DAY.includes(city) ? 0 : 1)) {
+      if (ds.length > (COURSE_ONE_DAY.includes(city) || lifeOf.length ? 0 : 1)) {
         const zd = ds.map((i) => {
           const inAt = inp.fin?.at ?? hm('11:05');
           const outAt = inp.fout?.at ?? hm('19:00');
           const room = i === 0 ? (inAt <= 720 ? 3 : inAt <= 900 ? 2 : inAt <= 1020 ? 1 : 0) : i === n - 1 ? (outAt >= 1140 ? 2 : outAt >= 900 ? 1 : 0) : 4;
           return { day: tripDay(inp.dates?.[i]), hotel: ll(hotelOf(i === n - 1 ? i - 1 : i)), from: i > 0 && COURSE_ONE_DAY.includes(city) ? ll(hotelOf(i - 1)) : undefined, room, wet: rainCut(cfg, wetOf(i)), early: i === n - 1 && outAt < 960, gate: i === 0 || i === n - 1, out: i === n - 1 };
         });
+        // 살아보기: 시간이 가장 많은 날에, 그 주제가 잘 모인 동네로. 그날은 코스를 정하지 않아요
+        const free = ds.map((_, k) => k).filter((k) => zd[k].room >= 3 && !lives.has(ds[k]) && !plan?.on.get(ds[k])?.length && !plan?.fixed.has(ds[k])).sort((a, b) => zd[b].room - zd[a].room || a - b);
+        const took = new Set([...lives.values()].flatMap((v) => v.ids));
+        for (const life of lifeOf) {
+          if ([...lives.values()].some((v) => v.life === life)) continue;
+          const tries = free.map((k) => ({ k, v: lifeAt(life, city, all, (c) => !parseHoursFor(c.p.info?.hours?.ko ?? undefined, zd[k].day).closed && !excluded.has(c.p.id) && !c.asked, took, (id) => (inp.seed ? chance(inp.seed, life + id) : 0), zd[k].hotel) }));
+          const hit = tries.filter((t) => t.v).sort((a, b) => zd[b.k].room - zd[a.k].room || b.v!.groups - a.v!.groups || a.k - b.k)[0];
+          if (!hit) continue;
+          lives.set(ds[hit.k], hit.v!);
+          free.splice(free.indexOf(hit.k), 1);
+          zd[hit.k].room = 0;
+          for (const id of hit.v!.ids) took.add(id);
+        }
         const at = zonesOf(all, zd, feltMin(city), zoneMin, zoneMax);
-        ds.forEach((i, k) => z!.set(i, at[k]));
+        ds.forEach((i, k) => z!.set(i, lives.get(i)?.at ?? at[k]));
         const cs = courseOn ? coursesOf(city, all, zd, taste, COURSE_ONE_DAY.includes(city) ? (a, b) => acrossMin(a, b, move === 'taxi') : feltMin(city), visit.seen ? (id) => (famous(city, id) ? visit.fame : 1) : undefined) : undefined;
         const mine = new Map<number, { course: Course; room: number }>();
         cs?.forEach((course, k) => {
@@ -693,16 +713,21 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
         if (k > d) for (const id of Object.keys(v.course.core)) if (!today?.[id]) saved.set(id, Math.max(saved.get(id) ?? 0, v.course.gate ? 0.2 : v.room >= (COURSE_ONE_DAY.includes(city) ? 2 : 3) ? 1 : v.room === 2 ? 0.6 : 0.2));
       const mustSee = soon ? (MUST_SEE[city] ?? []).filter((id) => (saved.get(id) ?? 0) < 0.6) : [];
       // 사고 싶은 것·해 보고 싶은 것: 아직 한 곳도 못 갔으면 오늘 갈 수 있는 곳 가운데 하나를 밀어요
-      for (const k of taste.picks ?? []) {
-        const ids = ASK[city]?.[k];
+      // 음식은 오늘 다니는 동네에서 가까운 집으로
+      const mid1 = asks.some(isEat) ? ((route.length === 1 ? zoneOf(city, all).get(d) : undefined) ?? hg) : undefined;
+      const less = (k: string, ids: string[], c: Cand) => (isEat(k) ? Math.min(30, 3 * (kmBetween(mid1, c.p.geo) ?? 0)) - (inp.seed ? 8 * chance(inp.seed, k + c.p.id) : 0) : ids.indexOf(c.p.id));
+      for (const k of asks) {
+        const ids = askIds(city, k, inp.places(city), inp.tags);
         if (!ids) continue;
         const done = ids.some((id) => used.has(id));
-        const c = done ? undefined : list.filter((x) => ids.includes(x.p.id)).sort((a, b) => b.base - ids.indexOf(b.p.id) - (a.base - ids.indexOf(a.p.id)))[0];
+        const c = done ? undefined : list.filter((x) => ids.includes(x.p.id) && !(isEat(k) && x.closed)).sort((a, b) => b.base - less(k, ids, b) - (a.base - less(k, ids, a)))[0];
         // 체험은 한 번이면 돼요 (공연이나 찜질방이 하루에 둘씩 들어가지 않게)
-        if (k.startsWith('try_')) for (let i = list.length - 1; i >= 0; i--) if (ids.includes(list[i].p.id) && list[i] !== c) list.splice(i, 1);
+        if (isOnce(k) || (isEat(k) && c)) for (let i = list.length - 1; i >= 0; i--) if (ids.includes(list[i].p.id) && list[i] !== c && !list[i].asked) list.splice(i, 1);
         if (!c) continue;
         c.base += WISH.score;
         if (c.lightLoss && !c.offHour) c.lightLoss += WISH.score;
+        // 야시장처럼 저녁에만 여는 가게도 넣을 수 있게
+        if (k.startsWith('todo:')) c.asked = true;
         c.parts = note(c.parts, () => `고른 답을 채우는 곳 +${WISH.score}`);
       }
       // 가족 여행: 함께 즐길 곳을 아직 못 갔으면 오늘 갈 수 있는 곳 가운데 하나를 밀어요
@@ -833,6 +858,19 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
           }
         }
       }
+      // 살아보기로 정한 곳: 그날은 밀고, 다른 날에는 아껴 둬요
+      for (const [k, v] of lives)
+        for (const c of list)
+          if (v.ids.includes(c.p.id)) {
+            c.base += k === d ? LIFE_DAY.score : k > d ? -LIFE_DAY.score : 0;
+            if (k === d && c.lightLoss && !c.offHour) c.lightLoss += LIFE_DAY.score;
+            // 고깃집·야식집을 점심에 가면 살아보기가 아니에요: 저녁 전에 일어나면 준 점수를 도로 빼요
+            if (k === d && v.eve.includes(c.p.id) && !c.offHour && !c.duskAt) {
+              c.duskAt = LIFE_DAY.eve;
+              c.lightLoss = LIFE_DAY.score;
+            }
+            c.parts = note(c.parts, () => (k === d ? `살아보기(${v.life}) +${LIFE_DAY.score}` : '살아보기 날에 갈 곳'));
+          }
       for (const v of push)
         if (v.day === d)
           for (const c of list)
@@ -1376,7 +1414,7 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
     for (const x of plan!.items) {
       if (at.has(x.id) && !fixMiss.has(x.key)) o.placed.push(x.key);
       else {
-        const why = x.why ?? fixMiss.get(x.key) ?? (x.p && (cannotEat(x.p, taste.avoid, cfg) || (x.p.kind === 'eat' && taste.avoid?.some((a) => inp.tags?.no?.[x.id]?.includes(a)))) ? 'food' : wishState(x.id) === 'closed' ? 'closed' : 'time');
+        const why = x.why ?? plan!.items.find((y) => y.id === x.id && y.why)?.why ?? fixMiss.get(x.key) ?? (x.p && noFood(x.p, taste.avoid, cfg, inp.tags?.no?.[x.id]) ? 'food' : wishState(x.id) === 'closed' ? 'closed' : 'time');
         o.missed.push({ key: x.key, why });
       }
     }
@@ -1384,6 +1422,6 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
   };
   return {
     out: { plans, content, geo, trace, ...(adsUsed.length ? { ads: adsUsed } : {}), ...(plan ? { wants: wantsOut() } : wishes.length ? { wishes: Object.fromEntries(wishes.map((id) => [id, wishState(id)])) } : {}) },
-    seen: { days: seenDays, tally, hits: hitsOf(home) ?? {}, likes: taste.likes, city: home, fame: visit.fame, wishes, asks: [...(taste.picks ?? []).map((k) => ASK[home]?.[k]), Object.keys(familyOf(taste, home) ?? {})].filter((x) => x?.length), open },
+    seen: { days: seenDays, tally, hits: hitsOf(home) ?? {}, likes: taste.likes, city: home, fame: visit.fame, wishes, asks: [...asks.map((k) => askIds(home, k, inp.places(home), inp.tags) ?? []), Object.keys(familyOf(taste, home) ?? {})].filter((x) => x?.length), open },
   };
 }
