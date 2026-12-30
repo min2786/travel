@@ -41,3 +41,23 @@ test('나이로 아이 나이대를 정한다', () => {
 });
 test('나이를 말하지 않은 아이의 나이대는 비워 둔다', () => { assert.deepEqual(check(raw({ who: 'kid', kids: ['아기'] }), 'Kids are allergic to eggs', T).kids, []); assert.deepEqual(check(raw({ who: 'kid', kids: ['청소년'] }), '她是國中生', T).kids, ['청소년']); });
 test('AI 가 받는 질문은 풀어 쓴 말이다', () => { const q = JSON.parse(ask({ said: '새우', asking: 'no', today: T })); assert.match(q.asking, /can't you eat/); });
+test('실제로 틀렸던 날짜', () => {
+  const f = (o, said, start) => check(raw(o), said, T, 'ok', start ? { start } : {});
+  assert.equal(f({ startYear: 2026, startMonth: 1, startDay: 1 }, '모레 출발').start, '2027-01-01');
+  assert.equal(f({ startYear: 2026, startMonth: 3, startDay: 1 }, '3월 1일부터').start, '2027-03-01');
+  assert.equal(f({ startDay: 16 }, '16일로 할게', '2027-01-15').start, '2027-01-16');
+  assert.equal(f({ startMonth: 1, startDay: 9 }, '하루 당겨서 9일에 갈게', '2027-02-10').start, '2027-02-09');
+  assert.equal(f({ startMonth: 4, startDay: 3 }, '4월 3일로', '2027-02-10').start, '2027-04-03');
+  assert.equal(f({ startYear: 2028, startMonth: 4, startDay: 3 }, '2028년 4월 3일').start, '2028-04-03');
+  assert.deepEqual(f({ startDay: 16 }, '16일에 가요').recheck, ['when']);
+});
+test('실제로 틀렸던 음식', () => {
+  const f = (o, said) => check(raw(o), said, T, 'no'), c = (kind, words) => ({ cannot: [{ kind, words }] });
+  assert.deepEqual(f(c('돼지고기', '계란'), '남편이 계란을 못 먹어요').cannot, ['달걀']);
+  assert.deepEqual(f(c('해산물', '조개'), '조개 못 먹어요').cannot, ['갑각류']);
+  assert.deepEqual([f({ diet: { kind: '할랄', words: '무슬림' } }, '저는 무슬림이에요').diet, f({ diet: { kind: '할랄', words: '무슬림' } }, '저는 무슬림이에요').recheck], [null, ['no']]);
+  assert.equal(f({ diet: { kind: '채식(베지테리언)', words: '全素' } }, '我吃全素').diet, '비건');
+  const j = f(c('other', 'Jewish'), 'My husband is Jewish'); assert.deepEqual([j.cannotOther, j.recheck], [[], ['no']]);
+  assert.deepEqual(check(raw(), '회 빼고 다 좋아요', T).recheck, ['no']);
+  assert.deepEqual(f({ eatsAll: true, ...c('other', 'お酒は飲めません') }, 'お酒は飲めませんが食べ物は大丈夫です').cannotOther, []);
+});
