@@ -41,6 +41,8 @@ export interface MasterResponse {
   geo: MasterOut['geo'];
   fallback?: string;
   trace?: MasterOut['trace'];
+  /** 살아보기마다 하루를 썼는지, 한 곳만 넣었는지, 못 넣었는지 */
+  lives?: MasterOut['lives'];
   /** 도시마다 쓴 장소 수 (0 이면 그 도시 자료가 없어요) */
   counts: Record<string, number>;
   /** 꼭 갈 곳(wants)을 보냈을 때만: 넣은 것과 못 넣은 것 (앱이 보낸 key) */
@@ -152,6 +154,7 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
     ...(out.ads?.length ? { ads: out.ads } : {}),
     ...(out.wishes ? { wishes: out.wishes } : {}),
     ...(out.wants ? { wants: out.wants } : {}),
+    ...(out.lives ? { lives: out.lives } : {}),
     ...versions,
     counts,
   };

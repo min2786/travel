@@ -21,7 +21,7 @@ import type { AdPlan, BoostMap } from './modules';
 import { DEFAULT_CONFIG, mergeConfig, type MasterConfig } from './config';
 import { STAY_PLACE, FAMILY, familyOf, FAIR_BONUS, HALF_DAY, beenOf, withOf, WISH, wishOf, FAMOUS, visitOf, TRIP, VIEW, HOME_MOVE, LATE_SHOP, FEW_DAYS, FEW_SEE, EASE, WANT_TAG, ZONE_SCORE, DINNER, LANDMARK, LANDMARKS, LANDMARK_ONE, STAND_IN, WIDE, NIGHT_LATE, FIRST, CATCH_UP, MUST_SEE, LONG_SEE, LIKE_PLACES, LIKE_GOAL, LIKE_HITS, HIT_MORE, HIT_NOT, WAKE, NIGHTS, NIGHT_EASY, NIGHT_BAR, LATE_LUNCH, BAR, NIGHT_OUT, NIGHT_SPOTS, NOT_NIGHT, HOTEL_SIGHTS, LATE_FIRST, NIGHT_ONLY, NO_DINNER_AGAIN, OFF_HOUR } from './facts';
 import { closeness, ZONE, zonesOf } from './zones';
-import { askIds, asksOf, avoidOf, isEat, isOnce, lifeAt, livesOf, LIFE_DAY, type LifeDay } from './answers';
+import { allLives, askIds, asksOf, avoidOf, canLife, groupsOf, isEat, isOnce, lifeAt, lifeMax, lifeOne, LIFE_CAFES, LIFE_DAY, type LifeDay, type LifeOut } from './answers';
 import { COURSE, COURSE_ONE_DAY, INSIDE, COURSES, coursesOf, type Course } from './courses';
 import { cityAt, dayKind, tripDay, hoursAt, isFairDay, parseHoursFor } from './hours';
 import type { OpenHours } from './hours';
@@ -130,6 +130,8 @@ export interface MasterOut extends CityPlanOut {
   wishes?: Record<string, WishState>;
   /** 꼭 갈 곳(wants)을 보냈을 때만 */
   wants?: WantsOut;
+  /** 살아보기를 골랐을 때만: 주제마다 하루를 썼는지, 한 곳만 넣었는지, 못 넣었는지 */
+  lives?: LifeOut[];
 }
 export type WishState = 'in' | 'near' | 'closed' | 'missed' | 'away';
 
@@ -262,7 +264,10 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
   const wetOf = (d: number) => (inp.tags?.air ? Math.max(0, Math.min(1, Number(inp.rain?.[d]) || 0)) : 0);
   // 같은 도시의 날끼리 이동 분 표를 함께 써요 (이동 방법과 규칙 값은 여행 안에서 같아요)
   const { memos, scored, zones, courses, lives } = kept;
-  const lifeOf = livesOf(taste.picks, n);
+  const lifeOf = allLives(taste.picks);
+  /** 이 여행의 어느 도시에도 첫째 것이 없으면 비슷한 것으로 바꿔 봐요 (부산만 가는 여행의 한강 피크닉) */
+  const nearLife = new Map(lifeOf.map((life) => [life, !days.flat().some((c) => canLife(life, c, inp.places(c)))]));
+  const oneMemo = new Map<string, Set<string>>();
   const asks = asksOf(taste.picks);
   const memoOf = (city: string) => {
     let m = memos.get(city);
@@ -438,8 +443,9 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
         const free = ds.map((_, k) => k).filter((k) => zd[k].room >= 3 && !lives.has(ds[k]) && !plan?.on.get(ds[k])?.length && !plan?.fixed.has(ds[k])).sort((a, b) => zd[b].room - zd[a].room || a - b);
         const took = new Set([...lives.values()].flatMap((v) => v.ids));
         for (const life of lifeOf) {
+          if (lives.size >= lifeMax(n)) break;
           if ([...lives.values()].some((v) => v.life === life)) continue;
-          const tries = free.map((k) => ({ k, v: lifeAt(life, city, all, (c) => !parseHoursFor(c.p.info?.hours?.ko ?? undefined, zd[k].day).closed && !excluded.has(c.p.id) && !c.asked, took, (id) => (inp.seed ? chance(inp.seed, life + id) : 0), zd[k].hotel) }));
+          const tries = free.map((k) => ({ k, v: lifeAt(life, city, all, (c) => !parseHoursFor(c.p.info?.hours?.ko ?? undefined, zd[k].day).closed && !excluded.has(c.p.id) && !c.asked, took, (id) => (inp.seed ? chance(inp.seed, life + id) : 0), zd[k].hotel, nearLife.get(life)) }));
           const hit = tries.filter((t) => t.v).sort((a, b) => zd[b.k].room - zd[a.k].room || b.v!.groups - a.v!.groups || a.k - b.k)[0];
           if (!hit) continue;
           lives.set(ds[hit.k], hit.v!);
@@ -766,7 +772,25 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
         if (c.lightLoss && !c.offHour) c.lightLoss += WISH.score;
         // 야시장처럼 저녁에만 여는 가게도 넣을 수 있게
         if (k.startsWith('todo:')) c.asked = true;
+        // 야시장을 낮에 가면 그냥 시장이에요: 저녁 전이면 준 점수를 도로 빼요
+        if (k === 'todo:야시장' && !c.offHour && !c.duskAt) {
+          c.duskAt = LIFE_DAY.eve;
+          c.lightLoss = LIFE_DAY.score;
+        }
         c.parts = note(c.parts, () => `고른 답을 채우는 곳 +${WISH.score}`);
+      }
+      // 하루를 못 쓴 살아보기: 그 주제의 곳을 하나라도 챙겨요
+      for (const life of route.length === 1 ? lifeOf : []) {
+        // 하루를 받았는데 그날 첫째 것이 빠졌으면(쉬는 날 · 시간) 뒷날에 한 번 더 챙겨요
+        if ([...lives].some(([k, v]) => v.life === life && k >= d)) continue;
+        let ids = oneMemo.get(life + city);
+        if (!ids) oneMemo.set(life + city, (ids = lifeOne(life, city, all, nearLife.get(life)!)));
+        if (!ids.size || [...ids].some((id) => used.has(id))) continue;
+        const c = list.filter((x) => ids!.has(x.p.id) && !x.closed).sort((a, b) => b.base - a.base)[0];
+        if (!c) continue;
+        c.base += WISH.score;
+        if (c.lightLoss && !c.offHour) c.lightLoss += WISH.score;
+        c.parts = note(c.parts, () => `살아보기(${life}) 한 곳 +${WISH.score}`);
       }
       // 가족 여행: 함께 즐길 곳을 아직 못 갔으면 오늘 갈 수 있는 곳 가운데 하나를 밀어요
       const fun = (cfg.search.tour ?? 1) ? familyOf(taste, city) : undefined;
@@ -976,7 +1000,9 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
     }
     /** 담은 곳이 많은 날은 곳 수를 늘려요 (끼니 둘은 남기고) */
     const extra = Math.max(0, (plan?.on.get(d)?.length ?? 0) + 2 - maxStopsOf(cfg, taste));
-    const cafes = plan?.on.get(d)?.filter((p) => p.kind === 'cafe').length ?? 0;
+    // 카페를 여러 곳 가는 살아보기 날은 하루 카페 수를 늘려요 (그날이 언제인지는 후보를 볼 때 정해져요)
+    if (route.length === 1 && lifeOf.some((x) => LIFE_CAFES[x])) cands(city, new Set());
+    const cafes = Math.max(plan?.on.get(d)?.filter((p) => p.kind === 'cafe').length ?? 0, LIFE_CAFES[lives.get(d)?.life ?? ''] ?? 0);
     const baseReq = { ...(extra ? { moreStops: extra } : {}), start: startT, startPos, taste, weekday, related: inp.related, memo: memoOf(endCity), moves: movesAt(endCity, kind), menus, kin, themes, themeMore: Math.max(0, Math.floor((n - 3) / 3)), rain: wetOf(d) };
     const lateIn = d === 0 && !last && startT >= LATE_FIRST.from && (cfg.search.tour ?? 1) > 0;
     const deadline = last ? arriveBy! : lateIn ? Math.max(dayEnd, LATE_FIRST.end) : dayEnd;
@@ -1506,8 +1532,19 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
     }
     return o;
   };
+  const livesOut = (): LifeOut[] =>
+    lifeOf.map((life) => {
+      const near = nearLife.get(life)!;
+      const on = [...lives].find(([, v]) => v.life === life)?.[0];
+      const all = new Map(days.flat().flatMap((c) => [...scored].filter(([k]) => k.split('|')[0] === c).flatMap(([, l]) => l.map((x) => [x.p.id, { x, c }] as const))));
+      const at = plans.map((p) => p.stops.flatMap((s) => { const v = all.get(s.id); const g = v ? groupsOf(life, v.x, v.c, near) : []; return g.length ? [{ id: s.id, first: g.includes(0) }] : []; }));
+      const firsts = at.flatMap((l, k) => (l.some((x) => x.first) ? [k] : []));
+      if (!firsts.length) return { life, how: 'none' as const, days: [], ids: [], why: days.flat().some((c) => canLife(life, c, inp.places(c), near)) ? ('no_room' as const) : ('no_place' as const) };
+      if (on != null && at[on].length >= 2 && firsts.includes(on)) return { life, how: 'day' as const, days: [on], ids: at[on].map((x) => x.id), ...(near ? { near } : {}) };
+      return { life, how: 'one' as const, days: firsts, ids: at.flat().filter((x) => x.first).map((x) => x.id), ...(near ? { near } : {}) };
+    });
   return {
-    out: { plans, content, geo, trace, ...(adsUsed.length ? { ads: adsUsed } : {}), ...(plan ? { wants: wantsOut() } : wishes.length ? { wishes: Object.fromEntries(wishes.map((id) => [id, wishState(id)])) } : {}) },
+    out: { plans, content, geo, trace, ...(lifeOf.length ? { lives: livesOut() } : {}), ...(adsUsed.length ? { ads: adsUsed } : {}), ...(plan ? { wants: wantsOut() } : wishes.length ? { wishes: Object.fromEntries(wishes.map((id) => [id, wishState(id)])) } : {}) },
     seen: { days: seenDays, tally, hits: hitsOf(home) ?? {}, likes: taste.likes, city: home, fame: visit.fame, wishes, asks: [...asks.map((k) => askIds(home, k, inp.places(home), inp.tags) ?? []), Object.keys(familyOf(taste, home) ?? {})].filter((x) => x?.length), open },
   };
 }
