@@ -12,7 +12,7 @@ import { read, SCHEMA } from '../_shared/chatRead.ts';
 const SERVICE = 'chat_read', LOG = 'claude_chat_read';
 /** 이보다 늦으면 기다리지 않고 앱의 규칙으로 읽는다 */
 const WAIT_MS = 6000;
-const THINK = { type: 'disabled' } as const;
+const THINK = { type: 'adaptive' } as const;
 const USD: Record<string, [number, number]> = { 'claude-haiku-5-5': [0.1, 0.5], 'claude-sonnet-5-6': [2, 10] };
 
 Deno.serve(async (req) => {
@@ -55,7 +55,12 @@ Deno.serve(async (req) => {
           ai = Date.now() - t; out_ = r.usage.output_tokens;
           usage(LOG, true, r.usage.input_tokens, r.usage.output_tokens);
           return { stop: r.stop_reason, text: r.content.filter((b) => b.type === 'text').map((b) => b.text).join('') };
-        } catch (e) { usage(LOG, false); throw e; }
+        } catch (e) {
+          usage(LOG, false);
+          // 요청 모양이 틀렸다는 말에는 여행자의 말이 들어 있지 않다
+          if ((e as any)?.status === 400) console.error('400', String((e as any)?.error?.error?.message ?? '').slice(0, 200));
+          throw e;
+        }
       },
       // 기록은 답을 보낸 뒤에 마친다
       done: async () => { const p = Promise.resolve(admin.rpc('log_paid_api_user_call', { p_service: SERVICE, p_user: user.id })).catch(() => {}); (globalThis as any).EdgeRuntime?.waitUntil?.(p); },
