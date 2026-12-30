@@ -71,6 +71,28 @@ describe('광고 모듈', () => {
   });
 });
 
+describe('광고 시험용 예시 가게', () => {
+  const sample = rows.seoul.filter((r) => r.kind === 'must').map((r) => ({ ...r, id: `lp-${r.id}`, name: { ko: `로컬픽스 ${r.id}`, ja: `로컬픽스 ${r.id}` }, detail: { sample: true, hidden: true } }));
+  const mixed = { seoul: [...rows.seoul, ...sample] };
+  const m = (perTrip: number, on = true) => ({ ads: { version: 1, payload: { ...ads, on, perTrip, items: sample.map((r) => ({ place: r.id, score: 15, from: '2027-01-01', to: '2027-01-31' })) } } });
+  const seen = (o: ReturnType<typeof runMasterplan>) => o.plans.flatMap((d) => d.stops.map((s) => s.id)).filter((id) => id.startsWith('lp-'));
+  it('광고가 꺼졌거나 표시를 못 하는 앱이면 없는 것과 같아요', () => {
+    const plain = runMasterplan({ ...(req as object), adLabel: true } as never, rows, null, null, now);
+    for (const [label, mod] of [[true, m(2, false)], [true, null], [false, m(2)]] as const) {
+      const o = runMasterplan({ ...(req as object), adLabel: label } as never, mixed, null, mod, now);
+      assert.deepEqual(o.plans, plain.plans);
+      assert.deepEqual(o.counts, plain.counts);
+    }
+  });
+  it('나온 예시 가게는 모두 광고로 알려 줘요 (상한이 찬 뒤에도)', () => {
+    for (const perTrip of [1, 2, 3]) {
+      const o = runMasterplan({ ...(req as object), adLabel: true } as never, mixed, null, m(perTrip), now);
+      assert.ok(seen(o).length > 0 && seen(o).length <= perTrip);
+      assert.deepEqual(seen(o).sort(), [...o.ads!].sort());
+    }
+  });
+});
+
 function fake() {
   const drafts: Record<string, never> = {}, rel: Record<string, never>[] = [], app: Record<string, never>[] = [];
   const of = (a: Record<string, never>[], m: Module) => a.filter((x) => x.module === m).reverse();

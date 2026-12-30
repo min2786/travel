@@ -86,8 +86,11 @@ async function readPlaces(sb: any, city: string): Promise<unknown[]> {
     if (error) throw new Error(`places ${city}: ${error.message}`);
     all.push(...(data ?? []));
     turns.add((data?.length ?? 0) * ROW_COST);
-    if ((data?.length ?? 0) < PAGE) return all;
+    if ((data?.length ?? 0) < PAGE) break;
   }
+  // 광고를 시험하는 예시 가게(id 가 lp-ad- 로 시작)는 숨겨져 있어서 따로 읽어요. 광고로 뽑힐 때만 엔진이 써요. 못 읽어도 일정은 짜요
+  const { data } = await sb.from('places').select(COLS).eq('region', city).eq('detail->>sample', 'true').gte('id', 'lp-ad-').lt('id', 'lp-ad.').limit(50);
+  return data?.length ? [...all, ...data] : all;
 }
 
 /** 한 대가 맡을 만큼 (밀리초). 1초를 넘게 쓴 대는 새 요청을 안 받고, 2초를 넘으면 끊겨요. 까닭은 turn.ts */

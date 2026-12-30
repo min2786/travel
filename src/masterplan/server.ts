@@ -65,10 +65,30 @@ function asSnack(p: CityPlace): CityPlace {
 }
 const contentOf = (p: CityPlace) => p.content ?? { name: p.name, note: { ja: '', ko: '' }, stamp: { ja: '', ko: '' }, stampColor: '#0b6e69' };
 const PARSED = new WeakMap<unknown[], CityPlace[]>();
+const WITH_SAMPLES = new WeakMap<unknown[], CityPlace[]>();
+type SampleRow = { detail?: { sample?: unknown; hidden?: unknown } };
+/**
+ * 광고를 시험하는 예시 가게 (detail.sample + detail.hidden). 실제로 없는 가게라 숨겨 두고, 광고가 켜져 있을 때만 후보에 더해요.
+ * 오늘의 광고로 뽑힌 날이 아니면 엔진이 빼요 (MasterInput.samples)
+ */
+function withSamples(rows: unknown[], plain: CityPlace[], ids: Set<string>): CityPlace[] {
+  let v = WITH_SAMPLES.get(rows);
+  if (!v) {
+    const more = rows.flatMap((row) => {
+      const r = row as SampleRow;
+      const p = r?.detail?.sample === true ? parsePlace({ ...r, detail: { ...r.detail, hidden: false } }) : null;
+      return p ? [p] : [];
+    });
+    WITH_SAMPLES.set(rows, (v = more.length ? [...plain, ...more] : plain));
+  }
+  for (const p of v.slice(plain.length)) ids.add(p.id);
+  return v;
+}
 /** 서버는 장소를 5분 동안 같은 목록으로 들고 있어서, 한 번 읽은 것을 다음 요청에서도 써요 */
 function parsed(rows: unknown[]): CityPlace[] {
   let v = PARSED.get(rows);
   if (!v) PARSED.set(rows, (v = rows.flatMap((row) => {
+    if ((row as SampleRow)?.detail?.sample === true) return [];
     const p = parsePlace(row);
     if (!p) return [];
     const q = asSnack(p);
@@ -97,6 +117,9 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
   for (const [city, list] of Object.entries(rows)) packs[city] = parsed(Array.isArray(list) ? list : NO_ROWS);
   // 요청에 실려 온 점수·광고는 버려요 (서버 값만 써요)
   const { trace, adLabel, swap, boost: _b, ads: _a, transport: _t, keep: _k, tags: _g, ...input } = req as MasterRequest & { boost?: unknown; ads?: unknown; transport?: unknown; keep?: unknown; tags?: unknown };
+  const adsToday = adLabel === true && !swap ? adPlan(modules?.ads?.payload, input.dates, now) : undefined;
+  const samples = new Set<string>();
+  if (adsToday) for (const city of Object.keys(packs)) if (Array.isArray(rows[city])) packs[city] = withSamples(rows[city], packs[city], samples);
   // 모양이 이상한 교통정보는 안 쓰고 엔진에 든 값으로 짜요
   const transport = modules?.info && !checkTransport(modules.info.payload) ? modules.info.payload : undefined;
   const flat = Object.fromEntries(
@@ -129,7 +152,8 @@ export function runMasterplan(req: MasterRequest, rows: Record<string, unknown[]
     transport,
     tags,
     boost,
-    ads: adLabel === true ? adPlan(modules?.ads?.payload, input.dates, now) : undefined,
+    ads: adsToday,
+    samples: samples.size ? samples : undefined,
   });
   // 앱은 받아 둔 도시 자료에서 카드 글·좌표를 찾지만, 서버 응답은 그것만으로 그릴 수 있게 일정에 나온 장소 것을 같이 실어요
   const byId = new Map<string, CityPlace>();

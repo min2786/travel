@@ -83,6 +83,8 @@ export interface MasterInput extends CityPlanInput {
   transport?: TransportInfo;
   /** 날짜별 광고 장소와 상한 (./modules 의 adPlan). 없으면 광고가 없어요 */
   ads?: AdPlan;
+  /** 광고를 시험하는 예시 가게. 그날 광고로 넣을 때 말고는 후보에서 빼요 */
+  samples?: Set<string>;
   /** 장소 태그 (./placeTags). 없으면 지금과 같아요 */
   tags?: TagInfo;
   /** 날마다 비 오는 정도 (0 안 옴 ~ 1 옴). 태그가 있을 때만 써요. 없으면 지금과 같아요 */
@@ -651,10 +653,12 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
         const fit = cfg.search.tour ?? 1;
         if (fit) for (const l of taste.likes) for (const [id, x] of Object.entries(LIKE_PLACES[city]?.[l] ?? {})) boost[id] = [...(boost[id] ?? []), { score: fit * x * (famous(city, id) ? visit.fame : 1), note: '고른 취향이면 기대하는 곳' }];
         for (const [id, score] of adToday) boost[id] = [...(boost[id] ?? []), { score, note: '광고' }];
+        const live = new Set(adToday.map(([id]) => id));
+        const out = inp.samples ? new Set([...excluded, ...[...inp.samples].filter((id) => !live.has(id))]) : excluded;
         all = scoreCands(inp.places(city), taste, cfg, (g) => {
           const t = areaTier(city, inp.areas?.[city], g);
           return t === 'in' ? cfg.weights.area : t === 'near' ? cfg.weights.areaNear : 0;
-        }, excluded, inp.stayOver, boost, typeof inp.seed === 'string' ? inp.seed.slice(0, 80) : undefined, inp.tags, asking);
+        }, out, inp.stayOver, boost, typeof inp.seed === 'string' ? inp.seed.slice(0, 80) : undefined, inp.tags, asking);
         scored.set(scoreKey, all);
       }
       // 채울 곳 목록이 있는 도시는 아래에서 취향마다 따로 세요
