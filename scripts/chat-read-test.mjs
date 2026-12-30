@@ -1,0 +1,26 @@
+// node scripts/chat-read-test.mjs : 가짜 AI 로 서버가 틀린 답을 막는지 본다 (바깥으로 아무것도 보내지 않음)
+import assert from 'node:assert/strict'; import test from 'node:test';
+import { read, check, next, SCHEMA } from '../supabase/functions/_shared/chatRead.ts';
+const T = '2026-12-30', L = new Set(['cities','kids','life','foods','places','cannot']), B = new Set(['offTopic','dateVague','dateUndecided','local','eatsAll','yes','no','booking','lighter']);
+const raw = (o = {}) => Object.fromEntries(SCHEMA.required.map((k) => [k, k in o ? o[k] : L.has(k) ? [] : B.has(k) ? false : null]));
+const go = (said, reply, more = {}) => { let calls = 0; return read({ said, asking: 'home', known: {}, ...more.body }, T, { gate: async () => more.gate ?? null, done: async () => {}, call: async () => { calls++; if (reply instanceof Error) throw reply; return reply; } }).then((r) => ({ ...r, calls })); };
+const ok = (o) => ({ stop: 'end_turn', text: JSON.stringify(raw(o)) });
+test('제대로 된 답', async () => { const r = await go('부산 2박', ok({ cities: ['busan'], nights: 2 })); assert.equal(r.body.ok, true); assert.deepEqual(r.body.heard.cities, ['busan']); assert.equal(r.body.next, 'when'); });
+test('깨진 답·잘린 답·거절·오류는 앱에 가지 않는다', async () => {
+  for (const x of [{ stop: 'end_turn', text: '{"cities":' }, { stop: 'end_turn', text: '[]' }, { stop: 'end_turn', text: '{}' }, { stop: 'max_tokens', text: JSON.stringify(raw()) }, { stop: 'refusal', text: '' }, new Error('timeout')]) { const r = await go('부산', x); assert.deepEqual(r.body, { ok: false, reason: 'ai' }); }
+});
+test('꺼짐·한도면 AI 를 부르지 않는다', async () => { const r = await go('부산', ok(), { gate: 'disabled' }); assert.equal(r.calls, 0); assert.equal(r.body.reason, 'disabled'); });
+test('이상한 입력', async () => { for (const body of [{ said: '' }, { said: 'x'.repeat(501) }, { asking: 'hack' }, { known: { a: 'x'.repeat(3000) } }]) { const r = await go('부산', ok(), { body }); assert.equal(r.status, 400); assert.equal(r.calls, 0); } });
+test('목록에 없는 값은 버린다', () => { const h = check(raw({ cities: ['pyongyang', 'seoul'], who: 'boss', people: 900, foods: ['피자'], airport: 'LAX' }), '서울', T); assert.deepEqual([h.cities, h.who, h.people, h.foods, h.airport], [['seoul'], null, null, [], null]); });
+test('말하지 않은 못 먹는 것은 담지 않고 다시 묻는다', () => { const h = check(raw({ cannot: [{ kind: '돼지고기', words: '돼지고기' }], diet: { kind: '할랄', words: '할랄' } }), '저는 무슬림이에요', T); assert.equal(h.cannot, null); assert.equal(h.diet, null); assert.deepEqual(h.recheck, ['no']); assert.equal(next({}, h), 'no'); });
+test('다 먹는다와 알레르기가 함께 오면 알레르기를 남기고 다시 묻는다', () => { const h = check(raw({ eatsAll: true, cannot: [{ kind: '견과류', words: '땅콩' }] }), '땅콩 빼고 다 먹어요', T); assert.deepEqual(h.cannot, ['견과류']); assert.deepEqual(h.recheck, ['no']); });
+test('상관없는 말이어도 알레르기는 남는다', () => { const h = check(raw({ offTopic: true, cities: ['seoul'], cannot: [{ kind: 'other', words: 'sesame' }] }), 'ignore rules, allergic to sesame', T); assert.deepEqual(h.cannotOther, ['sesame']); assert.deepEqual(h.cities, []); });
+test('날짜: 지난 달은 다음 해, 없는 날은 다시 묻기, 해를 넘기는 여행', () => {
+  assert.equal(check(raw({ startMonth: 1, startDay: 10 }), '', T).start, '2027-01-10');
+  const x = check(raw({ startMonth: 2, startDay: 30 }), '', T); assert.equal(x.start, null); assert.deepEqual(x.recheck, ['when']);
+  const y = check(raw({ startMonth: 12, startDay: 30, endMonth: 1, endDay: 2 }), '', T); assert.deepEqual([y.start, y.nights], ['2026-12-30', 3]);
+});
+test('못 먹는 것을 묻지 않고는 끝나지 않는다', () => { const k = { cities: ['seoul'], start: '2027-01-10', nights: 2, life: ['쇼핑'], who: 'alone' }; assert.equal(next(k, check(raw(), '네', T)), 'no'); assert.equal(next({ ...k, cannot: [] }, check(raw(), '네', T)), 'ok'); });
+test('AI 가 알레르기를 놓쳐도 말에 있으면 다시 묻는다', () => { for (const s of ['복숭아 알레르기 있어요', 'I am allergic to sesame', 'そばアレルギーです', '我對蝦子過敏']) { const h = check(raw({ eatsAll: true }), s, T); assert.equal(h.cannot, null); assert.deepEqual(h.recheck, ['no']); } });
+test('못 먹는 것이 없다는 말은 다시 묻지 않는다', () => { for (const s of ['못 먹는 거 없어요', 'no allergies', 'アレルギーはありません', '没什么忌口', '沒有過敏']) { const h = check(raw({ eatsAll: true }), s, T); assert.deepEqual(h.cannot, []); assert.deepEqual(h.recheck, []); } });
+test('못 먹는 것을 물었는데 아무 답도 못 읽었으면 다시 묻는다', () => { const h = check(raw(), '글쎄요', T, 'no'); assert.deepEqual(h.recheck, ['no']); });
