@@ -12,7 +12,7 @@ import { read, SCHEMA } from '../_shared/chatRead.ts';
 const SERVICE = 'chat_read', LOG = 'claude_chat_read';
 /** 이보다 늦으면 기다리지 않고 앱의 규칙으로 읽는다 */
 const WAIT_MS = 6000;
-const THINK = { type: 'adaptive' } as const;
+const THINK = { type: 'disabled' } as const;
 const USD: Record<string, [number, number]> = { 'claude-haiku-5-5': [0.1, 0.5], 'claude-sonnet-5-6': [2, 10] };
 
 Deno.serve(async (req) => {
