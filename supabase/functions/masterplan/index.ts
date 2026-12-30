@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
       return await once();
     };
     return await turns.run({
-      cost: costOf(Math.max(body.days.length, body.days.flat().length)),
+      cost: costOf(Math.max(body.days.length, body.days.flat().length), Array.isArray(body.wants) ? body.wants.length : 0),
       // deno-lint-ignore no-explicit-any
       work: () => json(runMasterplan(input as any, rows, live, modules as any)),
       pass: seen.length < MAX_HOP ? pass : undefined,

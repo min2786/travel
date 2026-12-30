@@ -102,3 +102,8 @@ test('되돌아온 아주 긴 여행도 쉬는 대에서는 맡아요 (끝없이
   rest(300);
   assert.equal(await job('14일', costOf(14), { back: true }), '14일');
 });
+
+test('꼭 갈 곳이 많은 여행은 더 무겁게 봐요', () => {
+  assert.equal(costOf(3, 2), costOf(3));
+  assert.ok(costOf(3, 4) > costOf(3) && costOf(3, 10) > costOf(3, 4));
+});

@@ -34,8 +34,9 @@ export interface Job<T> {
 /**
  * 이미 켜진 대에서 여행 하나를 짜는 데 드는 밀리초 (열에 아홉은 이 안에 들어요. 맥에서 200여행을 재고 서버 기록에 맞춰 네 배로 잡았어요).
  * 짧은 여행은 모자란 것을 채우려고 여러 벌을 짜서 사나흘보다 더 걸려요.
+ * 꼭 갈 곳(wants)이 많으면 다시 짜 보는 일이 늘어요 (2026-12-30: 셋부터 1.2배, 일곱부터 1.5배쯤. 이것을 안 세서 한 대가 1.9초까지 썼어요).
  */
-export const costOf = (days: number): number => (days === 2 || days === 3 ? 750 : 200 + 90 * days);
+export const costOf = (days: number, wants = 0): number => (days === 2 || days === 3 ? 750 : 200 + 90 * days) + (wants >= 7 ? 350 : wants >= 3 ? 150 : 0);
 
 /** 맡을 수도 넘길 수도 없을 때. 잠깐 뒤에 다시 보내면 돼요 */
 export class Busy extends Error {}

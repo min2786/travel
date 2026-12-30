@@ -157,7 +157,7 @@ export function buildMasterPlans(ask: MasterInput): MasterOut {
   const tries = Math.round(on * (short ? (TRIP.tries[n] ?? 0) : wished.length || (inp.taste.picks ?? []).some((k) => isEat(k) || inp.days.flat().some((c) => askIds(c, k, inp.places(c), inp.tags))) ? WISH.tries : 0));
   if (!tries) return buildOnce(inp, plan?.push).out;
   const kept = newKept();
-  return bestTrip((push) => buildOnce(inp, push, kept), tries, () => kept.days.size < (short ? (wished.length ? TRIP.wishBuilds : TRIP.builds)[n] : n + WISH.tries * 2), short, plan?.push);
+  return bestTrip((push) => buildOnce(inp, push, kept), tries, () => kept.days.size + kept.redo < (short ? (wished.length ? TRIP.wishBuilds : TRIP.builds)[n] : n + WISH.tries * 2), short, plan?.push);
 }
 
 /** 같은 여행을 여러 벌 짤 때 함께 쓰는 것. 앞날이 똑같고 그날 밀어 넣을 것도 같으면 그날은 다시 짜지 않아요 */
@@ -172,6 +172,8 @@ interface Kept {
   ends: Map<string, Map<LL | undefined, number>>;
   /** 조여 봐도 꼭 갈 곳이 안 들어간 날 */
   stuck: Set<string>;
+  /** 조여서 다시 짠 횟수 (짜 볼 수 있는 횟수에 함께 세요) */
+  redo: number;
   /** 꼭 갈 곳을 넣느라 조인 만큼 (날과 넣을 곳마다) */
   need: Map<string, number>;
   days: Map<string, { parts: Part[]; score: number; notes: string[]; hops: (Partial<Ride> & Pick<Ride, 'leg' | 'after'>)[]; sleepIn: number; begin?: Begin; fix?: FixDay }>;
@@ -202,7 +204,7 @@ const unsure = <T,>(f: T): T => {
 /** 이어지는 이동을 한 줄로: 도시 사이 기차가 들어 있으면 기차, 아니면 긴 쪽 */
 const joinLegs = (x: Leg | undefined, y: Leg): Leg =>
   !x ? y : { ...(((x.mode === 'train') !== (y.mode === 'train') ? x.mode === 'train' : x.minutes >= y.minutes) ? x : y), minutes: x.minutes + y.minutes };
-const newKept = (): Kept => ({ scored: new Map(), zones: new Map(), courses: new Map(), lives: new Map(), memos: new Map(), ends: new Map(), stuck: new Set(), need: new Map(), days: new Map() });
+const newKept = (): Kept => ({ scored: new Map(), zones: new Map(), courses: new Map(), lives: new Map(), memos: new Map(), ends: new Map(), stuck: new Set(), redo: 0, need: new Map(), days: new Map() });
 
 function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { out: MasterOut; seen: TripSeen } {
   const cfg = mergeConfig(inp.config);
@@ -604,11 +606,16 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
     /** 꼭 갈 곳이 안 들어간 날을 다시 짤 때 얼마나 조일지 (0: 안 조임) */
     let tight = 0;
     const candMemo = new Map<string, Cand[]>();
+    const tightMemo = new Map<string, Cand[]>();
     const cands = (city: string, adOff: Set<string>) => {
       const key = [city, ...adOff].join();
       let v = candMemo.get(key);
       if (!v) candMemo.set(key, (v = candsOf(city, adOff)));
-      return v;
+      if (!tight) return v;
+      // 조여서 다시 짤 때는 후보를 새로 만들지 않고 꼭 갈 곳의 머무는 시간만 줄여요
+      let t = tightMemo.get(`${tight}|${key}`);
+      if (!t) tightMemo.set(`${tight}|${key}`, (t = v.map((c) => (c.asked && today0.has(c.p.id) ? { ...c, stay: shorter(c.stay, tight) } : c))));
+      return t;
     };
     const candsOf = (city: string, adOff: Set<string>) => {
       const adDay = inp.ads?.days[d];
@@ -655,7 +662,6 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
           list[i].asked = true;
           // 바닷가는 밤에도 걸을 수 있어요 (자료의 영업시간은 물놀이하는 시간이에요)
           if (SHORE.test(list[i].p.name.ko)) list[i] = { ...list[i], day: undefined, hours: undefined, closed: false };
-          if (tight && today0.has(id)) list[i].stay = shorter(list[i].stay, tight);
           if ((plan!.pin.get(id) ?? d) !== d) list.splice(i, 1);
         }
       // 저녁이 있는 날에는 야경 명소를 낮에 가지 않아요
@@ -1254,17 +1260,20 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
       const back = (x: ReturnType<typeof state>) => {
         ({ parts, score, notes, hops, fix, startAt, startT, startPos, tight } = x);
         stops[0].legToNext = x.leg;
-        candMemo.clear();
       };
       // 조금 조여 보고, 안 되면 더 조여요. 이 여행을 다시 짤 때 같은 일을 되풀이하지 않게, 통한 만큼(need)과 안 통한 날(stuck)을 적어 둬요
+      /** 오늘 쉬는 곳은 아무리 조여도 못 넣어요 */
+      const shut = new Set([...today0].filter((id) => inp.places(city).concat(route.length > 1 ? route.slice(1).flatMap((c) => inp.places(c)) : []).some((p) => p.id === id && !SHORE.test(p.name.ko) && parseHoursFor(p.info?.hours?.ko ?? p.info?.hours?.ja, day).closed)));
+      const most0 = today0.size - shut.size;
       const lost = () => `${d}|${[...today0].filter((id) => !parts.some((p) => p.r.picks.some((x) => x.c.p.id === id))).sort().join()}|${fix?.miss.length ?? 0}`;
       for (const t of [1, 2]) {
         const most = count();
         const key = `${lost()}|${t}`;
-        if (most >= today0.size) break;
+        if (most >= most0) break;
         if (t <= tight || kept.stuck.has(key)) continue;
         const old = state();
         back({ ...old, startAt: first0.startAt, startT: first0.startT, startPos: first0.startPos, leg: first0.leg, tight: t });
+        kept.redo++;
         make();
         if (count() > most) kept.need.set(needKey, t);
         else {
