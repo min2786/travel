@@ -32,6 +32,11 @@ const PRIVACY = {
           "任意"
         ],
         [
+          "AIとの会話で入力した内容、話した内容",
+          "旅行の条件（都市、日程、同行者、好み、苦手な食べ物など）の読み取り",
+          "機能の利用時"
+        ],
+        [
           "旅程、日付、地域、便名と時刻、宿泊先の名前・住所・チェックイン/アウト、メモ",
           "旅程の保存・計算、同行者との共有",
           "機能を使うとき"
@@ -85,6 +90,9 @@ const PRIVACY = {
     },
     {
       "p": "苦手な食べ物はおすすめにだけ使い、健康や信仰に関する情報としては扱いません。航空券・宿泊予約の写真から文字を読む機能は端末の中で処理し、写真をサーバーへ送りません。"
+    },
+    {
+      "p": "AIとの会話で入力した文章は、旅行の条件を読み取るためにだけ使い、運営者のサーバーには保存しません。読み取った旅行の条件は、旅行の情報として保存します。パスポート番号やカード番号などは会話に入力しないでください。"
     },
     {
       "h": "2. 保存期間と削除"
@@ -145,8 +153,8 @@ const PRIVACY = {
         [
           "Anthropic, PBC",
           "米国",
-          "AIによるスポットのおすすめ",
-          "旅行の好み、前後の予定の場所名と時刻、スキップした場所や長く滞在した場所、周辺の候補スポット（名前・メールアドレスは送りません）"
+          "AIによるスポットのおすすめ、AIとの会話からの旅行条件の読み取り",
+          "旅行の好み、前後の予定の場所名と時刻、スキップした場所や長く滞在した場所、周辺の候補スポット、AIとの会話で入力した文章と、それまでに決まった旅行の条件（都市、日程、同行者、苦手な食べ物など）（名前・メールアドレスは送りません）"
         ],
         [
           "Google、Apple、カカオ",
@@ -242,6 +250,11 @@ const PRIVACY = {
           "선택"
         ],
         [
+          "AI 대화에 직접 쓰거나 말한 내용",
+          "여행 조건(도시, 날짜, 함께 가는 사람, 취향, 못 먹는 음식 등) 알아듣기",
+          "기능 사용 시"
+        ],
+        [
           "여행 일정, 날짜, 지역, 항공편 번호와 시각, 숙소 이름·주소·체크인/아웃, 메모",
           "일정 저장·계산, 함께 가는 사람과 공유",
           "기능 사용 시"
@@ -295,6 +308,9 @@ const PRIVACY = {
     },
     {
       "p": "못 먹는 음식은 음식 추천에만 쓰며, 건강이나 종교 정보로 다루지 않습니다. 항공권·숙소 사진에서 글자를 읽는 기능은 기기 안에서 처리하며, 사진을 서버로 보내지 않습니다."
+    },
+    {
+      "p": "AI 대화에 직접 쓴 말은 여행 조건을 알아듣는 데만 쓰고, 운영자의 서버에 저장하지 않습니다. 알아들은 여행 조건은 여행 정보로 저장합니다. 여권 번호나 카드 번호 같은 정보는 대화에 적지 말아 주세요."
     },
     {
       "h": "2. 보관 기간과 파기"
@@ -358,8 +374,8 @@ const PRIVACY = {
         [
           "Anthropic, PBC",
           "미국",
-          "AI 장소 추천",
-          "여행 취향, 앞뒤 일정의 장소 이름과 시각, 건너뛰거나 오래 머문 곳, 주변 후보 장소(이름·메일 주소는 보내지 않음)"
+          "AI 장소 추천, AI 대화로 여행 조건 알아듣기",
+          "여행 취향, 앞뒤 일정의 장소 이름과 시각, 건너뛰거나 오래 머문 곳, 주변 후보 장소, AI 대화에 직접 쓴 말과 그때까지 정한 여행 조건(도시, 날짜, 함께 가는 사람, 못 먹는 음식 등)(이름·메일 주소는 보내지 않음)"
         ],
         [
           "Google, Apple, 카카오",
@@ -455,6 +471,11 @@ const PRIVACY = {
           "Optional"
         ],
         [
+          "What you type or say in the AI chat",
+          "Understanding your trip details (city, dates, companions, preferences, foods you avoid, etc.)",
+          "When you use the feature"
+        ],
+        [
           "Itinerary, dates, region, flight numbers and times, hotel name, address and check-in/out, notes",
           "Save and calculate plans, share with travel companions",
           "When you use these features"
@@ -508,6 +529,9 @@ const PRIVACY = {
     },
     {
       "p": "Foods you avoid are used only for suggestions; we do not treat them as health or religious information. Reading text from ticket or hotel photos happens on your device, and the photos are not sent to our servers."
+    },
+    {
+      "p": "What you type in the AI chat is used only to understand your trip details and is not stored on our servers. The trip details we understand from it are saved as part of your trip. Please do not enter information such as passport or card numbers in the chat."
     },
     {
       "h": "2. How long we keep it"
@@ -568,8 +592,8 @@ const PRIVACY = {
         [
           "Anthropic, PBC",
           "United States",
-          "AI place suggestions",
-          "Travel preferences, names and times of the plans before and after, places you skipped or stayed at for a long time, nearby candidate places (your name and email address are not sent)"
+          "AI place suggestions, understanding your trip details from the AI chat",
+          "Travel preferences, names and times of the plans before and after, places you skipped or stayed at for a long time, nearby candidate places; what you type in the AI chat and the trip details set so far (city, dates, companions, foods you avoid, etc.) (your name and email address are not sent)"
         ],
         [
           "Google, Apple, Kakao",
