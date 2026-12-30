@@ -349,8 +349,52 @@ function marked(t: string): string {
   return m;
 }
 
+/**
+ * 밤새 여는 곳 (평화시장 "22:00 - 18:00"): 전날 저녁에 연 영업이 다음 날 낮까지 이어져요.
+ * 저녁(from)부터 여는 곳만 봐요. 낮에 열어 다음 날 아침에 닫는다고 적힌 식당("11:00 - 10:40")은 잘못 적힌 글이 많아요.
+ * 아침 7시(till) 전에 닫는 술집은 우리가 다니는 시간과 겹치지 않아 전과 똑같이 읽어요.
+ */
+const NIGHT = { from: 1020, till: 420 };
+const overNight = (text: string) =>
+  [...text.matchAll(SPAN)].some((m) => {
+    const a = +m[1] * 60 + +m[2];
+    const z = +m[3] * 60 + +m[4];
+    return a >= NIGHT.from && z <= a && z > NIGHT.till;
+  });
+
 /** 그 날의 영업시간. 요일만 알 때는 숫자(0 = 일요일)로 넣어도 돼요 */
 export function parseHoursFor(text: string | undefined, day: number | PlanDay): DayHours {
+  const h = readOn(text, day);
+  if (!text) return h;
+  let over = OVER.get(text);
+  if (over === undefined) {
+    if (OVER.size > 20000) OVER.clear();
+    OVER.set(text, (over = overNight(text)));
+  }
+  if (!over) return h;
+  const x: PlanDay = typeof day === 'number' ? { wd: day } : day;
+  const y = readOn(text, { wd: (x.wd + 6) % 7, ...(x.date ? { date: add(x.date, -1) } : {}) }).hours;
+  if (y?.open === undefined || y.close === undefined || y.open < NIGHT.from) return h;
+  // 전날 영업의 접수 마감이 있으면 그때까지로 봐요
+  const end = Math.min(y.close, y.lastEntry ?? y.close) - 1440;
+  if (end <= NIGHT.till) return h;
+  // 오늘 밤에 다시 열지 않으면 (쉬는 날) 낮에 닫고 끝이에요
+  if (h.closed) return { hours: { close: end } };
+  const t = h.hours;
+  if (t?.open === undefined || t.close === undefined) return h;
+  // 닫자마자 다시 열면 하루 내내 여는 곳이에요
+  return t.open <= end ? { hours: { close: t.close } } : { hours: { close: t.close, gap: [end, t.open], ...(t.lastEntry !== undefined ? { lastEntry: t.lastEntry } : {}) } };
+}
+const OVER = new Map<string, boolean>();
+/** 밤새 여는 곳(여는 시각 없이 gap 만 있어요)은 그 시각이 든 쪽의 영업시간만 봐요: 낮이면 "18:00까지", 밤이면 "22:00부터" */
+export function hoursAt(h: OpenHours | undefined, t: number): OpenHours | undefined {
+  if (!h?.gap || h.open !== undefined) return h;
+  const { gap, ...rest } = h;
+  return t < gap[0] ? { close: gap[0] } : { open: gap[1], ...rest };
+}
+
+/** 그 날 새로 여는 영업만 읽어요 (전날 밤부터 이어진 것은 parseHoursFor 가 더해요) */
+function readOn(text: string | undefined, day: number | PlanDay): DayHours {
   if (!text) return {};
   const x: PlanDay = typeof day === 'number' ? { wd: day } : day;
   // 오일장: "장날(끝자리 5일·0일)만 08:00~14:00" → 그 날이 아니거나 날짜를 모르면 닫은 것으로 봐요

@@ -12,7 +12,7 @@ import { hasSubway } from '../lib/cityPlan';
 import type { CityPlace } from '../lib/cityCore';
 import { mergeConfig, type MasterConfig } from './config';
 import { candsOn, feltBetween, kmBetween, legBetween, placeKey, readDay, scoreCands, type Cand } from './day';
-import { cityAt, dayKind, tripDay, type OpenHours } from './hours';
+import { cityAt, dayKind, hoursAt, tripDay, type OpenHours } from './hours';
 import type { MasterInput } from './index';
 import { RAIN } from './placeTags';
 import { DEFAULT_TRANSPORT, movesOf, type LL, type Moves } from './transport';
@@ -152,7 +152,7 @@ export function rainSwap(inp: Input, req: SwapReq): SwapOut {
 
   interface Way {
     /** 고른 실내 (자리 번호 → 후보). 그대로 두면 없어요 */
-    got: Map<number, { c: Cand; stay: Minutes }>;
+    got: Map<number, { c: Cand; stay: Minutes; start: Minutes }>;
     ids: string[];
     pos?: LL;
     t: Minutes;
@@ -199,8 +199,8 @@ export function rainSwap(inp: Input, req: SwapReq): SwapOut {
         if (![from, nextGeo].some((x) => x && cityOf(x) === cityOf(g)) && kmBetween(here, g)! > NEAR_KM) continue;
         if ((a?.minutes ?? 0) + (b?.minutes ?? 0) > legIn + legOut + DETOUR) continue;
         // 시간을 모르는 실내는 낮에만 연다고 봐요 (화면에는 안 보여 줘요)
-        const h = c.hours ?? HALL;
         let start = i ? w.t + (a?.minutes ?? 0) : s.at;
+        const h = hoursAt(c.hours, start) ?? HALL;
         if (h?.open != null && start < h.open) {
           if (h.open - start > cfg.search.maxWait) continue;
           start = h.open;
@@ -219,7 +219,7 @@ export function rainSwap(inp: Input, req: SwapReq): SwapOut {
         // 다음 곳으로 가는 길은 다음 자리에서 재요
         const score = w.score + like - EARLY * Math.max(0, early) - (a && from ? cost(a, from, g, off) : 0);
         any = true;
-        grown.push({ got: new Map(w.got).set(i, { c, stay }), ids: [...w.ids, placeKey(c.p.id)], pos: g, t: end, score });
+        grown.push({ got: new Map(w.got).set(i, { c, stay, start }), ids: [...w.ids, placeKey(c.p.id)], pos: g, t: end, score });
       }
       // 알맞은 실내가 없을 때만 그대로 둬요
       if (!any) grown.push({ ...w, pos: here, t: s.end, score: w.score - 100 });
@@ -254,8 +254,8 @@ export function rainSwap(inp: Input, req: SwapReq): SwapOut {
   return {
     air: known,
     outside,
-    swaps: [...best.got].map(([i, { c, stay }]) => {
-      const { gap: _, ...hours } = c.hours ?? {};
+    swaps: [...best.got].map(([i, { c, stay, start }]) => {
+      const { gap: _, ...hours } = hoursAt(c.hours, start) ?? {};
       return { from: stops[i].id, to: c.p.id, kind: c.p.kind as StopKind, stay, ...(c.hours && !c.guess ? { hours } : {}) };
     }),
     legs,

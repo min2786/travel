@@ -7,7 +7,7 @@ import type { BoostMap } from './modules';
 import type { Leg, Minutes } from '../engine/types';
 import type { CityPlace } from '../lib/cityCore';
 import { WHOLE } from './courses';
-import { cityAt, parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
+import { cityAt, hoursAt, parseHoursFor, sunset, type OpenHours, type PlanDay } from './hours';
 import { quarter, type Near as Stations } from './transit';
 import { ROAD_FIT, taxiMin, type Moves } from './transport';
 import type { MasterConfig } from './config';
@@ -1622,7 +1622,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
       k.missL = needLunch && !s.lunch && missOn ? w.missingMeal : 0;
       k.missD = needDinner && !s.dinner && missOn ? w.missingMeal : 0;
       k.lastOne = step === maxStops - 1;
-      k.stayOn = prev && k.early > k.idle && (cfg.search.dinnerStay ?? 1) ? Math.max(0, Math.min(longer, (prev.c.hours?.close ?? Infinity) - prev.end)) : 0;
+      k.stayOn = prev && k.early > k.idle && (cfg.search.dinnerStay ?? 1) ? Math.max(0, Math.min(longer, (hoursAt(prev.c.hours, prev.start)?.close ?? Infinity) - prev.end)) : 0;
       k.lunch = s.lunch;
       k.dinner = s.dinner;
       k.mark = mark;
@@ -1649,7 +1649,7 @@ export function planDay(cands: Cand[], req: DayRequest, cfg: MasterConfig): DayR
         const start = outStart[x];
         const end = start + stays[i];
         // 앞 장소에서 더 머물 수 있는지 (문 닫는 시각 전까지만)
-        if (ci === 0 && prev && k.linger && start > sT + mins[i] && prev.end + start - sT - mins[i] > (prev.c.hours?.close ?? Infinity)) continue;
+        if (ci === 0 && prev && k.linger && start > sT + mins[i] && prev.end + start - sT - mins[i] > (hoursAt(prev.c.hours, prev.start)?.close ?? Infinity)) continue;
         let rest = rests[i];
         if (rest !== rest) {
           const r = tail(c.p.geo);

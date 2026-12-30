@@ -23,7 +23,7 @@ import { STAY_PLACE, FAMILY, familyOf, FAIR_BONUS, HALF_DAY, beenOf, withOf, WIS
 import { closeness, ZONE, zonesOf } from './zones';
 import { askIds, asksOf, avoidOf, isEat, isOnce, lifeAt, livesOf, LIFE_DAY, type LifeDay } from './answers';
 import { COURSE, COURSE_ONE_DAY, INSIDE, COURSES, coursesOf, type Course } from './courses';
-import { cityAt, dayKind, tripDay, isFairDay, parseHoursFor } from './hours';
+import { cityAt, dayKind, tripDay, hoursAt, isFairDay, parseHoursFor } from './hours';
 import type { OpenHours } from './hours';
 import type { RelatedRank } from './related';
 import type { TagInfo } from './placeTags';
@@ -1126,7 +1126,7 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
         const part = got.filter((x) => x.r.picks.length).pop();
         const tail = part?.r.picks[part.r.picks.length - 1];
         if (part && tail && !fixes.some((x) => x.p === tail.c.p)) {
-          const stay = Math.floor(Math.min(gap, moreOf(tail.c, cfg), (tail.c.hours?.close ?? Infinity) - tail.end) / 5) * 5;
+          const stay = Math.floor(Math.min(gap, moreOf(tail.c, cfg), (hoursAt(tail.c.hours, tail.start)?.close ?? Infinity) - tail.end) / 5) * 5;
           if (stay >= 10 && t + stay + goTo(f, here, pos, t + stay).minutes <= f.at) {
             part.r.picks[part.r.picks.length - 1] = { ...tail, c: { ...tail.c, stay: tail.c.stay + stay }, end: tail.end + stay };
             t += stay;
@@ -1367,7 +1367,7 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
       const pl = p.c.p;
       const fixedAt = fixes.find((f) => f.p === pl)?.at;
       if (fixedAt !== undefined) stops.push({ id: pl.id, kind: 'fixed', stayMin: Math.round(p.c.stay), fixedStart: fixedAt });
-      else stops.push({ id: pl.id, kind: pl.kind as StopKind, stayMin: Math.round(p.c.stay), ...(p.c.hours && !p.c.guess ? { hours: seen(p.c.hours) } : {}) });
+      else stops.push({ id: pl.id, kind: pl.kind as StopKind, stayMin: Math.round(p.c.stay), ...(p.c.hours && !p.c.guess ? { hours: seen(hoursAt(p.c.hours, p.start)!) } : {}) });
       if (pl.geo) went.push(pl.geo);
       if (plan?.own.has(pl.id) && pl.geo) geo[pl.id] = pl.geo;
       prevStop = stops[stops.length - 1];
@@ -1480,7 +1480,9 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
     const p = excluded.has(id) ? undefined : routes[d].flatMap((c) => inp.places(c)).find((q) => q.id === id);
     const h = p && parseHoursFor(p.info?.hours?.ko ?? undefined, tripDay(inp.dates?.[d]));
     const { from, to } = seenDays[d];
-    return !!h && !h.closed && Math.max(from + 20, h.hours?.open ?? 0) + 40 <= Math.min(to, h.hours?.close ?? 1440, (h.hours?.lastEntry ?? 1440) + 40);
+    // 밤새 여는 곳은 낮에 이어진 영업과 밤에 새로 여는 영업을 따로 봐요
+    const parts = h?.hours?.gap ? [hoursAt(h.hours, 0), hoursAt(h.hours, 1439)] : [h?.hours];
+    return !!h && !h.closed && parts.some((o) => Math.max(from + 20, o?.open ?? 0) + 40 <= Math.min(to, o?.close ?? 1440, (o?.lastEntry ?? 1440) + 40));
   };
   const wishState = (id: string): WishState => {
     const at = plans.flatMap((p) => p.stops.map((s) => s.id));
