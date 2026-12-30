@@ -304,7 +304,7 @@ export function LoginOverlay({
           <Text style={[o.lgCopy, o.lgGlow]}>
             {tx(
               '道草しながら、韓国のリアルを。',
-              '道草しながら、韓国のリアルを。',
+              '쉬엄쉬엄 들르며 만나는 진짜 한국',
               'Wander a little. See the real Korea.',
             )}
           </Text>
