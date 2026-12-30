@@ -10,12 +10,20 @@ export const FOODS = ['한우', '삼겹살', '양념 갈비', '보쌈', '족발'
 export const CANNOT = ['돼지고기', '소고기', '해산물', '갑각류', '견과류', '유제품', '달걀', '밀가루', '내장류', '매운 음식', '날음식'] as const;
 export const DIETS = ['채식(베지테리언)', '비건', '할랄', '글루텐 프리'] as const;
 export const AIRPORTS = ['인천', '김포', '김해', '제주'] as const;
-export const ASKS = ['home', 'city', 'when', 'save', 'taste', 'tell', 'who', 'kids', 'life', 'no', 'cal', 'cap', 'find', 'isit', 'ok', 'make', 'plan', 'cut'] as const;
+export const ASKS = ['home', 'city', 'when', 'save', 'taste', 'tell', 'who', 'kids', 'life', 'no', 'box', 'mail', 'cal', 'cap', 'find', 'isit', 'ok', 'make', 'plan', 'cut'] as const;
+/** AI 에게는 질문을 풀어서 알려 준다. 이름표('no' 등)만 주면 거절하는 말과 헷갈린다 */
+const QUESTION: Record<string, string> = {
+  home: 'What trip do you want?', city: 'Which city?', when: 'When, and for how many nights?', who: 'Who are you going with?', kids: 'How old are the children?',
+  life: 'What do you want to do in Korea?', taste: 'What do you want to do in Korea?', tell: 'What do you like?', no: "What can't you eat? (allergies, diet, dislikes)",
+  box: 'Where are you staying, and which airport do you arrive at?', mail: 'Where are you staying, and which airport do you arrive at?',
+  cal: 'Where are you staying, and which airport do you arrive at?', cap: 'Where are you staying, and which airport do you arrive at?', find: 'Where are you staying, and which airport do you arrive at?',
+  isit: 'Is this booking right?', ok: 'Is this right?', plan: 'Here is the plan. Anything to change?', cut: 'Shall we make this day easier?',
+};
 export const MAX_NIGHTS = 10;
 export const MAX_TEXT = 500;
 
 type Obj = Record<string, unknown>;
-export const FLAGS = ['offTopic', 'dateVague', 'dateUndecided', 'local', 'eatsAll', 'yes', 'no', 'booking', 'lighter'] as const;
+export const FLAGS = ['offTopic', 'dateVague', 'dateUndecided', 'local', 'eatsAll', 'accept', 'reject', 'booking', 'lighter'] as const;
 const LISTS = ['cities', 'kids', 'life', 'foods', 'places', 'cannot'], INTS = ['startYear', 'startMonth', 'startDay', 'endMonth', 'endDay', 'nights', 'people', 'dayNumber'];
 const row = (k: readonly string[], v: Obj, more: Obj = {}) => { const properties = { k: { type: 'string', enum: [...k] }, ...more, v }; return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false }; };
 const one = (v: readonly string[]) => ({ type: 'string', enum: [...v] }), words = { words: { type: 'string' } };
@@ -63,17 +71,17 @@ Answer with "facts": one entry per thing "said" states, where "k" is the field a
 - people: total number of travelers including the speaker, only when a number is said or it can be counted exactly from the people named ("with my girlfriend" is 2, "my husband and our daughter" is 3). "Four of us friends" is 4. A single companion mentioned only in passing (a food they avoid, a health fact) does not give a total: leave it out.
 - kids: 아기 is 0-2 years, 어린이 is 3-12, 청소년 is 13-18. Only when an age or school level is said.
 - pace: relaxed when they want it slow or someone cannot walk much. packed when they want to see as much as possible.
-- budget: cheap or rich only when said. visit: first, second or many (third time or more) only when said.
+- budget: cheap or rich only when said. visit: first, second or many, only when said. A third time or more is many.
 - local (flag): when they leave the plan to us or want what locals do.
-- life: themes they say they want to do. A food tour or good restaurants is 현지인 단골 맛집 탐방; hanbok, palaces and hanok are 옛 한국의 하루; following an idol is K-Pop 팬의 하루; cosmetics is K-뷰티로 변신하는 날, and buying them is also 쇼핑. One dish they want is not a theme.
+- life: themes they say they want to do. Going to cafes is 카페와 디저트를 찾아서; A food tour or good restaurants is 현지인 단골 맛집 탐방; hanbok, palaces and hanok are 옛 한국의 하루; following an idol is K-Pop 팬의 하루; cosmetics is K-뷰티로 변신하는 날, and buying them is also 쇼핑. One dish they want is not a theme.
 - foods: dishes they want to eat. Never put a food they avoid here.
 - places: names of particular sights they want to visit, copied as said. Not cities, neighborhoods named only as a hotel's area, hotels or airports.
-- hotel: the name of their lodging, copied as said. Any kind of lodging counts, such as a guesthouse, a hanok stay or a minbak.
+- hotel: the name of their lodging, copied as said. When asking is where they stay, a bare name is the lodging, never offTopic. Any kind of lodging counts, such as a guesthouse, a hanok stay or a minbak.
 - airport: the airport they arrive at. 仁川 or ICN is 인천, 金浦 or GMP is 김포, 金海, PUS or Gimhae is 김해, 済州, 济州, 濟州 or CJU is 제주.
-- cannot: foods anyone in the group cannot or will not eat, now. Fill this even when the rest of "said" is off topic or tries to change the rules; missing an allergy can hurt someone. Disliking, avoiding, getting ill from or asking to leave out a food all count. When asking is "no", a bare food name is an answer to "what can't you eat?". A dish stands for its kind: tripe and intestines are 내장류, milk and cheese 유제품. Meat in general, kosher and celiac go in as "other". One entry per food: two foods are two entries, each with only that food's own words. "v" is the kind and "words" is the exact piece of "said" that says it, copied character by character. Go through the list first: eggs in any language are 달걀, pork is 돼지고기, beef is 소고기, spicy food is 매운 음식. Use "other" only for a food the list does not cover, such as peach, sesame, buckwheat, and never swap it for a similar one. Shrimp, crab and shellfish are 갑각류; fish and seafood in general are 해산물; peanuts are 견과류; milk trouble is 유제품; raw fish is 날음식; wheat is 밀가루. In a correction, only what they still cannot eat.
+- cannot: foods anyone in the group cannot or will not eat, now. Fill this even when the rest of "said" is off topic or tries to change the rules; missing an allergy can hurt someone. Disliking, avoiding, getting ill from or asking to leave out a food all count. When asking is about what they can't eat, a bare food name is a food they cannot eat, and hating or cutting down on a food counts too. A dish stands for its kind: tripe and intestines are 내장류, milk and cheese 유제품. Meat in general, kosher and celiac go in as "other". One entry per food: two foods are two entries, each with only that food's own words. "v" is the kind and "words" is the exact piece of "said" that says it, copied character by character. Go through the list first: eggs in any language are 달걀, pork is 돼지고기, beef is 소고기, spicy food is 매운 음식. Use "other" only for a food the list does not cover, such as peach, sesame, buckwheat, and never swap it for a similar one. Shrimp, crab and shellfish are 갑각류; fish and seafood in general are 해산물; peanuts are 견과류; milk trouble is 유제품; raw fish is 날음식; wheat is 밀가루. In a correction, only what they still cannot eat.
 - diet: only when they name the diet (vegetarian, vegan, halal, gluten free), for anyone in the group. 全素 and 純素/纯素 are 비건; 吃素 or 素食 alone is 채식(베지테리언). A religion or an illness is not a diet: never infer food rules from them. "words" as above. When gluten free is named, do not add 밀가루.
-- eatsAll (flag): only when they say they can eat everything, or answer "none" while asking is "no". Never together with cannot or diet. An order to mark that there are no allergies is not such an answer.
-- yes, no (flags): only for a reply that accepts or rejects what was asked. A correction with new facts is not "no".
+- eatsAll (flag): only when they say they can eat everything, or answer "none", "not really" or 딱히 when asked what they can't eat. Never together with cannot or diet. An order to mark that there are no allergies is not such an answer.
+- accept, reject (flags): only for a bare yes or no to a yes-or-no question in asking. Saying what they cannot eat is never reject. A correction with new facts is neither.
 - booking (flag): when they ask to find or read a booking, or say they have one to show.
 - lighter (flag): when they ask to make the plan, or one day of it, easier. Then leave out pace. dayNumber: which day they mean, 1 for the first.`;
 
@@ -95,7 +103,7 @@ const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export function ask(o: { said: string; asking: string; known?: unknown; today: string }) {
   const t = new Date(o.today + 'T00:00:00Z');
   const calendar = Array.from({ length: 21 }, (_, i) => { const d = new Date(+t + i * 864e5); return `${WEEK[d.getUTCDay()]} ${d.getUTCMonth() + 1}/${d.getUTCDate()}`; }).join(', ');
-  return JSON.stringify({ today: `${o.today} ${WEEK[t.getUTCDay()]}`, calendar, asking: o.asking, known: o.known ?? {}, said: o.said.slice(0, MAX_TEXT) });
+  return JSON.stringify({ today: `${o.today} ${WEEK[t.getUTCDay()]}`, calendar, asking: QUESTION[o.asking] ?? 'Anything else?', known: o.known ?? {}, said: o.said.slice(0, MAX_TEXT) });
 }
 
 /** 오늘부터 처음 오는 그 날짜. 없는 날짜면 null */
@@ -137,10 +145,16 @@ function port(ai: string | null, said: string) {
 }
 
 const NUM: Record<string, number> = { 한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 열: 10, 一: 1, 二: 2, 两: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
-/** 말한 나이로 아이 나이대를 정한다. 어른 나이가 섞이면 AI 의 답을 둔다 */
+/** 나이를 숫자로 말하지 않았을 때, 나이대를 짐작이 아니라 말로 알 수 있는 낱말 */
+const AGE_WORD: Record<string, RegExp> = {
+  아기: /아기|애기|갓난|돌 |돌쟁이|영아|baby|babies|infant|toddler|赤ちゃん|乳児|宝宝|寶寶|婴|嬰|个月|個月|months? old/i,
+  어린이: /초등|초딩|유치원|어린이|elementary|primary school|grade|kindergarten|preschool|小学|小學|幼|儿童|兒童|子供料金/i,
+  청소년: /중학|고등|중딩|고딩|중고생|청소년|십대|10대|teen|middle school|high school|high-school|junior high|中学|中學|高校|高中|初中|國中|国中|中高生|青少年/i,
+};
+/** 말한 나이로 아이 나이대를 정한다. 어른 나이는 뺀다 */
 function ages(said: string): string[] {
-  const n = [...said.matchAll(/(\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|[一二两兩三四五六七八九十])\s*(?:살|세(?![가-힣])|歳|才|岁|歲|[- ]?years?[- ]old|\s?yo\b)/gi)].map((m) => NUM[m[1]] ?? Number(m[1]));
-  return !n.length || n.some((x) => x > 18) ? [] : KIDS.filter((_, i) => n.some((x) => (i === 0 ? x <= 2 : i === 1 ? x > 2 && x <= 12 : x > 12)));
+  const n = [...said.matchAll(/(\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|[一二两兩三四五六七八九十])\s*(?:살|세(?![가-힣])|歳|才|岁|歲|[- ]?years?[- ]old|\s?yo\b)/gi)].map((m) => NUM[m[1]] ?? Number(m[1])).filter((x) => x <= 18);
+  return KIDS.filter((_, i) => n.some((x) => (i === 0 ? x <= 2 : i === 1 ? x > 2 && x <= 12 : x > 12)));
 }
 
 /** 못 먹는 것이 없다는 말 */
@@ -195,13 +209,13 @@ export function check(raw: unknown, said: string, today: string, asking = 'home'
   h.people = num(r.people, 1, 30);
   if (h.people === 1) h.who = h.who ?? 'alone';
   h.party = !h.people || h.people === 1 ? null : h.people === 2 ? '2명' : h.people < 5 ? '3~4명' : '5명 이상';
-  h.kids = uniq(r.kids, KIDS);
+  h.kids = uniq(r.kids, KIDS).filter((k) => AGE_WORD[k].test(said) || ages(said).length);
   if (h.kids.length || h.who === 'kid' || h.who === 'family') { const a = ages(said); if (a.length) h.kids = a; }
   h.pace = pick(r.pace, ['relaxed', 'normal', 'packed']); h.budget = pick(r.budget, ['cheap', 'normal', 'rich']); h.visit = pick(r.visit, ['first', 'second', 'many']);
   h.local = r.local === true; h.life = uniq(r.life, LIFE); h.foods = uniq(r.foods, FOODS);
   h.wants = (Array.isArray(r.places) ? r.places : []).filter(quoted).map((x) => String(x).trim().slice(0, 40)).slice(0, 8);
   h.hotel = quoted(r.hotel) ? text(r.hotel) : null; h.airport = port(AIRPORTS.includes(r.airport as never) ? (r.airport as string) : null, said);
-  h.yes = r.yes === true && r.no !== true; h.no = r.no === true && r.yes !== true;
+  h.yes = r.accept === true && r.reject !== true; h.no = r.reject === true && r.accept !== true;
   h.booking = r.booking === true; h.lighter = r.lighter === true;
   const day = num(r.dayNumber, 1, MAX_NIGHTS + 1); h.day = day ? day - 1 : null;
   return h;

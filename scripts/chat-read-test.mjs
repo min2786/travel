@@ -1,6 +1,6 @@
 // node scripts/chat-read-test.mjs : 가짜 AI 로 서버가 틀린 답을 막는지 본다 (바깥으로 아무것도 보내지 않음)
 import assert from 'node:assert/strict'; import test from 'node:test';
-import { read, check, wire, sortFood, SCHEMA, FLAGS } from '../supabase/functions/_shared/chatRead.ts';
+import { read, check, wire, ask, sortFood, SCHEMA, FLAGS } from '../supabase/functions/_shared/chatRead.ts';
 const T = '2026-12-30';
 const raw = (o = {}) => ({ facts: Object.entries(o).filter(([, v]) => v != null && v !== false).flatMap(([k, v]) => FLAGS.includes(k) ? [{ k: 'flag', v: k }] : (Array.isArray(v) ? v : [v]).map((x) => typeof x === 'object' ? { k, v: x.kind, words: x.words } : { k, v: x })) });
 const go = (said, reply, more = {}) => { let calls = 0; return read({ said, asking: 'home', known: {}, ...more.body }, T, { gate: async () => more.gate ?? null, done: async () => {}, call: async () => { calls++; if (reply instanceof Error) throw reply; return reply; } }).then((r) => ({ ...r, calls })); };
@@ -39,3 +39,5 @@ test('나이로 아이 나이대를 정한다', () => {
   const f = (kids, said) => check(raw({ who: 'kid', kids }), said, T).kids;
   assert.deepEqual(f(['아기'], '다섯 살 딸'), ['어린이']); assert.deepEqual(f(['어린이'], '两岁的宝宝'), ['아기']); assert.deepEqual(f(['어린이'], '초등학생 아들'), ['어린이']); assert.deepEqual(f(['청소년'], '우리는 40세, 아들은 15살'), ['청소년']); assert.deepEqual(f([], '7 years old and 14 years old'), ['어린이', '청소년']);
 });
+test('나이를 말하지 않은 아이의 나이대는 비워 둔다', () => { assert.deepEqual(check(raw({ who: 'kid', kids: ['아기'] }), 'Kids are allergic to eggs', T).kids, []); assert.deepEqual(check(raw({ who: 'kid', kids: ['청소년'] }), '她是國中生', T).kids, ['청소년']); });
+test('AI 가 받는 질문은 풀어 쓴 말이다', () => { const q = JSON.parse(ask({ said: '새우', asking: 'no', today: T })); assert.match(q.asking, /can't you eat/); });
