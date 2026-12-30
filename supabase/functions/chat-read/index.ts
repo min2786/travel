@@ -12,6 +12,7 @@ import { read, SCHEMA } from '../_shared/chatRead.ts';
 const SERVICE = 'chat_read', LOG = 'claude_chat_read';
 /** 이보다 늦으면 기다리지 않고 앱의 규칙으로 읽는다 */
 const WAIT_MS = 6000;
+const THINK = { type: 'adaptive' } as const;
 const USD: Record<string, [number, number]> = { 'claude-haiku-5-5': [0.1, 0.5], 'claude-sonnet-5-6': [2, 10] };
 
 Deno.serve(async (req) => {
@@ -21,17 +22,19 @@ Deno.serve(async (req) => {
     if (!user) return json({ ok: false, reason: 'login' }, 401);
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-    const { data: cfg } = await admin.from('paid_api_config').select('*').eq('service', SERVICE).maybeSingle();
+    const t0 = Date.now(); let ai = 0, out_ = 0;
+    // 설정과 쓴 양을 한 번에 읽어 기다리는 시간을 줄인다
+    const [{ data: cfg }, mine, all, month] = await Promise.all([
+      admin.from('paid_api_config').select('*').eq('service', SERVICE).maybeSingle(),
+      admin.from('paid_api_user_usage').select('calls').eq('service', SERVICE).eq('user_id', user.id).eq('day', today).maybeSingle(),
+      admin.from('api_calls').select('calls').eq('service', LOG).eq('day', today).maybeSingle(),
+      admin.from('api_calls').select('tokens_in,tokens_out').eq('service', LOG).gte('day', today.slice(0, 7) + '-01'),
+    ]);
     const model = cfg?.model || 'claude-haiku-5-5';
 
     const out = await read(await req.json().catch(() => null), today, {
       gate: async () => {
         if (!cfg?.enabled) return 'disabled';
-        const [mine, all, month] = await Promise.all([
-          admin.from('paid_api_user_usage').select('calls').eq('service', SERVICE).eq('user_id', user.id).eq('day', today).maybeSingle(),
-          admin.from('api_calls').select('calls').eq('service', LOG).eq('day', today).maybeSingle(),
-          admin.from('api_calls').select('tokens_in,tokens_out').eq('service', LOG).gte('day', today.slice(0, 7) + '-01'),
-        ]);
         if (mine.error || all.error || month.error) return 'limit_unknown'; // 한도를 확인 못 하면 쓰지 않는다
         if (cfg.daily_limit_per_user && (mine.data?.calls ?? 0) >= cfg.daily_limit_per_user) return 'limit_user';
         if (cfg.daily_limit_total && (all.data?.calls ?? 0) >= cfg.daily_limit_total) return 'limit_total';
@@ -41,19 +44,25 @@ Deno.serve(async (req) => {
       },
       call: async (system, input) => {
         const claude = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY'), maxRetries: 0, timeout: WAIT_MS });
+        const t = Date.now();
         try {
           const r = await claude.messages.create({
             model, max_tokens: cfg?.max_output_tokens || 2000, system,
+            thinking: THINK,
             output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
             messages: [{ role: 'user', content: input }],
           });
+          ai = Date.now() - t; out_ = r.usage.output_tokens;
           usage(LOG, true, r.usage.input_tokens, r.usage.output_tokens);
           return { stop: r.stop_reason, text: r.content.filter((b) => b.type === 'text').map((b) => b.text).join('') };
         } catch (e) { usage(LOG, false); throw e; }
       },
-      done: async () => { await admin.rpc('log_paid_api_user_call', { p_service: SERVICE, p_user: user.id }); },
+      // 기록은 답을 보낸 뒤에 마친다
+      done: async () => { const p = Promise.resolve(admin.rpc('log_paid_api_user_call', { p_service: SERVICE, p_user: user.id })).catch(() => {}); (globalThis as any).EdgeRuntime?.waitUntil?.(p); },
     });
-    return json(out.body, out.status);
+    const res = json(out.body, out.status);
+    res.headers.set('Server-Timing', `ai;dur=${ai}, all;dur=${Date.now() - t0}, out;dur=${out_}`);
+    return res;
   } catch (e) {
     console.error((e as Error)?.name); // 여행자의 말이 기록에 남지 않게 이름만
     return json({ ok: false, reason: 'server' }, 500);

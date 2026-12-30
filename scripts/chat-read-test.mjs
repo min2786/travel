@@ -1,8 +1,8 @@
 // node scripts/chat-read-test.mjs : 가짜 AI 로 서버가 틀린 답을 막는지 본다 (바깥으로 아무것도 보내지 않음)
 import assert from 'node:assert/strict'; import test from 'node:test';
-import { read, check, wire, SCHEMA } from '../supabase/functions/_shared/chatRead.ts';
-const T = '2026-12-30', L = new Set(['cities','kids','life','foods','places','cannot']), B = new Set(['offTopic','dateVague','dateUndecided','local','eatsAll','yes','no','booking','lighter']);
-const raw = (o = {}) => Object.fromEntries(SCHEMA.required.map((k) => [k, k in o ? o[k] : L.has(k) ? [] : B.has(k) ? false : null]));
+import { read, check, wire, sortFood, SCHEMA, FLAGS } from '../supabase/functions/_shared/chatRead.ts';
+const T = '2026-12-30';
+const raw = (o = {}) => { const f = FLAGS.filter((k) => o[k]); return { flags: f, ...Object.fromEntries(Object.entries(o).filter(([k]) => !FLAGS.includes(k))) }; };
 const go = (said, reply, more = {}) => { let calls = 0; return read({ said, asking: 'home', known: {}, ...more.body }, T, { gate: async () => more.gate ?? null, done: async () => {}, call: async () => { calls++; if (reply instanceof Error) throw reply; return reply; } }).then((r) => ({ ...r, calls })); };
 const ok = (o) => ({ stop: 'end_turn', text: JSON.stringify(raw(o)) });
 test('제대로 된 답', async () => { const r = await go('부산 2박', ok({ cities: ['busan'], nights: 2 })); assert.equal(r.body.ok, true); assert.deepEqual(r.body.heard.cities, ['busan']); });
@@ -24,3 +24,18 @@ test('AI 가 알레르기를 놓쳐도 말에 있으면 다시 묻는다', () =>
 test('못 먹는 것이 없다는 말은 다시 묻지 않는다', () => { for (const s of ['못 먹는 거 없어요', 'no allergies', 'アレルギーはありません', '没什么忌口', '沒有過敏']) { const h = check(raw({ eatsAll: true }), s, T); assert.deepEqual(h.cannot, []); assert.deepEqual(h.recheck, []); } });
 test('못 먹는 것을 물었는데 아무 답도 못 읽었으면 다시 묻는다', () => { const h = check(raw(), '글쎄요', T, 'no'); assert.deepEqual(h.recheck, ['no']); });
 test('앱이 받는 모양', () => { const said = '메밀 알레르기, 김해로 들어가고 해운대 갈래요. 캡처 있어요'; const w = wire(check(raw({ airport: '김해', places: ['해운대'], cannot: [{ kind: 'other', words: '메밀' }] }), said, T), said); assert.deepEqual([w.airport, w.placeName, w.cannot, w.cannotFilter, w.cannotOther, w.capture, 'wants' in w], ['PUS', '해운대', null, true, ['메밀'], true, false]); });
+test('선택 항목은 24개까지', () => assert.ok(Object.keys(SCHEMA.properties).length - SCHEMA.required.length <= 24));
+test("'그 밖'으로 온 흔한 음식은 목록으로", () => {
+  for (const [w, k] of [['남편이 계란을 못 먹어요', '달걀'], ['돼지', '돼지고기'], ['소', '소고기'], ['也不吃猪肉', '돼지고기'], ['辛いものは控えたい', '매운 음식'], ['anything spicy', '매운 음식'], ['raw fish', '날음식'], ['땅콩버터', '견과류'], ['牛奶', '유제품']]) assert.deepEqual(sortFood(w), { kinds: [k], keep: false }, w);
+  for (const w of ['메밀', 'buckwheat', 'eggplant', 'coconut', 'coconut milk', '소금', '고기', 'kosher', 'I am celiac', '羊肉', '魚卵', '닭고기', '돼지고기는 괜찮아요']) assert.deepEqual(sortFood(w), { kinds: [], keep: true }, w);
+  assert.deepEqual(sortFood('돼지랑 양고기'), { kinds: ['돼지고기'], keep: true });
+  const h = check(raw({ cannot: [{ kind: 'other', words: '돼지' }, { kind: 'other', words: '메밀' }] }), '돼지, 메밀 빼 주세요', T); assert.deepEqual([h.cannot, h.cannotOther], [['돼지고기'], ['메밀']]);
+});
+test('공항은 말에 있는 이름이 이긴다', () => {
+  const f = (ai, said) => check(raw({ airport: ai }), said, T).airport;
+  assert.equal(f('김포', '从金海机场进'), '김해'); assert.equal(f(undefined, 'Arriving GMP on Feb 20'), '김포'); assert.equal(f('김포', '인천 아니고 김포예요'), '김포'); assert.equal(f(undefined, '제주공항 근처 카페'), null); assert.equal(f(undefined, '인천에서 놀래요'), null);
+});
+test('나이로 아이 나이대를 정한다', () => {
+  const f = (kids, said) => check(raw({ who: 'kid', kids }), said, T).kids;
+  assert.deepEqual(f(['아기'], '다섯 살 딸'), ['어린이']); assert.deepEqual(f(['어린이'], '两岁的宝宝'), ['아기']); assert.deepEqual(f(['어린이'], '초등학생 아들'), ['어린이']); assert.deepEqual(f(['청소년'], '우리는 40세, 아들은 15살'), ['청소년']); assert.deepEqual(f([], '7 years old and 14 years old'), ['어린이', '청소년']);
+});
