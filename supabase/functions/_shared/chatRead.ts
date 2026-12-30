@@ -10,7 +10,7 @@ export const FOODS = ['한우', '삼겹살', '양념 갈비', '보쌈', '족발'
 export const CANNOT = ['돼지고기', '소고기', '해산물', '갑각류', '견과류', '유제품', '달걀', '밀가루', '내장류', '매운 음식', '날음식'] as const;
 export const DIETS = ['채식(베지테리언)', '비건', '할랄', '글루텐 프리'] as const;
 export const AIRPORTS = ['인천', '김포', '김해', '제주'] as const;
-export const ASKS = ['home', 'city', 'when', 'who', 'kids', 'life', 'no', 'box', 'isit', 'rest', 'ok', 'plan', 'cut'] as const;
+export const ASKS = ['home', 'city', 'when', 'save', 'taste', 'tell', 'who', 'kids', 'life', 'no', 'cal', 'cap', 'find', 'isit', 'ok', 'make', 'plan', 'cut'] as const;
 export const MAX_NIGHTS = 10;
 export const MAX_TEXT = 500;
 
@@ -157,18 +157,13 @@ export function check(raw: unknown, said: string, today: string, asking = 'home'
   return h;
 }
 
-/** 다음에 물을 것. AI 가 아니라 정해 둔 순서로 고른다. 못 먹는 것은 꼭 묻는다 */
-export function next(known: Obj, h: Heard): string {
-  const has = (k: string) => known[k] != null && !(Array.isArray(known[k]) && !(known[k] as unknown[]).length && k !== 'cannot');
-  if (h.recheck.length) return h.recheck[0];
-  if (!has('cities') && !h.cities.length) return 'city';
-  if (!((has('start') || known.undecided || h.start || h.undecided) && (has('nights') || h.nights != null))) return 'when';
-  if (!has('life') && !h.life.length && !h.local) return 'life';
-  if (!has('who') && !h.who) return 'who';
-  const who = h.who ?? (known.who as string);
-  if ((who === 'kid' || who === 'family') && !has('kids') && !h.kids.length) return 'kids';
-  if (!has('cannot') && h.cannot == null) return 'no';
-  return 'ok';
+const CODE: Record<string, string> = { 인천: 'ICN', 김포: 'GMP', 김해: 'PUS', 제주: 'CJU' };
+const CAPTURE = /캡처|캡쳐|스크린샷|screenshot|スクショ|スクリーンショット|截图|截圖/i;
+
+/** 앱(ChatHeard)이 받는 모양. 다음 질문은 앱이 정한다 */
+export function wire(h: Heard, said: string) {
+  const { wants, airport, ...rest } = h;
+  return { ...rest, cannotFilter: h.cannotOther.length > 0, placeName: wants[0] ?? null, places: wants, airport: airport ? CODE[airport] : null, capture: CAPTURE.test(said) };
 }
 
 export interface Reply { stop: string | null; text: string }
@@ -196,5 +191,5 @@ export async function read(body: unknown, today: string, d: Deps): Promise<{ sta
   let raw: unknown;
   try { raw = JSON.parse(r.text); } catch { return no('ai'); }
   const heard = check(raw, said, today, b.asking as string);
-  return heard ? { status: 200, body: { ok: true, heard, next: next(known, heard) } } : no('ai');
+  return heard ? { status: 200, body: { ok: true, heard: wire(heard, said) } } : no('ai');
 }

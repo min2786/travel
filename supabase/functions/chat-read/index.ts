@@ -1,6 +1,6 @@
 /**
  * 대화로 여행 조건 듣기: 여행자의 말 한마디를 첫 설문의 칸으로 바꿔요. 일정은 짜지 않아요(엔진이 함).
- * 입력 { said, asking, known } / 출력 { ok:true, heard, next } 또는 { ok:false, reason }
+ * 입력 { said, asking, known } / 출력 { ok:true, heard } 또는 { ok:false, reason }
  * 켜기·모델·한도는 paid_api_config 의 chat_read 줄로 정해요. 줄이 없으면 꺼진 것이에요. 여행자의 말은 저장하지 않아요.
  */
 import Anthropic from 'npm:@anthropic-ai/sdk@1';
