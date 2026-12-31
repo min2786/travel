@@ -159,10 +159,13 @@ export function buildMasterPlans(ask: MasterInput): MasterOut {
   const on = (cfg.search.tour ?? 1) * (cfg.search.trip ?? 1);
   const short = !!city && !!TRIP.must[city] && n > 1 && n <= TRIP.days && inp.days.every((d) => d.every((c) => c === city));
   const tries = Math.round(on * (short ? (TRIP.tries[n] ?? 0) : wished.length || (inp.taste.picks ?? []).some((k) => isEat(k) || inp.days.flat().some((c) => askIds(c, k, inp.places(c), inp.tags))) ? WISH.tries : 0));
-  if (!tries) return buildOnce(inp, plan?.push).out;
+  if (!tries) return settle(buildOnce(inp, plan?.push)!.out);
   const kept = newKept();
-  return bestTrip((push) => buildOnce(inp, push, kept), tries, () => kept.days.size + kept.redo < (short ? (wished.length ? TRIP.wishBuilds : TRIP.builds)[n] : n + WISH.tries * 2), short, plan?.push);
+  return settle(bestTrip((push, hope) => buildOnce(inp, push, kept, hope), tries, () => kept.days.size + kept.redo < (short ? (wished.length ? TRIP.wishBuilds : TRIP.builds)[n] : n + WISH.tries * 2), short, plan?.push));
 }
+
+/** 살아보기 결과는 고른 한 벌만 세요 (짜 볼 때마다 세면 느려요) */
+const settle = (out: MasterOut): MasterOut => (out.lives ? { ...out, lives: (out.lives as unknown as () => LifeOut[])() } : out);
 
 /** 같은 여행을 여러 벌 짤 때 함께 쓰는 것. 앞날이 똑같고 그날 밀어 넣을 것도 같으면 그날은 다시 짜지 않아요 */
 interface Kept {
@@ -210,7 +213,8 @@ const joinLegs = (x: Leg | undefined, y: Leg): Leg =>
   !x ? y : { ...(((x.mode === 'train') !== (y.mode === 'train') ? x.mode === 'train' : x.minutes >= y.minutes) ? x : y), minutes: x.minutes + y.minutes };
 const newKept = (): Kept => ({ scored: new Map(), zones: new Map(), courses: new Map(), lives: new Map(), memos: new Map(), ends: new Map(), stuck: new Set(), redo: 0, need: new Map(), days: new Map() });
 
-function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { out: MasterOut; seen: TripSeen } {
+/** hope: 이번에 새로 넣어 보려는 곳들. 그날 못 들어갔으면 남은 날은 짜지 않고 그만둬요 (undefined) */
+function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept(), hope: Push[] = []): { out: MasterOut; seen: TripSeen } | undefined {
   const cfg = mergeConfig(inp.config);
   const { days, taste } = inp;
   const n = days.length;
@@ -767,10 +771,11 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
       for (const k of asks) {
         const ids = askIds(city, k, inp.places(city), inp.tags);
         if (!ids) continue;
+        const has = new Set(ids);
         const done = ids.some((id) => used.has(id));
-        const c = done ? undefined : list.filter((x) => ids.includes(x.p.id) && !(isEat(k) && x.closed)).sort((a, b) => b.base - less(k, ids, b) - (a.base - less(k, ids, a)))[0];
+        const c = done ? undefined : list.filter((x) => has.has(x.p.id) && !(isEat(k) && x.closed)).sort((a, b) => b.base - less(k, ids, b) - (a.base - less(k, ids, a)))[0];
         // 체험은 한 번이면 돼요 (공연이나 찜질방이 하루에 둘씩 들어가지 않게)
-        if (isOnce(k) || (isEat(k) && c)) for (let i = list.length - 1; i >= 0; i--) if (ids.includes(list[i].p.id) && list[i] !== c && !list[i].asked) list.splice(i, 1);
+        if (isOnce(k) || (isEat(k) && c)) for (let i = list.length - 1; i >= 0; i--) if (has.has(list[i].p.id) && list[i] !== c && !list[i].asked) list.splice(i, 1);
         if (!c) continue;
         c.base += WISH.score;
         if (c.lightLoss && !c.offHour) c.lightLoss += WISH.score;
@@ -1370,6 +1375,7 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
       if (end >= hm('22:00')) sleepIn = Math.max(sleepIn, nights?.sleep ?? 0, FIX.wake);
     }
     if (!again) kept.days.set(dayKey, { parts, score, notes, hops, sleepIn, ...(fix ? { fix } : {}), ...(across ? { begin: { leg: stops[0].legToNext!, at: startPos, start: startT } } : {}) });
+    if (hope.some((v) => v.day === d && !parts.some((p) => p.r.picks.some((x) => v.ids.has(x.c.p.id))))) return undefined;
     const end = parts[parts.length - 1];
     const bagsUsed = n > 1 ? end.bags : undefined;
     /** seg = 오늘 몇 번째 도시인지 */
@@ -1548,7 +1554,7 @@ function buildOnce(inp: Planned, push: Push[] = [], kept: Kept = newKept()): { o
       return { life, how: 'one' as const, days: firsts, ids: at.flat().filter((x) => x.first).map((x) => x.id), ...(near ? { near } : {}) };
     });
   return {
-    out: { plans, content, geo, trace, ...(lifeOf.length ? { lives: livesOut() } : {}), ...(adsUsed.length ? { ads: adsUsed } : {}), ...(plan ? { wants: wantsOut() } : wishes.length ? { wishes: Object.fromEntries(wishes.map((id) => [id, wishState(id)])) } : {}) },
+    out: { plans, content, geo, trace, ...(lifeOf.length ? { lives: livesOut as unknown as LifeOut[] } : {}), ...(adsUsed.length ? { ads: adsUsed } : {}), ...(plan ? { wants: wantsOut() } : wishes.length ? { wishes: Object.fromEntries(wishes.map((id) => [id, wishState(id)])) } : {}) },
     seen: { days: seenDays, tally, hits: hitsOf(home) ?? {}, likes: taste.likes, city: home, fame: visit.fame, wishes, asks: [...asks.map((k) => askIds(home, k, inp.places(home), inp.tags) ?? []), Object.keys(familyOf(taste, home) ?? {})].filter((x) => x?.length), open },
   };
 }

@@ -248,7 +248,7 @@ export function candsOn(all: Scored[], places: CityPlace[], used: Set<string>, d
       const w = missing?.size && wants?.some((t) => missing.has(t)) ? wantScore : 0;
       // 앞날에 간 동네를 또 가는 것
       const ag = again?.went.length && (again.score ?? AGAIN.score);
-      const back = ag && (!again.hotel || kmBetween(p.geo, again.hotel)! > AGAIN.hotelKm) && again.went.some((g) => kmBetween(p.geo, g)! < AGAIN.km) ? ag : 0;
+      const back = ag && (!again.hotel || kmBetween(p.geo, again.hotel)! > AGAIN.hotelKm) && again.went.some((g) => Math.abs(p.geo![1] - g[1]) * 111 < AGAIN.km && kmBetween(p.geo, g)! < AGAIN.km) ? ag : 0;
       const damp = (air && wet?.[air]) || 0;
       const chill = (cold ? chilly * WINTER_COLD.score : 0) + (park ? winter * (/한강/.test(p.name.ko) ? OFF_HOUR.river : OFF_HOUR.winter) * (wants?.includes('nature') ? (/한강/.test(p.name.ko) ? 0.6 : 0) : 1) : 0);
       const base = b0 - cut + w - back - damp - chill;
