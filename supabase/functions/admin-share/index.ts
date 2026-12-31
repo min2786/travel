@@ -132,6 +132,28 @@ const acts: Record<string, (b: Any, me: string) => Promise<unknown>> = {
     return { row: r };
   },
   async tpl_del(b) { need(await db.from('share_logs').delete().eq('id', id_(b.id)).neq('kind', 'user')); return { ok: true }; },
+  // ── 후기 에디터: 어느 장소에나 여행자 후기를 쓸 수 있는 사람 (민 2026-12-31) ──
+  async editors() {
+    const E = need(await db.from('review_editors').select('*').order('added_at', { ascending: false }).limit(500)) as Any[];
+    if (!E.length) return { rows: [] };
+    const U = new Map((need(await db.rpc('admin_users')) as Any[]).map((u) => [u.id, u]));
+    return { rows: E.map((x) => ({ id: x.user_id, name: U.get(x.user_id)?.display_name || '', email: U.get(x.user_id)?.email || '', reviews: Number(U.get(x.user_id)?.reviews ?? 0), memo: x.memo, by: x.added_by || '', at: x.added_at })) };
+  },
+  async ed_find(b) {
+    const q = str(b.q, 60).toLowerCase();
+    if (q.length < 2) throw new Bad('닉네임이나 이메일을 두 글자 이상 적어 주세요');
+    const on = new Set((need(await db.from('review_editors').select('user_id')) as Any[]).map((x) => x.user_id));
+    return { rows: (need(await db.rpc('admin_users')) as Any[]).filter((u) => `${u.display_name ?? ''} ${u.email ?? ''}`.toLowerCase().includes(q)).slice(0, 20)
+      .map((u) => ({ id: u.id, name: u.display_name || '', email: u.email || '', provider: u.provider || '', at: u.created_at, on: on.has(u.id) })) };
+  },
+  async ed_add(b, me) {
+    const { error } = await db.from('review_editors').insert({ user_id: id_(b.who), memo: str(b.memo, 200), added_by: me });
+    if (error?.code === '23503') throw new Bad('없는 사용자예요');
+    if (error && error.code !== '23505') { console.error(error); throw new Error('db'); }
+    return { ok: true };
+  },
+  async ed_memo(b) { need(await db.from('review_editors').update({ memo: str(b.memo, 200) }).eq('user_id', id_(b.who))); return { ok: true }; },
+  async ed_del(b) { need(await db.from('review_editors').delete().eq('user_id', id_(b.who))); return { ok: true }; },
   async find(b) {
     const city = CITY[b.city], q = str(b.q, 40).replace(/[%_\\]/g, '');
     if (!city || q.length < 2) throw new Bad('장소 이름을 두 글자 이상 적어 주세요');
