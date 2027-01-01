@@ -831,10 +831,10 @@ document.addEventListener('mousemove',e=>{
 
 /* 앱 관리 탭 속도: 읽기 전용 호출은 잠깐 기억해 탭을 옮길 때 서버를 또 기다리지 않게 해요.
    쓰기(저장·게시·되돌리기 등)를 하면 배포 시각 말고는 바로 비워서 항상 최신 값이 보여요. */
-const RC={app_cfg_get:30e3,app_cfg_history:30e3,app_cfg_fetch_stats:30e3,app_cfg_deploys:300e3},RCM=new Map(),INF=new Map();
+const RC={app_cfg_get:30e3,app_cfg_history:30e3,app_cfg_fetch_stats:30e3,app_cfg_deploys:300e3,forecast:300e3,retention:300e3,cf_usage:300e3},RCM=new Map(),INF=new Map();
 function api(action,extra={}){
   const h=LV.hold?.get(lvKey(action,extra));if(h){LV.seen[lvKey(action,extra)]=JSON.stringify(h);return Promise.resolve(h)}
-  if(!LV_READ.has(action))LV.n++;
+  if(!LV_READ.has(action)){LV.n++;LV.t={}}
   const ttl=RC[action];
   if(!ttl&&LV_READ.has(action)){
     const q=lvKey(action,extra),w=INF.get(q);if(w)return w.then(j=>structuredClone(j));
@@ -903,10 +903,10 @@ async function apiRaw(action,extra={},url=API,quiet){
   try{r=await fetchAgain(url,{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify({action,...extra})},url===APIP||LV_READ.has(action)||action==='mod_get',step);
     j=await r.json().catch(()=>({error:'서버 응답 오류'}))}finally{if(step)ldEnd(step,!!r?.ok)}
   if(!r.ok){if(r.status===401&&token&&(url===APIL||url===APIR||(url===API||url===APIM)&&!quiet))logout(true);const e=new Error(j.error||'오류');e.status=r.status;throw e}
-  if(!quiet&&url===API&&LV_READ.has(action))LV.seen[lvKey(action,extra)]=JSON.stringify(j);
+  if(!quiet&&url===API&&LV_READ.has(action)){const q=lvKey(action,extra);LV.seen[q]=JSON.stringify(j);LV.t[q]=Date.now()}
   return j;
 }
-function logout(expired){spClear();window.shareClear?.();window.editorsClear?.();RCM.clear();INF.clear();lvStop();LV.seen={};if(!expired){PL.last={};PL.log=0;PL.regs=null;DT.X={};DT.C=DT.R=DT.L=null;window.DTAB?.clear()}window.STRAT?.int(null);token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
+function logout(expired){spClear();window.shareClear?.();window.editorsClear?.();RCM.clear();INF.clear();lvStop();mcStop();LV.seen={};LV.t={};DASHM.clear();if(!expired){PL.last={};PL.log=0;PL.regs=null;DT.X={};DT.C=DT.R=DT.L=null;window.DTAB?.clear()}window.STRAT?.int(null);token='';sessionStorage.removeItem('at');me=null;gate(expired?'로그인이 만료됐어요. 다시 로그인해 주세요.':'')}
 async function boot(){
   if(!token)return gate();
   try{me=await api('me');start()}catch{gate()}
@@ -1035,31 +1035,46 @@ const mob=()=>`<div class="mobtop"><div class="brand home" role="button" tabinde
 /* 제목: 하위 메뉴가 있는 묶음이면 위에 묶음 이름을 작게, 제목은 지금 보는 메뉴 이름 */
 const head=(t,s,k,r)=>{const g=k&&SUBS[top_(k)],c=g&&g.find(x=>x[0]===subKey(k));return `${mob()}${k?gbar(k):''}<div class="top"><div><h1>${c?c[1]:t}</h1>${s?`<p>${s}</p>`:''}</div>${r||''}</div>`};
 const TABF=()=>({dash,ads:adsPick,data:dataTab,spots:spotTab,kto:ktoTab,share:()=>shareTab(),editors:()=>editorsTab(),masterplan,person:masterplan,strategy:strategyTab,localmod:localModTab,admod:adModTab,infomod:infoModTab,paidapi:paidApiTab,upd:updTab,adsai:()=>adsSoon('adsai'),adsnear:()=>adsSoon('adsnear'),apps,users,reviews,screens,support,tpl:tplTab,partner,errors,req:reqTab,cost,alert:alertTab,backup,acct});
+/* 늦게 온 답이 지금 보는 메뉴를 덮지 않게, 이미 떠난 메뉴가 그리려 하면 여기서 멈춰요 */
+class Gone extends Error{}
+addEventListener('unhandledrejection',e=>{if(e.reason instanceof Gone)e.preventDefault()});
+/* 30분 안에 본 메뉴면 그때 받은 답을 돌려줘요. 저장·삭제를 하면 비워져서 새로 받아요 */
+function lvPast(k){
+  const C=LVT[k]?.r()||[];if(!C.length)return null;const m=new Map();let t=Infinity;
+  for(const [a,x] of C){const q=lvKey(a,x),at=LV.t[q];if(!at||Date.now()-at>18e5||!LV.seen[q])return null;t=Math.min(t,at);m.set(q,JSON.parse(LV.seen[q]))}
+  return {m,t};
+}
 async function show(k){
-  lvStop();
+  lvStop();if(!modOf(k))mcStop();if(k!=='data')window.DTAB?.unmount();
   if(k==='req'||window._lastTab==='req')rqCount();window._lastTab=k;
   if(k!=='apps'&&typeof AMS!=='undefined'&&AMS.dirty.size)amFlush(false);
   $('amdock')?.remove();closeAmModal?.();dtClose();edClose();$('dtmodal')?.remove();
   $('main').classList.toggle('wide',['apps','masterplan'].includes(top_(k)));$('main').innerHTML=head(LBL(top_(k)),'',k)+ldOpen(k);gbarOn();const ld=LD;$('main').onclick=null;$('main').onchange=null;$('main').onkeydown=null;$('main').oninput=null;
-  try{await TABF()[k]();ldClose(ld)}catch(e){ldClose(ld,true);if(tab===k)$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  /* 전에 본 내용을 먼저 보여주고, 곧바로 새로 물어봐서 달라졌으면 다시 그려요 */
+  const past=lvPast(k);if(past)LV.hold=past.m;
+  try{
+    await TABF()[k]();ldClose(ld);
+    if(past&&LV.k===k&&tab===k){if(LV.hold===past.m)LV.hold=null;LV.at=past.t;LV.soon=true;lvLabel();lvTick()}
+  }catch(e){ldClose(ld,true);if(tab===k&&!(e instanceof Gone))$('main').insertAdjacentHTML('beforeend',`<p class="msg err">${esc(e.message)}</p>`)}
+  finally{if(past&&LV.hold===past.m)LV.hold=null}
 }
 /* ── 모든 탭 자동 동기화 ──
    보고 있는 탭이 읽은 것과 같은 것을 서버에 조용히 다시 물어보고, 답이 달라졌을 때만 화면을 다시 그려요.
    글을 쓰는 중이거나 창이 열려 있으면 그리지 않고 위에 알려만 줘요. (데이터 탭은 dtTick 이 따로 해요) */
-const LV={k:null,n:0,seen:{},base:{},hold:null,got:null,typed:false,at:0,err:'',tm:0,run:false,badge:0,dead:false};
+const LV={k:null,n:0,seen:{},t:{},soon:false,base:{},hold:null,got:null,typed:false,at:0,err:'',tm:0,run:false,badge:0,dead:false};
 const lvKey=(a,x)=>a+JSON.stringify(x||{});
 const LVT={
-  dash:{s:60,r:()=>[['stats'],['visits',{days:7}],['errors',{days:7}]]},
-  users:{r:()=>[['users']]},
-  reviews:{r:()=>[['reviews']]},
+  dash:{s:60,r:()=>[['stats'],['visits',{days:7}],['errors',{days:7}],['accounts']]},
+  users:{s:60,r:()=>[['users']]},
+  reviews:{s:60,r:()=>[['reviews']]},
   screens:{s:60,r:()=>{if(window._at==='screen'){const days=+(window._sd||7);return [['screens',{days}],['paths',{days}],['screen_issues',{days}]]}return [['visits',{days:+(window._vd||7)}],['stats']]}},
   support:{r:()=>[['sup_list'],['tpl_list']]},
   tpl:{r:()=>[['tpl_list']]},
   partner:{r:()=>[['pi_list']]},
-  errors:{r:()=>[['errlog_list',{days:+(window._ed||7)}]]},
+  errors:{s:60,r:()=>[['errlog_list',{days:+(window._ed||7)}]]},
   req:{r:()=>[['list',{table:'admin_requests'}],['list',{table:'admin_request_comments'}]]},
   cost:{s:60,r:()=>[['list',{table:'admin_costs'}],['stats']]},
-  upd:{r:()=>[['upd_list']]},
+  upd:{s:60,r:()=>[['upd_list']]},
   backup:{s:60,r:()=>[['backup_list']]},
   alert:{r:()=>[['tg_status']]},
   acct:{r:()=>[['accounts']]},
@@ -1069,7 +1084,7 @@ const LVT={
     what:g=>window._amv==='ver'?null:lvApps(g[0]),
     busy:()=>AMS.dirty.size||AMS.saving||[...$('main').querySelectorAll('[data-new]')].some(e=>e.value),
     drop:()=>{clearTimeout(amTimer);AMS.local={};AMS.dirty.clear();amBackup()}},
-...Object.fromEntries(['person','strategy','localmod','admod','infomod','masterplan'].map(k=>[k,{r:()=>MD.s?[['mod_get']]:[],what:g=>lvMod(g[0],k),busy:()=>modWaiting()||!!MD.busy||!!MD.note[modOf(k)],
+...Object.fromEntries(['person','strategy','localmod','admod','infomod','masterplan'].map(k=>[k,{s:60,r:()=>MD.s?[['mod_get']]:[],what:g=>lvMod(g[0],k),busy:()=>modWaiting()||!!MD.busy||!!MD.note[modOf(k)],
     use:g=>{for(const x in MD.tm){clearTimeout(MD.tm[x]);MD.tm[x]=0}modTake(g[0]);if(MPS.ready)MPS.cfg=modCfg()}}])),
 };
 const LV_READ=new Set(['badge','errlog_list','users','reviews','screens','paths','screen_issues','visits','stats','sup_list','tpl_list','pi_list','errors','list','upd_list','upd_count','backup_list','tg_status','accounts','paid_api_get','kto_status','api_usage','app_cfg_get','app_cfg_history','app_cfg_fetch_stats','app_cfg_deploys','mp_cfg_get','me','forecast','cf_usage','retention']);
@@ -1090,7 +1105,7 @@ function lvMod(j,t){
     else if((k===modOf(t)||(k==='person'||k==='engine')&&(t==='person'||t==='masterplan'))&&!MD.tm[k]&&modCanon(a.draft?.payload??null)!==modCanon(b.draft?.payload??null))out.push(MODS[k].n)}
   return out.length?out:false;
 }
-function lvStop(){clearTimeout(LV.tm);LV.dead=false;LV.k=null;LV.n++;LV.got=null;LV.typed=false;LV.at=0;LV.err='';$('lvwarn')?.remove()}
+function lvStop(){clearTimeout(LV.tm);LV.dead=false;LV.k=null;LV.n++;LV.got=null;LV.typed=false;LV.at=0;LV.err='';LV.soon=false;$('lvwarn')?.remove()}
 /* 탭이 화면을 그릴 때마다 불러요: 이때 쓴 답을 기준으로 삼아요 */
 function lvDrawn(k){
   $('lvwarn')?.remove();LV.n++;LV.got=null;LV.typed=false;
@@ -1104,7 +1119,7 @@ function lvLabel(){const e=$('lvLive');if(e)e.innerHTML=LV.err?`<span class="dt-
 const lvBusy=()=>{const a=document.activeElement;
   return !!(LVT[LV.k]?.busy?LVT[LV.k].busy():LV.typed)||(a&&a.id!=='q'&&a.matches('input:not([type=checkbox]),textarea,select')&&$('main').contains(a))||!!document.querySelector('#ammodal,.lb')};
 async function lvTick(){
-  if(LV.run)return;clearTimeout(LV.tm);
+  if(LV.run)return;clearTimeout(LV.tm);LV.soon=false;
   const k=LV.k,T=LVT[k];if(!token||!T||tab!==k)return;
   LV.run=true;
   try{
@@ -1120,7 +1135,7 @@ async function lvTick(){
     }
   }catch(e){if(e.status===401)LV.dead=true;if(LV.k===k)LV.err=e.status===401?'로그인이 만료됐어요. 쓰던 내용을 옮겨 두고 다시 로그인해 주세요':'서버와 연결이 끊겼어요. 다시 시도하고 있어요'}
   LV.run=false;lvLabel();
-  clearTimeout(LV.tm);const N=LVT[LV.k];if(token&&N&&!LV.dead)LV.tm=setTimeout(lvTick,(N.s||15)*1e3);
+  clearTimeout(LV.tm);const N=LVT[LV.k];if(token&&N&&!LV.dead)LV.tm=setTimeout(lvTick,LV.soon?0:(N.s||15)*1e3);
 }
 /* 방금 받은 답으로 다시 그려요. 스크롤·검색어·펼친 칸·키보드 위치는 그대로 둬요 */
 async function lvApply(){
@@ -1149,7 +1164,7 @@ function lvWarn(){
   }}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LV.k&&token&&!LV.dead&&Date.now()-LV.at>5e3)lvTick()});
-const put=(k,sub,html,right)=>{$('main').innerHTML=head(LBL(top_(k)),sub,k,right)+html;gbarOn();lvDrawn(k)};
+const put=(k,sub,html,right)=>{if(k!==tab)throw new Gone('이미 다른 메뉴로 옮겼어요');$('main').innerHTML=head(LBL(top_(k)),sub,k,right)+html;gbarOn();lvDrawn(k)};
 /* 폰에서 고른 메뉴가 화면 밖에 있으면 보이는 곳으로 */
 const gbarOn=()=>{const g=$('main').querySelector('.gbar'),b=g?.querySelector('.on');if(b)g.scrollLeft=b.offsetLeft-g.offsetLeft-(g.clientWidth-b.offsetWidth)/2};
 
@@ -2782,9 +2797,12 @@ async function dtShrink(f){
   const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
   if(!b)return f;if(b.size>5e6)throw new Error('사진이 너무 커요 (5MB까지)');return b;
 }
+/* 메인 아래쪽에 쓰는 것: 전에 받은 게 있으면 그걸로 먼저 그리고, 새 답은 뒤에서 받아 다음에 그릴 때 써요 */
+const DASHM=new Map();
+function dashOld(k,f){const o=DASHM.get(k),p=f().then(v=>{DASHM.set(k,v);return v});if(!o)return p;p.catch(()=>{});return Promise.resolve(o)}
 async function dash(){
-  const safe=p=>Promise.resolve(p).catch(()=>null);
-  const [s,f,rt,V,E,RG,DL,AC]=await Promise.all([api('stats'),api('forecast'),api('retention'),safe(badges().then(B=>B?.visits||api('visits',{days:7}))),safe(api('errors',{days:7})),safe(apiP('regions')),safe(api('data_log')),safe(api('accounts'))]);
+  const safe=p=>Promise.resolve(p).catch(()=>null),vq={days:7},held=LV.hold?.has(lvKey('visits',vq));
+  const [s,f,rt,V,E,RG,DL,AC]=await Promise.all([api('stats'),api('forecast'),api('retention'),safe(held?(badges(),api('visits',vq)):badges().then(B=>B?.visits||api('visits',vq))),safe(api('errors',{days:7})),safe(dashOld('regions',()=>apiP('regions'))),safe(dashOld('log',()=>api('data_log'))),safe(api('accounts'))]);
   if(AC&&AC.rows){const n=AC.rows.filter(x=>x.status==='pending').length;if(n!==pend){pend=n;drawNav()}}
   const MB=n=>n>=1e9?(n/1e9).toFixed(n%1e9?2:0)+' GB':Math.round(n/1e6)+' MB';
   const today=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'});

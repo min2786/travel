@@ -40,6 +40,12 @@ function mcWorkers(){
     const end=(ok,v)=>{const j=w.job;w.job=null;if(j){ok?j.ok(v):(MC.memo.delete(j.key),j.no(new Error(v)))}mcPump()};
     w.onmessage=e=>end(!e.data.err,e.data.err||e.data.r);w.onerror=e=>{e.preventDefault?.();end(false,e.message||'계산하는 파일을 못 불러왔어요')};return w});
 }
+/* 모듈 메뉴를 나가면 남은 계산을 그만두고 일꾼도 돌려보내요. 끝난 계산은 기억해 둬서 돌아오면 이어서 해요 */
+function mcStop(){
+  clearTimeout(MC.tm);MC.gen++;MC.busy=false;
+  for(const j of [...MC.q,...(MC.ws||[]).map(w=>w.job).filter(Boolean)])MC.memo.delete(j.key);
+  MC.q=[];for(const w of MC.ws||[])w.terminate();MC.ws=null;
+}
 function mcPump(){
   for(const w of MC.ws||[]){if(w.job||!MC.q.length)continue;const j=w.job=MC.q.shift();
     const c=[...new Set(j.d.trip.days.flat())].filter(x=>!w.has.has(x));

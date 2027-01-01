@@ -70,6 +70,20 @@ async function compile(t: ReturnType<typeof tidy>) {
   return out;
 }
 
+/* 서버가 한 번에 1,000줄까지만 줘서, 긴 목록은 나눠 읽어 이어 붙여요. 한 쪽이라도 실패하면 모자란 목록 대신 오류를 내요.
+   q 는 부를 때마다 새로 만들고, 끝에 겹치지 않는 칸(id)으로 순서를 정해 둬요. 읽는 사이 줄이 늘면 같은 줄이 두 번 올 수 있어 걸러요 */
+const ROWS = 1000, MAX_PAGES = 20;
+async function readAll(q: () => Any): Promise<{ rows: Any[]; cut: boolean; error: Any }> {
+  const by = new Map();
+  for (let p = 0; p < MAX_PAGES; p++) {
+    const { data, error } = await q().range(p * ROWS, p * ROWS + ROWS - 1);
+    // 줄 수가 딱 떨어지면 다음 쪽이 비어서 PGRST103 이 올 수 있어요. 끝까지 읽은 거예요
+    if (error) return p && error.code === 'PGRST103' ? { rows: [...by.values()], cut: false, error: null } : { rows: [], cut: false, error };
+    for (const r of data ?? []) if (!by.has(r.id)) by.set(r.id, r);
+    if ((data ?? []).length < ROWS) return { rows: [...by.values()], cut: false, error: null };
+  }
+  return { rows: [...by.values()], cut: true, error: null };
+}
 const SUG = 'id,log_id,user_id,note,day,stops,applied,status,hidden_by,checked_at,created_at';
 const TPL = 'id,kind,status,src,likes,views,comments,updated_at';
 const acts: Record<string, (b: Any, me: string) => Promise<unknown>> = {
@@ -136,14 +150,18 @@ const acts: Record<string, (b: Any, me: string) => Promise<unknown>> = {
   async editors() {
     const E = need(await db.from('review_editors').select('*').order('added_at', { ascending: false }).limit(500)) as Any[];
     if (!E.length) return { rows: [] };
-    const U = new Map((need(await db.rpc('admin_users')) as Any[]).map((u) => [u.id, u]));
+    // 에디터로 정한 사람만 골라 읽어요. 주소가 너무 길어지지 않게 100명씩이에요
+    const ids = E.map((x) => x.user_id), part: string[][] = [];
+    for (let i = 0; i < ids.length; i += 100) part.push(ids.slice(i, i + 100));
+    const U = new Map((await Promise.all(part.map(async (p) => need(await db.rpc('admin_users').in('id', p)) as Any[]))).flat().map((u) => [u.id, u]));
     return { rows: E.map((x) => ({ id: x.user_id, name: U.get(x.user_id)?.display_name || '', email: U.get(x.user_id)?.email || '', reviews: Number(U.get(x.user_id)?.reviews ?? 0), memo: x.memo, by: x.added_by || '', at: x.added_at })) };
   },
   async ed_find(b) {
     const q = str(b.q, 60).toLowerCase();
     if (q.length < 2) throw new Bad('닉네임이나 이메일을 두 글자 이상 적어 주세요');
-    const on = new Set((need(await db.from('review_editors').select('user_id')) as Any[]).map((x) => x.user_id));
-    return { rows: (need(await db.rpc('admin_users')) as Any[]).filter((u) => `${u.display_name ?? ''} ${u.email ?? ''}`.toLowerCase().includes(q)).slice(0, 20)
+    const [ed, all] = await Promise.all([db.from('review_editors').select('user_id'), readAll(() => db.rpc('admin_users').order('created_at', { ascending: false }).order('id'))]);
+    const on = new Set((need(ed) as Any[]).map((x) => x.user_id));
+    return { rows: (need({ data: all.rows, error: all.error }) as Any[]).filter((u) => `${u.display_name ?? ''} ${u.email ?? ''}`.toLowerCase().includes(q)).slice(0, 20)
       .map((u) => ({ id: u.id, name: u.display_name || '', email: u.email || '', provider: u.provider || '', at: u.created_at, on: on.has(u.id) })) };
   },
   async ed_add(b, me) {

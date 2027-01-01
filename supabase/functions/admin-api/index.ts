@@ -276,6 +276,23 @@ async function bkList() {
 
 
 /* 같은 대상에 여러 번 남긴 기록 가운데 마지막 것만 (오류 확인·수정 기록, 빌드 상태) */
+/* 서버가 한 번에 1,000줄까지만 줘서, 긴 목록은 나눠 읽어 이어 붙여요. 한 쪽이라도 실패하면 모자란 목록 대신 오류를 내요.
+   q 는 부를 때마다 새로 만들고, 끝에 겹치지 않는 칸(id)으로 순서를 정해 둬요. 읽는 사이 줄이 늘면 같은 줄이 두 번 올 수 있어 걸러요 */
+const ROWS = 1000, MAX_PAGES = 20;
+// deno-lint-ignore no-explicit-any
+async function readAll(q: () => any): Promise<{ rows: any[]; cut: boolean; error: any }> {
+  const by = new Map();
+  for (let p = 0; p < MAX_PAGES; p++) {
+    const { data, error } = await q().range(p * ROWS, p * ROWS + ROWS - 1);
+    // 줄 수가 딱 떨어지면 다음 쪽이 비어서 PGRST103 이 올 수 있어요. 끝까지 읽은 거예요
+    if (error) return p && error.code === 'PGRST103' ? { rows: [...by.values()], cut: false, error: null } : { rows: [], cut: false, error };
+    for (const r of data ?? []) if (!by.has(r.id)) by.set(r.id, r);
+    if ((data ?? []).length < ROWS) return { rows: [...by.values()], cut: false, error: null };
+  }
+  return { rows: [...by.values()], cut: true, error: null };
+}
+const byNew = (fn: string) => () => db.rpc(fn).order('created_at', { ascending: false }).order('id');
+const listed = ({ rows, cut }: { rows: unknown[]; cut: boolean }) => json(cut ? { rows, cut } : { rows });
 async function lastLogs(target: string, id?: string): Promise<Record<string, any>> {
   let q = db.from('admin_data_log').select('id,target_id,at,actor,after').eq('target', target).order('id', { ascending: false }).limit(id === undefined ? 1000 : 1);
   if (id !== undefined) q = q.eq('target_id', id);
@@ -643,23 +660,33 @@ Deno.serve(async (req) => {
   if (a === 'upd_count' || a === 'upd_list') {
     // 탭을 열 때는 저장된 목록만 바로 보여줘요. GitHub 가져오기는 하루 한 번(daily_check)과 '지금 가져오기' 버튼에서만.
     if (a === 'upd_list' && b.force) { try { await syncUpdates(true); } catch (e) { return fail('GitHub에서 가져오지 못했어요: ' + String((e as Error).message).slice(0, 80)); } }
-    const { count } = await db.from('dev_updates').select('*', { count: 'exact', head: true }).is('seen_at', null);
-    const { data: lv } = await db.from('app_config_releases').select('version').order('version', { ascending: false }).limit(1);
-    const latest = lv?.[0]?.version ?? 0;
-    let seenV = await secretGet('ver_seen');
+    // 서로 기다릴 까닭이 없는 읽기는 한꺼번에 물어봐요. 하나라도 실패하면 틀린 숫자를 보이거나 ver_seen 을 잘못 적지 않게 오류로 끝내요
+    const full = a === 'upd_list', fine = <T extends { error: unknown }>(r: T): T => { if (r.error) throw new Error('upd'); return r; };
+    let cn, lv, sec, parts, blog;
+    try {
+      [cn, lv, sec, parts, blog] = await Promise.all([
+        db.from('dev_updates').select('*', { count: 'exact', head: true }).is('seen_at', null).then(fine),
+        db.from('app_config_releases').select('version').order('version', { ascending: false }).limit(1).then(fine),
+        db.from('admin_secret').select('k,v').in('k', full ? ['ver_seen', 'upd_sync_state', 'github_token', 'app_builds', 'upd_sync_at'] : ['ver_seen']).then(fine),
+        // 한쪽이 많아도 다른 쪽이 밀려나지 않게 저장소마다 따로 읽어요
+        full ? Promise.all(GH_REPOS.map(({ repo }) => db.from('dev_updates').select('repo,app,pr,title,merged_at,author,sha,url,areas,server_todo,files,build,seen_at,seen_by').eq('repo', repo).order('merged_at', { ascending: false }).limit(150).then(fine))) : [],
+        full ? lastLogs('build') : {},
+      ]);
+    } catch { return fail('불러오지 못했어요', 500); }
+    const count = cn.count, S: Record<string, string> = Object.fromEntries((sec.data ?? []).map((x: any) => [x.k, x.v ?? '']));
+    const latest = lv.data?.[0]?.version ?? 0;
+    let seenV = S.ver_seen ?? '';
     if (seenV === '') { await secretSet('ver_seen', String(latest)); seenV = String(latest); }   // 처음엔 NEW 없이 시작
     const out: Record<string, unknown> = { unseen: count ?? 0, ver_new: latest > Number(seenV) };
     if (a === 'upd_list') {
-      // 한쪽이 많아도 다른 쪽이 밀려나지 않게 저장소마다 따로 읽어요
-      const parts = await Promise.all(GH_REPOS.map(({ repo }) => db.from('dev_updates').select('repo,app,pr,title,merged_at,author,sha,url,areas,server_todo,files,build,seen_at,seen_by').eq('repo', repo).order('merged_at', { ascending: false }).limit(150)));
       out.rows = parts.flatMap((p) => p.data ?? []).sort((x: any, y: any) => String(y.merged_at).localeCompare(String(x.merged_at)));
       let st: any = {};
-      try { st = JSON.parse(await secretGet('upd_sync_state') || '{}'); } catch { /* 깨졌으면 비워 둬요 */ }
+      try { st = JSON.parse(S.upd_sync_state || '{}'); } catch { /* 깨졌으면 비워 둬요 */ }
       out.sources = GH_REPOS.map(({ repo, app, priv }) => ({ repo, app, priv, ...(st[repo] ?? {}) }));
-      out.gh_token = !!(await secretGet('github_token'));
-      try { out.builds = JSON.parse(await secretGet('app_builds') || '[]'); } catch { out.builds = []; }
-      out.build_st = Object.fromEntries(Object.entries(await lastLogs('build')).map(([k, x]: [string, any]) => [k, x.after?.st ?? '']));
-      out.synced_at = Number(await secretGet('upd_sync_at')) || null;
+      out.gh_token = !!S.github_token;
+      try { out.builds = JSON.parse(S.app_builds || '[]'); } catch { out.builds = []; }
+      out.build_st = Object.fromEntries(Object.entries(blog).map(([k, x]: [string, any]) => [k, x.after?.st ?? '']));
+      out.synced_at = Number(S.upd_sync_at) || null;
     }
     return json(out);
   }
@@ -680,6 +707,8 @@ Deno.serve(async (req) => {
     const from = new Date(dayList[0] + 'T00:00:00+09:00').toISOString(), first = dayList[span - days];
     const rows: any[] = [];
     let cut = false;
+    const logs = lastLogs('error');   // 오류를 읽는 동안 함께 물어봐요
+    logs.catch(() => {});
     for (let o = 0; ; o += 1000) {
       if (o >= 10000) { cut = true; break; }
       const { data, error } = await db.from('app_errors').select('at,kind,msg,screen,platform,ver').gte('at', from).order('at', { ascending: false }).range(o, o + 999);
@@ -703,7 +732,7 @@ Deno.serve(async (req) => {
       const w = R.get(g.key);
       return { ...g, screens: Object.keys(scr).sort((x, y) => scr[y] - scr[x]).slice(0, 4), rep: w.c24 >= 3 || w.days.size >= 2 };
     }).sort((x, y) => y.n - x.n).slice(0, 200);
-    const L = await lastLogs('error');
+    const L = await logs;
     const recs = Object.values(L).map((x: any) => ({ key: x.target_id, at: x.at, actor: x.actor, ...x.after }));
     return json({ days, per: dayList.map((d) => ({ d, n: per[d] })), groups, recs, cut });
   }
@@ -861,8 +890,8 @@ Deno.serve(async (req) => {
     return fail('unknown action');
   }
   if (a === 'stats') { const { data, error } = await db.rpc('admin_stats'); return error ? fail(error.message, 500) : json(data); }
-  if (a === 'users') { const { data, error } = await db.rpc('admin_users'); return error ? fail(error.message, 500) : json({ rows: data }); }
-  if (a === 'reviews') { const { data, error } = await db.rpc('admin_reviews'); return error ? fail(error.message, 500) : json({ rows: data }); }
+  if (a === 'users') { const r = await readAll(byNew('admin_users')); return r.error ? fail(r.error.message, 500) : listed(r); }
+  if (a === 'reviews') { const r = await readAll(byNew('admin_reviews')); return r.error ? fail(r.error.message, 500) : listed(r); }
   if (a === 'review_delete') { await db.from('reviews').delete().eq('id', b.id); return json({ ok: true }); }
 
   // ── 고객문의 (앱 설정 → 문의, support_tickets). 기존 inquiries 와는 따로예요 ──
@@ -1194,8 +1223,8 @@ Deno.serve(async (req) => {
       return json({ rows: data, last });
     }
     if (a === 'data_reviews') {
-      const { data, error } = await db.rpc('admin_reviews');
-      return error ? fail('불러오지 못했어요', 500) : json({ rows: data });
+      const r = await readAll(byNew('admin_reviews'));
+      return r.error ? fail('불러오지 못했어요', 500) : listed(r);
     }
     if (a === 'data_place_save') {
       const p = b.place ?? {};
@@ -1456,8 +1485,8 @@ Deno.serve(async (req) => {
   // 문의·공지·비용 공통 목록/추가/수정/삭제
   const t = String(b.table ?? '');
   if (a === 'list' && t in LIST_TABLES) {
-    const { data, error } = await db.from(t).select('*').order(LIST_TABLES[t], { ascending: false });
-    return error ? fail(error.message, 500) : json({ rows: data });
+    const r = await readAll(() => db.from(t).select('*').order(LIST_TABLES[t], { ascending: false }).order('id'));
+    return r.error ? fail(r.error.message, 500) : listed(r);
   }
   if (t === 'admin_requests' && (a === 'insert' || a === 'update')) {
     // 작성자는 서버가 로그인한 계정으로 채우고, 바꿀 수 있는 칸만 받아요. 긴급이 켜지면 텔레그램으로 알려요
