@@ -90,13 +90,19 @@ Deno.serve(async (req) => {
   // 도시 목록과 도시별 장소 수
   if (b.action === 'regions') {
     const regions: { region: string; count: number }[] = [];
-    for (let last = ''; regions.length < 100;) {
-      const { data, error } = await db.from('places').select('region').gt('region', last).order('region').limit(1);
-      if (error) return fail('불러오지 못했어요', 500);
-      if (!data.length) break;
-      last = data[0].region;
-      regions.push({ region: last, count: 0 });
+    // 이름 순서로 앞과 뒤에서 한 도시씩 함께 찾아 가운데서 만나요 (한쪽에서만 찾으면 두 배로 기다려요)
+    const back: typeof regions = [];
+    for (let lo = '', hi = ''; regions.length + back.length < 100;) {
+      const next = (up: boolean) => { let q = db.from('places').select('region').gt('region', lo); if (hi) q = q.lt('region', hi); return q.order('region', { ascending: up }).limit(1); };
+      const [x, y] = await Promise.all([next(true), next(false)]);
+      if (x.error || y.error) return fail('불러오지 못했어요', 500);
+      if (!x.data.length || !y.data.length) break;
+      lo = x.data[0].region; hi = y.data[0].region;
+      regions.push({ region: lo, count: 0 });
+      if (lo === hi) break;
+      back.unshift({ region: hi, count: 0 });
     }
+    regions.push(...back);
     const n = await Promise.all(regions.map((r) => countOf(r.region)));
     if (n.some((x) => x === null)) return fail('불러오지 못했어요', 500);
     regions.forEach((r, i) => (r.count = n[i]!));
